@@ -52,7 +52,7 @@ _BEND_BY_BONES = """
     position = bones * position;
     normal = mat3(bones) * normal;
 """
-# The alpha of a grass blade's color says how far that point bends in the wind.
+# The alpha of a blade's or leaf's color says how far that point bends in the wind.
 _SWAY = """
     float wind = sin(osg_FrameTime * 1.7 + position.x * 0.6 + position.z * 0.4);
     position.xz += vec2(0.05, 0.03) * wind * p3d_Color.a;
@@ -66,6 +66,8 @@ uniform struct {
     mat4 shadowViewMatrix;
 } p3d_LightSource[1];
 uniform float osg_FrameTime;
+uniform mat4 p3d_ViewMatrix;
+uniform sampler2D noise_map;
 
 in vec3 world_position;
 in vec3 world_normal;
@@ -85,17 +87,9 @@ float hash(vec2 p) {
     return fract((q.x + q.y) * q.z);
 }
 
-float noise(vec2 p) {
-    vec2 cell = floor(p), f = fract(p);
-    f = f * f * (3.0 - 2.0 * f);
-    return mix(mix(hash(cell), hash(cell + vec2(1, 0)), f.x),
-               mix(hash(cell + vec2(0, 1)), hash(cell + vec2(1, 1)), f.x), f.y);
-}
-
-float clouds(vec2 p) {
-    return noise(p) * 0.5 + noise(p * 2.1 + 7.3) * 0.27 + noise(p * 4.3 + 3.1) * 0.15
-         + noise(p * 8.7 + 1.7) * 0.08;
-}
+// Both read the picture made in noise_map.py.
+float clouds(vec2 p) { return texture(noise_map, p / 32.0).r; }
+float noise(vec2 p) { return texture(noise_map, p / 32.0).g; }
 
 struct Surface {
     vec3 color;
@@ -112,16 +106,23 @@ float sunlight(vec3 normal) {
     p.z -= 0.0006;
     float turn = hash(gl_FragCoord.xy) * 6.283;
     float light = 0.0;
-    for (int i = 0; i < 12; i++) {
+    for (int i = 0; i < 8; i++) {
         float angle = turn + float(i) * 2.4;
-        vec2 offset = vec2(cos(angle), sin(angle)) * sqrt((float(i) + 0.5) / 12.0) * 0.0009;
+        vec2 offset = vec2(cos(angle), sin(angle)) * sqrt((float(i) + 0.5) / 8.0) * 0.0009;
         light += texture(p3d_LightSource[0].shadowMap, vec3(p.xy + offset, p.z));
     }
     bool is_outside = any(lessThan(p.xy, vec2(0))) || any(greaterThan(p.xy, vec2(1)));
-    return is_outside ? 1.0 : light / 12.0;
+    return is_outside ? 1.0 : light / 8.0;
 }
 
 void main() {
+    // Shadows are drawn from the sun's view. Only shapes matter there, so skip all the colors.
+    vec3 view = vec3(p3d_ViewMatrix[0][2], p3d_ViewMatrix[1][2], p3d_ViewMatrix[2][2]);
+    if (abs(dot(normalize(view), TO_CAMERA)) < 0.9) {
+        fragment_color = vec4(1.0);
+        return;
+    }
+
     Surface s = surface();
     vec3 n = normalize(s.normal);
     float sun = max(dot(n, TO_SUN), 0.0) * sunlight(n);
@@ -182,17 +183,25 @@ Surface surface() {
 }
 """
 
+_LEAF = """
+uniform float opacity;
+Surface surface() {
+    vec3 color = pow(vertex_color.rgb, vec3(2.2));
+    return Surface(color, world_normal + vec3(0.0, 0.35, 0.0), 0.03, 12.0, opacity);
+}
+"""
+
 # Terrain vertex color: red = how grassy, green = how wet.
 _TERRAIN = """
 Surface surface() {
     vec2 p = world_position.xz;
     float large = clouds(p * 0.35);
-    float fine = clouds(p * 6.0);
+    float fine = clouds(p * 6.0) * 0.55 + clouds(p.yx * 19.0) * 0.45;
 
     vec3 sand = mix(vec3(0.50, 0.37, 0.21), vec3(0.68, 0.54, 0.34), large);
     sand *= 0.86 + 0.28 * fine;
     vec3 grass = mix(vec3(0.075, 0.105, 0.030), vec3(0.19, 0.20, 0.065), clouds(p * 0.9 + 4.0));
-    grass *= 0.60 + 0.8 * clouds(p * vec2(9.0, 11.0));
+    grass *= 0.35 + 0.75 * clouds(p * vec2(9.0, 11.0)) + 0.55 * clouds(p.yx * 27.0);
 
     float is_grass = smoothstep(0.40, 0.60, vertex_color.r + (fine - 0.5) * 0.7);
     vec3 color = mix(sand, grass, is_grass);
@@ -250,6 +259,7 @@ stone_shader = _make(_STONE)
 terrain_shader = _make(_TERRAIN)
 water_shader = _make(_WATER)
 blade_shader = _make(_BLADE, change=_SWAY)
+leaf_shader = _make(_LEAF, change=_SWAY)
 
 # Bending characters by their bones on the graphics card instead of the processor
 # saves about 5 ms per frame for every character on screen.

@@ -38,7 +38,7 @@ class MoveControls:
         elif self._mouse_held:
             self._walk_to(hovered, player)
 
-        if player.is_moving:
+        if not player.is_ready_for_step:
             return None
         if key_direction:
             return key_direction

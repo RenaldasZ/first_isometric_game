@@ -10,6 +10,9 @@ Direction = Literal[
 GRID_WIDTH = 40
 GRID_HEIGHT = 40
 SPAWN_TILE: Tile = (5, 5)
+TREE_TILE: Tile = (GRID_WIDTH // 2, GRID_HEIGHT // 2)
+
+BLOCKED_TILES = frozenset({TREE_TILE})  # nobody can walk here
 
 DIRECTIONS: tuple[Direction, ...] = get_args(Direction)
 DIRECTION_VECTORS: dict[Direction, Tile] = {
@@ -29,7 +32,7 @@ def in_bounds(tile: Tile) -> bool:
 
 
 def neighbor(tile: Tile, direction: Direction) -> Tile | None:
-    """Return the tile one step away, or None if that step leaves the map."""
+    """Return the tile one step away, or None if that step leaves the map or is blocked."""
     dx, dy = DIRECTION_VECTORS[direction]
     target = (tile[0] + dx, tile[1] + dy)
-    return target if in_bounds(target) else None
+    return target if in_bounds(target) and target not in BLOCKED_TILES else None

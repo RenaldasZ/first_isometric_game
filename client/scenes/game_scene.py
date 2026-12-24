@@ -1,6 +1,6 @@
 from math import floor
 
-from ursina import Entity, camera, clamp, color, destroy, held_keys, mouse, time
+from ursina import Entity, camera, clamp, color, destroy, held_keys, mouse, scene, time
 
 from client.config import (
     LOCAL_PLAYER_COLOR, OTHER_PLAYER_COLOR, ZOOM_MAX, ZOOM_MIN, ZOOM_START,
@@ -13,8 +13,10 @@ from client.ui.hud import Hud
 from client.world.hero import Hero
 from client.world.island import Island
 from client.world.light import add_sun
+from client.world.noise_map import make_noise_map
 from client.world.shapes import to_3d
-from shared.world import GRID_HEIGHT, GRID_WIDTH, Tile, in_bounds, neighbor
+from client.world.tree import OliveTree
+from shared.world import GRID_HEIGHT, GRID_WIDTH, TREE_TILE, Tile, in_bounds, neighbor
 
 
 class GameScene(Entity):
@@ -27,7 +29,9 @@ class GameScene(Entity):
         self.controls = MoveControls()
         self.heroes: dict[str, Hero] = {}
 
+        scene.setShaderInput("noise_map", make_noise_map())
         self.island = Island()
+        self.tree = OliveTree(TREE_TILE)
         self.sun = add_sun()
         self.hover_marker = Entity(
             model="quad", color=color.rgba(1, 1, 1, 0.22), rotation_x=90, enabled=False
@@ -63,6 +67,8 @@ class GameScene(Entity):
             hero.refresh()
         if self.state.player:
             self._look_at(self.state.player.position)
+
+        self.tree.refresh(self.state.player.position if self.state.player else None)
 
         hovered = self._hovered_tile()
         self.hover_marker.enabled = hovered is not None

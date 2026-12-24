@@ -21,7 +21,7 @@ def main() -> None:
     )
 
     # Smooth edges. This must be requested before the window opens.
-    loadPrcFileData("", "framebuffer-multisample 1\nmultisamples 8")
+    loadPrcFileData("", "framebuffer-multisample 1\nmultisamples 4")
     app = Ursina(
         title="Isometric Multiplayer", size=WINDOW_SIZE, borderless=False, development_mode=False
     )

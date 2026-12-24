@@ -50,4 +50,6 @@ class GameState:
             # Older replies describe where we were; only the latest one can prove us wrong.
             if self._unanswered_moves > 0 or tile == player.tile:
                 return
-        player.move_to(tile, message["direction"])
+            player.correct(tile, message["direction"])
+        else:
+            player.move_to(tile, message["direction"])

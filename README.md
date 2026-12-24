@@ -58,7 +58,9 @@ client/
 ├── world/                  # things you see on the map
 │   ├── hero.py             # animated 3D character
 │   ├── island.py           # ground, sea, grass, rocks and ruins
+│   ├── tree.py             # olive tree in the middle of the map
 │   ├── light.py            # sun and shadows
+│   ├── noise_map.py        # random pattern for sand, grass and water
 │   ├── shaders.py          # how surfaces look, runs on the graphics card
 │   └── shapes.py           # simple shapes, map -> 3D coordinates
 ├── scenes/

@@ -13,7 +13,7 @@ def _distance(a: Tile, b: Tile) -> float:
 
 
 def find_path(start: Tile, goal: Tile) -> list[Direction]:
-    """A* search. Returns the steps from start to goal, or [] if there are none."""
+    """A* search. Returns the steps from start to goal, or as close to it as possible."""
     open_set: list[tuple[float, Tile]] = [(0, start)]
     came_from: dict[Tile, tuple[Tile, Direction]] = {}
     cost_so_far: dict[Tile, float] = {start: 0}
@@ -38,7 +38,9 @@ def find_path(start: Tile, goal: Tile) -> list[Direction]:
                 heappush(open_set, (cost + _distance(next_tile, goal), next_tile))
 
     path: list[Direction] = []
-    tile = goal
+    tile = goal if goal in cost_so_far else min(
+        cost_so_far, key=lambda t: (_distance(t, goal), cost_so_far[t])
+    )
     while tile in came_from:
         tile, direction = came_from[tile]
         path.append(direction)
