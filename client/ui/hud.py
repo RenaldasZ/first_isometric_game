@@ -1,10 +1,14 @@
 import pygame
-from client.core.state import GameState
 
-def draw_hud(screen: pygame.Surface, font: pygame.font.Font, state: GameState) -> None:
-    status_text = font.render(f"Status: {state.connection_status}", True, (255, 255, 255))
-    screen.blit(status_text, (10, 10))
+from client.config import TEXT_COLOR
 
-    player_count = len(state.other_players) + (1 if state.player else 0)
-    player_count_text = font.render(f"Players Online: {player_count}", True, (255, 255, 255))
-    screen.blit(player_count_text, (10, 50))
+
+def draw_hud(
+    screen: pygame.Surface, font: pygame.font.Font, is_connected: bool, player_count: int
+) -> None:
+    lines = [
+        f"Status: {'Connected' if is_connected else 'Disconnected'}",
+        f"Players Online: {player_count}",
+    ]
+    for i, line in enumerate(lines):
+        screen.blit(font.render(line, True, TEXT_COLOR), (10, 10 + i * 40))

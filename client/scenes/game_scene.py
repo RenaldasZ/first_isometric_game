@@ -1,128 +1,101 @@
-# client/scenes/game_scene.py
 import pygame
-from client.core.state import GameState
-from client.core.grid import cart_to_iso, iso_to_cart, draw_tile, draw_grid
-from client.core.input import InputHandler
+
 from client.config import (
-    SCREEN_WIDTH, SCREEN_HEIGHT,
-    BACKGROUND_COLOR, TILE_COLOR, PLAYER_TILE_COLOR, OTHER_PLAYER_TILE_COLOR,
-    GRID_WIDTH, GRID_HEIGHT, FPS, TILE_WIDTH, TILE_HEIGHT,
+    BACKGROUND_COLOR, FPS, GRID_LINE_COLOR, HOVER_COLOR, OTHER_PLAYER_TILE_COLOR,
+    PLAYER_TILE_COLOR, TILE_COLOR, TILE_HEIGHT, TILE_WIDTH,
 )
+from client.core.grid import cart_to_iso, draw_tile, iso_to_cart
+from client.core.input import InputHandler
+from client.core.network import Network
+from client.core.sprites import Sprites
+from client.core.state import GameState
 from client.ui.hud import draw_hud
+from shared.world import GRID_HEIGHT, GRID_WIDTH, Tile, in_bounds, neighbor
+
 
 class GameScene:
-    def __init__(self, screen: pygame.Surface, state: GameState, network):
+    """The main game loop: read input, update the world, draw it."""
+
+    def __init__(self, screen: pygame.Surface, sprites: Sprites, network: Network) -> None:
         self.screen = screen
-        self.state = state
+        self.sprites = sprites
         self.network = network
+        self.state = GameState()
+        self.input = InputHandler()
         self.clock = pygame.time.Clock()
         self.font = pygame.font.Font(None, 36)
-        self.input_handler = InputHandler(state, network)
+        self.camera = (0, 0)  # screen offset that keeps the local player centered
 
-    def process_messages(self) -> None:
-        """Handle queued messages from the server."""
+    def run(self) -> None:
         while True:
-            msg = self.state.pop_message()
-            if msg is None:
-                break
-            msg_type = msg.get("type")
-            if msg_type == "init":
-                self.state.update_init(msg.get("client_id"), msg.get("players", {}))
-            elif msg_type == "player_join":
-                self.state.add_player(msg["id"], {"position": msg["position"], "direction": msg.get("direction", "down")})
-            elif msg_type == "player_leave":
-                self.state.remove_player(msg["id"])
-            elif msg_type == "player_update":
-                self.state.update_player(msg["id"], {"position": msg["position"], "direction": msg.get("direction", "down")})
+            delta_time = self.clock.tick(FPS) / 1000
+            events = pygame.event.get()
+            if any(event.type == pygame.QUIT for event in events):
+                return
+            self.update(events, delta_time)
+            self.draw()
+            pygame.display.flip()
 
-    def handle_input(self, events) -> None:
+    def update(self, events: list[pygame.event.Event], delta_time: float) -> None:
+        for message in self.network.poll():
+            self.state.apply_message(message)
+        for player in self.state.players.values():
+            player.update(delta_time)
+
         player = self.state.player
         if not player:
             return
-        offset_x = (SCREEN_WIDTH // 2) - cart_to_iso(int(player.position[0]), int(player.position[1]))[0]
-        offset_y = (SCREEN_HEIGHT // 2) - cart_to_iso(int(player.position[0]), int(player.position[1]))[1]
+        self._center_camera(player.position)
 
-        self.input_handler.handle(events, offset_x, offset_y)
-
-    def draw_world(self) -> None:
-        player = self.state.player
-        if not player:
+        if not self.network.is_connected:
+            self.input.reset()
             return
+        direction = self.input.next_step(events, player, self._tile_at)
+        if not direction or not neighbor(player.tile, direction):
+            return
+        if self.network.send_move(direction):
+            self.state.predict_move(direction)
 
-        offset_x = (SCREEN_WIDTH // 2) - cart_to_iso(int(player.position[0]), int(player.position[1]))[0]
-        offset_y = (SCREEN_HEIGHT // 2) - cart_to_iso(int(player.position[0]), int(player.position[1]))[1]
-
-        # draw tiles
-        for row in range(GRID_HEIGHT):
-            for col in range(GRID_WIDTH):
-                iso_x, iso_y = cart_to_iso(col, row)
-                iso_x += offset_x
-                iso_y += offset_y
-                draw_tile(self.screen, iso_x, iso_y, TILE_COLOR)
-
-        # draw grid overlay
-        draw_grid(self.screen, GRID_WIDTH, GRID_HEIGHT, offset_x, offset_y)
-
-        # draw main player
-        player_iso_x, player_iso_y = cart_to_iso(int(player.position[0]), int(player.position[1]))
-        player_iso_x += offset_x
-        player_iso_y += offset_y
-        draw_tile(self.screen, player_iso_x, player_iso_y, PLAYER_TILE_COLOR)
-        player.animation.draw_player(self.screen, player_iso_x, player_iso_y)
-
-        # draw other players
-        for pid, info in self.state.other_players.items():
-            pos = info["position"]
-            direction = info.get("direction", "down")
-            iso_x, iso_y = cart_to_iso(pos[0], pos[1])
-            iso_x += offset_x
-            iso_y += offset_y
-            draw_tile(self.screen, iso_x, iso_y, OTHER_PLAYER_TILE_COLOR)
-            img = player.animation.get_image_by_direction(direction)
-            w, h = img.get_size()
-            self.screen.blit(img, (iso_x - w // 2, iso_y - h // 2))
-
-        # debug: highlight tile under mouse and draw mouse pos
-        mx, my = pygame.mouse.get_pos()
-        iso_mx = mx - offset_x
-        iso_my = my - offset_y
-        gx, gy = iso_to_cart(iso_mx, iso_my)
-
-        # tile iso top vertex
-        iso_tx, iso_ty = cart_to_iso(gx, gy)
-        iso_tx += offset_x
-        iso_ty += offset_y
-
-        # red outline of the tile we map to
-        hw = int(TILE_WIDTH // 2)
-        hh = int(TILE_HEIGHT // 2)
-        points = [
-            (int(iso_tx), int(iso_ty)),
-            (int(iso_tx + hw), int(iso_ty + hh)),
-            (int(iso_tx), int(iso_ty + TILE_HEIGHT)),
-            (int(iso_tx - hw), int(iso_ty + hh)),
-        ]
-        pygame.draw.polygon(self.screen, (255, 0, 0), points, 2)
-        pygame.draw.circle(self.screen, (255, 0, 0), (mx, my), 3)
-
-    def run_once(self) -> None:
-        """One tick: process events, messages, input, update, and draw."""
-        events = pygame.event.get()
-
-        # handle quit
-        for e in events:
-            if e.type == pygame.QUIT:
-                pygame.quit()
-                raise SystemExit
-
-        # process network + input
-        self.process_messages()
-        self.handle_input(events)
-
-        # render
+    def draw(self) -> None:
         self.screen.fill(BACKGROUND_COLOR)
-        self.draw_world()
-        draw_hud(self.screen, self.font, self.state)
+        if self.state.player:
+            self._draw_ground()
+            self._draw_players()
+        draw_hud(self.screen, self.font, self.network.is_connected, len(self.state.players))
 
-        pygame.display.flip()
-        self.clock.tick(FPS)
+    def _draw_ground(self) -> None:
+        view = self.screen.get_rect()
+        for y in range(GRID_HEIGHT):
+            for x in range(GRID_WIDTH):
+                left, top = self._to_screen((x, y))
+                if view.colliderect(left - TILE_WIDTH // 2, top, TILE_WIDTH, TILE_HEIGHT):
+                    draw_tile(self.screen, left, top, TILE_COLOR)
+                    draw_tile(self.screen, left, top, GRID_LINE_COLOR, line_width=1)
+
+    def _draw_players(self) -> None:
+        # Far to near, so closer players cover the ones behind them.
+        players = sorted(self.state.players.values(), key=lambda p: sum(p.position))
+        for player in players:
+            is_local = player is self.state.player
+            color = PLAYER_TILE_COLOR if is_local else OTHER_PLAYER_TILE_COLOR
+            draw_tile(self.screen, *self._to_screen(player.position), color)
+
+        hovered = self._tile_at(pygame.mouse.get_pos())
+        if in_bounds(hovered):
+            draw_tile(self.screen, *self._to_screen(hovered), HOVER_COLOR, line_width=2)
+
+        for player in players:
+            sprite = self.sprites[player.direction]
+            self.screen.blit(sprite, sprite.get_rect(center=self._to_screen(player.position)))
+
+    def _center_camera(self, position: tuple[float, float]) -> None:
+        iso_x, iso_y = cart_to_iso(*position)
+        width, height = self.screen.get_size()
+        self.camera = (round(width / 2 - iso_x), round(height / 2 - iso_y))
+
+    def _to_screen(self, position: tuple[float, float]) -> tuple[int, int]:
+        iso_x, iso_y = cart_to_iso(*position)
+        return round(iso_x + self.camera[0]), round(iso_y + self.camera[1])
+
+    def _tile_at(self, point: tuple[int, int]) -> Tile:
+        return iso_to_cart(point[0] - self.camera[0], point[1] - self.camera[1])

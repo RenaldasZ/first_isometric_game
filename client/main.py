@@ -1,67 +1,39 @@
-# client/main.py
-"""
-Client entrypoint.
-Run from project root:
-    python -m client.main
-"""
+"""Client entrypoint. Run from the project root: python -m client.main [--server ws://host:8000/]"""
+import argparse
 import logging
-import pygame
-import sys
-from pathlib import Path
 
-from client.config import SCREEN_WIDTH, SCREEN_HEIGHT
-from client.core.animation import Animation
-from client.core.player import Player
-from client.core.state import GameState
+import pygame
+
+from client.config import SCREEN_HEIGHT, SCREEN_WIDTH, SERVER_URL, SPRITES_DIR
 from client.core.network import Network
+from client.core.sprites import load_sprites
 from client.scenes.game_scene import GameScene
 
-logger = logging.getLogger("client")
-logging.basicConfig(
-    level=logging.DEBUG,
-    format="%(asctime)s [%(levelname)s] %(name)s: %(message)s"
-)
 
+def main() -> None:
+    parser = argparse.ArgumentParser(description="Isometric multiplayer client")
+    parser.add_argument("--server", default=SERVER_URL, help="WebSocket URL (default: %(default)s)")
+    args = parser.parse_args()
 
-def main():
+    logging.basicConfig(
+        level=logging.INFO,
+        format="%(asctime)s [%(levelname)s] %(name)s: %(message)s",
+    )
+
     pygame.init()
     screen = pygame.display.set_mode((SCREEN_WIDTH, SCREEN_HEIGHT))
     pygame.display.set_caption("Isometric Multiplayer (Client)")
 
-    # Assets directory: project_root/assets/media
-    assets_dir = Path(__file__).resolve().parents[1] / "assets" / "media"
-
-    # Setup state & network
-    state = GameState()
-    network = Network("ws://127.0.0.1:8000/", state)
-    network_thread = network.start()  # background thread for WebSocket
-
-    # Create local player with animation
-    animation = Animation(assets_dir)
-    player = Player([5, 5], animation)
-    state.player = player
-
-    scene = GameScene(screen, state, network)
-
+    network = Network(args.server)
+    scene = GameScene(screen, load_sprites(SPRITES_DIR), network)
+    network.start()
     try:
-        while True:
-            # run one frame of the scene (handles events, updates, drawing)
-            scene.run_once()
-
-            # --- Watchdog check for dead network thread ---
-            if not network_thread.is_alive():
-                logger.error("Network thread died unexpectedly! Restarting...")
-                network_thread = network.start()
-
-    except (KeyboardInterrupt, SystemExit):
-        logger.info("Shutting down client...")
-
+        scene.run()
+    except KeyboardInterrupt:
+        pass
     finally:
         network.stop()
-        if network_thread:
-            network_thread.join(timeout=1)
         pygame.quit()
-        sys.exit()
 
 
 if __name__ == "__main__":

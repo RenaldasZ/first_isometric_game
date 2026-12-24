@@ -1,72 +1,69 @@
 # first_isometric_game
 
-## Isometric Ground Effect with Player
+An isometric multiplayer game prototype. Players share a 40x40 map and see each other move in real time.
+The client is written with pygame, the server with Litestar, and they talk over WebSockets.
 
-#### This model provides a basic isometric ground effect with a player tile that can move in a 2D grid. The game visually simulates 3D-like movement using isometric projections and allows for simple grid-based navigation.
+## Run
 
-### Run from project root
+From the project root, with Python 3.12:
+
 ```
-1. Install libraries
-        pip install requirements.txt
-
-2. Run server.
-        uvicorn server.main:app --reload
-
-3. Client entrypoint.
-        python -m client.main
+pip install -r requirements.txt
+python -m server.main
+python -m client.main
 ```
 
+Start the client in several terminals to see several players. To join a server on another computer:
 
-
-### Folder structure:
 ```
-first_isometric_game/
-│
-├── client/
-│   ├── __init__.py
-│   ├── main.py               # entrypoint to run pygame client
-│   │
-│   ├── core/
-│   │   ├── __init__.py
-│   │   ├── animation.py      # Animation system
-│   │   ├── directions.py     # Centralized direction handlings
-│   │   ├── grid.py           # Tile + isometric grid
-│   │   ├── input.py          # Player movement inputs
-│   │   ├── network.py        # WebSocket client
-│   │   ├── player.py         # Player entity - position, animation, direction
-│   │   └── state.py          # Game state container (local + remote players)
-│   │
-│   ├── scenes/
-│   │   ├── __init__.py
-│   │   └── game_scene.py     # Game loop: update(), draw(), handle_events()
-│   │
-│   ├── ui/
-│   │   ├── __init__.py
-│   │   └── hud.py            # HUD elements (status text, player count)
-│   │
-│   └── config.py             # client constants (screen size, colors, etc.)
-│
-├── assets/
-│   └── media/                # sprites, images
-│
-│──server/
-│   ├── __init__.py         
-│   ├── app.py                # Litestar app factory (creates routes, listeners)
-│   ├── config.py             # constants (GRID_WIDTH, GRID_HEIGHT, etc.)
-│   ├── main.py               # entrypoint to run the server
-│   ├── state.py              # global state container (registry, world size)
-│   │
-│   ├── events/
-│   │   ├── __init__.py
-│   │   ├── broadcaster.py    # broadcast(message)
-│   │   └── builders.py       # init_event, player_join_event, etc.
-│   │
-│   ├── game/
-│   │   ├── __init__.py
-│   │   └── logic.py          # Game logic, movement etc..
-│   │
-│   ├── sockets/
-│   │   ├── __init__.py
-│   │   └── handlers.py       # on_accept, on_disconnect, on_receive
-│   └──
-└──
+python -m client.main --server ws://192.168.1.10:8000/
+```
+
+Server settings can be overridden with the environment variables `GAME_HOST`, `GAME_PORT` and `GAME_DEBUG`.
+
+## Controls
+
+- **WASD / arrow keys**: move in 8 directions
+- **Left mouse button**: walk to a tile (hold to follow the cursor)
+
+## Tests
+
+```
+python -m unittest
+```
+
+## Structure
+
+```
+shared/
+└── world.py            # map size, directions and movement rules used by both sides
+
+server/
+├── main.py             # entrypoint
+├── app.py              # WebSocket route
+├── game.py             # authoritative state: join, leave, move, broadcast
+├── messages.py         # message formats
+└── config.py           # settings from environment variables
+
+client/
+├── main.py             # entrypoint
+├── config.py           # window, colors, sizes, player speed
+├── core/
+│   ├── network.py      # WebSocket connection on a background thread
+│   ├── state.py        # local copy of the world, move prediction
+│   ├── player.py       # a player and its smooth movement
+│   ├── input.py        # keyboard and mouse
+│   ├── pathfinding.py  # A* search
+│   ├── grid.py         # map <-> screen coordinates, tile drawing
+│   └── sprites.py      # image loading
+├── scenes/
+│   └── game_scene.py   # game loop, camera, drawing
+└── ui/
+    └── hud.py          # status text
+
+assets/media/           # character images, one per direction
+tests/
+```
+
+The server decides where everyone is. The client moves its own player immediately and corrects itself
+if the server's reply disagrees.
