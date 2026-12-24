@@ -1,19 +1,14 @@
-# client/config.py
-# Client-side configuration (screen sizes, colors, grid)
-SCREEN_WIDTH = 1800
-SCREEN_HEIGHT = 900
+"""Client-side settings: window, camera, colors and speed."""
+from pathlib import Path
 
-BACKGROUND_COLOR = (0, 128, 128)
-TILE_COLOR = (153, 101, 21)
-PLAYER_TILE_COLOR = (255, 0, 0)
-OTHER_PLAYER_TILE_COLOR = (0, 0, 255)
+SERVER_URL = "ws://127.0.0.1:8000/"
+HERO_MODEL = Path(__file__).resolve().parents[1] / "assets" / "models" / "hero.glb"
 
-GRID_WIDTH = 40
-GRID_HEIGHT = 40
+WINDOW_SIZE = (1600, 900)
+ZOOM_START, ZOOM_MIN, ZOOM_MAX = 7, 3, 30  # map tiles visible from top to bottom
 
-TILE_WIDTH = 256
-TILE_HEIGHT = 128
+PLAYER_SPEED = 4.0  # tiles per second
 
-ANIM_IMG_SIZE = (200, 200)
-
-FPS = 30
+GOLD_COLOR = "#e3a53a"
+LOCAL_PLAYER_COLOR = "#e0b040"
+OTHER_PLAYER_COLOR = "#3d7bd9"

@@ -1,67 +1,39 @@
-# client/main.py
-"""
-Client entrypoint.
-Run from project root:
-    python -m client.main
-"""
+"""Client entrypoint. Run from the project root: python -m client.main [--server ws://host:8000/]"""
+import argparse
 import logging
-import pygame
-import sys
-from pathlib import Path
 
-from client.config import SCREEN_WIDTH, SCREEN_HEIGHT
-from client.core.animation import Animation
-from client.core.player import Player
-from client.core.state import GameState
+from panda3d.core import AntialiasAttrib, loadPrcFileData
+from ursina import Ursina, scene
+
+from client.config import SERVER_URL, WINDOW_SIZE
 from client.core.network import Network
 from client.scenes.game_scene import GameScene
 
-logger = logging.getLogger("client")
-logging.basicConfig(
-    level=logging.DEBUG,
-    format="%(asctime)s [%(levelname)s] %(name)s: %(message)s"
-)
 
+def main() -> None:
+    parser = argparse.ArgumentParser(description="3D isometric multiplayer client")
+    parser.add_argument("--server", default=SERVER_URL, help="WebSocket URL (default: %(default)s)")
+    args = parser.parse_args()
 
-def main():
-    pygame.init()
-    screen = pygame.display.set_mode((SCREEN_WIDTH, SCREEN_HEIGHT))
-    pygame.display.set_caption("Isometric Multiplayer (Client)")
+    logging.basicConfig(
+        level=logging.INFO,
+        format="%(asctime)s [%(levelname)s] %(name)s: %(message)s",
+    )
 
-    # Assets directory: project_root/assets/media
-    assets_dir = Path(__file__).resolve().parents[1] / "assets" / "media"
+    # Smooth edges. This must be requested before the window opens.
+    loadPrcFileData("", "framebuffer-multisample 1\nmultisamples 4")
+    app = Ursina(
+        title="Isometric Multiplayer", size=WINDOW_SIZE, borderless=False, development_mode=False
+    )
+    scene.setAntialias(AntialiasAttrib.MMultisample)
 
-    # Setup state & network
-    state = GameState()
-    network = Network("ws://127.0.0.1:8000/", state)
-    network_thread = network.start()  # background thread for WebSocket
-
-    # Create local player with animation
-    animation = Animation(assets_dir)
-    player = Player([5, 5], animation)
-    state.player = player
-
-    scene = GameScene(screen, state, network)
-
+    network = Network(args.server)
+    GameScene(network)
+    network.start()
     try:
-        while True:
-            # run one frame of the scene (handles events, updates, drawing)
-            scene.run_once()
-
-            # --- Watchdog check for dead network thread ---
-            if not network_thread.is_alive():
-                logger.error("Network thread died unexpectedly! Restarting...")
-                network_thread = network.start()
-
-    except (KeyboardInterrupt, SystemExit):
-        logger.info("Shutting down client...")
-
+        app.run()
     finally:
         network.stop()
-        if network_thread:
-            network_thread.join(timeout=1)
-        pygame.quit()
-        sys.exit()
 
 
 if __name__ == "__main__":

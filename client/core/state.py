@@ -1,44 +1,55 @@
-# client/core/state.py
-import queue
-from typing import Dict, Optional
 from client.core.player import Player
+from shared.world import Direction, neighbor
+
 
 class GameState:
-    """Local game state container."""
+    """The client's copy of the world, kept in sync by server messages."""
 
-    def __init__(self):
-        self.client_id: Optional[str] = None
-        self.player: Optional[Player] = None
-        # other_players maps id -> {"position": [x,y], "direction": str}
-        self.other_players: Dict[str, dict] = {}
-        self.message_queue: "queue.Queue[dict]" = queue.Queue()
-        self.connection_status: str = "Disconnected"
+    def __init__(self) -> None:
+        self.client_id: str | None = None
+        self.players: dict[str, Player] = {}
+        self._unanswered_moves = 0
 
-    # helpers to mutate state (thread-safe queue used for messages)
-    def push_message(self, msg: dict) -> None:
-        self.message_queue.put(msg)
+    @property
+    def player(self) -> Player | None:
+        """The local player, or None until the server has sent the initial state."""
+        return self.players.get(self.client_id) if self.client_id else None
 
-    def pop_message(self) -> Optional[dict]:
-        try:
-            return self.message_queue.get_nowait()
-        except queue.Empty:
-            return None
+    def predict_move(self, direction: Direction) -> None:
+        """Move the local player right away instead of waiting for the server's reply."""
+        target = neighbor(self.player.tile, direction)
+        if target:
+            self.player.move_to(target, direction)
+        self._unanswered_moves += 1
 
-    def update_init(self, client_id: str, players: dict) -> None:
-        self.client_id = client_id
-        self.other_players = players.copy()
+    def apply_message(self, message: dict) -> None:
+        match message["type"]:
+            case "init":
+                self.client_id = message["client_id"]
+                self.players = {
+                    player_id: Player(tuple(info["position"]), info["direction"])
+                    for player_id, info in message["players"].items()
+                }
+                self._unanswered_moves = 0
+            case "player_join":
+                self.players[message["id"]] = Player(
+                    tuple(message["position"]), message["direction"]
+                )
+            case "player_leave":
+                self.players.pop(message["id"], None)
+            case "player_update":
+                self._apply_update(message)
 
-    def add_player(self, client_id: str, info: dict) -> None:
-        self.other_players[client_id] = info.copy()
-
-    def remove_player(self, client_id: str) -> None:
-        self.other_players.pop(client_id, None)
-
-    def update_player(self, client_id: str, info: dict) -> None:
-        if client_id == self.client_id and self.player:
-            # update local player's authoritative position
-            self.player.position = info["position"]
-            self.player.direction = info.get("direction", self.player.direction)
-            self.player.animation.update_direction(self.player.direction)
+    def _apply_update(self, message: dict) -> None:
+        player = self.players.get(message["id"])
+        if player is None:
+            return
+        tile = tuple(message["position"])
+        if player is self.player:
+            self._unanswered_moves -= 1
+            # Older replies describe where we were; only the latest one can prove us wrong.
+            if self._unanswered_moves > 0 or tile == player.tile:
+                return
+            player.correct(tile, message["direction"])
         else:
-            self.other_players[client_id] = info.copy()
+            player.move_to(tile, message["direction"])

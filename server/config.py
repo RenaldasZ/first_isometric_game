@@ -1,17 +1,14 @@
-# server/config.py
-from pydantic_settings import BaseSettings
+from pydantic_settings import BaseSettings, SettingsConfigDict
 
 
 class Settings(BaseSettings):
-    """Server configuration with environment overrides."""
+    """Server settings. Override with GAME_* environment variables, e.g. GAME_PORT=9000."""
 
-    GRID_WIDTH: int = 40
-    GRID_HEIGHT: int = 40
-    MAX_PLAYERS: int = 100
+    model_config = SettingsConfigDict(env_prefix="GAME_")
+
+    HOST: str = "0.0.0.0"
+    PORT: int = 8000
     DEBUG: bool = True
-
-    class Config:
-        env_prefix = "GAME_"  # environment variables must start with GAME_
 
 
 settings = Settings()

@@ -1,85 +1,80 @@
-# client/core/network.py
-import websocket
 import json
-import time
 import logging
+import queue
 import threading
-from typing import Optional
-from client.core.state import GameState
 
-logger = logging.getLogger("client.network")
-logger.setLevel(logging.DEBUG)
+import websocket
+
+from shared.world import Direction
+
+logger = logging.getLogger(__name__)
+
+RECONNECT_DELAY = 2.0  # seconds
+
 
 class Network:
-    """WebSocket client that pushes parsed messages into GameState.message_queue."""
+    """WebSocket client on a background thread. Reconnects until stopped."""
 
-    def __init__(self, url: str, state: GameState):
+    def __init__(self, url: str) -> None:
         self.url = url
-        self.ws: Optional[websocket.WebSocketApp] = None
         self.is_connected = False
-        self.state = state
-        self._stop_flag = threading.Event()
+        self._messages: queue.Queue[dict] = queue.Queue()
+        self._ws: websocket.WebSocketApp | None = None
+        self._stopping = threading.Event()
+        self._thread = threading.Thread(target=self._run, daemon=True)
 
-    def _on_open(self, ws):
-        logger.info("WebSocket connected")
-        self.is_connected = True
-        self.state.connection_status = "Connected"
-
-    def _on_close(self, ws, close_status_code, close_msg):
-        logger.info("WebSocket disconnected")
-        self.is_connected = False
-        self.state.connection_status = "Disconnected"
-
-    def _on_message(self, ws, message):
-        try:
-            data = json.loads(message)
-            self.state.push_message(data)
-        except Exception as e:
-            logger.error("Failed to parse message: %s", e)
-
-    def _on_error(self, ws, error):
-        logger.error("WebSocket error: %s", error)
-
-    def connect(self):
-        """Create a WebSocketApp instance and run it (blocking)."""
-        self.ws = websocket.WebSocketApp(
-            self.url,
-            on_open=self._on_open,
-            on_close=self._on_close,
-            on_message=self._on_message,
-            on_error=self._on_error,
-        )
-        self.ws.run_forever()
-
-    def run_forever(self):
-        """Keep trying to connect. Intended to be run in a daemon thread."""
-        while not self._stop_flag.is_set():
-            try:
-                logger.debug("Attempting websocket connection to %s", self.url)
-                self.connect()
-            except Exception as e:
-                logger.error("WebSocket run_forever error: %s", e)
-            # short delay before reconnecting
-            time.sleep(2)
-
-    def start(self) -> threading.Thread:
-        thread = threading.Thread(target=self.run_forever, daemon=True)
-        thread.start()
-        return thread
+    def start(self) -> None:
+        self._thread.start()
 
     def stop(self) -> None:
-        self._stop_flag.set()
-        if self.ws:
-            try:
-                self.ws.close()
-            except Exception:
-                pass
+        self._stopping.set()
+        if self._ws:
+            self._ws.close()
+        self._thread.join(timeout=1)
 
-    def send_move(self, direction: str) -> None:
-        if self.ws and self.is_connected:
+    def poll(self) -> list[dict]:
+        """Return the messages received since the last call."""
+        messages = []
+        while True:
             try:
-                self.ws.send(json.dumps({"move": direction}))
-            except Exception as e:
-                logger.error("Failed to send move: %s", e)
-        else:
-            logger.debug("Cannot send move, not connected")
+                messages.append(self._messages.get_nowait())
+            except queue.Empty:
+                return messages
+
+    def send_move(self, direction: Direction) -> bool:
+        """Send a move. Returns False if it could not be sent."""
+        if not self.is_connected:
+            return False
+        try:
+            self._ws.send(json.dumps({"move": direction}))
+        except (websocket.WebSocketException, OSError) as error:
+            logger.warning("Could not send move: %s", error)
+            return False
+        return True
+
+    def _run(self) -> None:
+        while not self._stopping.is_set():
+            self._ws = websocket.WebSocketApp(
+                self.url,
+                on_open=self._on_open,
+                on_close=self._on_close,
+                on_message=self._on_message,
+                on_error=self._on_error,
+            )
+            self._ws.run_forever()
+            self.is_connected = False
+            self._stopping.wait(RECONNECT_DELAY)
+
+    def _on_open(self, _ws) -> None:
+        logger.info("Connected to %s", self.url)
+        self.is_connected = True
+
+    def _on_close(self, _ws, _code, _reason) -> None:
+        logger.info("Disconnected")
+        self.is_connected = False
+
+    def _on_message(self, _ws, message: str) -> None:
+        self._messages.put(json.loads(message))
+
+    def _on_error(self, _ws, error: Exception) -> None:
+        logger.error("WebSocket error: %s", error)
