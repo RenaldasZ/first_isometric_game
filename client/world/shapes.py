@@ -1,5 +1,8 @@
-from ursina import Entity, Vec3, color
-from ursina.shaders import lit_with_shadows_shader
+from math import cos, pi, sin
+
+from ursina import Entity, Mesh, Vec3, color
+
+from client.world.shaders import plain_shader
 
 
 def to_3d(x: float, y: float, height: float = 0) -> Vec3:
@@ -7,9 +10,45 @@ def to_3d(x: float, y: float, height: float = 0) -> Vec3:
     return Vec3(x + 0.5, height, -(y + 0.5))
 
 
-def lit_shape(parent: Entity, model: str, hex_color: str, position, scale) -> Entity:
-    """Create a simple shape that is lit by the sun and casts a shadow."""
-    return Entity(
+def lit_shape(parent: Entity, model, hex_color: str, position=(0, 0, 0), scale=1, shine=0.0) -> Entity:
+    """Create a one-color shape that is lit by the sun and casts a shadow."""
+    shape = Entity(
         parent=parent, model=model, color=color.hex(hex_color), position=position, scale=scale,
-        shader=lit_with_shadows_shader,
+        shader=plain_shader,
     )
+    shape.set_shader_input("shine", shine)
+    return shape
+
+
+def lathe(profile: list[tuple[float, float]], sides: int = 16, flutes: float = 0.0) -> Mesh:
+    """Spin a profile of (radius, height) points around the vertical axis, like a potter's wheel.
+
+    flutes > 0 cuts grooves into the side, as on a Greek column.
+    """
+    vertices, normals, triangles = [], [], []
+    for i, (radius, height) in enumerate(profile):
+        before, after = profile[max(i - 1, 0)], profile[min(i + 1, len(profile) - 1)]
+        slope_y, slope_r = after[1] - before[1], after[0] - before[0]
+        for side in range(sides + 1):
+            angle = 2 * pi * side / sides
+            r = radius * (1 - flutes * (side % 2))
+            vertices.append(Vec3(cos(angle) * r, height, sin(angle) * r))
+            normals.append(Vec3(cos(angle) * slope_y, -slope_r, sin(angle) * slope_y).normalized())
+    row = sides + 1
+    for i in range(len(profile) - 1):
+        for side in range(sides):
+            a, b = i * row + side, i * row + side + 1
+            triangles += [a, a + row, b, b, a + row, b + row]
+    return Mesh(vertices=vertices, triangles=triangles, normals=normals)
+
+
+def ring(inner: float, outer: float, sides: int = 48) -> Mesh:
+    """A flat ring lying on the ground."""
+    vertices, triangles = [], []
+    for side in range(sides + 1):
+        angle = 2 * pi * side / sides
+        for radius in (inner, outer):
+            vertices.append(Vec3(cos(angle) * radius, 0, sin(angle) * radius))
+    for i in range(0, sides * 2, 2):
+        triangles += [i, i + 1, i + 2, i + 1, i + 3, i + 2]
+    return Mesh(vertices=vertices, triangles=triangles)

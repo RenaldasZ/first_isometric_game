@@ -57,9 +57,10 @@ client/
 │   └── pathfinding.py      # A* search
 ├── world/                  # things you see on the map
 │   ├── hero.py             # animated 3D character
-│   ├── island.py           # ground, sea and light
-│   ├── shapes.py           # simple shapes, map -> 3D coordinates
-│   └── animated_shader.py  # character animation on the graphics card
+│   ├── island.py           # ground, sea, grass, rocks and ruins
+│   ├── light.py            # sun and shadows
+│   ├── shaders.py          # how surfaces look, runs on the graphics card
+│   └── shapes.py           # simple shapes, map -> 3D coordinates
 ├── scenes/
 │   └── game_scene.py       # connects everything, camera
 └── ui/

@@ -9,10 +9,7 @@ import bpy
 from mathutils import Matrix
 
 HEIGHT = 1.75  # in map tiles
-KEEP_DETAIL = 0.3  # share of the triangles to keep
-SKIN = (0.72, 0.43, 0.27, 1)
-CLOTH = (0.03, 0.22, 0.33, 1)
-CLOTH_FROM, CLOTH_TO = 0.36, 0.57  # as shares of the body height
+KEEP_DETAIL = 1.0  # share of the triangles to keep
 
 source, target = sys.argv[sys.argv.index("--") + 1:]
 
@@ -39,14 +36,12 @@ heights = [(body.matrix_world @ v.co).z for v in body.data.vertices]
 bottom, height = min(heights), max(heights) - min(heights)
 armature.scale *= HEIGHT / height
 
-# --- Color: paint by height, but keep the hands skin-colored ---
+# --- Color: store where each point is; client/world/shaders.py paints clothes from this ---
 arm_groups = {g.index for g in body.vertex_groups if "Arm" in g.name or "Hand" in g.name}
 colors = body.data.color_attributes.new("Color", "FLOAT_COLOR", "POINT")
 for vertex, z in zip(body.data.vertices, heights):
-    share = (z - bottom) / height
-    main_group = max(vertex.groups, key=lambda g: g.weight).group if vertex.groups else None
-    is_cloth = CLOTH_FROM < share < CLOTH_TO and main_group not in arm_groups
-    colors.data[vertex.index].color = CLOTH if is_cloth else SKIN
+    arm = sum(g.weight for g in vertex.groups if g.group in arm_groups)
+    colors.data[vertex.index].color = ((z - bottom) / height, min(arm, 1), 0, 1)
 body.data.color_attributes.active_color = colors
 bpy.context.view_layer.objects.active = body
 for polygon in body.data.polygons:

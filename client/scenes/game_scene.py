@@ -12,6 +12,7 @@ from client.core.state import GameState
 from client.ui.hud import Hud
 from client.world.hero import Hero
 from client.world.island import Island
+from client.world.light import add_sun
 from client.world.shapes import to_3d
 from shared.world import GRID_HEIGHT, GRID_WIDTH, Tile, in_bounds, neighbor
 
@@ -27,8 +28,9 @@ class GameScene(Entity):
         self.heroes: dict[str, Hero] = {}
 
         self.island = Island()
+        self.sun = add_sun()
         self.hover_marker = Entity(
-            model="quad", color=color.rgba(1, 1, 1, 0.35), rotation_x=90, enabled=False
+            model="quad", color=color.rgba(1, 1, 1, 0.22), rotation_x=90, enabled=False
         )
         self.hud = Hud()
 
@@ -100,9 +102,13 @@ class GameScene(Entity):
 
     @staticmethod
     def _hovered_tile() -> Tile | None:
-        point = mouse.world_point
-        if point is None:
-            return None
+        """Follow a straight line from the mouse, along the camera's view, down to the ground."""
+        point = (
+            camera.position
+            + camera.right * mouse.x * camera.fov
+            + camera.up * mouse.y * camera.fov
+        )
+        point -= camera.forward * (point.y / camera.forward.y)
         tile = (floor(point.x), floor(-point.z))
         return tile if in_bounds(tile) else None
 
