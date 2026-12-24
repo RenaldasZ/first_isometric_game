@@ -1,101 +1,111 @@
-import pygame
+from math import floor
+
+from ursina import Entity, camera, clamp, color, destroy, held_keys, mouse, time
 
 from client.config import (
-    BACKGROUND_COLOR, FPS, GRID_LINE_COLOR, HOVER_COLOR, OTHER_PLAYER_TILE_COLOR,
-    PLAYER_TILE_COLOR, TILE_COLOR, TILE_HEIGHT, TILE_WIDTH,
+    LOCAL_PLAYER_COLOR, OTHER_PLAYER_COLOR, ZOOM_MAX, ZOOM_MIN, ZOOM_START,
 )
-from client.core.grid import cart_to_iso, draw_tile, iso_to_cart
-from client.core.input import InputHandler
+from client.core.input import MoveControls
 from client.core.network import Network
-from client.core.sprites import Sprites
+from client.core.player import Player
 from client.core.state import GameState
-from client.ui.hud import draw_hud
+from client.ui.hud import Hud
+from client.world.hero import Hero
+from client.world.island import Island
+from client.world.shapes import to_3d
 from shared.world import GRID_HEIGHT, GRID_WIDTH, Tile, in_bounds, neighbor
 
 
-class GameScene:
-    """The main game loop: read input, update the world, draw it."""
+class GameScene(Entity):
+    """The running game. Ursina calls update() every frame and input() for every key press."""
 
-    def __init__(self, screen: pygame.Surface, sprites: Sprites, network: Network) -> None:
-        self.screen = screen
-        self.sprites = sprites
+    def __init__(self, network: Network) -> None:
+        super().__init__()
         self.network = network
         self.state = GameState()
-        self.input = InputHandler()
-        self.clock = pygame.time.Clock()
-        self.font = pygame.font.Font(None, 36)
-        self.camera = (0, 0)  # screen offset that keeps the local player centered
+        self.controls = MoveControls()
+        self.heroes: dict[str, Hero] = {}
 
-    def run(self) -> None:
-        while True:
-            delta_time = self.clock.tick(FPS) / 1000
-            events = pygame.event.get()
-            if any(event.type == pygame.QUIT for event in events):
-                return
-            self.update(events, delta_time)
-            self.draw()
-            pygame.display.flip()
+        self.island = Island()
+        self.hover_marker = Entity(
+            model="quad", color=color.rgba(1, 1, 1, 0.35), rotation_x=90, enabled=False
+        )
+        self.hud = Hud()
 
-    def update(self, events: list[pygame.event.Event], delta_time: float) -> None:
+        # The isometric view: no perspective, looking down along the map's diagonal.
+        camera.orthographic = True
+        camera.fov = ZOOM_START
+        camera.rotation = (30, -45, 0)
+        self._look_at((GRID_WIDTH / 2, GRID_HEIGHT / 2))
+
+    def input(self, key: str) -> None:
+        if key == "scroll up":
+            camera.fov = clamp(camera.fov - 1, ZOOM_MIN, ZOOM_MAX)
+        elif key == "scroll down":
+            camera.fov = clamp(camera.fov + 1, ZOOM_MIN, ZOOM_MAX)
+        elif key == "left mouse up":
+            self.controls.release()
+        elif key == "left mouse down" and self.state.player:
+            self.controls.press(self._hovered_tile(), self.state.player)
+
+    def update(self) -> None:
         for message in self.network.poll():
             self.state.apply_message(message)
         for player in self.state.players.values():
-            player.update(delta_time)
+            player.update(time.dt)
+        if self.state.player:
+            self._control_player(self.state.player)
 
-        player = self.state.player
-        if not player:
-            return
-        self._center_camera(player.position)
+        self._match_heroes_to_players()
+        for hero in self.heroes.values():
+            hero.refresh()
+        if self.state.player:
+            self._look_at(self.state.player.position)
 
+        hovered = self._hovered_tile()
+        self.hover_marker.enabled = hovered is not None
+        if hovered:
+            self.hover_marker.position = to_3d(*hovered, height=0.02)
+        self.hud.show(self.network.is_connected, len(self.state.players))
+
+    def _control_player(self, player: Player) -> None:
         if not self.network.is_connected:
-            self.input.reset()
+            self.controls.reset()
             return
-        direction = self.input.next_step(events, player, self._tile_at)
+        direction = self.controls.next_step(player, self._held_direction(), self._hovered_tile())
         if not direction or not neighbor(player.tile, direction):
             return
         if self.network.send_move(direction):
             self.state.predict_move(direction)
 
-    def draw(self) -> None:
-        self.screen.fill(BACKGROUND_COLOR)
-        if self.state.player:
-            self._draw_ground()
-            self._draw_players()
-        draw_hud(self.screen, self.font, self.network.is_connected, len(self.state.players))
+    def _match_heroes_to_players(self) -> None:
+        """Add characters for new players and remove those of players who are gone."""
+        for player_id, hero in list(self.heroes.items()):
+            if self.state.players.get(player_id) is not hero.player:
+                hero.remove()
+                destroy(hero)
+                del self.heroes[player_id]
+        for player_id, player in self.state.players.items():
+            if player_id not in self.heroes:
+                is_local = player is self.state.player
+                self.heroes[player_id] = Hero(
+                    player, LOCAL_PLAYER_COLOR if is_local else OTHER_PLAYER_COLOR
+                )
 
-    def _draw_ground(self) -> None:
-        view = self.screen.get_rect()
-        for y in range(GRID_HEIGHT):
-            for x in range(GRID_WIDTH):
-                left, top = self._to_screen((x, y))
-                if view.colliderect(left - TILE_WIDTH // 2, top, TILE_WIDTH, TILE_HEIGHT):
-                    draw_tile(self.screen, left, top, TILE_COLOR)
-                    draw_tile(self.screen, left, top, GRID_LINE_COLOR, line_width=1)
+    @staticmethod
+    def _held_direction() -> Tile:
+        dx = max(held_keys["d"], held_keys["right arrow"]) - max(held_keys["a"], held_keys["left arrow"])
+        dy = max(held_keys["s"], held_keys["down arrow"]) - max(held_keys["w"], held_keys["up arrow"])
+        return dx, dy
 
-    def _draw_players(self) -> None:
-        # Far to near, so closer players cover the ones behind them.
-        players = sorted(self.state.players.values(), key=lambda p: sum(p.position))
-        for player in players:
-            is_local = player is self.state.player
-            color = PLAYER_TILE_COLOR if is_local else OTHER_PLAYER_TILE_COLOR
-            draw_tile(self.screen, *self._to_screen(player.position), color)
+    @staticmethod
+    def _hovered_tile() -> Tile | None:
+        point = mouse.world_point
+        if point is None:
+            return None
+        tile = (floor(point.x), floor(-point.z))
+        return tile if in_bounds(tile) else None
 
-        hovered = self._tile_at(pygame.mouse.get_pos())
-        if in_bounds(hovered):
-            draw_tile(self.screen, *self._to_screen(hovered), HOVER_COLOR, line_width=2)
-
-        for player in players:
-            sprite = self.sprites[player.direction]
-            self.screen.blit(sprite, sprite.get_rect(center=self._to_screen(player.position)))
-
-    def _center_camera(self, position: tuple[float, float]) -> None:
-        iso_x, iso_y = cart_to_iso(*position)
-        width, height = self.screen.get_size()
-        self.camera = (round(width / 2 - iso_x), round(height / 2 - iso_y))
-
-    def _to_screen(self, position: tuple[float, float]) -> tuple[int, int]:
-        iso_x, iso_y = cart_to_iso(*position)
-        return round(iso_x + self.camera[0]), round(iso_y + self.camera[1])
-
-    def _tile_at(self, point: tuple[int, int]) -> Tile:
-        return iso_to_cart(point[0] - self.camera[0], point[1] - self.camera[1])
+    @staticmethod
+    def _look_at(position: tuple[float, float]) -> None:
+        camera.position = to_3d(*position, height=0.8) - camera.forward * 60

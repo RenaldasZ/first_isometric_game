@@ -7,5 +7,5 @@ uvicorn[standard]==0.32.0
 websockets==13.1
 
 # Client
-pygame-ce==2.5.2
+ursina==8.3.0
 websocket-client==1.8.0

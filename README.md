@@ -1,7 +1,7 @@
 # first_isometric_game
 
-An isometric multiplayer game prototype. Players share a 40x40 map and see each other move in real time.
-The client is written with pygame, the server with Litestar, and they talk over WebSockets.
+A 3D isometric multiplayer game prototype. Players share a 40x40 map and see each other move in real time.
+The client is written with Ursina, the server with Litestar, and they talk over WebSockets.
 
 ## Run
 
@@ -25,6 +25,7 @@ Server settings can be overridden with the environment variables `GAME_HOST`, `G
 
 - **WASD / arrow keys**: move in 8 directions
 - **Left mouse button**: walk to a tile (hold to follow the cursor)
+- **Mouse wheel**: zoom
 
 ## Tests
 
@@ -46,22 +47,26 @@ server/
 └── config.py           # settings from environment variables
 
 client/
-├── main.py             # entrypoint
-├── config.py           # window, colors, sizes, player speed
-├── core/
-│   ├── network.py      # WebSocket connection on a background thread
-│   ├── state.py        # local copy of the world, move prediction
-│   ├── player.py       # a player and its smooth movement
-│   ├── input.py        # keyboard and mouse
-│   ├── pathfinding.py  # A* search
-│   ├── grid.py         # map <-> screen coordinates, tile drawing
-│   └── sprites.py      # image loading
+├── main.py                 # entrypoint
+├── config.py               # window, zoom, colors, player speed
+├── core/                   # game rules on the client, no graphics
+│   ├── network.py          # WebSocket connection on a background thread
+│   ├── state.py            # local copy of the world, move prediction
+│   ├── player.py           # a player and its smooth movement
+│   ├── input.py            # turns keys and clicks into steps
+│   └── pathfinding.py      # A* search
+├── world/                  # things you see on the map
+│   ├── hero.py             # animated 3D character
+│   ├── island.py           # ground, sea and light
+│   ├── shapes.py           # simple shapes, map -> 3D coordinates
+│   └── animated_shader.py  # character animation on the graphics card
 ├── scenes/
-│   └── game_scene.py   # game loop, camera, drawing
+│   └── game_scene.py       # connects everything, camera
 └── ui/
-    └── hud.py          # status text
+    └── hud.py              # status text
 
-assets/media/           # character images, one per direction
+assets/models/hero.glb      # character model, made by tools/convert_hero.py
+tools/convert_hero.py       # Blender script: Mixamo FBX -> game model
 tests/
 ```
 

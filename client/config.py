@@ -1,23 +1,17 @@
-"""Client-side settings: window, colors, sizes and speed."""
+"""Client-side settings: window, camera, colors and speed."""
 from pathlib import Path
 
 SERVER_URL = "ws://127.0.0.1:8000/"
-SPRITES_DIR = Path(__file__).resolve().parents[1] / "assets" / "media"
+HERO_MODEL = Path(__file__).resolve().parents[1] / "assets" / "models" / "hero.glb"
 
-SCREEN_WIDTH = 1800
-SCREEN_HEIGHT = 900
-FPS = 60
-
-TILE_WIDTH = 192
-TILE_HEIGHT = 96
-SPRITE_SIZE = (150, 150)
+WINDOW_SIZE = (1600, 900)
+ZOOM_START, ZOOM_MIN, ZOOM_MAX = 7, 3, 30  # map tiles visible from top to bottom
 
 PLAYER_SPEED = 4.0  # tiles per second
 
-BACKGROUND_COLOR = (0, 128, 128)
-TILE_COLOR = (153, 101, 21)
-GRID_LINE_COLOR = (0, 0, 0)
-PLAYER_TILE_COLOR = (255, 0, 0)
-OTHER_PLAYER_TILE_COLOR = (0, 0, 255)
-HOVER_COLOR = (255, 0, 0)
-TEXT_COLOR = (255, 255, 255)
+SEA_COLOR = "#1b6f8f"
+GROUND_COLOR = "#c2a36b"
+GRID_LINE_COLOR = "#a3854f"
+GOLD_COLOR = "#e0b040"
+LOCAL_PLAYER_COLOR = "#e0b040"
+OTHER_PLAYER_COLOR = "#3d7bd9"

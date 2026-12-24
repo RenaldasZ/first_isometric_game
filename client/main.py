@@ -2,16 +2,15 @@
 import argparse
 import logging
 
-import pygame
+from ursina import Ursina
 
-from client.config import SCREEN_HEIGHT, SCREEN_WIDTH, SERVER_URL, SPRITES_DIR
+from client.config import SERVER_URL, WINDOW_SIZE
 from client.core.network import Network
-from client.core.sprites import load_sprites
 from client.scenes.game_scene import GameScene
 
 
 def main() -> None:
-    parser = argparse.ArgumentParser(description="Isometric multiplayer client")
+    parser = argparse.ArgumentParser(description="3D isometric multiplayer client")
     parser.add_argument("--server", default=SERVER_URL, help="WebSocket URL (default: %(default)s)")
     args = parser.parse_args()
 
@@ -20,20 +19,16 @@ def main() -> None:
         format="%(asctime)s [%(levelname)s] %(name)s: %(message)s",
     )
 
-    pygame.init()
-    screen = pygame.display.set_mode((SCREEN_WIDTH, SCREEN_HEIGHT))
-    pygame.display.set_caption("Isometric Multiplayer (Client)")
-
+    app = Ursina(
+        title="Isometric Multiplayer", size=WINDOW_SIZE, borderless=False, development_mode=False
+    )
     network = Network(args.server)
-    scene = GameScene(screen, load_sprites(SPRITES_DIR), network)
+    GameScene(network)
     network.start()
     try:
-        scene.run()
-    except KeyboardInterrupt:
-        pass
+        app.run()
     finally:
         network.stop()
-        pygame.quit()
 
 
 if __name__ == "__main__":
