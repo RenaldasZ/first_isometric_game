@@ -8,5 +8,5 @@ websockets==13.1
 
 # Client
 ursina==8.3.0
-watchfiles==0.24.0  # client.dev
+watchfiles==0.24.0  # restarts the server and client.dev when the code changes
 websocket-client==1.8.0

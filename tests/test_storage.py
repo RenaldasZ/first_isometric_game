@@ -14,11 +14,12 @@ class StorageTest(unittest.TestCase):
             path = Path(folder) / "data" / "game.db"
             storage = Storage(str(path))
             jonas = storage.create("my key", Profile("Jonas", cloth="blue", keepsake="anchor"))
+            ona = storage.create("my key", Profile("Ona", gender="female", hair_style="long"))
             storage._database.close()
             self.assertNotIn(b"my key", path.read_bytes())
 
             storage = Storage(str(path))
-            self.assertEqual(storage.characters_of("my key"), [jonas])
+            self.assertEqual(storage.characters_of("my key"), [jonas, ona])
             self.assertEqual(storage.characters_of("another key"), [])
             storage._database.close()
 
@@ -64,6 +65,7 @@ class StorageTest(unittest.TestCase):
 
             storage = Storage(path)
             self.assertEqual(storage.characters_of("a")[0].quest, HayQuest())
+            self.assertEqual(storage.characters_of("a")[0].profile.gender, "male")
             quest = HayQuest("raking").after_stroke(1)
             storage.save_quest("1", quest)
             storage._database.close()

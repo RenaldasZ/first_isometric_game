@@ -2,7 +2,7 @@ import unittest
 from typing import get_args
 
 from server.world import HEAL_PAUSE, World
-from shared.profile import Keepsake, Profile, is_good_name
+from shared.profile import Gender, Keepsake, Profile, is_good_name
 from shared.units import STATS, stats_of
 
 
@@ -18,6 +18,10 @@ class ProfileTest(unittest.TestCase):
             better = [key for key in plain if changed[key] != plain[key]]
             self.assertEqual(len(better), 1, keepsake)
             self.assertGreater(changed[better[0]], plain[better[0]])
+
+    def test_a_heroine_is_as_strong_as_a_hero(self):
+        hero, heroine = (stats_of("player", Profile("Testas", gender=gender)) for gender in get_args(Gender))
+        self.assertEqual(hero, heroine)
 
     def test_the_shell_heals_faster(self):
         world = World()

@@ -1,23 +1,25 @@
-"""The animated 3D bodies of characters. The model is made by tools/convert_hero.py."""
+"""The animated 3D bodies of characters. The models are made by tools/convert_hero.py and convert_heroine.py."""
+from pathlib import Path
+
 from direct.actor.Actor import Actor
 from panda3d.core import Filename
 
-from client.config import HERO_MODEL
-from client.world.looks import ALL_PARTS
+from client.world.looks import ALL_PARTS, MODELS, Look, look_of
 from client.world.shaders import character_shader
+from shared.profile import Profile
 
 # Making a body takes longer than drawing two frames. So when someone dies or leaves,
-# the body is kept here for the next one who wears the same parts.
-_spare: dict[tuple[str, ...], list[Actor]] = {}
+# the body is kept here for the next one who has the same model and wears the same parts.
+_spare: dict[tuple[Path, tuple[str, ...]], list[Actor]] = {}
 
 
-def take_body(wears: tuple[str, ...]) -> Actor:
-    """wears says which parts of the model to keep, see looks.py."""
-    if _spare.get(wears):
-        return _spare[wears].pop()
-    body = Actor(Filename.fromOsSpecific(str(HERO_MODEL)))
-    for part in ALL_PARTS.difference(wears):
-        body.find(f"**/{part}").removeNode()
+def take_body(look: Look) -> Actor:
+    spare = _spare.get((look.model, look.wears))
+    if spare:
+        return spare.pop()
+    body = Actor(Filename.fromOsSpecific(str(look.model)))
+    for part in ALL_PARTS.difference(look.wears):
+        body.findAllMatches(f"**/{part}").detach()
     body.setAttrib(character_shader)
     body.setTwoSided(True)
     body.setH(180)  # the model itself faces -z
@@ -25,12 +27,19 @@ def take_body(wears: tuple[str, ...]) -> Actor:
     return body
 
 
-def put_away(body: Actor, wears: tuple[str, ...]) -> None:
+def prepare_bodies() -> None:
+    """Read every model before the game starts. Later it would stop the picture when someone joins."""
+    for gender in MODELS:
+        look = look_of("player", Profile("", gender=gender))
+        put_away(take_body(look), look)
+
+
+def put_away(body: Actor, look: Look) -> None:
     body.stop()
     for animation in body.getAnimNames():
         body.setControlEffect(animation, 0.0)
     body.detachNode()
-    _spare.setdefault(wears, []).append(body)
+    _spare.setdefault((look.model, look.wears), []).append(body)
 
 
 def follow_joint(body: Actor, joint: str):

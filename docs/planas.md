@@ -11,7 +11,8 @@ Po kiekvieno žingsnio žaidimas veikia, ir jį galima išbandyti.
 
 ## Žingsniai
 
-- [x] **1. Personažo susikūrimas.** Langas prieš žaidimą: vardas, plaukai, spalvos, daiktas iš pintinės.
+- [x] **1. Personažo susikūrimas.** Langas prieš žaidimą: vaikinas ar mergina, vardas, plaukai, spalvos,
+      daiktas iš pintinės. Mergina tokia pat stipri kaip vaikinas, skiriasi tik išvaizda.
       Vardai matomi virš galvų, visi žaidėjai mato vienas kito išvaizdą.
       Naktis, audra ir pintinė dar nenupieštos.
 - [x] **2. Išsaugojimas.** Serveris prisimena iki 3 personažų, paleidus žaidimą renkiesi iš sąrašo.
@@ -26,6 +27,8 @@ Po kiekvieno žingsnio žaidimas veikia, ir jį galima išbandyti.
       Kol neturi šakių, pulti negali, bet ir ciklopas jo nepuola (laikina, iki 6 žingsnio).
       Kiekvienas žaidėjas turi savo eigą, serveris ją prisimena.
       Kai kas nors grėbia, kiti mato judesį, bet ne kupetas: kiekvienas mato savo.
+- [ ] **5b. Daržovės.** Pirmas Aitros darbas visiems: priskinti daržovių. Už jį ji ką nors duoda.
+      Šieno grėbimas lieka paskutinis, nes su juo žaidėjas gauna ginklą – šakes.
 - [ ] **6. Ciklopo užpuolimas.** Jis išlipa iš jūros ir krisdamas pasako savo žodžius.
 - [ ] **7. Lygiai.** Patirtis už priešus ir silpnesni priešai, su kuriais galima sustiprėti.
 - [ ] **8. Akmuo ir dovana.** Pakelti galima tik sustiprėjus. Dovana priklauso nuo daikto iš pintinės.
@@ -33,7 +36,8 @@ Po kiekvieno žingsnio žaidimas veikia, ir jį galima išbandyti.
 
 ## Ką dar reikia sutarti
 
-- **Mergina.** Dabar turime tik vyro modelį. Merginai reikės antro modelio, pavyzdžiui, iš Mixamo.
 - **Ciklopas ir daug žaidėjų.** Vienas jį jau nugalėjo, kitas dar ne. Siūlymas: į salą atplaukia
   vis kitas ciklopas, o serveris kiekvienam žaidėjui atskirai prisimena, ar jis savo jau įveikė.
+- **Dovana už daržoves.** Siūlymas: Aitros ryšulėlis su duona ir sūriu. Suvalgius
+  vieną kartą atsistato gyvybės, tad jis pravers kovoje su ciklopu.
 - **Silpnesni priešai.** Kas jie? Siūlymas: šernai, kuriuos į salą siunčia Arėjas.

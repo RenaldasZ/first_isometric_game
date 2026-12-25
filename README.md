@@ -81,7 +81,7 @@ client/
 │   └── input.py            # turns keys and clicks into steps
 ├── world/                  # things you see on the map
 │   ├── character.py        # animated 3D body of a player or an enemy
-│   ├── bodies.py           # loads the hero model and uses its copies again
+│   ├── bodies.py           # loads the hero models and uses their copies again
 │   ├── looks.py            # colors, clothes and sizes of everyone
 │   ├── name_tag.py         # a player's name above the head
 │   ├── cleanup.py          # hides and removes things
@@ -121,10 +121,14 @@ client/
     ├── curtain.py          # dark screen with a line of the story
     └── hud.py              # status, your HP, help
 
-assets/models/hero.glb      # character model, made by tools/convert_hero.py
+assets/models/hero.glb      # model of the men and the cyclops, made by tools/convert_hero.py
+assets/models/heroine.glb   # model of the women, made by tools/convert_heroine.py
 assets/textures/            # surfaces, made by tools/make_textures.py
 tools/convert_hero.py       # Blender script: Mixamo FBX -> game model
 tools/hero_outfit.py        # hair, beards and clothes
+tools/convert_heroine.py    # Blender script: a woman made with the MPFB extension -> game model
+tools/heroine_outfit.py     # her face, hair and clothes
+tools/hero_moves.py         # standing, running, raking and fighting, the same for both
 tools/hero_poses.py         # bends elbows and knees, keeps hands on the pitchfork
 tools/make_textures.py      # Blender script that makes the textures
 docs/                       # the story and the plan, in Lithuanian

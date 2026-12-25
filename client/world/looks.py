@@ -1,11 +1,13 @@
 """What everyone looks like: colors, clothes, weapon and size."""
 from collections.abc import Callable
 from dataclasses import dataclass, replace
+from pathlib import Path
 
 from ursina import Entity
 
+from client.config import HERO_MODEL, HEROINE_MODEL
 from client.world.weapons import make_club, make_pitchfork, make_trident
-from shared.profile import Cloth, HairColor, HairStyle, Profile, Skin
+from shared.profile import Cloth, Gender, HairColor, HairStyle, Profile, Skin
 from shared.units import Kind
 
 
@@ -19,9 +21,9 @@ class Look:
     trim: tuple[float, float, float]
     hair: tuple[float, float, float]
     make_weapon: Callable[[Entity], Entity] | None
-    attack: str  # name of the animation in hero.glb
+    attack: str  # name of the animation in the model
     attack_hits_at: float  # seconds into that animation
-    wears: tuple[str, ...]  # which parts of hero.glb, see tools/hero_outfit.py
+    wears: tuple[str, ...]  # which parts of the model, see tools/hero_outfit.py
     # For a weapon in one hand, how it is tilted: 0 = upright, 90 = pointing forward. Each pair is
     # (time, tilt), where time 1 is the moment of the hit. Empty = a long shaft for both hands.
     tilts: tuple[tuple[float, float], ...] = ()
@@ -29,8 +31,11 @@ class Look:
     mantle: tuple[float, float, float] | None = None  # cape and shawl; None = the same as cloth
     width: float = 1.0  # less than 1 = slimmer
     has_one_eye: bool = False
+    model: Path = HERO_MODEL
+    height: float = 1.75  # of the model, in map tiles, before it is scaled
 
 
+# Clothes and hair. A model does not need to have all of them.
 ALL_PARTS = {
     "hair", "short_hair", "beard", "tunic", "skirt", "belt", "cape", "pins", "robe", "sleeves", "hood",
 }
@@ -38,6 +43,7 @@ ALL_PARTS = {
 Color = tuple[float, float, float]
 
 # What a player can choose. The names come from shared/profile.py.
+MODELS: dict[Gender, tuple[Path, float]] = {"male": (HERO_MODEL, 1.75), "female": (HEROINE_MODEL, 1.65)}  # and heights
 HAIR_PARTS: dict[HairStyle, str] = {"short": "short_hair", "long": "hair"}
 HAIR_COLORS: dict[HairColor, Color] = {
     "brown": (0.20, 0.105, 0.05),
@@ -94,8 +100,11 @@ def look_of(kind: Kind, profile: Profile | None) -> Look:
     look = LOOKS[kind]
     if not profile:
         return look
+    model, height = MODELS[profile.gender]
     return replace(
         look,
+        model=model,
+        height=height,
         hair=HAIR_COLORS[profile.hair_color],
         skin=SKIN_COLORS[profile.skin],
         cloth=CLOTH_COLORS[profile.cloth],

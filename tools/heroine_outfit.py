@@ -4,14 +4,14 @@ Used by convert_heroine.py, runs inside Blender. Vertex colors mean the same as 
 skin: alpha = 1 minus redness (lips, cheeks); eyes: red = 0 white, 0.5 iris, 1 black.
 """
 import random
-from math import acos, atan2, cos, exp, pi, sin
+from math import atan2, cos, exp, pi, sin
 
 from hero_outfit import HAIR, TUNIC, Part, body_radius, make_skirt, smooth
 from mathutils import Vector
 from mathutils.bvhtree import BVHTree
 
 EYES = 7 / 8
-WAIST, HEM = 1.045, 0.50  # the hem reaches the knees
+WAIST, HEM = 1.075, 0.59  # the hem is just above the knees
 rng = random.Random(3)
 
 
@@ -116,6 +116,17 @@ def make_body(woman, joints):
     return part
 
 
+def soften_face(body, woman):
+    """Light falls on the face as if it was rounder, so there are no hard shadows that make it look old."""
+    middle = Vector((0, woman.eye.y + 0.075, woman.eye.z - 0.03))
+    normals = []
+    for vertex, normal in zip(body.data.vertices, body.data.vertex_normals):
+        p, normal = vertex.co, normal.vector.copy()
+        on_face = smooth(-0.02, 0.03, middle.y - p.y) * smooth(-0.105, -0.075, p.z - middle.z)
+        normals.append(normal.lerp((p - middle).normalized(), 0.65 * on_face).normalized())
+    body.data.normals_split_custom_set_from_vertices(normals)
+
+
 def make_face(woman):
     """Eyes, upper lashes and eyebrows."""
     part = Part("face")
@@ -136,18 +147,18 @@ def make_face(woman):
                 rim.append(part.add(center + way * radius * out, (tone, 0.5, EYES, 0), head))
             part.faces += [(middle, rim[s], rim[(s + 1) % 16]) for s in range(16)]
 
-        for _ in range(110):  # an eyebrow of short hairs
+        for _ in range(170):  # an eyebrow of short hairs
             u = rng.random()
             x = center.x + side * (-0.017 + 0.041 * u)
-            z = center.z + 0.019 + 0.006 * sin(u * 2.4) - 0.0035 * u + rng.uniform(-1, 1) * 0.0024 * (1 - u * 0.7)
+            z = center.z + 0.0245 + 0.0035 * sin(u * 2.7) - 0.0065 * u + rng.uniform(-1, 1) * 0.0020 * (1 - u * 0.7)
             spot, normal, _, _ = woman.skin_tree.ray_cast(Vector((x, -1, z)), Vector((0, 1, 0)))
             if not spot:
                 continue
-            way = Vector((side * 0.8, 0.12, 0.42 * (1 - u * 1.5)))
+            way = Vector((side * 0.8, 0.12, 0.14 * (1 - u * 2.6)))
             way = (way - normal * way.dot(normal)).normalized()
             wide = normal.cross(way) * 0.0006
-            root = spot + normal * 0.0025  # closer ones would flicker, the camera is far away
-            tint = (0.1, 0.3, HAIR, 0)
+            root = spot + normal * 0.0035  # closer ones would flicker, the camera is far away
+            tint = (0.3, 0.4, HAIR, 0)
             part.faces.append((
                 part.add(root - wide, tint, head), part.add(root + wide, tint, head),
                 part.add(root + way * 0.008 + normal * 0.0005, tint, head),
@@ -183,117 +194,188 @@ def add_tube(part, centers, radius, sides, shade, weights):
         previous = ring
 
 
-def comb_back(part, woman):
-    """Hair parted in the middle and combed back to the neck. Returns where it is tied."""
-    scalp = {i for i in woman.of("scalp", 0.4)}
-    points = [woman.points[i] for i in scalp]
-    front_y, back_y = min(p.y for p in points), max(p.y for p in points)
-    middle = Vector((0, (front_y + back_y) / 2, woman.eye.z - 0.01))
-    widest = max(abs(p.x) for p in points if p.z > woman.eye.z + 0.046)
-    tie = Vector((0, back_y - 0.010, woman.eye.z - 0.103))
-    head = {"Head": 1}
+class Head:
+    """Where hair can be: the skull is felt from a point in its middle."""
 
-    def surface(way, away):
+    def __init__(self, woman):
+        self.woman = woman
+        self.scalp = {i for i in woman.of("scalp", 0.4)}
+        points = [woman.points[i] for i in self.scalp]
+        self.back = max(p.y for p in points)
+        self.middle = Vector((0, (min(p.y for p in points) + self.back) / 2, woman.eye.z - 0.01))
+        self.widest = max(abs(p.x) for p in points if p.z > woman.eye.z + 0.046)
+        hairline = min((p for p in points if abs(p.x) < 0.012), key=lambda p: p.y)
+        self.front = atan2(hairline.z - self.middle.z, self.middle.y - hairline.y)  # angle of the hairline
+
+    def surface(self, way, away):
+        """A point above the skull in this direction from its middle. The ears are not felt."""
         way = way.normalized()
-        spot, _, _, distance = woman.skull_tree.ray_cast(middle + way * 0.5, -way)
-        reach = min(0.5 - distance if spot else 0.09, widest / max(abs(way.x), 0.01))
-        return middle + way * (reach + away)
+        spot, _, _, distance = self.woman.skull_tree.ray_cast(self.middle + way * 0.5, -way)
+        reach = min(0.5 - distance if spot else 0.09, self.widest / max(abs(way.x), 0.01))
+        return self.middle + way * (reach + away)
 
-    # A thin cap under the locks, so no skin shows through.
-    copies = {}
-    for face in woman.skin:
-        center = sum((woman.points[i] for i in face), Vector()) / len(face)
-        lowest = woman.eye.z + (0.072 if abs(center.x) < 0.02 else 0.092)  # of the hair above the face
-        if not scalp.issuperset(face) or (center.y < middle.y - 0.015 and center.z < lowest):
-            continue
-        for i in face:
-            if i not in copies:
-                copies[i] = part.add(woman.points[i] + woman.normals[i] * 0.006, (0.12, 0.4, HAIR, 0), head)
-        part.faces.append(tuple(copies[i] for i in face))
+    def add_cap(self, part):
+        """A thin layer under the locks, so no skin shows through."""
+        woman, copies = self.woman, {}
+        for face in woman.skin:
+            center = sum((woman.points[i] for i in face), Vector()) / len(face)
+            lowest = woman.eye.z + (0.066 if abs(center.x) < 0.02 else 0.088)  # of the hair above the face
+            if not self.scalp.issuperset(face) or (center.y < self.middle.y - 0.015 and center.z < lowest):
+                continue
+            for i in face:
+                if i not in copies:
+                    copies[i] = part.add(woman.points[i] + woman.normals[i] * 0.005, (0.15, 0.4, HAIR, 0), {"Head": 1})
+            part.faces.append(tuple(copies[i] for i in face))
 
-    hairline = min((p for p in points if abs(p.x) < 0.012), key=lambda p: p.y)
-    start = atan2(hairline.z - middle.z, middle.y - hairline.y)
-    locks, joints = 340, 14
+
+def add_lock(part, path, out_from, width, shade, tone, weights):
+    """A flat lock with a ridge in the middle. width, tone and weights are functions of t from 0 to 1."""
+    previous = None
+    for k, p in enumerate(path):
+        t = k / (len(path) - 1)
+        along = (path[min(k + 1, len(path) - 1)] - path[max(k - 1, 0)]).normalized()
+        out = p - out_from
+        out.z *= 1 - smooth(0.3, 0.6, t)  # lower down, "out" is away from the neck
+        out.normalize()
+        across = along.cross(out).normalized() * width(t)
+        row = [
+            part.add(p - across, (max(tone(t) - 0.22, 0), shade, HAIR, 0), weights(p)),
+            part.add(p + out * width(t) * 0.5, (tone(t) + 0.25, shade, HAIR, 0), weights(p)),
+            part.add(p + across, (max(tone(t) - 0.22, 0), shade, HAIR, 0), weights(p)),
+        ]
+        if previous:
+            part.faces += [(previous[j], previous[j + 1], row[j + 1], row[j]) for j in (0, 1)]
+        previous = row
+
+
+def hangs_from(top, bottom):
+    """Hair near the head moves with it, lower down it lies on the back."""
+    def weights(p):
+        share = 0.85 * smooth(0, 1, (top - p.z) / (top - bottom))
+        return {"Head": 1 - share, "Spine2": share}
+    return weights
+
+
+def make_loose_hair(woman):
+    """Long wavy hair, parted in the middle. It frames the face and falls on the back."""
+    part, head = Part("hair"), Head(woman)
+    head.add_cap(part)
+    chin, end = woman.eye.z - 0.105, 1.15
+    weights = hangs_from(chin + 0.03, end)
+    locks, joints = 420, 22
     for n in range(locks):
         side = 1 if n % 2 else -1
-        u = min(max((n // 2 + rng.random()) / (locks / 2), 0), 1)
-        angle = start + 0.01 + u * (2.62 - start)
-        a = surface(Vector((side * 0.006, -cos(angle), sin(angle))), 0.002)
-        # The front locks hang over the temples, the last ones go straight back.
-        over_ear = Vector((side, -0.62, 0.30)).lerp(Vector((side, -0.10, 0.42)), smooth(0, 0.3, u))
-        over_ear = over_ear.lerp(Vector((side * 0.10, 1, 0.25)), smooth(0.15, 1.0, u))
-        b = surface(over_ear, 0.004)
-        c = tie + Vector((side * abs(rng.gauss(0, 0.008)), rng.gauss(0, 0.004), rng.gauss(0, 0.008)))
-        pull = b * 2 - (a + c) * 0.5
-        lift, width, shade = rng.uniform(0.012, 0.030), rng.uniform(0.0050, 0.0085), rng.random()
-        wave, path = 5 * u + rng.uniform(-0.6, 0.6), []
-        for k in range(joints):
-            t = k / (joints - 1)
-            p = a * (1 - t) ** 2 + pull * 2 * t * (1 - t) + c * t * t
-            on_head = surface(p - middle, lift * smooth(-0.06, 0.30, t) + 0.004 * t * sin(t * 12 + wave))
-            if t > 0.62 and (p - middle).length > (on_head - middle).length:
-                on_head = on_head.lerp(p, smooth(0.62, 0.85, t))
-            sway = 0.006 * sin(t * 12 + wave) * smooth(0.05, 0.3, t) * (1 - smooth(0.7, 0.95, t))
-            path.append(on_head + Vector((0, 0.6, 0.8)) * sway)
-        previous = None
-        for k, p in enumerate(path):
-            t = k / (joints - 1)
-            along = (path[min(k + 1, joints - 1)] - path[max(k - 1, 0)]).normalized()
-            out = (p - middle).normalized()
-            across = along.cross(out).normalized() * (width * (1 - 0.5 * t) + 0.0004)
-            tone = 0.60 * smooth(-0.02, 0.35, t) - 0.25 * smooth(0.6, 1, t)  # dark at the parting
-            row = [
-                part.add(p - across, (max(tone - 0.25, 0), shade, HAIR, 0), head),
-                part.add(p + out * width * 0.5, (tone + 0.3, shade, HAIR, 0), head),
-                part.add(p + across, (max(tone - 0.25, 0), shade, HAIR, 0), head),
-            ]
-            if previous:
-                part.faces += [(previous[j], previous[j + 1], row[j + 1], row[j]) for j in (0, 1)]
-            previous = row
-
-    # A few loose curls in front of the ears.
-    for side in (1, -1):
-        for n in range(4):
-            top = surface(Vector((side, -0.42 + 0.07 * n, 0.22)), 0.006)
-            turn, long = rng.uniform(0, 6), rng.uniform(0.075, 0.120)
-            path = [
-                top + Vector((side * (0.004 * sin(turn + 9 * t) + 0.004), 0.006 * cos(turn + 9 * t), -long * t))
-                for t in (k / 9 for k in range(10))
-            ]
-            add_tube(part, path, lambda t: 0.0030 * (1 - 0.7 * t), 5, 0.6, lambda t: head)
-    return tie
-
-
-def make_braid(woman):
-    part = Part("hair")
-    tie = comb_back(part, woman)
-    length, joints = 0.35, 40
-    for strand in range(3):
+        u = min(max((n // 2 + rng.random()) / (locks / 2), 0), 1)  # 0 = at the forehead, 1 = at the back
+        start = head.front + 0.01 + u * (2.5 - head.front)
+        root = Vector((side * 0.004, -cos(start), sin(start)))
+        turn = 1.22 + 1.90 * u ** 0.8  # where it goes down: 0 = in front of the face, pi = behind
+        down = Vector((side * sin(turn), -cos(turn), -0.32))
+        lift, shade = rng.uniform(0.007, 0.018), rng.random()
+        wave, long = rng.uniform(-0.9, 0.9) + 4 * u, rng.uniform(0, 0.07)
+        spread = rng.uniform(0.42, 0.72)
+        falls_in_front = u < 0.24
         path = []
         for k in range(joints):
             t = k / (joints - 1)
-            a = 2 * pi * (t * 4.5 + strand / 3)
-            thin = 1 - 0.5 * t
-            y = 0.012 + 0.010 * sin(2 * a) * thin + 0.028 * smooth(0, 0.25, t)
-            path.append(tie + Vector((sin(a) * 0.015 * thin, y, 0.012 - length * t)))
-        add_tube(
-            part, path, lambda t: 0.0135 * (1 - 0.5 * t) * (1 - 0.75 * smooth(0.92, 1, t)), 8, 0.3 + 0.2 * strand,
-            lambda t: {"Head": 1 - 0.75 * smooth(0, 0.6, t), "Spine2": 0.75 * smooth(0, 0.6, t)},
+            on_head = min(t / 0.42, 1)
+            p = head.surface(root.normalized().slerp(down.normalized(), on_head), 0.002 + lift * smooth(0, 0.35, on_head))
+            if t > 0.42:
+                fall = (t - 0.42) / 0.58
+                target = spread if falls_in_front else 2.05 + 1.05 * u  # spreads on the back or the chest
+                a = turn + (target - turn) * smooth(0, 0.55, fall)
+                r = 0.088 + 0.030 * smooth(0.2, 0.7, fall) + lift * 0.6
+                neck = Vector((0, head.middle.y + 0.012, 0))
+                goal = neck + Vector((side * sin(a) * r, -cos(a) * r, p.z + (end + long - p.z) * fall))
+                p = Vector((p.x, p.y, goal.z)).lerp(goal, smooth(0, 0.5, fall))
+                spot, normal, _, _ = woman.trunk_tree.find_nearest(p)
+                over = (p - spot).dot(normal)
+                away = 0.014 + 0.018 * smooth(0, 0.08, 1.34 - p.z) + lift * 0.7  # lower down there is a tunic
+                if p.z < chin and over < away:
+                    p += normal * (away - over)
+            sway = 0.012 * sin(t * 17 + wave) * smooth(0.25, 0.6, t)
+            path.append(p + Vector((side * cos(turn) * sway * 0.5 + side * sway * 0.5, sin(turn) * sway, 0)))
+        wide = rng.uniform(0.0065, 0.0100)
+        add_lock(
+            part, path, head.middle, lambda t: wide * (1 - 0.75 * smooth(0.75, 1, t)) + 0.0005, shade,
+            lambda t: 0.25 + 0.4 * smooth(0, 0.2, t) - 0.12 * smooth(0.6, 1, t), weights,
         )
     return part
 
 
-def make_bun(woman):
-    """The hair is wound into a knot behind the head."""
-    part = Part("short_hair")
-    knot = comb_back(part, woman) + Vector((0, 0.022, 0.014))
-    turns, joints = 4, 72
-    path = []
-    for k in range(joints):  # wound around a ball, from its edge to the middle of its back
-        t = k / (joints - 1)
-        tilt, a = acos(-0.35 + 1.32 * t), 2 * pi * turns * t
-        path.append(knot + Vector((sin(tilt) * cos(a) * 0.033, cos(tilt) * 0.024, sin(tilt) * sin(a) * 0.033)))
-    add_tube(part, path, lambda t: 0.0125 * (1 - 0.35 * t), 10, 0.45, lambda t: {"Head": 1})
+def make_ponytail(woman):
+    """Hair combed up and tied high at the back."""
+    part, head = Part("short_hair"), Head(woman)
+    head.add_cap(part)
+    up = Vector((0, 0.80, 0.62))
+    tie = head.surface(up, 0.016)
+    only_head = {"Head": 1}
+    locks, joints = 380, 11
+    for n in range(locks):
+        a = 2 * pi * (n + rng.random()) / locks  # around the tie
+        # The edge of the hair: high over the face, low behind the ears and on the neck.
+        x, y = sin(a), -cos(a)
+        forward = smooth(0.0, 0.75, -y)
+        rise = -0.62 + (sin(head.front) / cos(head.front) + 0.62) * forward if y < 0 else -0.62
+        ear = smooth(0.55, 0.95, abs(x)) * (1 - forward)
+        root = Vector((x, y, rise + 0.30 * ear))
+        first = 0 if n % 3 else rng.uniform(0.1, 0.5)  # some begin higher, so the hair looks thick
+        lift, shade = rng.uniform(0.008, 0.020), rng.random()
+        path = []
+        for k in range(joints):
+            t = first + (1 - first) * k / (joints - 1)
+            p = head.surface(root.normalized().lerp(up.normalized(), t), 0.002 + lift * sin(pi * min(t * 1.2, 1) * 0.8))
+            path.append(p.lerp(tie, smooth(0.80, 1, t)))
+        wide = rng.uniform(0.006, 0.010)
+        add_lock(
+            part, path, head.middle, lambda t: wide * (1 - 0.6 * t), shade,
+            lambda t: 0.35 + 0.3 * smooth(0, 0.3, t) - 0.3 * smooth(0.75, 1, t), lambda p: only_head,
+        )
+    ring = [tie + Vector((sin(a) * 0.016, 0.006 + cos(a) * 0.010, cos(a) * -0.013)) for a in (2 * pi * k / 14 for k in range(15))]
+    add_tube(part, ring, lambda t: 0.0065, 6, 0.1, lambda t: only_head)
+
+    end = 1.20
+    weights = hangs_from(woman.eye.z - 0.06, end - 0.05)
+    for n in range(110):
+        a, r = rng.uniform(0, 2 * pi), rng.random() ** 0.5
+        shade, wave, long = rng.random(), rng.uniform(-0.5, 0.5), rng.uniform(0, 0.09)
+        path = []
+        for k in range(20):
+            t = k / 19
+            thick = 0.012 + 0.024 * smooth(0, 0.35, t) - 0.018 * smooth(0.55, 1, t)
+            y = 0.055 * sin(min(t * 2.6, 1) * pi / 2) - 0.030 * smooth(0.4, 1, t)
+            z = 0.022 * sin(min(t * 5, 1) * pi) - (tie.z - end - long) * t ** 1.25
+            sway = 0.012 * sin(t * 9 + wave) * smooth(0.1, 0.5, t)
+            p = tie + Vector((cos(a) * r * thick + sway, y + sin(a) * r * thick, z))
+            spot, normal, _, _ = woman.trunk_tree.find_nearest(p)
+            over = (p - spot).dot(normal)
+            path.append(p + normal * max(0.016 + 0.012 * r - over, 0) if t > 0.4 else p)
+        wide = rng.uniform(0.005, 0.009)
+        core = Vector((0, tie.y + 0.03, tie.z - 0.12))
+        add_lock(
+            part, path, core, lambda t: wide * (1 - 0.7 * smooth(0.7, 1, t)) + 0.0005, shade,
+            lambda t: 0.40 + 0.2 * r, weights,
+        )
+
+    # The front hair is too short to be tied: it is parted and falls beside the face.
+    for n in range(56):
+        side = 1 if n % 2 else -1
+        u, shade = rng.random(), rng.random()
+        start = head.front + 0.02 + 0.45 * u
+        root = Vector((side * 0.015, -cos(start), sin(start))).normalized()
+        turn = rng.uniform(1.12, 1.45)
+        temple = Vector((side * sin(turn), -cos(turn), 0.10)).normalized()
+        lift, long, wave = rng.uniform(0.010, 0.022), rng.uniform(0.045, 0.105), rng.uniform(-0.5, 0.5)
+        path = []
+        for k in range(14):
+            t = k / 13
+            p = head.surface(root.slerp(temple, min(t / 0.6, 1)), 0.003 + lift * sin(min(t / 0.6, 1) * pi * 0.75))
+            fall = max(t - 0.6, 0) / 0.4
+            path.append(p + Vector((side * 0.007 * sin(fall * 5 + wave) * fall, 0.004 * fall, -long * fall)))
+        wide = rng.uniform(0.004, 0.007)
+        add_lock(
+            part, path, head.middle, lambda t: wide * (1 - 0.8 * smooth(0.6, 1, t)) + 0.0004, shade,
+            lambda t: 0.3 + 0.35 * smooth(0, 0.3, t), lambda p: only_head,
+        )
     return part
 
 
@@ -313,7 +395,7 @@ def make_top(woman):
         for i, n in zip(f, f[1:] + f[:1]):
             linked[i].add(n)
             linked[n].add(i)
-    for _ in range(12):  # cloth goes straight over the chest and does not follow every curve
+    for _ in range(5):  # cloth goes straight over the chest and does not follow every curve
         moved = {
             i: sum((positions[n] for n in linked[i]), Vector()) / len(linked[i])
             for i in positions if positions[i].z < 1.265 and len(linked[i]) == 4
@@ -332,7 +414,7 @@ def make_top(woman):
         angle = atan2(p.y - spine_y, p.x)
         full = smooth(WAIST + 0.015, WAIST + 0.08, p.z) * (1 - on_shoulder)
         fold = sin(angle * 24 + 1.2 * sin(angle * 3)) * 0.5 + 0.5
-        loose = p + outward * (0.006 + 0.020 * full + 0.008 * fold * full)
+        loose = p + outward * (0.005 + 0.007 * full + 0.007 * fold * full)
         if (loose - spot).dot(normal) < 0.007:
             loose += normal * (0.007 - (loose - spot).dot(normal))
         place = loose.lerp(spot + normal * 0.009, on_shoulder)
@@ -362,6 +444,7 @@ def dress(human, armature):
     ]
     center_y = (min(around_waist) + max(around_waist)) / 2
     assert body_radius(woman.trunk_tree, center_y, WAIST, 0) > 0.05, "there is no waist here"
-    parts = [make_body(woman, joints), make_face(woman), make_braid(woman), make_bun(woman), make_top(woman)]
+    parts = [make_body(woman, joints), make_face(woman), make_loose_hair(woman), make_ponytail(woman), make_top(woman)]
     finished = [part.finish(human, armature) for part in parts]
-    return finished + list(make_skirt(woman.trunk_tree, center_y, human, armature, WAIST, HEM, loose=0.72))
+    soften_face(finished[0], woman)
+    return finished + list(make_skirt(woman.trunk_tree, center_y, human, armature, WAIST, HEM, loose=0.12, hips_at=0.50, flare=0.050))

@@ -217,7 +217,12 @@ Surface surface() {
         color = skin_color * mix(vec3(0.86, 0.80, 0.78), vec3(1.12, 1.10, 1.08), tone);
         // Light shines through skin a little, so its edges look warm.
         color += skin_color * vec3(0.35, 0.10, 0.05) * pow(1.0 - max(dot(n, TO_CAMERA), 0.0), 2.0);
+        color = mix(color, skin_color * vec3(0.92, 0.45, 0.42), 1.0 - vertex_color.a);  // lips and cheeks
         shine = 0.10;
+    } else if (material > 6.5) {  // eyes: the white, the iris and the black middle
+        color = along < 0.25 ? vec3(0.36, 0.33, 0.30) : along < 0.75 ? vec3(0.10, 0.045, 0.018) : vec3(0.008);
+        shine = along < 0.75 ? 0.06 : 0.0;
+        sharpness = 60.0;
     } else if (material < 1.5) {  // hair
         color = hair_color * (0.45 + 0.55 * along) * (0.8 + 0.4 * vertex_color.g);
         shine = 0.05;

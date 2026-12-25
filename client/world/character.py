@@ -13,11 +13,11 @@ from client.world.name_tag import NameTag
 from client.world.shapes import ball, lit_shape, ring, to_3d
 from shared.quests import STROKE_TIME
 
-# Tiles per second at which the feet do not slide.
+# Tiles per second at which the feet of the hero do not slide. Someone smaller takes shorter steps.
 WALK_ANIMATION_SPEED = 1.8
 RUN_ANIMATION_SPEED = 3.3
 RUNS_FROM = 3.0  # tiles per second; slower units walk
-MODEL_HEIGHT = 1.75
+HERO_HEIGHT = 1.75
 FALL_TIME = 0.6  # seconds
 SHAFT_END = 0.80  # from the hand to the lower end of a shaft
 FORK_LENGTH = 1.14  # from the front hand to the prongs, which slide on the ground while raking
@@ -41,7 +41,7 @@ class Character(Entity):
         self.scale = self.look.scale
 
         self.figure = Entity(parent=self, scale_x=self.look.width)  # the part that falls over when the unit dies
-        self.body = take_body(self.look.wears)
+        self.body = take_body(self.look)
         self.body.reparentTo(self.figure)
         self.body.setShaderInput("skin_color", Vec3(*self.look.skin))
         self.body.setShaderInput("cloth_color", Vec3(*self.look.cloth))
@@ -57,8 +57,9 @@ class Character(Entity):
         runs = speed >= RUNS_FROM
         self.moves = ("run", "run_armed") if runs else ("walk", "walk")  # with empty hands, and armed
         self.armed_idle = "idle_club" if self.look.tilts else "idle_armed"
+        steps_speed = (RUN_ANIMATION_SPEED if runs else WALK_ANIMATION_SPEED) * self.look.height / HERO_HEIGHT
         for move in self.moves:
-            self.body.setPlayRate(speed / (RUN_ANIMATION_SPEED if runs else WALK_ANIMATION_SPEED), move)
+            self.body.setPlayRate(speed / steps_speed, move)
         self.attack_speed = self.look.attack_hits_at / unit.stats.strike_delay
         self.body.setPlayRate(self.attack_speed, self.look.attack)
         for animation in (*set(self.moves), "idle", self.armed_idle):
@@ -101,7 +102,7 @@ class Character(Entity):
 
     @property
     def height(self) -> float:
-        return MODEL_HEIGHT * self.look.scale
+        return self.look.height * self.look.scale
 
     def refresh(self) -> None:
         """Move, turn and animate the character to match its unit."""
@@ -137,7 +138,7 @@ class Character(Entity):
             let_go(self.body, "Head", self.head)
         let_go(self.body, "RightGrip", self.hand)
         let_go(self.body, "LeftGrip", self.other_hand)
-        put_away(self.body, self.look.wears)
+        put_away(self.body, self.look)
         destroy_all(self)
 
     def _notice_attacks(self) -> None:

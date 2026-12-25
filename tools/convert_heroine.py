@@ -22,7 +22,7 @@ from hero_poses import Poser  # noqa: E402
 from heroine_outfit import dress  # noqa: E402
 
 HEIGHT, HERO_HEIGHT = 1.65, 1.75  # in map tiles
-FEET_CLOSER = 0.055  # MPFB makes people with their legs apart
+FEET_CLOSER = 0.075  # MPFB makes people with their legs apart
 BONE = "mixamorig:"
 
 source, target = sys.argv[sys.argv.index("--") + 1:]
@@ -31,15 +31,24 @@ for item in list(bpy.data.objects):
 
 # --- The woman ---
 SHAPE = {
-    "gender": 0.0, "age": 0.5, "muscle": 0.52, "weight": 0.42, "proportions": 0.72, "height": 0.5,
-    "cupsize": 0.42, "firmness": 0.6, "race": {"asian": 0.0, "caucasian": 1.0, "african": 0.0},
+    "gender": 0.0, "age": 0.5, "muscle": 0.32, "weight": 0.12, "proportions": 1.0, "height": 0.5,
+    "cupsize": 0.48, "firmness": 0.8, "race": {"asian": 0.0, "caucasian": 1.0, "african": 0.0},
 }
-FACE = {
-    "eyes/l-eye-scale-incr": 0.25, "eyes/r-eye-scale-incr": 0.25,
-    "chin/chin-width-decr": 0.25, "mouth/mouth-angles-up": 0.55,
+DETAILS = {  # small changes of the face and the body, from 0 to 1
+    "eyes/l-eye-scale-incr": 0.5, "eyes/r-eye-scale-incr": 0.5,
+    "eyes/l-eye-bag-decr": 0.6, "eyes/r-eye-bag-decr": 0.6,
+    "eyes/l-eye-corner2-up": 0.3, "eyes/r-eye-corner2-up": 0.3,
+    "nose/nose-scale-horiz-decr": 0.35, "nose/nose-point-width-decr": 0.35, "nose/nose-point-up": 0.3,
+    "nose/nose-hump-decr": 0.4,
+    "mouth/mouth-upperlip-volume-incr": 0.4, "mouth/mouth-lowerlip-volume-incr": 0.45,
+    "mouth/mouth-angles-up": 0.4, "mouth/mouth-laugh-lines-in": 0.4,
+    "chin/chin-width-decr": 0.4, "cheek/l-cheek-bones-incr": 0.25, "cheek/r-cheek-bones-incr": 0.25,
+    "head/head-oval": 0.4, "head/head-age-decr": 0.35,
+    "neck/neck-scale-horiz-decr": 0.25, "torso/measure-shoulder-dist-decr": 0.35,
+    "torso/measure-hips-circ-decr": 0.8, "hip/hip-scale-horiz-decr": 0.35, "torso/measure-waist-circ-decr": 0.2, "stomach/stomach-tone-incr": 0.4,
 }
 human = HumanService.create_human(macro_detail_dict=SHAPE, scale=0.1 * HEIGHT / 1.61)
-for name, weight in FACE.items():
+for name, weight in DETAILS.items():
     file = Path(mpfb.__file__).parent / "data" / "targets" / f"{name}.target.gz"
     TargetService.load_target(human, str(file), weight=weight, name=name.split("/")[1])
 armature = HumanService.add_builtin_rig(human, "mixamo")
@@ -97,6 +106,7 @@ def has_own_rest_direction(name):
 
 # How much of the hero's swing she keeps: her steps are lighter than his.
 SWING = {"UpLeg": 0.88, "Leg": 0.90, "Arm": 0.75, "ForeArm": 0.80}
+HEAD_UP = Quaternion((1, 0, 0), radians(-15))  # he looks at the ground, she looks ahead
 RIGHT_ARM_INWARDS = Quaternion((0, 0, 1), radians(10))  # his right hand swings far to the side
 
 her_rest, his_rest = rest_rotations(armature), rest_rotations(walker)
@@ -127,6 +137,8 @@ for name in names:
         q = middle.slerp(wanted[frame, name], share)
         if name.startswith(BONE + "Right") and ("Arm" in name or "Hand" in name):
             q = RIGHT_ARM_INWARDS @ q
+        if name == BONE + "Head":
+            q = HEAD_UP @ q
         wanted[frame, name] = q
 
 size = leg_length(armature) / leg_length(walker)

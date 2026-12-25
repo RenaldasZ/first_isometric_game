@@ -5,6 +5,7 @@ SERVER_URL = "ws://127.0.0.1:8000/"
 KEY_FILE = Path.home() / ".isometric_game" / "player.key"  # see client/core/key.py
 ASSETS = Path(__file__).resolve().parents[1] / "assets"
 HERO_MODEL = ASSETS / "models" / "hero.glb"
+HEROINE_MODEL = ASSETS / "models" / "heroine.glb"
 TEXTURES = ASSETS / "textures"
 
 WINDOW_SIZE = (1600, 900)

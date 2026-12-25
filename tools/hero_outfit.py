@@ -177,8 +177,12 @@ def leg_weights(x, share):
     return {"Hips": 1 - share, "LeftUpLeg": share * left, "RightUpLeg": share * (1 - left)}
 
 
-def make_skirt(tree, center_y, body, armature, top=WAIST, bottom=HEM, loose=1.0):
-    """A pleated Greek skirt. Each side follows its own leg. loose: less than 1 = less cloth."""
+def make_skirt(tree, center_y, body, armature, top=WAIST, bottom=HEM, loose=1.0, hips_at=0.22, flare=0.0):
+    """A pleated Greek skirt. Each side follows its own leg.
+
+    loose: less than 1 = less cloth. hips_at: how far down it becomes as wide as the hips, from 0 to 1.
+    flare: how much wider the lower edge is than the hips.
+    """
     part = Part("skirt")
     sides, rows, pleats = 132, 13, 22
     hip_heights = [top - 0.04 * (i + 1) for i in range(7)]
@@ -197,8 +201,9 @@ def make_skirt(tree, center_y, body, armature, top=WAIST, bottom=HEM, loose=1.0)
         for s in range(sides):
             angle = 2 * pi * s / sides
             fold = sin(angle * pleats + 0.8 * sin(angle * 3)) * 0.5 + 0.5
-            wide = even(waist, s) + (even(hips, s) - even(waist, s)) * smooth(0, 0.22, t)
+            wide = even(waist, s) + (even(hips, s) - even(waist, s)) * smooth(0, hips_at, t)
             r = wide + 0.012 + (0.020 * smooth(0, 0.2, t) + 0.025 * t + fold * (0.004 + 0.024 * t)) * loose
+            r += flare * t
             z = top + (bottom - top) * t + 0.012 * sin(angle * 2 + 1) * t
             x = cos(angle) * r
             part.add(

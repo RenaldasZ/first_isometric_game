@@ -17,6 +17,7 @@ from client.ui.character_list import CharacterInfo, CharacterList
 from client.ui.curtain import Curtain
 from client.ui.hud import Hud
 from client.ui.pointer import Pointer
+from client.world.bodies import prepare_bodies
 from client.world.boat import Boat
 from client.world.campfire import Campfire
 from client.world.character import Character
@@ -71,6 +72,7 @@ class GameScene(Entity):
         self._look_at((GRID_WIDTH / 2, GRID_HEIGHT / 2))
 
         load_textures()
+        prepare_bodies()
         self.island = Island()
         self.tree = OliveTree(TREE_TILE)
         self.house = House()
