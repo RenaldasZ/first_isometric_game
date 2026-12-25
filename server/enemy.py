@@ -68,7 +68,7 @@ class Enemy:
 
         players = [
             u for u in self.world.units.values()
-            if u.kind == "player" and u.is_alive
+            if u.kind == "player" and u.is_alive and u.is_armed  # empty hands are no threat to him
             and distance(u.position, unit.position) <= SEES_PLAYERS_AT
         ]
         nearest = min(players, key=lambda u: distance(u.position, unit.position), default=None)

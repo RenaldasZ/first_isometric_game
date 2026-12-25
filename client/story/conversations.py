@@ -2,24 +2,41 @@
 
 Every line is (who, words). HERO is the player.
 """
+from shared.quests import Stage
+
 HERO = "HERO"
 AITHRA = "Aitra"
 
 Conversation = tuple[tuple[str, str], ...]
 
-AITHRA_FIRST_MORNING: Conversation = (
-    (AITHRA, "Vėl nakvojai prie jūros. Lygiai kaip Tesėjas."),
-    (HERO, "Ar jis grįš?"),
-    (AITHRA, "(žiūri į bangas ir nutyla)"),
-    (AITHRA, "Paimk šakes. Darbo daug."),
-)
+# What Aithra says while the hay is not finished: shared/quests.py explains the stages.
+AITHRA_TASK: dict[Stage, Conversation] = {
+    "new": (
+        (AITHRA, "Vėl nakvojai prie jūros. Lygiai kaip Tesėjas."),
+        (HERO, "Ar jis grįš?"),
+        (AITHRA, "(žiūri į bangas ir nutyla)"),
+        (AITHRA, "Paimk šakes. Darbo daug."),
+        (AITHRA, "Jos prie namelio durų. Pievoje už laužo laukia šienas."),
+    ),
+    "fetching": (
+        (AITHRA, "Šakės prie namelio durų. Rankomis šieno nesugrėbsi."),
+    ),
+    "raking": (
+        (AITHRA, "Šienas pats nesusigrėbs. Jis pievoje, už laužo."),
+    ),
+    "raked": (
+        (HERO, "Šienas sugrėbtas."),
+        (AITHRA, "Lygios kupetos. Tesėjas tam niekada neturėjo kantrybės."),
+        (AITHRA, "Pailsėk. Tik nuo kranto laikykis atokiau."),
+    ),
+}
 
-# After the first conversation she says one of these, in turn.
+# When there is no work, she says one of these, in turn.
 AITHRA_LATER: tuple[Conversation, ...] = (
-    ((AITHRA, "Šakes jau turi. Darbas pats nepasidarys."),),
     (
         (HERO, "Tu vis žiūri į jūrą."),
         (AITHRA, "Kažkas juk turi ją stebėti."),
     ),
+    ((AITHRA, "Šiandien jau padirbėjai. Rytoj vėl bus darbo."),),
     ((AITHRA, "Toli neik. Ir nuo kranto laikykis atokiau."),),
 )

@@ -19,10 +19,11 @@ class CharacterInfo:
     id: str
     profile: Profile
     is_playing: bool  # in another window
+    is_armed: bool  # already has the pitchfork
 
     @classmethod
     def from_message(cls, info: dict) -> "CharacterInfo":
-        return cls(info["id"], Profile(**info["profile"]), info["is_playing"])
+        return cls(info["id"], Profile(**info["profile"]), info["is_playing"], info["is_armed"])
 
 
 class CharacterList(CharacterPanel):
@@ -40,7 +41,7 @@ class CharacterList(CharacterPanel):
         self.on_play = on_play
         self.on_new = on_new
         self.on_delete = on_delete
-        self.show_preview(characters[0].profile)
+        self.show_preview(characters[0].profile, characters[0].is_armed)
         self._show_list()
 
     def _show_list(self) -> None:
@@ -57,7 +58,7 @@ class CharacterList(CharacterPanel):
         row = self.option(
             "", (-0.09, y), (0.52, ROW_HEIGHT), False, lambda: self.on_play(character.id)
         )
-        row.on_mouse_enter = lambda: self.show_preview(profile)
+        row.on_mouse_enter = lambda: self.show_preview(profile, character.is_armed)
         x = LEFT + 0.02
         self.text(profile.name, y + 0.035, 1.3, x=x)
         if character.is_playing:
@@ -68,7 +69,7 @@ class CharacterList(CharacterPanel):
 
     def _ask(self, character: CharacterInfo) -> None:
         """Deleting cannot be undone, so ask first."""
-        self.show_preview(character.profile)
+        self.show_preview(character.profile, character.is_armed)
         self.new_page()
         self.say(f"Ar tikrai ištrinti personažą\n{character.profile.name}?", speaker="Palauk")
         self.text("Jo istorija dings visam laikui.", 0.20, 1.0, QUIET_COLOR)

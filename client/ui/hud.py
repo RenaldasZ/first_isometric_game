@@ -1,15 +1,17 @@
 from ursina import Entity, Text, Vec3, camera, color, window
 
-from client.config import HP_COLOR
+from client.config import GOLD_COLOR, HP_COLOR
 from client.core.state import GameState
+from client.story.tasks import TITLE, task_text
 
 HP_BAR_SIZE = (0.5, 0.035)
-HELP = "WASD: eiti     Pelė: eiti, pulti, kalbėtis     Tarpas: pulti     E: kalbėtis     Ratukas: priartinti"
+TASK_SIZE = (0.50, 0.085)
+HELP = "WASD: eiti     Pelė: eiti, pulti, kalbėtis     Tarpas: pulti     E: kalbėtis, imti, grėbti     Ratukas: priartinti"
 
 
-def _panel(corner: Vec3, size: tuple[float, float]) -> None:
+def _panel(corner: Vec3, size: tuple[float, float]) -> Entity:
     """A dark see-through background, so text is readable over sand and sea alike."""
-    Entity(
+    return Entity(
         parent=camera.ui, model="quad", color=color.rgba(0, 0, 0, 0.45),
         origin=(-0.5, 0.5), position=corner + Vec3(0, 0, 1), scale=size,
     )
@@ -20,6 +22,13 @@ class Hud:
         top = window.top_left + Vec3(0.02, -0.02, 0)
         _panel(top, (0.36, 0.075))
         self._status = Text(position=top + Vec3(0.012, -0.012, 0))
+
+        corner = window.top_right + Vec3(-0.02 - TASK_SIZE[0], -0.02, 0)
+        self._task_panel = _panel(corner, TASK_SIZE)
+        self._task_title = Text(
+            TITLE, position=corner + Vec3(0.015, -0.012, 0), color=color.hex(GOLD_COLOR)
+        )
+        self._task = Text(position=corner + Vec3(0.015, -0.045, 0))
 
         bottom = window.bottom_left + Vec3(0.02, 0.065, 0)
         text = Text(HELP, position=bottom + Vec3(0.012, -0.012, 0))
@@ -38,6 +47,9 @@ class Hud:
 
     def show(self, is_connected: bool, state: GameState, hint: str = "") -> None:
         self._set(self._hint, hint)
+        task = task_text(state.quest)
+        self._set(self._task, task)
+        self._task_panel.enabled = self._task_title.enabled = bool(task)
         self._set(
             self._status,
             f"Prisijungta\nŽaidėjų: {state.player_count}" if is_connected

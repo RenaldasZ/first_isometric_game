@@ -19,10 +19,13 @@ Po kiekvieno žingsnio žaidimas veikia, ir jį galima išbandyti.
       Tikrų paskyrų reikės prieš leidžiant žaisti per internetą.
 - [x] **3. Aitra ir pokalbiai.** Ji stovi prie alyvmedžio, su ja galima kalbėtis.
       Tokių pokalbių reikės visiems vėlesniems veikėjams.
-      Žaidimas dar neprisimena, kas jau pasakyta: išjungus viskas prasideda iš naujo (žr. 5 žingsnį).
 - [x] **4. Kaimelis.** Aitros namelis, laužas, valtis, daržas: matosi, kad čia gyvenama.
       Į namelį įeiti dar negalima, o prie laužo ir valties kol kas nėra ką veikti.
-- [ ] **5. Užduotys.** Pirmoji – ryto darbas su šakėmis. Ekrane matosi, ką dabar daryti.
+- [x] **5. Užduotys.** Pirmoji – ryto darbas su šakėmis. Ekrane matosi, ką dabar daryti.
+      Žaidėjas pabunda tuščiomis rankomis. Aitra liepia paimti šakes prie namelio ir sugrėbti šieną už laužo.
+      Kol neturi šakių, pulti negali, bet ir ciklopas jo nepuola (laikina, iki 6 žingsnio).
+      Kiekvienas žaidėjas turi savo eigą, serveris ją prisimena.
+      Kai kas nors grėbia, kiti mato judesį, bet ne kupetas: kiekvienas mato savo.
 - [ ] **6. Ciklopo užpuolimas.** Jis išlipa iš jūros ir krisdamas pasako savo žodžius.
 - [ ] **7. Lygiai.** Patirtis už priešus ir silpnesni priešai, su kuriais galima sustiprėti.
 - [ ] **8. Akmuo ir dovana.** Pakelti galima tik sustiprėjus. Dovana priklauso nuo daikto iš pintinės.

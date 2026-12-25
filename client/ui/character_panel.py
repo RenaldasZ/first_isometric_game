@@ -52,7 +52,7 @@ class CharacterPanel(Entity):
             self.preview.remove()
         destroy_all(self)
 
-    def show_preview(self, profile: Profile) -> None:
+    def show_preview(self, profile: Profile, is_armed: bool = False) -> None:
         if profile == self.shown_profile:
             return
         self.shown_profile = profile
@@ -60,7 +60,7 @@ class CharacterPanel(Entity):
         if self.preview:
             looks_toward = self.preview.unit.looks_toward
             self.preview.remove()
-        unit = Unit(SPAWN_TILE, profile=profile)
+        unit = Unit(SPAWN_TILE, profile=profile, is_armed=is_armed)
         unit.looks_toward = looks_toward
         self.preview = Character(unit, LOCAL_PLAYER_COLOR)
         if self.preview.name_tag:  # not needed, the panel shows the name

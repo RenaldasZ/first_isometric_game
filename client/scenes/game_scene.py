@@ -10,10 +10,13 @@ from client.core.network import Network
 from client.core.state import GameState
 from client.core.unit import Unit
 from client.scenes.aithra import Aithra
+from client.scenes.hay_work import HayWork
+from client.scenes.pitchfork import Pitchfork
 from client.ui.character_creator import CharacterCreator
 from client.ui.character_list import CharacterInfo, CharacterList
 from client.ui.curtain import Curtain
 from client.ui.hud import Hud
+from client.ui.pointer import Pointer
 from client.world.boat import Boat
 from client.world.campfire import Campfire
 from client.world.character import Character
@@ -25,8 +28,12 @@ from client.world.shapes import to_3d
 from client.world.textures import load_textures
 from client.world.tree import OliveTree
 from shared.profile import MAX_CHARACTERS
+from shared.quests import STROKE_TIME
 from shared.units import distance, in_reach
-from shared.world import GRID_HEIGHT, GRID_WIDTH, TREE_TILE, Tile, in_bounds, neighbor
+from shared.world import (
+    AITHRA_TILE, GRID_HEIGHT, GRID_WIDTH, HAY_TILES, PITCHFORK_TILE, TREE_TILE, Tile, in_bounds,
+    neighbor,
+)
 
 ATTACK_STANDSTILL = 0.4  # seconds the player stands still after starting an attack
 RETRY_DELAY = 2.0  # seconds
@@ -68,7 +75,10 @@ class GameScene(Entity):
         Campfire()
         Garden()
         Boat()
-        self.aithra = Aithra()
+        self.aithra = Aithra(on_talked=network.send_talk)
+        self.pitchfork = Pitchfork()
+        self.hay = HayWork()
+        self.pointer = Pointer()
         self.sun = add_sun()
         self.hover_marker = Entity(
             model="quad", color=color.rgba(1, 1, 1, 0.22), rotation_x=90, enabled=False
@@ -165,18 +175,40 @@ class GameScene(Entity):
         elif key == "left mouse up":
             self.controls.release()
         elif key == "e" and player and self.aithra.is_near(player):
-            self.controls.reset()
+            self._forget_plans()
             self.aithra.is_awaited = True  # she waits until the player stops
+        elif key == "e" and player and self._may_take_pitchfork() and self.pitchfork.is_near(player):
+            self._forget_plans()
+            self.pitchfork.is_awaited = True
+        elif key == "e" and player:
+            self._forget_plans()
+            self.hay.chosen = self.hay.pile_in_reach(player, self.state.quest)
         elif key == "left mouse down" and player:
             enemy = self._hovered_enemy()
-            self.aithra.is_awaited = False
+            pile = self.hay.pile_at(self._hovered_tile(), self.state.quest)
+            self._forget_plans()
             if enemy:
                 self.controls.press_enemy(enemy.unit)
             elif self._is_under_mouse(self.aithra.character):
                 self.aithra.is_awaited = True
                 self.controls.go_to(self.aithra.unit.tile, player)
+            elif self._may_take_pitchfork() and self._is_near_mouse(
+                self.pitchfork.position, self.pitchfork.HEIGHT
+            ):
+                self.pitchfork.is_awaited = True
+                self.controls.go_to(PITCHFORK_TILE, player)
+            elif pile is not None:
+                self.hay.chosen = pile
+                self.controls.go_to(HAY_TILES[pile], player)
             else:
                 self.controls.press(self._hovered_tile(), player)
+
+    def _forget_plans(self) -> None:
+        """The player decided to do something else."""
+        self.controls.reset()
+        self.aithra.is_awaited = False
+        self.pitchfork.is_awaited = False
+        self.hay.chosen = None
 
     def update(self) -> None:
         for message in self.network.poll():
@@ -190,7 +222,9 @@ class GameScene(Entity):
             self._control_player(player)
 
         self._match_characters_to_units()
-        self.aithra.refresh(player)
+        self.aithra.refresh(player, self.state.quest)
+        self.pitchfork.refresh(self.state.quest)
+        self.hay.refresh(self.state.quest)
         hovered_enemy = self._hovered_enemy()
         for character in self.characters.values():
             character.is_highlighted = character is hovered_enemy
@@ -207,17 +241,53 @@ class GameScene(Entity):
         self.hover_marker.enabled = hovered is not None
         if hovered:
             self.hover_marker.position = to_3d(*hovered, height=0.02)
-        can_talk = player and self.aithra.is_near(player) and not self.aithra.is_talking
-        self.hud.show(self.network.is_connected, self.state, "E: kalbėtis su Aitra" if can_talk else "")
+        self.pointer.show(self._task_place())
+        self.hud.show(self.network.is_connected, self.state, self._hint())
+
+    def _hint(self) -> str:
+        """What the player can do right here."""
+        player, quest = self.state.player, self.state.quest
+        if not player or not player.is_alive or self.aithra.is_talking:
+            return ""
+        if self.aithra.is_near(player):
+            return "E: kalbėtis su Aitra"
+        if self.pitchfork.is_near(player):
+            if quest.stage == "new":
+                return "Pirma pasikalbėk su Aitra"
+            if quest.stage == "fetching":
+                return "E: paimti šakes"
+        if self.hay.chosen is None and self.hay.pile_in_reach(player, self.state.quest) is not None:
+            return "E: grėbti šieną"
+        return ""
+
+    def _task_place(self) -> Vec3 | None:
+        """Where the player has to go now: a point above that place."""
+        player, quest = self.state.player, self.state.quest
+        if not player or not player.is_alive or self.aithra.is_talking:
+            return None
+        if self.hay.is_ready_to_rake(player):
+            return None  # already working
+        if quest.stage in ("new", "raked"):
+            return to_3d(*AITHRA_TILE, height=2.5)
+        if quest.stage == "fetching":
+            return self.pitchfork.position + Vec3(0.1, 2.1, 0)
+        pile = self.hay.chosen if self.hay.chosen is not None else self.hay.nearest(player, quest)
+        return None if pile is None else to_3d(*HAY_TILES[pile], height=1.1)
 
     # --- Controlling the local player ---
 
     def _control_player(self, player: Unit) -> None:
         if not self.network.is_connected or not player.is_alive or self.aithra.is_talking:
             self.controls.reset()
+            self.pitchfork.is_awaited = False
+            self.hay.chosen = None
             return
         if self._held_direction() != (0, 0):
-            self.aithra.is_awaited = False  # changed their mind
+            self._forget_plans()
+        if self.pitchfork.is_ready_to_take(player) and self.network.send_take():
+            self.pitchfork.is_awaited = False
+        if self.pitchfork.is_being_taken:
+            return
 
         since_attack = time.monotonic() - self.last_attack_at
         if since_attack < ATTACK_STANDSTILL:
@@ -228,6 +298,11 @@ class GameScene(Entity):
                 self._attack(player, target_id)
             return
 
+        if self.hay.is_ready_to_rake(player):
+            if since_attack >= STROKE_TIME and not player.is_moving:
+                self._rake(player, self.hay.chosen)
+            return
+
         direction = self.controls.next_step(player, self._held_direction(), self._hovered_tile())
         if not direction or not neighbor(player.tile, direction):
             return
@@ -236,6 +311,8 @@ class GameScene(Entity):
 
     def _find_target(self, player: Unit) -> str | None:
         """The enemy to attack now: the clicked one, or the nearest while space is held."""
+        if not player.is_armed:
+            return None
         near = {
             i: enemy for i, enemy in self.state.living_enemies.items()
             if in_reach(player.kind, player.tile, enemy.tile)
@@ -250,6 +327,11 @@ class GameScene(Entity):
         if self.network.send_attack(target_id):
             self.last_attack_at = time.monotonic()
             player.attack(self.state.units[target_id])
+
+    def _rake(self, player: Unit, pile: int) -> None:
+        if self.network.send_rake(pile):
+            self.last_attack_at = time.monotonic()  # the same hands fight and rake
+            player.rake(HAY_TILES[pile])
 
     @staticmethod
     def _held_direction() -> Tile:
@@ -276,6 +358,9 @@ class GameScene(Entity):
         return tile if in_bounds(tile) else None
 
     def _hovered_enemy(self) -> Character | None:
+        player = self.state.player
+        if not player or not player.is_armed:
+            return None  # nothing to fight with
         for character in self.characters.values():
             unit = character.unit
             if unit.kind != "player" and unit.is_alive and self._is_under_mouse(character):
@@ -283,11 +368,19 @@ class GameScene(Entity):
         return None
 
     def _is_under_mouse(self, character: Character) -> bool:
-        offset = character.position + Vec3(0, character.height / 2, 0) - self._mouse_point()
+        return self._is_near_mouse(character.position, character.height)
+
+    def _is_near_mouse(self, position: Vec3, height: float) -> bool:
+        """Is something standing at this position, and this high, under the mouse?"""
+        offset = position + Vec3(0, height / 2, 0) - self._mouse_point()
         return (
-            abs(offset.dot(camera.right)) < character.height * 0.25
-            and abs(offset.dot(camera.up)) < character.height * 0.5
+            abs(offset.dot(camera.right)) < height * 0.25
+            and abs(offset.dot(camera.up)) < height * 0.5
         )
+
+    def _may_take_pitchfork(self) -> bool:
+        """Aithra has sent the player for it."""
+        return self.state.quest.stage == "fetching"
 
     # --- Drawing ---
 

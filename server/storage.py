@@ -4,18 +4,20 @@ import json
 import logging
 import sqlite3
 import uuid
-from dataclasses import asdict, dataclass
+from dataclasses import asdict, dataclass, replace
 from pathlib import Path
 
 from pydantic import TypeAdapter, ValidationError
 
 from shared.profile import MAX_CHARACTERS, Profile
+from shared.quests import HayQuest
 
 logger = logging.getLogger(__name__)
 
 IN_MEMORY = ":memory:"  # instead of a file: forgotten when the program ends, good for tests
 
 _profile_parser = TypeAdapter(Profile)
+_quest_parser = TypeAdapter(HayQuest)
 
 
 class NameTaken(Exception):
@@ -30,6 +32,7 @@ class TooManyCharacters(Exception):
 class SavedCharacter:
     id: str
     profile: Profile
+    quest: HayQuest = HayQuest()
 
 
 class Storage:
@@ -46,14 +49,25 @@ class Storage:
                 " id TEXT NOT NULL UNIQUE,"
                 " owner TEXT NOT NULL,"
                 " name TEXT NOT NULL UNIQUE,"  # in small letters: Jonas and JONAS are the same
-                " profile TEXT NOT NULL)"
+                " profile TEXT NOT NULL,"
+                " quest TEXT NOT NULL DEFAULT '{}')"
             )
+            # Files made before there were quests do not have this column yet.
+            columns = [row[1] for row in self._database.execute("PRAGMA table_info(characters)")]
+            if "quest" not in columns:
+                self._database.execute(
+                    "ALTER TABLE characters ADD COLUMN quest TEXT NOT NULL DEFAULT '{}'"
+                )
 
     def characters_of(self, key: str) -> list[SavedCharacter]:
         rows = self._database.execute(
-            "SELECT id, profile FROM characters WHERE owner = ? ORDER BY number", (_hash(key),)
+            "SELECT id, profile, quest FROM characters WHERE owner = ? ORDER BY number",
+            (_hash(key),),
         )
-        return [SavedCharacter(row_id, _read_profile(text)) for row_id, text in rows]
+        return [
+            SavedCharacter(row_id, _read_profile(profile), _read_quest(quest))
+            for row_id, profile, quest in rows
+        ]
 
     def create(self, key: str, profile: Profile) -> SavedCharacter:
         if len(self.characters_of(key)) >= MAX_CHARACTERS:
@@ -68,6 +82,13 @@ class Storage:
         except sqlite3.IntegrityError:
             raise NameTaken from None
         return character
+
+    def save_quest(self, character_id: str, quest: HayQuest) -> None:
+        with self._database:
+            self._database.execute(
+                "UPDATE characters SET quest = ? WHERE id = ?",
+                (json.dumps(asdict(quest)), character_id),
+            )
 
     def delete(self, key: str, character_id: str) -> None:
         with self._database:
@@ -87,3 +108,14 @@ def _read_profile(text: str) -> Profile:
         # For example, a color that the game no longer has. Better plain looks than a lost character.
         logger.warning("Could not read all of a saved character: %s", text)
         return Profile(json.loads(text)["name"])
+
+
+def _read_quest(text: str) -> HayQuest:
+    try:
+        quest = _quest_parser.validate_json(text)
+    except ValidationError:
+        logger.warning("Could not read a saved task: %s", text)
+        return HayQuest()
+    if len(quest.strokes) != len(HayQuest().strokes):  # the game now has more or fewer piles
+        return replace(quest, strokes=HayQuest().strokes)
+    return quest

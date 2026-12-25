@@ -38,8 +38,8 @@ To be another person on the same computer, use another key file: `python -m clie
 
 - **WASD / arrow keys**: move in 8 directions
 - **Left mouse button**: walk to a tile (hold to follow the cursor), or click an enemy to attack it,
-  or click Aithra to walk to her and talk
-- **E**: talk to Aithra when you are near
+  or click Aithra to talk, the pitchfork to take it, or loose hay to rake it
+- **E**: talk to Aithra, take the pitchfork or rake hay when you are near
 - **Space** (hold): attack the nearest enemy in reach
 - **Mouse wheel**: zoom
 
@@ -56,6 +56,7 @@ shared/
 ├── world.py            # map size, directions and movement rules used by both sides
 ├── profile.py          # a player's name, looks and keepsake, and what may be chosen
 ├── units.py            # strength of players and enemies: HP, speed, damage, keepsake bonuses
+├── quests.py           # the first task: taking the pitchfork and raking hay
 └── pathfinding.py      # A* search
 
 server/
@@ -89,6 +90,7 @@ client/
 │   ├── campfire.py         # fire with logs to sit on
 │   ├── garden.py           # vegetable beds and a woven fence
 │   ├── boat.py             # fishing boat on the beach
+│   ├── hay.py              # loose hay that becomes neat stacks
 │   ├── pieces.py           # sticks, boxes, stones and jars to build things from
 │   ├── island.py           # ground, sea, rocks and ruins
 │   ├── terrain.py          # how high and how grassy the land is at every place
@@ -102,15 +104,19 @@ client/
 │   ├── shaders.py          # how surfaces look, runs on the graphics card
 │   └── shapes.py           # simple shapes, map -> 3D coordinates
 ├── story/
-│   └── conversations.py    # what people say
+│   ├── conversations.py    # what people say
+│   └── tasks.py            # what the player has to do now
 ├── scenes/
 │   ├── game_scene.py       # connects everything, camera
-│   └── aithra.py           # the woman by the olive tree
+│   ├── aithra.py           # the woman by the olive tree
+│   ├── pitchfork.py        # the pitchfork by the house
+│   └── hay_work.py         # which hay the player rakes
 └── ui/
     ├── character_panel.py  # what the two windows below have in common
     ├── character_list.py   # choose or delete a character
     ├── character_creator.py    # make a new character
     ├── conversation_window.py  # a conversation, line by line
+    ├── pointer.py          # golden arrow that shows where to go
     ├── curtain.py          # dark screen with a line of the story
     └── hud.py              # status, your HP, help
 
@@ -118,6 +124,7 @@ assets/models/hero.glb      # character model, made by tools/convert_hero.py
 assets/textures/            # surfaces, made by tools/make_textures.py
 tools/convert_hero.py       # Blender script: Mixamo FBX -> game model
 tools/hero_outfit.py        # hair, beards and clothes
+tools/hero_poses.py         # bends elbows and knees, keeps hands on the pitchfork
 tools/make_textures.py      # Blender script that makes the textures
 docs/                       # the story and the plan, in Lithuanian
 tests/

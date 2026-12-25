@@ -5,8 +5,11 @@ from dataclasses import dataclass, field
 
 from pydantic import BaseModel
 
-from server.messages import AttackEvent, HpEvent, LeaveEvent, MoveEvent, SpawnEvent, UnitInfo
+from server.messages import (
+    ArmedEvent, AttackEvent, HpEvent, LeaveEvent, MoveEvent, RakeEvent, SpawnEvent, UnitInfo,
+)
 from shared.profile import Profile
+from shared.quests import STROKE_TIME, HayQuest, can_reach_pile, can_take_pitchfork, can_talk
 from shared.units import Kind, Stats, distance, in_reach, stats_of
 from shared.world import SPAWN_TILE, Direction, Tile, neighbor
 
@@ -32,6 +35,7 @@ class Unit:
     home: Tile
     respawn_time: float
     profile: Profile | None = None  # only players have one
+    quest: HayQuest = HayQuest()  # only matters for players
     stats: Stats = field(init=False)
     id: str = field(default_factory=lambda: str(uuid.uuid4()))
     position: Tile = (0, 0)
@@ -49,6 +53,10 @@ class Unit:
     def is_alive(self) -> bool:
         return self.hp > 0
 
+    @property
+    def is_armed(self) -> bool:
+        return self.kind != "player" or self.quest.has_pitchfork
+
     def reset(self) -> None:
         self.position = self.home
         self.direction = "down"
@@ -58,7 +66,7 @@ class Unit:
     def info(self) -> UnitInfo:
         return UnitInfo(
             kind=self.kind, position=self.position, direction=self.direction, hp=self.hp,
-            profile=self.profile,
+            profile=self.profile, is_armed=self.is_armed,
         )
 
 
@@ -80,8 +88,12 @@ class World:
         self._appear(unit)
         return unit
 
-    def add_player(self, profile: Profile, unit_id: str | None = None) -> Unit:
-        unit = Unit("player", home=SPAWN_TILE, respawn_time=PLAYER_RESPAWN, profile=profile)
+    def add_player(
+        self, profile: Profile, unit_id: str | None = None, quest: HayQuest = HayQuest()
+    ) -> Unit:
+        unit = Unit(
+            "player", home=SPAWN_TILE, respawn_time=PLAYER_RESPAWN, profile=profile, quest=quest
+        )
         if unit_id:
             unit.id = unit_id
         return self.add(unit)
@@ -105,6 +117,7 @@ class World:
         target = self.units.get(target_id)
         if (
             not unit.is_alive
+            or not unit.is_armed
             or now < unit.next_attack_at - CLOCK_TOLERANCE
             or not target
             or not target.is_alive
@@ -115,6 +128,35 @@ class World:
         unit.next_attack_at = now + unit.stats.attack_pause
         unit.strike = Strike(now + unit.stats.strike_delay, target_id)
         self.events.append(AttackEvent(id=unit.id, target_id=target_id))
+        return True
+
+    def talk(self, unit: Unit) -> bool:
+        """Returns True if this moved the player's task forward."""
+        quest = unit.quest.after_talk()
+        if not unit.is_alive or not can_talk(unit.position) or quest == unit.quest:
+            return False
+        unit.quest = quest
+        return True
+
+    def take_pitchfork(self, unit: Unit) -> bool:
+        quest = unit.quest.after_taking_pitchfork()
+        if not unit.is_alive or not can_take_pitchfork(unit.position) or quest == unit.quest:
+            return False
+        unit.quest = quest
+        self.events.append(ArmedEvent(id=unit.id))
+        return True
+
+    def rake(self, unit: Unit, pile: int, now: float) -> bool:
+        if (
+            not unit.is_alive
+            or now < unit.next_attack_at - CLOCK_TOLERANCE  # the same hands fight and rake
+            or not unit.quest.can_rake(pile)
+            or not can_reach_pile(unit.position, pile)
+        ):
+            return False
+        unit.next_attack_at = now + STROKE_TIME
+        unit.quest = unit.quest.after_stroke(pile)
+        self.events.append(RakeEvent(id=unit.id, pile=pile))
         return True
 
     # --- Time ---

@@ -61,6 +61,15 @@ class Network:
     def send_attack(self, target_id: str) -> bool:
         return self._send({"type": "attack", "target_id": target_id})
 
+    def send_talk(self) -> bool:
+        return self._send({"type": "talk"})
+
+    def send_take(self) -> bool:
+        return self._send({"type": "take"})
+
+    def send_rake(self, pile: int) -> bool:
+        return self._send({"type": "rake", "pile": pile})
+
     def _send(self, request: dict) -> bool:
         """Returns False if the request could not be sent."""
         if not self.is_connected:

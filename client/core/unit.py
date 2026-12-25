@@ -3,7 +3,7 @@ from math import hypot
 
 from shared.profile import Profile
 from shared.units import Kind, Stats, stats_of
-from shared.world import DIRECTION_VECTORS, Direction, Tile
+from shared.world import DIRECTION_VECTORS, PITCHFORK_TILE, Direction, Tile
 
 NEXT_STEP_DISTANCE = 0.5  # tiles left to walk when the next step may already be chosen
 CATCH_UP_DISTANCE = 2.2  # tiles behind at which a unit starts to walk faster
@@ -20,16 +20,18 @@ class Unit:
 
     def __init__(
         self, tile: Tile, direction: Direction = "down", kind: Kind = "player",
-        hp: int | None = None, profile: Profile | None = None,
+        hp: int | None = None, profile: Profile | None = None, is_armed: bool = True,
     ) -> None:
         self.kind = kind
         self.profile = profile
+        self.is_armed = is_armed  # new players have empty hands
         self.stats: Stats = stats_of(kind, profile)
         self.hp = self.stats.max_hp if hp is None else hp
         self.tile = tile
         self.position: tuple[float, float] = tile
         self.looks_toward: tuple[float, float] = DIRECTION_VECTORS[direction]
         self.attacks_made = 0  # the drawn character plays an attack whenever this grows
+        self.strokes_made = 0  # the same, but for peaceful work with the pitchfork
         self._steps: deque[Tile] = deque()
 
     @property
@@ -57,8 +59,19 @@ class Unit:
         self.look_at(target)
         self.attacks_made += 1
 
+    def rake(self, tile: Tile) -> None:
+        self._look_toward(tile)
+        self.strokes_made += 1
+
+    def take_pitchfork(self) -> None:
+        self._look_toward(PITCHFORK_TILE)
+        self.is_armed = True
+
     def look_at(self, other: "Unit") -> None:
-        dx, dy = other.position[0] - self.position[0], other.position[1] - self.position[1]
+        self._look_toward(other.position)
+
+    def _look_toward(self, place: tuple[float, float]) -> None:
+        dx, dy = place[0] - self.position[0], place[1] - self.position[1]
         if dx or dy:
             self.looks_toward = (dx, dy)
 

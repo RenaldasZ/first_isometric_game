@@ -21,17 +21,16 @@ class Look:
     make_weapon: Callable[[Entity], Entity] | None
     attack: str  # name of the animation in hero.glb
     attack_hits_at: float  # seconds into that animation
-    # How the weapon is tilted: 0 = upright, 90 = pointing forward. Each pair is
-    # (time, tilt), where time 1 is the moment of the hit.
-    tilts: tuple[tuple[float, float], ...]
     wears: tuple[str, ...]  # which parts of hero.glb, see tools/hero_outfit.py
+    # For a weapon in one hand, how it is tilted: 0 = upright, 90 = pointing forward. Each pair is
+    # (time, tilt), where time 1 is the moment of the hit. Empty = a long shaft for both hands.
+    tilts: tuple[tuple[float, float], ...] = ()
     trim_shine: float = 0.04
     mantle: tuple[float, float, float] | None = None  # cape and shawl; None = the same as cloth
     width: float = 1.0  # less than 1 = slimmer
     has_one_eye: bool = False
 
 
-STAB_TILTS = ((0, 0), (0.5, 78), (1.5, 84), (2.4, 0))
 ALL_PARTS = {
     "hair", "short_hair", "beard", "tunic", "skirt", "belt", "cape", "pins", "robe", "sleeves", "hood",
 }
@@ -65,7 +64,7 @@ LOOKS: dict[Kind, Look] = {
         # A young villager: undyed wool, leather belt, a pitchfork from the barn.
         scale=1.0, skin=(0.56, 0.27, 0.145), cloth=(0.31, 0.25, 0.165), trim=(0.13, 0.060, 0.026),
         hair=(0.20, 0.105, 0.05), wears=("short_hair", "tunic", "skirt", "belt"),
-        make_weapon=make_pitchfork, attack="stab", attack_hits_at=8 / 24, tilts=STAB_TILTS,
+        make_weapon=make_pitchfork, attack="stab", attack_hits_at=8 / 24,
     ),
     "cyclops": Look(
         scale=1.6, skin=(0.30, 0.29, 0.17), cloth=(0.10, 0.05, 0.025), trim=(0.20, 0.13, 0.06),
@@ -79,7 +78,7 @@ LOOKS: dict[Kind, Look] = {
         scale=0.95, width=0.86, skin=(0.62, 0.35, 0.22), cloth=(0.36, 0.31, 0.23),
         trim=(0.16, 0.035, 0.03), hair=(0.30, 0.27, 0.24), mantle=(0.20, 0.055, 0.05),
         wears=("short_hair", "robe", "sleeves", "hood"),
-        make_weapon=None, attack="stab", attack_hits_at=8 / 24, tilts=STAB_TILTS,
+        make_weapon=None, attack="stab", attack_hits_at=8 / 24,
     ),
 }
 
@@ -87,7 +86,7 @@ LOOKS: dict[Kind, Look] = {
 POSEIDON_LOOK = Look(
     scale=1.15, skin=(0.56, 0.27, 0.145), cloth=(0.018, 0.13, 0.22), trim=(0.75, 0.46, 0.10),
     hair=(0.42, 0.37, 0.31), wears=("hair", "beard", "skirt", "belt", "cape", "pins"), trim_shine=0.5,
-    make_weapon=make_trident, attack="stab", attack_hits_at=8 / 24, tilts=STAB_TILTS,
+    make_weapon=make_trident, attack="stab", attack_hits_at=8 / 24,
 )
 
 

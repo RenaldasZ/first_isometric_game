@@ -6,7 +6,11 @@ from client.core.state import GameState
 from server.app import create_app
 from server.game import Game
 from server.storage import Storage
-from shared.world import SPAWN_TILE
+from shared.quests import HayQuest
+from shared.world import HAY_TILES, SPAWN_TILE
+
+
+NEW_QUEST = {"stage": "new", "strokes": [0] * len(HAY_TILES)}
 
 
 def peaceful_app():
@@ -109,8 +113,8 @@ class ServerTest(unittest.TestCase):
 class ClientStateTest(unittest.TestCase):
     def setUp(self):
         self.state = GameState()
-        me = {"kind": "player", "position": [5, 5], "direction": "down", "hp": 100}
-        self.state.apply_message({"type": "init", "client_id": "me", "units": {"me": me}})
+        me = {"kind": "player", "position": [5, 5], "direction": "down", "hp": 100, "is_armed": True}
+        self.state.apply_message({"type": "init", "client_id": "me", "units": {"me": me}, "quest": NEW_QUEST})
 
     def reply(self, x, y):
         self.state.apply_message(
@@ -128,12 +132,31 @@ class ClientStateTest(unittest.TestCase):
         self.reply(5, 5)
         self.assertEqual(self.state.player.tile, (5, 5))
 
+    def test_task_moves_forward_when_the_server_says_so(self):
+        self.assertEqual(self.state.quest, HayQuest())
+        self.state.apply_message({"type": "quest", "quest": {**NEW_QUEST, "stage": "raking"}})
+        self.assertTrue(self.state.quest.can_rake(0))
+
+    def test_others_are_seen_raking(self):
+        friend = {"kind": "player", "position": [22, 28], "direction": "up", "hp": 100, "is_armed": False}
+        self.state.apply_message({"type": "spawn", "id": "friend", **friend})
+        self.state.apply_message({"type": "rake", "id": "friend", "pile": 0})
+        unit = self.state.units["friend"]
+        self.assertEqual((unit.strokes_made, unit.looks_toward), (1, (0, 1)))
+
+    def test_a_friend_takes_the_pitchfork(self):
+        friend = {"kind": "player", "position": [24, 19], "direction": "up", "hp": 100}
+        self.state.apply_message({"type": "spawn", "id": "friend", **friend, "is_armed": False})
+        self.assertFalse(self.state.units["friend"].is_armed)
+        self.state.apply_message({"type": "armed", "id": "friend"})
+        self.assertTrue(self.state.units["friend"].is_armed)
+
     def test_death_and_coming_back(self):
         self.state.apply_message({"type": "hp", "id": "me", "hp": 0})
         self.assertFalse(self.state.player.is_alive)
         self.state.apply_message({
             "type": "spawn", "id": "me", "kind": "player", "position": [5, 5],
-            "direction": "down", "hp": 100,
+            "direction": "down", "hp": 100, "is_armed": True,
         })
         self.assertTrue(self.state.player.is_alive)
 

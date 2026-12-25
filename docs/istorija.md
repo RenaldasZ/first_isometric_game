@@ -64,15 +64,20 @@ Tamsu, audra rimsta. Aitra su žibintu randa ant kranto pintinę.
 
 *Įrašai vardą. Ekranas užtemsta: „Praėjo aštuoniolika metų.“*
 
-**1. Rytas.** Pabundi paplūdimyje prie senų kolonų. Šalia bunda ir kiti. Aitra laukia prie alyvmedžio.
+**1. Rytas.** Pabundi paplūdimyje prie senų kolonų, tuščiomis rankomis. Šalia bunda ir kiti. Aitra laukia prie alyvmedžio.
 
 > **Aitra:** Vėl nakvojai prie jūros. Lygiai kaip Tesėjas.
 >
 > **Tu:** Ar jis grįš?
 >
 > **Aitra:** *(žiūri į bangas)* Paimk šakes. Darbo daug.
+> Jos prie namelio durų. Pievoje už laužo laukia šienas.
 
-*Žaidėjas išmoksta vaikščioti.*
+*Žaidėjas išmoksta vaikščioti, pasiima šakes ir sugrėbia šieną. Tada grįžta pas Aitrą.*
+
+> **Tu:** Šienas sugrėbtas.
+>
+> **Aitra:** Lygios kupetos. Tesėjas tam niekada neturėjo kantrybės. Pailsėk. Tik nuo kranto laikykis atokiau.
 
 **2. Riaumojimas.** Į salą išlipa ciklopas.
 

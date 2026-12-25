@@ -1,9 +1,11 @@
+import sqlite3
 import tempfile
 import unittest
 from pathlib import Path
 
-from server.storage import NameTaken, Storage, TooManyCharacters
+from server.storage import NameTaken, Storage, TooManyCharacters, _hash
 from shared.profile import MAX_CHARACTERS, Profile
+from shared.quests import HayQuest
 
 
 class StorageTest(unittest.TestCase):
@@ -44,6 +46,36 @@ class StorageTest(unittest.TestCase):
         with storage._database:
             storage._database.execute("UPDATE characters SET profile = replace(profile, 'wool', 'silk')")
         self.assertEqual(storage.characters_of("a")[0].profile.name, "Jonas")
+
+    def test_task_is_saved_and_old_files_still_work(self):
+        with tempfile.TemporaryDirectory() as folder:
+            path = str(Path(folder) / "game.db")
+            old = sqlite3.connect(path)  # as it was before there were tasks
+            with old:
+                old.execute(
+                    "CREATE TABLE characters (number INTEGER PRIMARY KEY, id TEXT NOT NULL UNIQUE,"
+                    " owner TEXT NOT NULL, name TEXT NOT NULL UNIQUE, profile TEXT NOT NULL)"
+                )
+                old.execute(
+                    "INSERT INTO characters (id, owner, name, profile) VALUES ('1', ?, 'jonas', ?)",
+                    (_hash("a"), '{"name": "Jonas"}'),
+                )
+            old.close()
+
+            storage = Storage(path)
+            self.assertEqual(storage.characters_of("a")[0].quest, HayQuest())
+            quest = HayQuest("raking").after_stroke(1)
+            storage.save_quest("1", quest)
+            storage._database.close()
+            storage = Storage(path)
+            self.assertEqual(storage.characters_of("a")[0].quest, quest)
+            storage._database.close()
+
+    def test_changed_number_of_piles_does_not_lose_the_character(self):
+        storage = Storage()
+        jonas = storage.create("a", Profile("Jonas"))
+        storage.save_quest(jonas.id, HayQuest("done", (3, 3)))
+        self.assertEqual(storage.characters_of("a")[0].quest, HayQuest("done"))
 
 
 if __name__ == "__main__":

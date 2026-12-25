@@ -1,6 +1,7 @@
 from client.core.unit import Unit
 from shared.profile import Profile
-from shared.world import Direction, neighbor
+from shared.quests import HayQuest
+from shared.world import HAY_TILES, Direction, neighbor
 
 
 class GameState:
@@ -9,6 +10,7 @@ class GameState:
     def __init__(self) -> None:
         self.client_id: str | None = None
         self.units: dict[str, Unit] = {}
+        self.quest = HayQuest()  # the local player's task
         self._unanswered_moves = 0
 
     @property
@@ -39,7 +41,10 @@ class GameState:
                 self.units = {
                     unit_id: self._make_unit(info) for unit_id, info in message["units"].items()
                 }
+                self.quest = self._read_quest(message["quest"])
                 self._unanswered_moves = 0
+            case "quest":
+                self.quest = self._read_quest(message["quest"])
             case "spawn":
                 self.units[message["id"]] = self._make_unit(message)
             case "leave":
@@ -50,6 +55,10 @@ class GameState:
                 target = self.units.get(message["target_id"])
                 if target:
                     unit.attack(target)
+            case "armed" if unit:
+                unit.take_pitchfork()
+            case "rake" if unit and unit is not self.player:
+                unit.rake(HAY_TILES[message["pile"]])
             case "hp" if unit:
                 unit.hp = message["hp"]
 
@@ -63,6 +72,12 @@ class GameState:
             unit.correct(tile)
 
     @staticmethod
+    def _read_quest(info: dict) -> HayQuest:
+        return HayQuest(info["stage"], tuple(info["strokes"]))
+
+    @staticmethod
     def _make_unit(info: dict) -> Unit:
         profile = Profile(**info["profile"]) if info.get("profile") else None
-        return Unit(tuple(info["position"]), info["direction"], info["kind"], info["hp"], profile)
+        return Unit(
+            tuple(info["position"]), info["direction"], info["kind"], info["hp"], profile, info["is_armed"],
+        )

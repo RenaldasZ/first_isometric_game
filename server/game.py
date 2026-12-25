@@ -11,7 +11,8 @@ from pydantic import BaseModel
 from server.enemy import add_cyclops
 from server.messages import (
     AttackRequest, CharacterInfo, CharactersEvent, CreateRequest, DeleteRequest, HelloRequest,
-    InitEvent, MoveEvent, MoveRequest, PlayRequest, RefusedEvent, Request,
+    InitEvent, MoveEvent, MoveRequest, PlayRequest, QuestEvent, RakeRequest, RefusedEvent, Request,
+    TakeRequest, TalkRequest,
 )
 from server.storage import NameTaken, SavedCharacter, Storage, TooManyCharacters
 from server.world import Unit, World
@@ -104,16 +105,20 @@ class Game:
 
     def _send_characters(self, connection: Connection) -> None:
         connection.send(CharactersEvent(characters=[
-            CharacterInfo(id=c.id, profile=c.profile, is_playing=c.id in self.world.units)
+            CharacterInfo(
+                id=c.id, profile=c.profile, is_playing=c.id in self.world.units,
+                is_armed=c.quest.has_pitchfork,
+            )
             for c in self.storage.characters_of(connection.key)
         ]))
 
     def _join(self, connection: Connection, character: SavedCharacter) -> None:
-        unit = self.world.add_player(character.profile, character.id)
+        unit = self.world.add_player(character.profile, character.id, character.quest)
         self._send_events()  # tell the others before the new player starts to listen
         connection.unit = unit
         connection.send(InitEvent(
-            client_id=unit.id, units={u.id: u.info() for u in self.world.units.values()}
+            client_id=unit.id, units={u.id: u.info() for u in self.world.units.values()},
+            quest=unit.quest,
         ))
         logger.info("Player joined: %s", character.profile.name)
 
@@ -130,6 +135,19 @@ class Game:
                     )
             case AttackRequest():
                 self.world.attack(unit, request.target_id, time.monotonic())
+            case TalkRequest():
+                if self.world.talk(unit):
+                    self._save_quest(connection, unit)
+            case TakeRequest():
+                if self.world.take_pitchfork(unit):
+                    self._save_quest(connection, unit)
+            case RakeRequest():
+                if self.world.rake(unit, request.pile, time.monotonic()):
+                    self._save_quest(connection, unit)
+
+    def _save_quest(self, connection: Connection, unit: Unit) -> None:
+        self.storage.save_quest(unit.id, unit.quest)
+        connection.send(QuestEvent(quest=unit.quest))
 
     @asynccontextmanager
     async def running(self, _app: Litestar) -> AsyncIterator[None]:
