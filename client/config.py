@@ -1,14 +1,19 @@
-"""Client-side settings: window, camera, colors and speed."""
+"""Client-side settings: window, camera and colors."""
 from pathlib import Path
 
 SERVER_URL = "ws://127.0.0.1:8000/"
-HERO_MODEL = Path(__file__).resolve().parents[1] / "assets" / "models" / "hero.glb"
+KEY_FILE = Path.home() / ".isometric_game" / "player.key"  # see client/core/key.py
+ASSETS = Path(__file__).resolve().parents[1] / "assets"
+HERO_MODEL = ASSETS / "models" / "hero.glb"
+TEXTURES = ASSETS / "textures"
 
 WINDOW_SIZE = (1600, 900)
 ZOOM_START, ZOOM_MIN, ZOOM_MAX = 7, 3, 30  # map tiles visible from top to bottom
 
-PLAYER_SPEED = 4.0  # tiles per second
-
 GOLD_COLOR = "#e3a53a"
 LOCAL_PLAYER_COLOR = "#e0b040"
 OTHER_PLAYER_COLOR = "#3d7bd9"
+ENEMY_COLOR = "#d8402f"
+HP_COLOR = "#4fb84a"
+PLAYER_HURT_COLOR = "#ff5040"  # numbers that show lost HP
+ENEMY_HURT_COLOR = "#ffd95a"

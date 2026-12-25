@@ -9,6 +9,7 @@ class Settings(BaseSettings):
     HOST: str = "0.0.0.0"
     PORT: int = 8000
     DEBUG: bool = True
+    DATABASE: str = "data/game.db"  # the file with everyone's characters
 
 
 settings = Settings()

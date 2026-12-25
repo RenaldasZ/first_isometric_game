@@ -1,11 +1,13 @@
 """Client entrypoint. Run from the project root: python -m client.main [--server ws://host:8000/]"""
 import argparse
 import logging
+from pathlib import Path
 
 from panda3d.core import AntialiasAttrib, loadPrcFileData
 from ursina import Ursina, scene
 
-from client.config import SERVER_URL, WINDOW_SIZE
+from client.config import KEY_FILE, SERVER_URL, WINDOW_SIZE
+from client.core.key import load_key
 from client.core.network import Network
 from client.scenes.game_scene import GameScene
 
@@ -13,6 +15,10 @@ from client.scenes.game_scene import GameScene
 def main() -> None:
     parser = argparse.ArgumentParser(description="3D isometric multiplayer client")
     parser.add_argument("--server", default=SERVER_URL, help="WebSocket URL (default: %(default)s)")
+    parser.add_argument(
+        "--key", type=Path, default=KEY_FILE,
+        help="file with your secret key; another file is like another person (default: %(default)s)",
+    )
     args = parser.parse_args()
 
     logging.basicConfig(
@@ -27,7 +33,7 @@ def main() -> None:
     )
     scene.setAntialias(AntialiasAttrib.MMultisample)
 
-    network = Network(args.server)
+    network = Network(args.server, load_key(args.key))
     GameScene(network)
     network.start()
     try:

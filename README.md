@@ -1,6 +1,7 @@
 # first_isometric_game
 
-A 3D isometric multiplayer game prototype. Players share a 40x40 map and see each other move in real time.
+A 3D isometric multiplayer game prototype. Players share a 40x40 map, see each other in real time
+and fight a cyclops together. Everyone first makes a character: looks, a keepsake and a name.
 The client is written with Ursina, the server with Litestar, and they talk over WebSockets.
 
 ## Run
@@ -19,12 +20,25 @@ Start the client in several terminals to see several players. To join a server o
 python -m client.main --server ws://192.168.1.10:8000/
 ```
 
-Server settings can be overridden with the environment variables `GAME_HOST`, `GAME_PORT` and `GAME_DEBUG`.
+While changing the code, start the client with `python -m client.dev` instead. It opens the window again
+every time you save a file in `client/` or `shared/`. If the code has an error, fix it and save again.
+The server restarts by itself too.
+
+Server settings can be overridden with the environment variables `GAME_HOST`, `GAME_PORT`, `GAME_DEBUG` and
+`GAME_DATABASE`.
+
+## Characters
+
+Everyone can have up to 3 characters. The server saves them in `data/game.db`, which is not in git.
+There are no passwords yet: the first start makes a secret key in `.isometric_game/player.key` in your home
+folder, and the server recognizes you by it. Without that file you cannot reach your characters.
+To be another person on the same computer, use another key file: `python -m client.main --key other.key`.
 
 ## Controls
 
 - **WASD / arrow keys**: move in 8 directions
-- **Left mouse button**: walk to a tile (hold to follow the cursor)
+- **Left mouse button**: walk to a tile (hold to follow the cursor), or click an enemy to attack it
+- **Space** (hold): attack the nearest enemy in reach
 - **Mouse wheel**: zoom
 
 ## Tests
@@ -37,41 +51,66 @@ python -m unittest
 
 ```
 shared/
-└── world.py            # map size, directions and movement rules used by both sides
+├── world.py            # map size, directions and movement rules used by both sides
+├── profile.py          # a player's name, looks and keepsake, and what may be chosen
+├── units.py            # strength of players and enemies: HP, speed, damage, keepsake bonuses
+└── pathfinding.py      # A* search
 
 server/
 ├── main.py             # entrypoint
 ├── app.py              # WebSocket route
-├── game.py             # authoritative state: join, leave, move, broadcast
+├── game.py             # connects the world to the network, runs the clock
+├── world.py            # rules: moving, fighting, dying, healing, coming back
+├── enemy.py            # how the cyclops thinks
+├── storage.py          # saves everyone's characters in a file
 ├── messages.py         # message formats
 └── config.py           # settings from environment variables
 
 client/
 ├── main.py                 # entrypoint
-├── config.py               # window, zoom, colors, player speed
+├── dev.py                  # the same client, restarted whenever you save the code
+├── config.py               # window, zoom, colors
 ├── core/                   # game rules on the client, no graphics
+│   ├── key.py              # the secret key that tells the server who you are
 │   ├── network.py          # WebSocket connection on a background thread
 │   ├── state.py            # local copy of the world, move prediction
-│   ├── player.py           # a player and its smooth movement
-│   ├── input.py            # turns keys and clicks into steps
-│   └── pathfinding.py      # A* search
+│   ├── unit.py             # a player or an enemy and its smooth movement
+│   └── input.py            # turns keys and clicks into steps
 ├── world/                  # things you see on the map
-│   ├── hero.py             # animated 3D character
-│   ├── island.py           # ground, sea, grass, rocks and ruins
+│   ├── character.py        # animated 3D body of a player or an enemy
+│   ├── looks.py            # colors, clothes and sizes of everyone
+│   ├── name_tag.py         # a player's name above the head
+│   ├── cleanup.py          # removes things completely
+│   ├── weapons.py          # pitchfork, club and trident
+│   ├── health_bar.py       # HP bars and damage numbers
+│   ├── island.py           # ground, sea, rocks and ruins
+│   ├── terrain.py          # how high and how grassy the land is at every place
+│   ├── grass.py            # blades of grass
+│   ├── plants.py           # bushes, cypresses, flowers, leaves
 │   ├── tree.py             # olive tree in the middle of the map
 │   ├── light.py            # sun and shadows
-│   ├── noise_map.py        # random pattern for sand, grass and water
+│   ├── textures.py         # loads the pictures of grass, sand, stone and wood
+│   ├── noise_map.py        # random pattern for waves and patches of color
+│   ├── meshes.py           # joins many small shapes into one, which is faster to draw
 │   ├── shaders.py          # how surfaces look, runs on the graphics card
 │   └── shapes.py           # simple shapes, map -> 3D coordinates
 ├── scenes/
 │   └── game_scene.py       # connects everything, camera
 └── ui/
-    └── hud.py              # status text
+    ├── character_panel.py  # what the two windows below have in common
+    ├── character_list.py   # choose or delete a character
+    ├── character_creator.py    # make a new character
+    ├── curtain.py          # dark screen with a line of the story
+    └── hud.py              # status, your HP, help
 
 assets/models/hero.glb      # character model, made by tools/convert_hero.py
+assets/textures/            # surfaces, made by tools/make_textures.py
 tools/convert_hero.py       # Blender script: Mixamo FBX -> game model
+tools/hero_outfit.py        # hair, beards and clothes
+tools/make_textures.py      # Blender script that makes the textures
+docs/                       # the story and the plan, in Lithuanian
 tests/
 ```
 
-The server decides where everyone is. The client moves its own player immediately and corrects itself
+The server decides where everyone is, who gets hurt and who dies. The client moves its own player immediately and corrects itself
 if the server's reply disagrees.

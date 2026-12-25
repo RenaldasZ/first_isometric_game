@@ -1,5 +1,11 @@
 from ursina import Entity, Text, Vec3, camera, color, window
 
+from client.config import HP_COLOR
+from client.core.state import GameState
+
+HP_BAR_SIZE = (0.5, 0.035)
+HELP = "WASD: eiti     Pelė: eiti arba pulti     Tarpas: pulti     Ratukas: priartinti"
+
 
 def _panel(corner: Vec3, size: tuple[float, float]) -> None:
     """A dark see-through background, so text is readable over sand and sea alike."""
@@ -16,13 +22,34 @@ class Hud:
         self._status = Text(position=top + Vec3(0.012, -0.012, 0))
 
         bottom = window.bottom_left + Vec3(0.02, 0.065, 0)
-        _panel(bottom, (0.74, 0.045))
-        Text(
-            "WASD / rodyklės: eiti     Pelė: eiti į langelį     Ratukas: priartinti",
-            position=bottom + Vec3(0.012, -0.012, 0),
-        )
+        _panel(bottom, (0.87, 0.045))
+        Text(HELP, position=bottom + Vec3(0.012, -0.012, 0))
 
-    def show(self, is_connected: bool, player_count: int) -> None:
-        text = f"Prisijungta\nŽaidėjų: {player_count}" if is_connected else "Jungiamasi prie serverio..."
-        if text != self._status.text:
-            self._status.text = text
+        left = Vec3(-HP_BAR_SIZE[0] / 2, -0.37, 0)
+        _panel(left + Vec3(-0.006, 0.006 + HP_BAR_SIZE[1] / 2, 0),
+               (HP_BAR_SIZE[0] + 0.012, HP_BAR_SIZE[1] + 0.012))
+        self._hp_fill = Entity(
+            parent=camera.ui, model="quad", color=color.hex(HP_COLOR), origin=(-0.5, 0),
+            position=left, scale=HP_BAR_SIZE,
+        )
+        self._hp_text = Text(origin=(0, 0), position=(0, left.y, -1))
+        self._message = Text(origin=(0, 0), position=(0, 0.2, -1), scale=2.2)
+
+    def show(self, is_connected: bool, state: GameState) -> None:
+        self._set(
+            self._status,
+            f"Prisijungta\nŽaidėjų: {state.player_count}" if is_connected
+            else "Jungiamasi prie serverio...",
+        )
+        player = state.player
+        if player:
+            share = player.hp / player.stats.max_hp
+            self._hp_fill.scale_x = HP_BAR_SIZE[0] * share
+            self._hp_fill.enabled = player.is_alive
+            self._set(self._hp_text, f"HP {player.hp} / {player.stats.max_hp}")
+            self._set(self._message, "" if player.is_alive else "Žuvai! Tuoj atgimsi...")
+
+    @staticmethod
+    def _set(label: Text, text: str) -> None:
+        if text != label.text:
+            label.text = text

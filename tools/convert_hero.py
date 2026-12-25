@@ -4,9 +4,13 @@ Run from the project root (Blender 4.2):
     blender -b --factory-startup --python tools/convert_hero.py -- Walking.fbx assets/models/hero.glb
 """
 import sys
+from pathlib import Path
 
 import bpy
 from mathutils import Matrix
+
+sys.path.append(str(Path(__file__).parent))
+from hero_outfit import dress  # noqa: E402
 
 HEIGHT = 1.75  # in map tiles
 KEEP_DETAIL = 1.0  # share of the triangles to keep
@@ -52,6 +56,9 @@ decimate = body.modifiers.new("Decimate", "DECIMATE")
 decimate.ratio = KEEP_DETAIL
 bpy.ops.object.modifier_move_to_index(modifier="Decimate", index=0)
 bpy.ops.object.modifier_apply(modifier="Decimate")
+
+# --- Hair and clothes: separate parts, so the game can leave some of them out ---
+parts = dress(body, armature)
 
 # --- Walk: remove the forward drift, so the game decides where the hero is ---
 set_rest(False)
@@ -100,8 +107,56 @@ for frame, lean in ((1, 0), (30, 2.5), (60, 0)):
         b.keyframe_insert("rotation_quaternion", frame=frame)
         b.keyframe_insert("location", frame=frame)
 
-# --- Export both animations ---
-for action in (walk, idle):
+# --- Attacks: poses built from the idle one ---
+X, Y, Z = "X", "Y", "Z"  # to the hero's left, up, forward
+scene.frame_set(1)
+standing = {b.name: b.matrix_basis.copy() for b in bones}
+
+
+def make_attack(name, poses):
+    """Create an animation from {frame: [(bone, degrees, axis), ...]}; an empty list is standing."""
+    action = bpy.data.actions.new(name)
+    armature.animation_data.action = action
+    for frame, turns in poses.items():
+        for b in bones:
+            b.matrix_basis = standing[b.name]
+        bpy.context.view_layer.update()
+        for bone_name, degrees, axis in turns:
+            turn(bone(bone_name), degrees, axis)
+        for b in bones:
+            b.keyframe_insert("rotation_quaternion", frame=frame)
+            b.keyframe_insert("location", frame=frame)
+    return action
+
+
+# A quick stab with a long weapon.
+stab_ready = [
+    ("Spine", -12, Y), ("Spine1", -18, Y), ("RightArm", 38, X), ("RightForeArm", -75, X),
+    ("LeftArm", -35, X), ("LeftForeArm", -35, X), ("Head", 25, Y),
+    ("LeftUpLeg", -18, X), ("LeftLeg", 14, X), ("RightUpLeg", 10, X),
+]
+stab_hit = [
+    ("Spine", 14, Y), ("Spine", 12, X), ("Spine1", 20, Y), ("RightArm", -72, X),
+    ("RightForeArm", -8, X), ("LeftArm", 25, X), ("LeftForeArm", -30, X), ("Head", -28, Y),
+    ("LeftUpLeg", -38, X), ("LeftLeg", 34, X), ("RightUpLeg", 24, X),
+]
+stab = make_attack("stab", {1: [], 5: stab_ready, 9: stab_hit, 12: stab_hit, 20: []})
+
+# A slow blow from above with a heavy weapon.
+smash_ready = [
+    ("Spine", -14, X), ("Spine1", -12, X), ("RightArm", -165, X), ("RightForeArm", -45, X),
+    ("LeftArm", -60, X), ("LeftForeArm", -40, X),
+    ("LeftUpLeg", -15, X), ("LeftLeg", 15, X), ("RightUpLeg", 12, X),
+]
+smash_hit = [
+    ("Spine", 24, X), ("Spine1", 22, X), ("RightArm", -75, X), ("RightForeArm", -10, X),
+    ("LeftArm", 25, X), ("LeftForeArm", -25, X), ("Head", -25, X),
+    ("LeftUpLeg", -35, X), ("LeftLeg", 32, X), ("RightUpLeg", 20, X),
+]
+smash = make_attack("smash", {1: [], 11: smash_ready, 15: smash_ready, 19: smash_hit, 24: smash_hit, 36: []})
+
+# --- Export all animations ---
+for action in (walk, idle, stab, smash):
     track = armature.animation_data.nla_tracks.new()
     track.name = action.name
     track.strips.new(action.name, 1, action)
@@ -110,4 +165,5 @@ bpy.ops.export_scene.gltf(
     filepath=target, export_format="GLB", export_animation_mode="NLA_TRACKS",
     export_vertex_color="ACTIVE", export_all_vertex_colors=False, export_yup=True,
 )
-print("Triangles:", sum(len(p.vertices) - 2 for p in body.data.polygons))
+for part in (body, *parts):
+    print("Triangles:", part.name, sum(len(p.vertices) - 2 for p in part.data.polygons))

@@ -1,84 +1,159 @@
-"""Authoritative game state: who is online, where they are, and who gets told about it."""
+"""Connects the world to the network: passes on requests and tells everyone what happened."""
+import asyncio
 import logging
-import uuid
-from dataclasses import dataclass, field
+import time
+from collections.abc import AsyncIterator
+from contextlib import asynccontextmanager
 
-from litestar import WebSocket
+from litestar import Litestar, WebSocket
 from pydantic import BaseModel
 
+from server.enemy import add_cyclops
 from server.messages import (
-    InitEvent, PlayerInfo, PlayerJoinEvent, PlayerLeaveEvent, PlayerUpdateEvent,
+    AttackRequest, CharacterInfo, CharactersEvent, CreateRequest, DeleteRequest, HelloRequest,
+    InitEvent, MoveEvent, MoveRequest, PlayRequest, RefusedEvent, Request,
 )
-from shared.world import SPAWN_TILE, Direction, Tile, neighbor
+from server.storage import NameTaken, SavedCharacter, Storage, TooManyCharacters
+from server.world import Unit, World
 
 logger = logging.getLogger(__name__)
 
+TICK = 0.05  # seconds
 
-@dataclass
-class Player:
-    id: str = field(default_factory=lambda: str(uuid.uuid4()))
-    position: Tile = SPAWN_TILE
-    direction: Direction = "down"
+
+class Connection:
+    """Sends messages to one client, in order, without making anyone else wait."""
+
+    def __init__(self, socket: WebSocket, key: str) -> None:
+        self.key = key  # whose characters this client may use
+        self.unit: Unit | None = None  # None until a character is chosen
+        self._socket = socket
+        self._messages: asyncio.Queue[str] = asyncio.Queue()
+        self._task = asyncio.create_task(self._run())
+
+    def send(self, message: BaseModel) -> None:
+        self._messages.put_nowait(message.model_dump_json())
+
+    def close(self) -> None:
+        self._task.cancel()
+
+    async def _run(self) -> None:
+        try:
+            while True:
+                await self._socket.send_text(await self._messages.get())
+        except Exception as error:
+            # The disconnect hook removes the player.
+            logger.warning("Could not send to a client: %s", error)
 
 
 class Game:
-    def __init__(self) -> None:
-        self.players: dict[WebSocket, Player] = {}
+    def __init__(self, storage: Storage, has_enemies: bool = True) -> None:
+        self.storage = storage
+        self.world = World()
+        self.enemies = [add_cyclops(self.world)] if has_enemies else []
+        self.world.take_events()  # nobody is here to see them yet
+        self.connections: dict[WebSocket, Connection] = {}
 
-    async def join(self, socket: WebSocket) -> None:
-        player = Player()
-        self.players[socket] = player
-        logger.info("Player joined: %s", player.id)
-
-        everyone = {
-            p.id: PlayerInfo(position=p.position, direction=p.direction)
-            for p in self.players.values()
-        }
-        await self._send(socket, InitEvent(client_id=player.id, players=everyone))
-        await self._broadcast(
-            PlayerJoinEvent(id=player.id, position=player.position, direction=player.direction),
-            exclude=socket,
-        )
-
-    async def leave(self, socket: WebSocket) -> None:
-        player = self.players.pop(socket, None)
-        if player:
-            logger.info("Player left: %s", player.id)
-            await self._broadcast(PlayerLeaveEvent(id=player.id))
-
-    async def move(self, socket: WebSocket, direction: Direction) -> None:
-        """Move a player one tile.
-
-        The sender always gets a reply, even when the move is rejected: the
-        client counts replies to know when it can compare positions.
-        """
-        player = self.players.get(socket)
-        if not player:
+    def leave(self, socket: WebSocket) -> None:
+        connection = self.connections.pop(socket, None)
+        if not connection:
             return
+        connection.close()
+        if connection.unit:
+            self.world.remove(connection.unit.id)
+            self._send_events()
+            logger.info("Player left: %s", connection.unit.profile.name)
 
-        target = neighbor(player.position, direction)
-        if target:
-            player.position = target
-            player.direction = direction
-
-        event = PlayerUpdateEvent(
-            id=player.id, position=player.position, direction=player.direction
-        )
-        if target:
-            await self._broadcast(event)
+    def handle(self, socket: WebSocket, request: Request) -> None:
+        connection = self.connections.get(socket)
+        if not connection:
+            if isinstance(request, HelloRequest):
+                self.connections[socket] = connection = Connection(socket, request.key)
+                self._send_characters(connection)
+        elif connection.unit:
+            self._handle_player(connection, connection.unit, request)
         else:
-            await self._send(socket, event)
+            self._handle_menu(connection, request)
+        self._send_events()
 
-    async def _broadcast(self, message: BaseModel, exclude: WebSocket | None = None) -> None:
-        # Copy: players can join or leave while we are awaiting a send.
-        for socket in list(self.players):
-            if socket is not exclude:
-                await self._send(socket, message)
+    # --- Before the game: choosing a character ---
 
-    @staticmethod
-    async def _send(socket: WebSocket, message: BaseModel) -> None:
+    def _handle_menu(self, connection: Connection, request: Request) -> None:
+        match request:
+            case CreateRequest():
+                try:
+                    character = self.storage.create(connection.key, request.profile)
+                except NameTaken:
+                    connection.send(RefusedEvent(reason="name_taken"))
+                except TooManyCharacters:
+                    connection.send(RefusedEvent(reason="too_many"))
+                else:
+                    self._join(connection, character)
+            case PlayRequest() | DeleteRequest():
+                own = {c.id: c for c in self.storage.characters_of(connection.key)}
+                character = own.get(request.character_id)
+                if not character:
+                    connection.send(RefusedEvent(reason="unknown"))
+                elif character.id in self.world.units:
+                    connection.send(RefusedEvent(reason="playing"))
+                elif isinstance(request, PlayRequest):
+                    self._join(connection, character)
+                else:
+                    self.storage.delete(connection.key, character.id)
+                    self._send_characters(connection)
+
+    def _send_characters(self, connection: Connection) -> None:
+        connection.send(CharactersEvent(characters=[
+            CharacterInfo(id=c.id, profile=c.profile, is_playing=c.id in self.world.units)
+            for c in self.storage.characters_of(connection.key)
+        ]))
+
+    def _join(self, connection: Connection, character: SavedCharacter) -> None:
+        unit = self.world.add_player(character.profile, character.id)
+        self._send_events()  # tell the others before the new player starts to listen
+        connection.unit = unit
+        connection.send(InitEvent(
+            client_id=unit.id, units={u.id: u.info() for u in self.world.units.values()}
+        ))
+        logger.info("Player joined: %s", character.profile.name)
+
+    # --- In the game ---
+
+    def _handle_player(self, connection: Connection, unit: Unit, request: Request) -> None:
+        match request:
+            case MoveRequest():
+                # The sender always gets a reply, even when the move is refused: the client
+                # counts replies to know when it can compare positions.
+                if not self.world.move(unit, request.direction):
+                    connection.send(
+                        MoveEvent(id=unit.id, position=unit.position, direction=unit.direction)
+                    )
+            case AttackRequest():
+                self.world.attack(unit, request.target_id, time.monotonic())
+
+    @asynccontextmanager
+    async def running(self, _app: Litestar) -> AsyncIterator[None]:
+        """Keep the world's clock going while the server runs."""
+        clock = asyncio.create_task(self._run_clock())
         try:
-            await socket.send_text(message.model_dump_json())
-        except Exception as error:
-            # The disconnect hook removes the player; one dead socket must not stop a broadcast.
-            logger.warning("Could not send to a client: %s", error)
+            yield
+        finally:
+            clock.cancel()
+
+    async def _run_clock(self) -> None:
+        while True:
+            try:
+                now = time.monotonic()
+                self.world.tick(now)
+                for enemy in self.enemies:
+                    enemy.think(now)
+                self._send_events()
+            except Exception:
+                logger.exception("Something went wrong in the world; it keeps running")
+            await asyncio.sleep(TICK)
+
+    def _send_events(self) -> None:
+        for event in self.world.take_events():
+            for connection in self.connections.values():
+                if connection.unit:
+                    connection.send(event)

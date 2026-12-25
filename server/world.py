@@ -1,0 +1,152 @@
+"""The rules of the game: moving, fighting, dying and coming back. Knows nothing about the network."""
+import random
+import uuid
+from dataclasses import dataclass, field
+
+from pydantic import BaseModel
+
+from server.messages import AttackEvent, HpEvent, LeaveEvent, MoveEvent, SpawnEvent, UnitInfo
+from shared.profile import Profile
+from shared.units import Kind, Stats, in_reach, stats_of
+from shared.world import SPAWN_TILE, Direction, Tile, neighbor
+
+PLAYER_RESPAWN = 3.0  # seconds
+REST_BEFORE_HEALING = 5.0  # seconds without being hit
+HEAL_PAUSE = 1.0
+CLOCK_TOLERANCE = 0.1  # seconds an attack may arrive early because of the network
+
+
+@dataclass
+class Strike:
+    """An attack that has started but not hit yet."""
+
+    lands_at: float
+    target_id: str
+
+
+@dataclass
+class Unit:
+    kind: Kind
+    home: Tile
+    respawn_time: float
+    profile: Profile | None = None  # only players have one
+    stats: Stats = field(init=False)
+    id: str = field(default_factory=lambda: str(uuid.uuid4()))
+    position: Tile = (0, 0)
+    direction: Direction = "down"
+    hp: int = 0
+    strike: Strike | None = None
+    next_attack_at: float = 0.0
+    next_heal_at: float = 0.0
+    respawn_at: float = 0.0
+
+    def __post_init__(self) -> None:
+        self.stats = stats_of(self.kind, self.profile)
+
+    @property
+    def is_alive(self) -> bool:
+        return self.hp > 0
+
+    def reset(self) -> None:
+        self.position = self.home
+        self.direction = "down"
+        self.hp = self.stats.max_hp
+        self.strike = None
+
+    def info(self) -> UnitInfo:
+        return UnitInfo(
+            kind=self.kind, position=self.position, direction=self.direction, hp=self.hp,
+            profile=self.profile,
+        )
+
+
+class World:
+    """Holds every unit. What happens is added to `events`; the network code sends them out."""
+
+    def __init__(self) -> None:
+        self.units: dict[str, Unit] = {}
+        self.events: list[BaseModel] = []
+
+    def take_events(self) -> list[BaseModel]:
+        events, self.events = self.events, []
+        return events
+
+    # --- Coming and going ---
+
+    def add(self, unit: Unit) -> Unit:
+        unit.reset()
+        self.units[unit.id] = unit
+        self._announce(unit)
+        return unit
+
+    def add_player(self, profile: Profile, unit_id: str | None = None) -> Unit:
+        unit = Unit("player", home=SPAWN_TILE, respawn_time=PLAYER_RESPAWN, profile=profile)
+        if unit_id:
+            unit.id = unit_id
+        return self.add(unit)
+
+    def remove(self, unit_id: str) -> None:
+        if self.units.pop(unit_id, None):
+            self.events.append(LeaveEvent(id=unit_id))
+
+    # --- Actions ---
+
+    def move(self, unit: Unit, direction: Direction) -> bool:
+        target = neighbor(unit.position, direction)
+        if not unit.is_alive or not target:
+            return False
+        unit.position = target
+        unit.direction = direction
+        self.events.append(MoveEvent(id=unit.id, position=target, direction=direction))
+        return True
+
+    def attack(self, unit: Unit, target_id: str, now: float) -> bool:
+        target = self.units.get(target_id)
+        if (
+            not unit.is_alive
+            or now < unit.next_attack_at - CLOCK_TOLERANCE
+            or not target
+            or not target.is_alive
+            or target.kind == unit.kind  # players cannot hurt each other yet
+            or not in_reach(unit.kind, unit.position, target.position)
+        ):
+            return False
+        unit.next_attack_at = now + unit.stats.attack_pause
+        unit.strike = Strike(now + unit.stats.strike_delay, target_id)
+        self.events.append(AttackEvent(id=unit.id, target_id=target_id))
+        return True
+
+    # --- Time ---
+
+    def tick(self, now: float) -> None:
+        """Do everything that was due by now."""
+        for unit in list(self.units.values()):
+            if not unit.is_alive:
+                if now >= unit.respawn_at:
+                    unit.reset()
+                    self._announce(unit)
+                continue
+            if unit.strike and now >= unit.strike.lands_at:
+                self._land_strike(unit, now)
+            if unit.hp < unit.stats.max_hp and now >= unit.next_heal_at:
+                unit.next_heal_at = now + HEAL_PAUSE
+                self.set_hp(unit, unit.hp + unit.stats.healing)
+
+    def set_hp(self, unit: Unit, hp: int) -> None:
+        unit.hp = max(0, min(hp, unit.stats.max_hp))
+        self.events.append(HpEvent(id=unit.id, hp=unit.hp))
+
+    def _land_strike(self, unit: Unit, now: float) -> None:
+        target = self.units.get(unit.strike.target_id)
+        unit.strike = None
+        # Stepping away in time avoids the hit.
+        if not target or not target.is_alive or not in_reach(unit.kind, unit.position, target.position):
+            return
+        target.next_heal_at = now + REST_BEFORE_HEALING
+        self.set_hp(target, target.hp - random.randint(*unit.stats.damage))
+        if not target.is_alive:
+            target.strike = None
+            target.respawn_at = now + target.respawn_time
+
+    def _announce(self, unit: Unit) -> None:
+        self.events.append(SpawnEvent(id=unit.id, **unit.info().model_dump()))
