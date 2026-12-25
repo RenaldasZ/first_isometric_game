@@ -1,6 +1,8 @@
 from panda3d.core import NodePath
 from ursina import Entity, Text, Vec3, camera, color, destroy, scene
 
+from client.world.cleanup import set_enabled
+
 WIDTH, HEIGHT = 0.9, 0.09
 DAMAGE_TIME = 0.9  # seconds a damage number stays visible
 
@@ -29,7 +31,8 @@ class HealthBar:
 
     def refresh(self, is_visible: bool, position: Vec3, share: float) -> None:
         """share is how full the bar is, from 0 to 1."""
-        self.back.enabled = self.fill.enabled = is_visible
+        set_enabled(self.back, is_visible)
+        set_enabled(self.fill, is_visible)
         if is_visible:
             self.back.position = position
             self.fill.position = position - camera.right * (WIDTH / 2)

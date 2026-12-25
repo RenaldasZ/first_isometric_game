@@ -1,7 +1,7 @@
 from client.core.unit import Unit
 from shared.profile import Profile
 from shared.quests import HayQuest
-from shared.world import HAY_TILES, Direction, neighbor
+from shared.world import HAY_TILES, Direction, Tile, neighbor
 
 
 class GameState:
@@ -62,11 +62,12 @@ class GameState:
             case "hp" if unit:
                 unit.hp = message["hp"]
 
-    def _apply_move(self, unit: Unit, tile) -> None:
+    def _apply_move(self, unit: Unit, tile: Tile) -> None:
         if unit is not self.player:
             unit.move_to(tile)
             return
-        self._unanswered_moves -= 1
+        # After a new connection, replies to moves from before it may still arrive.
+        self._unanswered_moves = max(0, self._unanswered_moves - 1)
         # Older replies describe where we were; only the latest one can prove us wrong.
         if self._unanswered_moves <= 0 and tile != unit.tile:
             unit.correct(tile)
@@ -79,5 +80,6 @@ class GameState:
     def _make_unit(info: dict) -> Unit:
         profile = Profile(**info["profile"]) if info.get("profile") else None
         return Unit(
-            tuple(info["position"]), info["direction"], info["kind"], info["hp"], profile, info["is_armed"],
+            tuple(info["position"]), info["direction"], info["kind"], info["hp"], profile,
+            info["is_armed"],
         )

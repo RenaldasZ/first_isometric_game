@@ -1,4 +1,6 @@
-"""Hair, beards and clothes. The game picks which parts each character wears. Used by convert_hero.py, runs inside Blender.
+"""Hair, beards and clothes. The game picks which parts each character wears.
+
+Used by convert_hero.py, runs inside Blender.
 
 Everything is built around the standing body in its rest pose: x = to the hero's left,
 y = backward, z = up, in map tiles.
@@ -175,13 +177,14 @@ def leg_weights(x, share):
     return {"Hips": 1 - share, "LeftUpLeg": share * left, "RightUpLeg": share * (1 - left)}
 
 
-def make_skirt(tree, center_y, body, armature):
-    """A pleated Greek skirt. Each side follows its own leg."""
+def make_skirt(tree, center_y, body, armature, top=WAIST, bottom=HEM, loose=1.0):
+    """A pleated Greek skirt. Each side follows its own leg. loose: less than 1 = less cloth."""
     part = Part("skirt")
     sides, rows, pleats = 132, 13, 22
-    waist = [body_radius(tree, center_y, WAIST, 2 * pi * s / sides) for s in range(sides)]
+    hip_heights = [top - 0.04 * (i + 1) for i in range(7)]
+    waist = [body_radius(tree, center_y, top, 2 * pi * s / sides) for s in range(sides)]
     hips = [
-        max(body_radius(tree, center_y, z, 2 * pi * s / sides) for z in (0.98, 0.94, 0.90, 0.86, 0.82, 0.78, 0.74))
+        max(body_radius(tree, center_y, z, 2 * pi * s / sides) for z in hip_heights)
         for s in range(sides)
     ]
 
@@ -195,8 +198,8 @@ def make_skirt(tree, center_y, body, armature):
             angle = 2 * pi * s / sides
             fold = sin(angle * pleats + 0.8 * sin(angle * 3)) * 0.5 + 0.5
             wide = even(waist, s) + (even(hips, s) - even(waist, s)) * smooth(0, 0.22, t)
-            r = wide + 0.012 + 0.020 * smooth(0, 0.2, t) + 0.025 * t + fold * (0.004 + 0.024 * t)
-            z = WAIST + (HEM - WAIST) * t + 0.012 * sin(angle * 2 + 1) * t
+            r = wide + 0.012 + (0.020 * smooth(0, 0.2, t) + 0.025 * t + fold * (0.004 + 0.024 * t)) * loose
+            z = top + (bottom - top) * t + 0.012 * sin(angle * 2 + 1) * t
             x = cos(angle) * r
             part.add(
                 Vector((x, center_y + sin(angle) * r, z)), (t, fold, CLOTH, 0),
@@ -216,7 +219,7 @@ def make_skirt(tree, center_y, body, armature):
             buckle = 0.012 * exp(-((angle - 1.5 * pi) / 0.16) ** 2)
             r = even(waist, s) + grow + buckle
             belt.add(
-                Vector((cos(angle) * r, center_y + sin(angle) * r, WAIST - 0.005 + up * (1 + buckle * 50))),
+                Vector((cos(angle) * r, center_y + sin(angle) * r, top - 0.005 + up * (1 + buckle * 50))),
                 (0.5, 0.5, GOLD, 0), {"Hips": 1},
             )
     for row in range(len(profile) - 1):

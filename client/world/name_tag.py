@@ -1,5 +1,6 @@
 from ursina import Entity, Text, Vec3, camera, color, destroy, scene
 
+from client.world.cleanup import set_enabled
 from client.world.health_bar import keep_on_top
 
 SIZE = 0.85  # as part of the zoom, so the name is equally big on the screen at any distance
@@ -23,7 +24,8 @@ class NameTag:
 
     def refresh(self, is_visible: bool, position: Vec3) -> None:
         """position is the bottom of the tag."""
-        self.text.enabled = self.back.enabled = is_visible
+        set_enabled(self.text, is_visible)
+        set_enabled(self.back, is_visible)
         if is_visible:
             scale = SIZE * camera.fov
             self.text.scale = scale

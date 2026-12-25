@@ -23,7 +23,7 @@ ERROR_COLOR = color.rgba(1, 0.45, 0.35, 1)
 
 class CharacterPanel(Entity):
     def __init__(self) -> None:
-        super().__init__(parent=camera.ui, position=(window.right.x - 0.44, 0))
+        super().__init__(parent=camera.ui)
         self.page: Entity | None = None
         self.preview: Character | None = None
         self.shown_profile: Profile | None = None
@@ -32,18 +32,25 @@ class CharacterPanel(Entity):
         self.error = Text(
             "", parent=self, position=(LEFT, -0.30, -0.2), scale=0.95, color=ERROR_COLOR
         )
+        self.turn_button = Button(
+            text="Pasukti", parent=self, scale=(0.2, 0.06), color=PANEL_COLOR, on_click=self._turn
+        )
         camera.fov = ZOOM
-        # The character stands in the middle of the space left of the panel.
+        self._fit_window()
+
+    def _fit_window(self) -> None:
+        """The panel is at the right edge, the character in the middle of the space left of it."""
+        self.aspect_ratio = window.aspect_ratio
+        self.x = window.right.x - 0.44
         free_space = (window.left.x + self.x - PANEL_SIZE[0] / 2) / 2
         camera.position = (
             to_3d(*SPAWN_TILE, height=0.95) - camera.forward * 60 - camera.right * free_space * ZOOM
         )
-        Button(
-            text="Pasukti", parent=self, position=(free_space - self.x, -0.41), scale=(0.2, 0.06),
-            color=PANEL_COLOR, on_click=self._turn,
-        )
+        self.turn_button.position = (free_space - self.x, -0.41)
 
     def update(self) -> None:
+        if self.aspect_ratio != window.aspect_ratio:
+            self._fit_window()
         if self.preview:
             self.preview.refresh()
 

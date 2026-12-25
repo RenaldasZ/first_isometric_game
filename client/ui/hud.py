@@ -6,44 +6,43 @@ from client.story.tasks import TITLE, task_text
 
 HP_BAR_SIZE = (0.5, 0.035)
 TASK_SIZE = (0.50, 0.085)
-HELP = "WASD: eiti     Pelė: eiti, pulti, kalbėtis     Tarpas: pulti     E: kalbėtis, imti, grėbti     Ratukas: priartinti"
+HELP = (
+    "WASD: eiti     Pelė: eiti, pulti, kalbėtis     Tarpas: pulti     "
+    "E: kalbėtis, imti, grėbti     Ratukas: priartinti"
+)
 
 
-def _panel(corner: Vec3, size: tuple[float, float]) -> Entity:
-    """A dark see-through background, so text is readable over sand and sea alike."""
-    return Entity(
-        parent=camera.ui, model="quad", color=color.rgba(0, 0, 0, 0.45),
-        origin=(-0.5, 0.5), position=corner + Vec3(0, 0, 1), scale=size,
-    )
+class Hud(Entity):
+    """What is always on the screen during the game. It fits the shape of the window it was made for."""
 
-
-class Hud:
     def __init__(self) -> None:
+        super().__init__(parent=camera.ui)
+        self.aspect_ratio = window.aspect_ratio
         top = window.top_left + Vec3(0.02, -0.02, 0)
-        _panel(top, (0.36, 0.075))
-        self._status = Text(position=top + Vec3(0.012, -0.012, 0))
+        self._panel(top, (0.36, 0.075))
+        self._status = Text(parent=self, position=top + Vec3(0.012, -0.012, 0))
 
         corner = window.top_right + Vec3(-0.02 - TASK_SIZE[0], -0.02, 0)
-        self._task_panel = _panel(corner, TASK_SIZE)
+        self._task_panel = self._panel(corner, TASK_SIZE)
         self._task_title = Text(
-            TITLE, position=corner + Vec3(0.015, -0.012, 0), color=color.hex(GOLD_COLOR)
+            TITLE, parent=self, position=corner + Vec3(0.015, -0.012, 0), color=color.hex(GOLD_COLOR)
         )
-        self._task = Text(position=corner + Vec3(0.015, -0.045, 0))
+        self._task = Text(parent=self, position=corner + Vec3(0.015, -0.045, 0))
 
         bottom = window.bottom_left + Vec3(0.02, 0.065, 0)
-        text = Text(HELP, position=bottom + Vec3(0.012, -0.012, 0))
-        _panel(bottom, (text.width + 0.024, 0.045))
+        text = Text(HELP, parent=self, position=bottom + Vec3(0.012, -0.012, 0))
+        self._panel(bottom, (text.width + 0.024, 0.045))
 
         left = Vec3(-HP_BAR_SIZE[0] / 2, -0.37, 0)
-        _panel(left + Vec3(-0.006, 0.006 + HP_BAR_SIZE[1] / 2, 0),
-               (HP_BAR_SIZE[0] + 0.012, HP_BAR_SIZE[1] + 0.012))
+        self._panel(left + Vec3(-0.006, 0.006 + HP_BAR_SIZE[1] / 2, 0),
+                    (HP_BAR_SIZE[0] + 0.012, HP_BAR_SIZE[1] + 0.012))
         self._hp_fill = Entity(
-            parent=camera.ui, model="quad", color=color.hex(HP_COLOR), origin=(-0.5, 0),
+            parent=self, model="quad", color=color.hex(HP_COLOR), origin=(-0.5, 0),
             position=left, scale=HP_BAR_SIZE,
         )
-        self._hp_text = Text(origin=(0, 0), position=(0, left.y, -1))
-        self._hint = Text(origin=(0, 0), position=(0, -0.30, -1), scale=1.2)
-        self._message = Text(origin=(0, 0), position=(0, 0.2, -1), scale=2.2)
+        self._hp_text = Text(parent=self, origin=(0, 0), position=(0, left.y, -1))
+        self._hint = Text(parent=self, origin=(0, 0), position=(0, -0.30, -1), scale=1.2)
+        self._message = Text(parent=self, origin=(0, 0), position=(0, 0.2, -1), scale=2.2)
 
     def show(self, is_connected: bool, state: GameState, hint: str = "") -> None:
         self._set(self._hint, hint)
@@ -62,6 +61,13 @@ class Hud:
             self._hp_fill.enabled = player.is_alive
             self._set(self._hp_text, f"HP {player.hp} / {player.stats.max_hp}")
             self._set(self._message, "" if player.is_alive else "Žuvai! Tuoj atgimsi...")
+
+    def _panel(self, corner: Vec3, size: tuple[float, float]) -> Entity:
+        """A dark see-through background, so text is readable over sand and sea alike."""
+        return Entity(
+            parent=self, model="quad", color=color.rgba(0, 0, 0, 0.45),
+            origin=(-0.5, 0.5), position=corner + Vec3(0, 0, 1), scale=size,
+        )
 
     @staticmethod
     def _set(label: Text, text: str) -> None:

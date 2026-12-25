@@ -1,0 +1,200 @@
+"""Make the game's heroine model: a young woman made with MPFB who walks like the hero.
+
+MPFB is a free Blender add-on, its people may be used in any game (CC0):
+https://extensions.blender.org/add-ons/mpfb/
+
+Run from the project root (Blender 4.2 with MPFB):
+    blender -b --python tools/convert_heroine.py -- Walking.fbx heroine.glb
+"""
+import sys
+from math import radians
+from pathlib import Path
+
+import bpy
+from bl_ext.user_default import mpfb
+from bl_ext.user_default.mpfb.services.humanservice import HumanService
+from bl_ext.user_default.mpfb.services.targetservice import TargetService
+from mathutils import Matrix, Quaternion, Vector
+
+sys.path.append(str(Path(__file__).parent))
+from hero_moves import make_moves  # noqa: E402
+from hero_poses import Poser  # noqa: E402
+from heroine_outfit import dress  # noqa: E402
+
+HEIGHT, HERO_HEIGHT = 1.65, 1.75  # in map tiles
+FEET_CLOSER = 0.055  # MPFB makes people with their legs apart
+BONE = "mixamorig:"
+
+source, target = sys.argv[sys.argv.index("--") + 1:]
+for item in list(bpy.data.objects):
+    bpy.data.objects.remove(item)
+
+# --- The woman ---
+SHAPE = {
+    "gender": 0.0, "age": 0.5, "muscle": 0.52, "weight": 0.42, "proportions": 0.72, "height": 0.5,
+    "cupsize": 0.42, "firmness": 0.6, "race": {"asian": 0.0, "caucasian": 1.0, "african": 0.0},
+}
+FACE = {
+    "eyes/l-eye-scale-incr": 0.25, "eyes/r-eye-scale-incr": 0.25,
+    "chin/chin-width-decr": 0.25, "mouth/mouth-angles-up": 0.55,
+}
+human = HumanService.create_human(macro_detail_dict=SHAPE, scale=0.1 * HEIGHT / 1.61)
+for name, weight in FACE.items():
+    file = Path(mpfb.__file__).parent / "data" / "targets" / f"{name}.target.gz"
+    TargetService.load_target(human, str(file), weight=weight, name=name.split("/")[1])
+armature = HumanService.add_builtin_rig(human, "mixamo")
+bpy.context.view_layer.update()
+
+# --- The skeleton is made like the hero's: y is up, and every finger has an end ---
+upright = Matrix.Rotation(radians(90), 4, "X")
+armature.data.transform(upright.inverted())
+armature.matrix_world = upright
+bpy.context.view_layer.update()
+human.matrix_world = Matrix.Identity(4)
+bpy.context.view_layer.objects.active = armature
+bpy.ops.object.mode_set(mode="EDIT")
+for last_joint in [bone for bone in armature.data.edit_bones if "Hand" in bone.name and bone.name.endswith("3")]:
+    end = armature.data.edit_bones.new(last_joint.name[:-1] + "4")
+    end.head, end.tail = last_joint.tail, last_joint.tail * 2 - last_joint.head
+    end.roll, end.parent, end.use_deform = last_joint.roll, last_joint, False
+bpy.ops.object.mode_set(mode="OBJECT")
+bpy.context.view_layer.update()
+
+parts = dress(human, armature)
+bpy.data.objects.remove(human)
+
+# --- The walk is copied from the hero's skeleton, frame by frame ---
+before = set(bpy.data.objects)
+bpy.ops.import_scene.fbx(filepath=source)
+imported = [item for item in bpy.data.objects if item not in before]
+walker = next(item for item in imported if item.type == "ARMATURE")
+first, last = (int(frame) for frame in walker.animation_data.action.frame_range)
+scene = bpy.context.scene
+names = [bone.name for bone in armature.data.bones]  # parents always come before their children
+
+
+def rotation(matrix):
+    return matrix.to_3x3().normalized()
+
+
+def rest_rotations(rig):
+    return {bone.name: rotation(rig.matrix_world) @ rotation(bone.matrix_local) for bone in rig.data.bones}
+
+
+def joint(rig, name):
+    return rig.matrix_world @ rig.data.bones[BONE + name].head_local
+
+
+def leg_length(rig):
+    hip, knee, foot = (joint(rig, name) for name in ("LeftUpLeg", "LeftLeg", "LeftFoot"))
+    return (hip - knee).length + (knee - foot).length
+
+
+def has_own_rest_direction(name):
+    """Arms and legs of the two bodies rest in different directions; the difference is taken away."""
+    return any(word in name for word in ("Arm", "Hand", "UpLeg", "LeftLeg", "RightLeg"))
+
+
+# How much of the hero's swing she keeps: her steps are lighter than his.
+SWING = {"UpLeg": 0.88, "Leg": 0.90, "Arm": 0.75, "ForeArm": 0.80}
+RIGHT_ARM_INWARDS = Quaternion((0, 0, 1), radians(10))  # his right hand swings far to the side
+
+her_rest, his_rest = rest_rotations(armature), rest_rotations(walker)
+up_the_bone = Vector((0, 1, 0))
+turns = {}
+for name in names:
+    turn = Matrix.Identity(3)
+    if has_own_rest_direction(name):
+        turn = (her_rest[name] @ up_the_bone).rotation_difference(his_rest[name] @ up_the_bone).to_matrix()
+    turns[name] = turn @ her_rest[name]
+
+wanted, his_hips = {}, {}
+for frame in range(first, last + 1):
+    scene.frame_set(frame)
+    his_hips[frame] = walker.matrix_world @ walker.pose.bones[BONE + "Hips"].head
+    for name in names:
+        moved = rotation(walker.matrix_world) @ rotation(walker.pose.bones[name].matrix)
+        wanted[frame, name] = (moved @ his_rest[name].transposed() @ turns[name]).to_quaternion()
+
+for name in names:
+    share = SWING.get(name.removeprefix(BONE).removeprefix("Left").removeprefix("Right"), 1)
+    middle = Quaternion((0, 0, 0, 0))
+    for frame in range(first, last):
+        q = wanted[frame, name]
+        middle = middle + (q if q.dot(wanted[first, name]) > 0 else -q)
+    middle.normalize()
+    for frame in range(first, last + 1):
+        q = middle.slerp(wanted[frame, name], share)
+        if name.startswith(BONE + "Right") and ("Arm" in name or "Hand" in name):
+            q = RIGHT_ARM_INWARDS @ q
+        wanted[frame, name] = q
+
+size = leg_length(armature) / leg_length(walker)
+drift = his_hips[last] - his_hips[first]
+his_hips_rest, her_hips_rest = joint(walker, "Hips"), joint(armature, "Hips")
+walk = bpy.data.actions.new("walk")
+armature.animation_data_create()
+armature.animation_data.action = walk
+hips = armature.pose.bones[BONE + "Hips"]
+to_armature = armature.matrix_world.inverted()
+body = parts[0]
+
+
+def lowest_point():
+    seen = body.evaluated_get(bpy.context.evaluated_depsgraph_get())
+    mesh = seen.to_mesh()
+    height = min(vertex.co.z for vertex in mesh.vertices)
+    seen.to_mesh_clear()
+    return height
+
+
+for item in parts[1:]:
+    item.hide_viewport = True  # faster
+heights = []
+for frame in range(first, last + 1):
+    scene.frame_set(frame)
+    away = his_hips[frame] - his_hips_rest - drift * (frame - first) / (last - first)
+    for name in names:
+        bone = armature.pose.bones[name]
+        bone.rotation_mode = "QUATERNION"
+        if bone.parent:
+            head = (bone.parent.matrix @ bone.parent.bone.matrix_local.inverted() @ bone.bone.matrix_local).translation
+        else:
+            head = to_armature @ (her_hips_rest + away * size)
+        turned = rotation(to_armature) @ wanted[frame, name].to_matrix()
+        bone.matrix = Matrix.Translation(head) @ turned.to_4x4()
+        bpy.context.view_layer.update()
+        bone.keyframe_insert("rotation_quaternion", frame=frame)
+    hips.keyframe_insert("location", frame=frame)
+    heights.append(lowest_point())
+
+# One foot always touches the ground.
+up = (rotation(armature.matrix_world) @ rotation(hips.bone.matrix_local)).transposed() @ Vector((0, 0, 1))
+for i, frame in enumerate(range(first, last + 1)):
+    scene.frame_set(frame)
+    near = [heights[(i + k) % (len(heights) - 1)] for k in (-1, 0, 1)]
+    hips.location -= up * sum(near) / 3
+    hips.keyframe_insert("location", frame=frame)
+
+for item in imported:
+    bpy.data.objects.remove(item)
+
+# --- Everything else she does the same way as the hero, only in her own size ---
+body.hide_viewport = True
+poser = Poser(armature, scene, HEIGHT / HERO_HEIGHT)
+moves = make_moves(poser, first, FEET_CLOSER)
+for item in parts:
+    item.hide_viewport = False
+
+# --- Export ---
+for action in (walk, *moves.values()):
+    track = armature.animation_data.nla_tracks.new()
+    track.name = action.name
+    track.strips.new(action.name, 1, action)
+armature.animation_data.action = None
+bpy.ops.export_scene.gltf(
+    filepath=target, export_format="GLB", export_animation_mode="NLA_TRACKS",
+    export_vertex_color="ACTIVE", export_all_vertex_colors=False, export_yup=True,
+)
+for part in parts:
+    print("Triangles:", part.name, sum(len(p.vertices) - 2 for p in part.data.polygons))

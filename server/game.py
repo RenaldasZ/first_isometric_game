@@ -33,7 +33,10 @@ class Connection:
         self._task = asyncio.create_task(self._run())
 
     def send(self, message: BaseModel) -> None:
-        self._messages.put_nowait(message.model_dump_json())
+        self.send_text(message.model_dump_json())
+
+    def send_text(self, text: str) -> None:
+        self._messages.put_nowait(text)
 
     def close(self) -> None:
         self._task.cancel()
@@ -172,6 +175,7 @@ class Game:
 
     def _send_events(self) -> None:
         for event in self.world.take_events():
+            text = event.model_dump_json()  # once for everybody
             for connection in self.connections.values():
                 if connection.unit:
-                    connection.send(event)
+                    connection.send_text(text)

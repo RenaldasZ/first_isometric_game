@@ -37,6 +37,8 @@ class Aithra:
     def refresh(self, player: Unit | None, quest: HayQuest) -> None:
         if self.is_talking and (not player or player.hp < self._player_hp):
             self.stop_talking()  # somebody attacks: no time for words
+        if player:
+            self._player_hp = player.hp
         if player and self.is_awaited and self.is_near(player) and not player.is_moving:
             self.talk(player, quest)
         self.character.refresh()
@@ -48,7 +50,6 @@ class Aithra:
             self.times_chatted += 1
         else:
             conversation = AITHRA_TASK[quest.stage]
-        self._player_hp = player.hp
         self.unit.look_at(player)
         player.look_at(self.unit)
         self.window = ConversationWindow(conversation, player.profile.name, self._finish)
@@ -58,6 +59,7 @@ class Aithra:
         self.on_talked()
 
     def stop_talking(self) -> None:
-        destroy_all(self.window)
-        self.window = None
+        if self.window:
+            destroy_all(self.window)
+            self.window = None
         self.unit.looks_toward = LOOKS_AT_SEA

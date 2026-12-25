@@ -1,3 +1,4 @@
+"""Showing, hiding and removing things."""
 from ursina import Entity, destroy
 
 
@@ -10,3 +11,9 @@ def destroy_all(entity: Entity) -> None:
     for child in list(entity.children):
         destroy_all(child)
     destroy(entity)
+
+
+def set_enabled(entity: Entity, wanted: bool) -> None:
+    """The same as entity.enabled = wanted, but costs nothing when it already is so."""
+    if entity.enabled != wanted:
+        entity.enabled = wanted

@@ -46,6 +46,14 @@ class CombatTest(unittest.TestCase):
         self.assertFalse(self.world.attack(self.player, self.cyclops.id, self.now + 0.3))
         self.assertTrue(self.world.attack(self.player, self.cyclops.id, self.now + PLAYER.attack_pause))
 
+    def test_attacking_early_again_and_again_does_not_make_anyone_faster(self):
+        self.put_player_beside_cyclops()
+        start, attacks = self.now, 0
+        while self.now < start + 10 * PLAYER.attack_pause:
+            attacks += self.world.attack(self.player, self.cyclops.id, self.now)
+            self.now += 0.01
+        self.assertLessEqual(attacks, 11)
+
     def test_players_cannot_hurt_each_other(self):
         other = self.world.add_player(Profile("Testas"))
         self.assertFalse(self.world.attack(self.player, other.id, self.now))

@@ -1,4 +1,3 @@
-from copy import copy
 from math import cos, pi, sin
 
 from ursina import Entity, Vec3
@@ -6,7 +5,7 @@ from ursina import Entity, Vec3
 from client.world.meshes import MeshBuilder
 from client.world.pieces import RgbColor, add_box, add_sheet, add_stick
 from client.world.shaders import wood_shader
-from client.world.shapes import lathe, lit_shape
+from client.world.shapes import ball, lit_shape
 from shared.world import BOAT
 
 LENGTH, WIDTH, DEPTH = 3.6, 1.25, 0.55
@@ -47,11 +46,10 @@ class Boat(Entity):
 
         hull = Entity(parent=self, model=wood.build(), shader=wood_shader, double_sided=True, rotation_x=90)
         hull.set_shader_input("grain_size", 0.8)
-        ball = lathe([(0.5 * sin(pi * i / 8), -0.5 * cos(pi * i / 8)) for i in range(9)], 12)
         for side in (0.10, 0.90):  # Greek sailors paint eyes, so the boat can see its way
             spot = self._hull(0.86, side)
-            eye = lit_shape(hull, copy(ball), "#efe8d8", spot, (0.05, 0.17, 0.12))
-            lit_shape(eye, copy(ball), "#18242e", (0.32 if spot.x > 0 else -0.32, 0.05, 0), (0.6, 0.45, 0.55))
+            eye = lit_shape(hull, ball(), "#efe8d8", spot, (0.05, 0.17, 0.12))
+            lit_shape(eye, ball(), "#18242e", (0.32 if spot.x > 0 else -0.32, 0.05, 0), (0.6, 0.45, 0.55))
 
     @staticmethod
     def _hull(t: float, around: float, shrink: float = 0.0) -> Vec3:

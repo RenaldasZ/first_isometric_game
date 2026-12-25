@@ -81,9 +81,10 @@ client/
 │   └── input.py            # turns keys and clicks into steps
 ├── world/                  # things you see on the map
 │   ├── character.py        # animated 3D body of a player or an enemy
+│   ├── bodies.py           # loads the hero model and uses its copies again
 │   ├── looks.py            # colors, clothes and sizes of everyone
 │   ├── name_tag.py         # a player's name above the head
-│   ├── cleanup.py          # removes things completely
+│   ├── cleanup.py          # hides and removes things
 │   ├── weapons.py          # pitchfork, club and trident
 │   ├── health_bar.py       # HP bars and damage numbers
 │   ├── house.py            # Aithra's house, see-through when the player is behind it

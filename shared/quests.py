@@ -1,4 +1,7 @@
-"""The first task: taking the pitchfork and raking hay. Every player has their own progress; the server checks and saves it."""
+"""The first task: taking the pitchfork and raking hay.
+
+Every player has their own progress; the server checks and saves it.
+"""
 from dataclasses import dataclass, replace
 from typing import Literal
 

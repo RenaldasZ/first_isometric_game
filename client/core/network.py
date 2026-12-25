@@ -12,6 +12,7 @@ from shared.world import Direction
 logger = logging.getLogger(__name__)
 
 RECONNECT_DELAY = 2.0  # seconds
+PING_EVERY, PING_TIMEOUT = 10, 5  # seconds; notices when the server is gone without a goodbye
 
 
 class Network:
@@ -90,7 +91,7 @@ class Network:
                 on_message=self._on_message,
                 on_error=self._on_error,
             )
-            self._ws.run_forever()
+            self._ws.run_forever(ping_interval=PING_EVERY, ping_timeout=PING_TIMEOUT)
             self.is_connected = False
             self._stopping.wait(RECONNECT_DELAY)
 

@@ -37,6 +37,9 @@ BLOCKED_TILES = frozenset(  # nobody can walk here
     | {tile for (x, y), is_along_x in LOGS
        for tile in tiles_of((x, y, 2, 1) if is_along_x else (x, y, 1, 2))}
 )
+FREE_TILES = tuple(
+    (x, y) for x in range(GRID_WIDTH) for y in range(GRID_HEIGHT) if (x, y) not in BLOCKED_TILES
+)
 
 DIRECTIONS: tuple[Direction, ...] = get_args(Direction)
 DIRECTION_VECTORS: dict[Direction, Tile] = {

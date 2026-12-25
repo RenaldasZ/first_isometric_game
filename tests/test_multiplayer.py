@@ -132,6 +132,14 @@ class ClientStateTest(unittest.TestCase):
         self.reply(5, 5)
         self.assertEqual(self.state.player.tile, (5, 5))
 
+    def test_stray_replies_after_a_new_connection_do_no_harm(self):
+        self.reply(5, 5)
+        self.reply(5, 5)
+        self.state.predict_move("right")
+        self.state.predict_move("right")
+        self.reply(6, 5)
+        self.assertEqual(self.state.player.tile, (7, 5))
+
     def test_task_moves_forward_when_the_server_says_so(self):
         self.assertEqual(self.state.quest, HayQuest())
         self.state.apply_message({"type": "quest", "quest": {**NEW_QUEST, "stage": "raking"}})

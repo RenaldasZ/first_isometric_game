@@ -63,6 +63,10 @@ class Unit:
         self.hp = self.stats.max_hp
         self.strike = None
 
+    def keep_hands_busy(self, now: float, seconds: float) -> None:
+        # Count from the allowed time: arriving early again and again must not make anyone faster.
+        self.next_attack_at = max(now, self.next_attack_at) + seconds
+
     def info(self) -> UnitInfo:
         return UnitInfo(
             kind=self.kind, position=self.position, direction=self.direction, hp=self.hp,
@@ -125,7 +129,7 @@ class World:
             or not in_reach(unit.kind, unit.position, target.position)
         ):
             return False
-        unit.next_attack_at = now + unit.stats.attack_pause
+        unit.keep_hands_busy(now, unit.stats.attack_pause)
         unit.strike = Strike(now + unit.stats.strike_delay, target_id)
         self.events.append(AttackEvent(id=unit.id, target_id=target_id))
         return True
@@ -154,7 +158,7 @@ class World:
             or not can_reach_pile(unit.position, pile)
         ):
             return False
-        unit.next_attack_at = now + STROKE_TIME
+        unit.keep_hands_busy(now, STROKE_TIME)
         unit.quest = unit.quest.after_stroke(pile)
         self.events.append(RakeEvent(id=unit.id, pile=pile))
         return True

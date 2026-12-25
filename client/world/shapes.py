@@ -56,6 +56,12 @@ def lathe(profile: list[tuple[float, float]], sides: int = 16, flutes: float = 0
     return Mesh(vertices=vertices, triangles=triangles, normals=normals)
 
 
+def ball(sides: int = 16) -> Mesh:
+    """1 wide. Ursina's own "sphere" takes most of a second to load."""
+    steps = sides // 2
+    return lathe([(0.5 * sin(pi * i / steps), -0.5 * cos(pi * i / steps)) for i in range(steps + 1)], sides)
+
+
 def ring(inner: float, outer: float, sides: int = 48) -> Mesh:
     """A flat ring lying on the ground."""
     vertices, triangles = [], []

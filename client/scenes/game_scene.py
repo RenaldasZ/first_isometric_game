@@ -1,6 +1,6 @@
 from math import floor
 
-from ursina import Entity, Text, Vec3, camera, clamp, color, held_keys, invoke, mouse, time
+from ursina import Entity, Text, Vec3, camera, clamp, color, held_keys, invoke, mouse, time, window
 
 from client.config import (
     ENEMY_COLOR, LOCAL_PLAYER_COLOR, OTHER_PLAYER_COLOR, ZOOM_MAX, ZOOM_MIN, ZOOM_START,
@@ -20,6 +20,7 @@ from client.ui.pointer import Pointer
 from client.world.boat import Boat
 from client.world.campfire import Campfire
 from client.world.character import Character
+from client.world.cleanup import destroy_all
 from client.world.garden import Garden
 from client.world.house import House
 from client.world.island import Island
@@ -55,7 +56,8 @@ class GameScene(Entity):
         self.state = GameState()
         self.controls = MoveControls()
         self.characters: dict[str, Character] = {}
-        self.last_attack_at = 0.0
+        self.stands_until = 0.0  # the player does not walk while a blow is starting
+        self.hands_free_at = 0.0  # when the next attack or stroke may start
 
         # Before the game, there is a menu instead of the HUD: a list of characters or the creator.
         self.own_characters: list[CharacterInfo] = []
@@ -124,9 +126,11 @@ class GameScene(Entity):
                 self._receive_characters(
                     [CharacterInfo.from_message(info) for info in message["characters"]]
                 )
-            case "refused" if self.network.character_id:
+            case "refused" if self.network.character_id and message["reason"] == "playing":
                 # After a lost connection, the server may need time to notice that we had left.
                 invoke(self.network.send_play, self.network.character_id, delay=RETRY_DELAY)
+            case "refused" if self.network.character_id:
+                self._leave_game()
             case "refused":
                 self._refuse(REFUSALS[message["reason"]])
             case "init":
@@ -158,6 +162,20 @@ class GameScene(Entity):
         self._set_menu(None)
         camera.fov = ZOOM_START
         self.hud = Hud()
+
+    def _leave_game(self) -> None:
+        """The server no longer has our character: go back to the menu."""
+        self.network.character_id = None
+        self._forget_plans()
+        self.aithra.stop_talking()
+        self.state = GameState()
+        self._match_characters_to_units()
+        self.pointer.show(None)
+        self.hover_marker.enabled = False
+        if self.hud:
+            destroy_all(self.hud)
+            self.hud = None
+        self._receive_characters(self.own_characters)
 
     # --- The game ---
 
@@ -242,6 +260,9 @@ class GameScene(Entity):
         if hovered:
             self.hover_marker.position = to_3d(*hovered, height=0.02)
         self.pointer.show(self._task_place())
+        if self.hud.aspect_ratio != window.aspect_ratio:  # the window has another shape now
+            destroy_all(self.hud)
+            self.hud = Hud()
         self.hud.show(self.network.is_connected, self.state, self._hint())
 
     def _hint(self) -> str:
@@ -256,7 +277,7 @@ class GameScene(Entity):
                 return "Pirma pasikalbėk su Aitra"
             if quest.stage == "fetching":
                 return "E: paimti šakes"
-        if self.hay.chosen is None and self.hay.pile_in_reach(player, self.state.quest) is not None:
+        if self.hay.chosen is None and self.hay.pile_in_reach(player, quest) is not None:
             return "E: grėbti šieną"
         return ""
 
@@ -278,9 +299,7 @@ class GameScene(Entity):
 
     def _control_player(self, player: Unit) -> None:
         if not self.network.is_connected or not player.is_alive or self.aithra.is_talking:
-            self.controls.reset()
-            self.pitchfork.is_awaited = False
-            self.hay.chosen = None
+            self._forget_plans()
             return
         if self._held_direction() != (0, 0):
             self._forget_plans()
@@ -289,17 +308,17 @@ class GameScene(Entity):
         if self.pitchfork.is_being_taken:
             return
 
-        since_attack = time.monotonic() - self.last_attack_at
-        if since_attack < ATTACK_STANDSTILL:
+        now = time.monotonic()
+        if now < self.stands_until:
             return
         target_id = self._find_target(player)
-        if target_id and since_attack >= player.stats.attack_pause:
+        if target_id and now >= self.hands_free_at:
             if not player.is_moving:  # otherwise finish the current step first
                 self._attack(player, target_id)
             return
 
         if self.hay.is_ready_to_rake(player):
-            if since_attack >= STROKE_TIME and not player.is_moving:
+            if now >= self.hands_free_at and not player.is_moving:
                 self._rake(player, self.hay.chosen)
             return
 
@@ -325,13 +344,18 @@ class GameScene(Entity):
 
     def _attack(self, player: Unit, target_id: str) -> None:
         if self.network.send_attack(target_id):
-            self.last_attack_at = time.monotonic()
+            self._keep_hands_busy(player.stats.attack_pause)
             player.attack(self.state.units[target_id])
 
     def _rake(self, player: Unit, pile: int) -> None:
         if self.network.send_rake(pile):
-            self.last_attack_at = time.monotonic()  # the same hands fight and rake
+            self._keep_hands_busy(STROKE_TIME)
             player.rake(HAY_TILES[pile])
+
+    def _keep_hands_busy(self, seconds: float) -> None:
+        """The same hands fight and rake."""
+        now = time.monotonic()
+        self.stands_until, self.hands_free_at = now + ATTACK_STANDSTILL, now + seconds
 
     @staticmethod
     def _held_direction() -> Tile:
