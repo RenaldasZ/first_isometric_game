@@ -1,17 +1,18 @@
 import random
-from math import cos, pi, radians, sin
+from math import cos, radians, sin
 
 from panda3d.core import TransparencyAttrib
 from ursina import Entity, Mesh, Vec3, color
 
 from client.world.grass import Grass
 from client.world.light import SUN_VIEW
-from client.world.meshes import MeshBuilder, smooth_normals
+from client.world.meshes import MeshBuilder
+from client.world.pieces import add_rock
 from client.world.plants import Plants
 from client.world.shaders import stone_shader, terrain_shader, water_shader
 from client.world.shapes import lathe
 from client.world.terrain import (
-    BEACH, WATER_LEVEL, distance_outside_map, grassiness, ground_height, smooth_noise,
+    BEACH, WATER_LEVEL, distance_outside_map, grassiness, ground_height,
 )
 from shared.world import GRID_HEIGHT, GRID_WIDTH
 
@@ -113,35 +114,12 @@ class Island(Entity):
         for _ in range(110):
             x, z = self._beach_spot(1.0, 6.0)
             size = rng.uniform(0.12, 0.35) if rng.random() < 0.7 else rng.uniform(0.5, 1.1)
-            self._add_rock(rocks, Vec3(x, ground_height(x, z) - size * 0.15, z), size, sides=14)
+            add_rock(rocks, rng, Vec3(x, ground_height(x, z) - size * 0.15, z), size, sides=14)
         for _ in range(420):
             x, z = rng.uniform(-3, GRID_WIDTH + 3), -rng.uniform(-3, GRID_HEIGHT + 3)
             size = 0.02 + 0.06 * rng.random() ** 2
-            self._add_rock(rocks, Vec3(x, ground_height(x, z), z), size, sides=7)
+            add_rock(rocks, rng, Vec3(x, ground_height(x, z), z), size, sides=7)
         Entity(parent=self, model=rocks.build(), shader=stone_shader)
-
-    def _add_rock(self, mesh: MeshBuilder, position: Vec3, size: float, sides: int) -> None:
-        """An uneven ball, flattened a little."""
-        rng = self.random
-        seed = rng.randrange(1000)
-        rings = sides * 2 // 3
-        gray = rng.uniform(0.62, 0.86)
-        tint = color.rgba(gray, gray * 0.95, gray * 0.87, 1)
-        stretch = Vec3(rng.uniform(0.8, 1.3), rng.uniform(0.55, 0.85), rng.uniform(0.8, 1.3))
-        vertices, triangles = [], []
-        for i in range(rings + 1):
-            up = pi * i / rings
-            for j in range(sides):
-                around = 2 * pi * j / sides
-                p = Vec3(sin(up) * cos(around), cos(up), sin(up) * sin(around))
-                bumps = 0.65 + 0.6 * smooth_noise(p.x * 1.6 + p.y + 9, p.z * 1.6 - p.y + 9, seed)
-                vertices.append(Vec3(p.x * stretch.x, p.y * stretch.y, p.z * stretch.z) * bumps * size)
-        for i in range(rings):
-            for j in range(sides):
-                a, b = i * sides + j, i * sides + (j + 1) % sides
-                triangles += [a, a + sides, b, b, a + sides, b + sides]
-        normals = smooth_normals(vertices, triangles)
-        mesh.add([position + v for v in vertices], normals, [tint] * len(vertices), triangles)
 
     def _add_ruins(self) -> None:
         """Broken marble columns along the two far edges of the map."""

@@ -4,7 +4,7 @@ from client.config import HP_COLOR
 from client.core.state import GameState
 
 HP_BAR_SIZE = (0.5, 0.035)
-HELP = "WASD: eiti     Pelė: eiti arba pulti     Tarpas: pulti     Ratukas: priartinti"
+HELP = "WASD: eiti     Pelė: eiti, pulti, kalbėtis     Tarpas: pulti     E: kalbėtis     Ratukas: priartinti"
 
 
 def _panel(corner: Vec3, size: tuple[float, float]) -> None:
@@ -22,8 +22,8 @@ class Hud:
         self._status = Text(position=top + Vec3(0.012, -0.012, 0))
 
         bottom = window.bottom_left + Vec3(0.02, 0.065, 0)
-        _panel(bottom, (0.87, 0.045))
-        Text(HELP, position=bottom + Vec3(0.012, -0.012, 0))
+        text = Text(HELP, position=bottom + Vec3(0.012, -0.012, 0))
+        _panel(bottom, (text.width + 0.024, 0.045))
 
         left = Vec3(-HP_BAR_SIZE[0] / 2, -0.37, 0)
         _panel(left + Vec3(-0.006, 0.006 + HP_BAR_SIZE[1] / 2, 0),
@@ -33,9 +33,11 @@ class Hud:
             position=left, scale=HP_BAR_SIZE,
         )
         self._hp_text = Text(origin=(0, 0), position=(0, left.y, -1))
+        self._hint = Text(origin=(0, 0), position=(0, -0.30, -1), scale=1.2)
         self._message = Text(origin=(0, 0), position=(0, 0.2, -1), scale=2.2)
 
-    def show(self, is_connected: bool, state: GameState) -> None:
+    def show(self, is_connected: bool, state: GameState, hint: str = "") -> None:
+        self._set(self._hint, hint)
         self._set(
             self._status,
             f"Prisijungta\nŽaidėjų: {state.player_count}" if is_connected

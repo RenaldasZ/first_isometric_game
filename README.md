@@ -37,7 +37,9 @@ To be another person on the same computer, use another key file: `python -m clie
 ## Controls
 
 - **WASD / arrow keys**: move in 8 directions
-- **Left mouse button**: walk to a tile (hold to follow the cursor), or click an enemy to attack it
+- **Left mouse button**: walk to a tile (hold to follow the cursor), or click an enemy to attack it,
+  or click Aithra to walk to her and talk
+- **E**: talk to Aithra when you are near
 - **Space** (hold): attack the nearest enemy in reach
 - **Mouse wheel**: zoom
 
@@ -83,6 +85,11 @@ client/
 │   ├── cleanup.py          # removes things completely
 │   ├── weapons.py          # pitchfork, club and trident
 │   ├── health_bar.py       # HP bars and damage numbers
+│   ├── house.py            # Aithra's house, see-through when the player is behind it
+│   ├── campfire.py         # fire with logs to sit on
+│   ├── garden.py           # vegetable beds and a woven fence
+│   ├── boat.py             # fishing boat on the beach
+│   ├── pieces.py           # sticks, boxes, stones and jars to build things from
 │   ├── island.py           # ground, sea, rocks and ruins
 │   ├── terrain.py          # how high and how grassy the land is at every place
 │   ├── grass.py            # blades of grass
@@ -94,12 +101,16 @@ client/
 │   ├── meshes.py           # joins many small shapes into one, which is faster to draw
 │   ├── shaders.py          # how surfaces look, runs on the graphics card
 │   └── shapes.py           # simple shapes, map -> 3D coordinates
+├── story/
+│   └── conversations.py    # what people say
 ├── scenes/
-│   └── game_scene.py       # connects everything, camera
+│   ├── game_scene.py       # connects everything, camera
+│   └── aithra.py           # the woman by the olive tree
 └── ui/
     ├── character_panel.py  # what the two windows below have in common
     ├── character_list.py   # choose or delete a character
     ├── character_creator.py    # make a new character
+    ├── conversation_window.py  # a conversation, line by line
     ├── curtain.py          # dark screen with a line of the story
     └── hud.py              # status, your HP, help
 

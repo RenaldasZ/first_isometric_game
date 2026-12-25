@@ -54,10 +54,13 @@ class Unit:
         self.move_to(tile)
 
     def attack(self, target: "Unit") -> None:
-        dx, dy = target.position[0] - self.position[0], target.position[1] - self.position[1]
+        self.look_at(target)
+        self.attacks_made += 1
+
+    def look_at(self, other: "Unit") -> None:
+        dx, dy = other.position[0] - self.position[0], other.position[1] - self.position[1]
         if dx or dy:
             self.looks_toward = (dx, dy)
-        self.attacks_made += 1
 
     def update(self, delta_time: float) -> None:
         """Walk along the planned steps at a constant speed."""

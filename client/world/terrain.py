@@ -6,6 +6,13 @@ from shared.world import GRID_HEIGHT, GRID_WIDTH
 WATER_LEVEL = -0.35
 BEACH = 12  # tiles of ground around the map; its outer part is under water
 
+# People have trodden down the grass here: (x, y, how far from it), in tiles.
+BARE_PLACES = (
+    (26, 17, 2.7), (25.6, 19.6, 1.0), (24.6, 21.0, 0.6), (23.2, 22.4, 0.6), (22.2, 23.8, 0.6),  # house, path
+    (21.5, 25.5, 1.5), (19.7, 23.6, 0.5),  # fire, Aithra
+    (25.6, 23.5, 1.5), (27, 23.5, 1.5), (28.4, 23.5, 1.5),  # garden
+)
+
 
 def smooth_noise(x: float, y: float, seed: int = 0) -> float:
     """Random values from 0 to 1 that change gradually from place to place."""
@@ -42,4 +49,10 @@ def grassiness(x: float, z: float) -> float:
     patches = smooth_noise(x * 0.14, z * 0.14, 2) * 0.65 + smooth_noise(x * 0.4, z * 0.4, 3) * 0.35
     edge = min(x, GRID_WIDTH - x, -z, GRID_HEIGHT + z)
     inland = min(max((edge - 0.5) / 5, 0), 1)
-    return min(max((patches - 0.30) * 3.2, 0), 1) * inland
+    return min(max((patches - 0.30) * 3.2, 0), 1) * inland * (1 - trodden(x, z))
+
+
+def trodden(x: float, z: float) -> float:
+    """1 = bare ground, 0 = nobody walks here."""
+    away = min(hypot(x - bare_x, -z - bare_y) - radius for bare_x, bare_y, radius in BARE_PLACES)
+    return min(max(1 - away / 0.9, 0), 1)

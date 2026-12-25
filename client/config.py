@@ -13,6 +13,7 @@ ZOOM_START, ZOOM_MIN, ZOOM_MAX = 7, 3, 30  # map tiles visible from top to botto
 GOLD_COLOR = "#e3a53a"
 LOCAL_PLAYER_COLOR = "#e0b040"
 OTHER_PLAYER_COLOR = "#3d7bd9"
+FRIEND_COLOR = "#6fbf73"
 ENEMY_COLOR = "#d8402f"
 HP_COLOR = "#4fb84a"
 PLAYER_HURT_COLOR = "#ff5040"  # numbers that show lost HP

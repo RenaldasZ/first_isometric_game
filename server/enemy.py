@@ -10,7 +10,7 @@ CYCLOPS_HOME: Tile = (15, 10)
 CYCLOPS_RESPAWN = 10.0  # seconds
 
 SEES_PLAYERS_AT = 5.0  # tiles
-GIVES_UP_AT = 11.0  # tiles from home
+GIVES_UP_AT = 8.0  # tiles from home; the beach and Aithra are farther, so they are safe
 STROLL_DISTANCE = 3.0
 STROLL_PAUSE = (1.5, 4.0)  # seconds, shortest and longest
 

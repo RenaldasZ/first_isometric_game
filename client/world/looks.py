@@ -18,7 +18,7 @@ class Look:
     cloth: tuple[float, float, float]
     trim: tuple[float, float, float]
     hair: tuple[float, float, float]
-    make_weapon: Callable[[Entity], Entity]
+    make_weapon: Callable[[Entity], Entity] | None
     attack: str  # name of the animation in hero.glb
     attack_hits_at: float  # seconds into that animation
     # How the weapon is tilted: 0 = upright, 90 = pointing forward. Each pair is
@@ -26,11 +26,15 @@ class Look:
     tilts: tuple[tuple[float, float], ...]
     wears: tuple[str, ...]  # which parts of hero.glb, see tools/hero_outfit.py
     trim_shine: float = 0.04
+    mantle: tuple[float, float, float] | None = None  # cape and shawl; None = the same as cloth
+    width: float = 1.0  # less than 1 = slimmer
     has_one_eye: bool = False
 
 
 STAB_TILTS = ((0, 0), (0.5, 78), (1.5, 84), (2.4, 0))
-ALL_PARTS = {"hair", "short_hair", "beard", "tunic", "skirt", "belt", "cape", "pins"}
+ALL_PARTS = {
+    "hair", "short_hair", "beard", "tunic", "skirt", "belt", "cape", "pins", "robe", "sleeves", "hood",
+}
 
 Color = tuple[float, float, float]
 
@@ -69,6 +73,13 @@ LOOKS: dict[Kind, Look] = {
         make_weapon=make_club, attack="smash", attack_hits_at=18 / 24,
         tilts=((0, 125), (0.55, -35), (0.8, -35), (1, 105), (1.3, 110), (1.9, 125)),
         has_one_eye=True,
+    ),
+    "aithra": Look(
+        # Once a princess, now a woman of the island: plain linen, a warm shawl, gray hair.
+        scale=0.95, width=0.86, skin=(0.62, 0.35, 0.22), cloth=(0.36, 0.31, 0.23),
+        trim=(0.16, 0.035, 0.03), hair=(0.30, 0.27, 0.24), mantle=(0.20, 0.055, 0.05),
+        wears=("short_hair", "robe", "sleeves", "hood"),
+        make_weapon=None, attack="stab", attack_hits_at=8 / 24, tilts=STAB_TILTS,
     ),
 }
 

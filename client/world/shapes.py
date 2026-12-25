@@ -1,4 +1,4 @@
-from math import cos, pi, sin
+from math import cos, pi, sin, sqrt
 
 from ursina import Entity, Mesh, Vec3, color
 
@@ -8,6 +8,20 @@ from client.world.shaders import plain_shader
 def to_3d(x: float, y: float, height: float = 0) -> Vec3:
     """Convert a map position to the 3D point at the center of that tile."""
     return Vec3(x + 0.5, height, -(y + 0.5))
+
+
+def is_hidden_behind(
+    thing: tuple[float, float], position: tuple[float, float],
+    half_width: float, nearest: float, farthest: float,
+) -> bool:
+    """Does the thing cover this map position, as seen by the camera?
+
+    nearest and farthest say how far behind the thing its cover starts and ends.
+    """
+    dx, dy = position[0] - thing[0], position[1] - thing[1]
+    sideways = abs(dx - dy) / sqrt(2)
+    away = -(dx + dy) / sqrt(2)
+    return sideways < half_width and nearest < away < farthest
 
 
 def lit_shape(parent: Entity, model, hex_color: str, position=(0, 0, 0), scale=1, shine=0.0) -> Entity:

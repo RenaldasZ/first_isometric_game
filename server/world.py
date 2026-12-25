@@ -7,10 +7,12 @@ from pydantic import BaseModel
 
 from server.messages import AttackEvent, HpEvent, LeaveEvent, MoveEvent, SpawnEvent, UnitInfo
 from shared.profile import Profile
-from shared.units import Kind, Stats, in_reach, stats_of
+from shared.units import Kind, Stats, distance, in_reach, stats_of
 from shared.world import SPAWN_TILE, Direction, Tile, neighbor
 
 PLAYER_RESPAWN = 3.0  # seconds
+SPAWN_SPACING = 2  # tiles between players who appear at the same time
+SPAWN_ROWS = 4
 REST_BEFORE_HEALING = 5.0  # seconds without being hit
 HEAL_PAUSE = 1.0
 CLOCK_TOLERANCE = 0.1  # seconds an attack may arrive early because of the network
@@ -74,9 +76,8 @@ class World:
     # --- Coming and going ---
 
     def add(self, unit: Unit) -> Unit:
-        unit.reset()
         self.units[unit.id] = unit
-        self._announce(unit)
+        self._appear(unit)
         return unit
 
     def add_player(self, profile: Profile, unit_id: str | None = None) -> Unit:
@@ -123,8 +124,7 @@ class World:
         for unit in list(self.units.values()):
             if not unit.is_alive:
                 if now >= unit.respawn_at:
-                    unit.reset()
-                    self._announce(unit)
+                    self._appear(unit)
                 continue
             if unit.strike and now >= unit.strike.lands_at:
                 self._land_strike(unit, now)
@@ -148,5 +148,19 @@ class World:
             target.strike = None
             target.respawn_at = now + target.respawn_time
 
-    def _announce(self, unit: Unit) -> None:
+    def _appear(self, unit: Unit) -> None:
+        if unit.kind == "player":
+            unit.home = self._free_spawn_tile(unit)
+        unit.reset()
         self.events.append(SpawnEvent(id=unit.id, **unit.info().model_dump()))
+
+    def _free_spawn_tile(self, newcomer: Unit) -> Tile:
+        """The closest place to the spawn where nobody stands yet."""
+        taken = {unit.position for unit in self.units.values() if unit is not newcomer}
+        x, y = SPAWN_TILE
+        tiles = [
+            (x + column * SPAWN_SPACING, y + row * SPAWN_SPACING)
+            for row in range(SPAWN_ROWS) for column in range(SPAWN_ROWS)
+        ]
+        free = [tile for tile in tiles if tile not in taken]
+        return min(free, key=lambda tile: distance(tile, SPAWN_TILE), default=SPAWN_TILE)

@@ -21,6 +21,11 @@ class MoveControls:
         self._mouse_held = True
         self._walk_to(tile, player)
 
+    def go_to(self, tile: Tile, player: Unit) -> None:
+        """Walk there, or as close as possible, without following the mouse."""
+        self.reset()
+        self._walk_to(tile, player)
+
     def press_enemy(self, enemy: Unit) -> None:
         """Mouse pressed on an enemy."""
         self.reset()

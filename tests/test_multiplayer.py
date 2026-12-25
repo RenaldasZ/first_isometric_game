@@ -44,7 +44,9 @@ class ServerTest(unittest.TestCase):
                 second.send_json({"type": "move", "direction": "right"})
                 update = first.receive_json()
                 self.assertEqual(update["id"], init["client_id"])
-                self.assertEqual(update["position"], [SPAWN_TILE[0] + 1, SPAWN_TILE[1]])
+                x, y = spawn["position"]
+                self.assertNotEqual((x, y), SPAWN_TILE)  # the first player stands there
+                self.assertEqual(update["position"], [x + 1, y])
             self.assertEqual(first.receive_json(), {"type": "leave", "id": init["client_id"]})
 
     def test_invalid_messages_are_ignored_and_blocked_moves_are_answered(self):

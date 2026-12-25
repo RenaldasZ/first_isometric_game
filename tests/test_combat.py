@@ -1,10 +1,11 @@
 import unittest
 
-from server.enemy import CYCLOPS_HOME, add_cyclops
+from server.enemy import CYCLOPS_HOME, GIVES_UP_AT, add_cyclops
 from server.messages import AttackEvent, HpEvent
 from server.world import World
 from shared.profile import Profile
 from shared.units import STATS, distance
+from shared.world import AITHRA_TILE, SPAWN_TILE
 
 PLAYER = STATS["player"]
 CYCLOPS = STATS["cyclops"]
@@ -93,6 +94,13 @@ class CombatTest(unittest.TestCase):
         self.run_time(25, enemy_thinks=True)
         self.assertLessEqual(distance(self.cyclops.position, CYCLOPS_HOME), 3)
         self.assertEqual(self.cyclops.hp, CYCLOPS.max_hp)
+
+
+class SafePlacesTest(unittest.TestCase):
+    def test_the_cyclops_does_not_follow_to_the_beach_or_to_aithra(self):
+        farthest = GIVES_UP_AT + 1.5 + CYCLOPS.reach  # one more diagonal step and a blow
+        for tile in (SPAWN_TILE, AITHRA_TILE):
+            self.assertGreater(distance(tile, CYCLOPS_HOME), farthest)
 
 
 if __name__ == "__main__":

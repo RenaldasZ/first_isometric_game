@@ -9,11 +9,16 @@ from client.core.input import MoveControls
 from client.core.network import Network
 from client.core.state import GameState
 from client.core.unit import Unit
+from client.scenes.aithra import Aithra
 from client.ui.character_creator import CharacterCreator
 from client.ui.character_list import CharacterInfo, CharacterList
 from client.ui.curtain import Curtain
 from client.ui.hud import Hud
+from client.world.boat import Boat
+from client.world.campfire import Campfire
 from client.world.character import Character
+from client.world.garden import Garden
+from client.world.house import House
 from client.world.island import Island
 from client.world.light import add_sun
 from client.world.shapes import to_3d
@@ -59,6 +64,11 @@ class GameScene(Entity):
         load_textures()
         self.island = Island()
         self.tree = OliveTree(TREE_TILE)
+        self.house = House()
+        Campfire()
+        Garden()
+        Boat()
+        self.aithra = Aithra()
         self.sun = add_sun()
         self.hover_marker = Entity(
             model="quad", color=color.rgba(1, 1, 1, 0.22), rotation_x=90, enabled=False
@@ -144,18 +154,29 @@ class GameScene(Entity):
     def input(self, key: str) -> None:
         if not self.hud:
             return
+        if self.aithra.is_talking:
+            self.aithra.window.press(key)
+            return
+        player = self.state.player
         if key == "scroll up":
             camera.fov = clamp(camera.fov - 1, ZOOM_MIN, ZOOM_MAX)
         elif key == "scroll down":
             camera.fov = clamp(camera.fov + 1, ZOOM_MIN, ZOOM_MAX)
         elif key == "left mouse up":
             self.controls.release()
-        elif key == "left mouse down" and self.state.player:
+        elif key == "e" and player and self.aithra.is_near(player):
+            self.controls.reset()
+            self.aithra.is_awaited = True  # she waits until the player stops
+        elif key == "left mouse down" and player:
             enemy = self._hovered_enemy()
+            self.aithra.is_awaited = False
             if enemy:
                 self.controls.press_enemy(enemy.unit)
+            elif self._is_under_mouse(self.aithra.character):
+                self.aithra.is_awaited = True
+                self.controls.go_to(self.aithra.unit.tile, player)
             else:
-                self.controls.press(self._hovered_tile(), self.state.player)
+                self.controls.press(self._hovered_tile(), player)
 
     def update(self) -> None:
         for message in self.network.poll():
@@ -169,26 +190,34 @@ class GameScene(Entity):
             self._control_player(player)
 
         self._match_characters_to_units()
+        self.aithra.refresh(player)
         hovered_enemy = self._hovered_enemy()
         for character in self.characters.values():
             character.is_highlighted = character is hovered_enemy
             character.refresh()
         if player:
             self._look_at(player.position)
-        self.tree.refresh(player.position if player else None)
+        for cover in (self.tree, self.house):
+            cover.refresh(player.position if player else None)
 
-        hovered = None if hovered_enemy else self._hovered_tile()
+        is_over_aithra = not hovered_enemy and self._is_under_mouse(self.aithra.character)
+        self.aithra.character.is_highlighted = is_over_aithra and not self.aithra.is_talking
+        nothing_to_mark = hovered_enemy or is_over_aithra or self.aithra.is_talking
+        hovered = None if nothing_to_mark else self._hovered_tile()
         self.hover_marker.enabled = hovered is not None
         if hovered:
             self.hover_marker.position = to_3d(*hovered, height=0.02)
-        self.hud.show(self.network.is_connected, self.state)
+        can_talk = player and self.aithra.is_near(player) and not self.aithra.is_talking
+        self.hud.show(self.network.is_connected, self.state, "E: kalbėtis su Aitra" if can_talk else "")
 
     # --- Controlling the local player ---
 
     def _control_player(self, player: Unit) -> None:
-        if not self.network.is_connected or not player.is_alive:
+        if not self.network.is_connected or not player.is_alive or self.aithra.is_talking:
             self.controls.reset()
             return
+        if self._held_direction() != (0, 0):
+            self.aithra.is_awaited = False  # changed their mind
 
         since_attack = time.monotonic() - self.last_attack_at
         if since_attack < ATTACK_STANDSTILL:
@@ -247,18 +276,18 @@ class GameScene(Entity):
         return tile if in_bounds(tile) else None
 
     def _hovered_enemy(self) -> Character | None:
-        point = self._mouse_point()
         for character in self.characters.values():
             unit = character.unit
-            if unit.kind == "player" or not unit.is_alive:
-                continue
-            offset = character.position + Vec3(0, character.height / 2, 0) - point
-            if (
-                abs(offset.dot(camera.right)) < character.height * 0.25
-                and abs(offset.dot(camera.up)) < character.height * 0.5
-            ):
+            if unit.kind != "player" and unit.is_alive and self._is_under_mouse(character):
                 return character
         return None
+
+    def _is_under_mouse(self, character: Character) -> bool:
+        offset = character.position + Vec3(0, character.height / 2, 0) - self._mouse_point()
+        return (
+            abs(offset.dot(camera.right)) < character.height * 0.25
+            and abs(offset.dot(camera.up)) < character.height * 0.5
+        )
 
     # --- Drawing ---
 

@@ -6,7 +6,7 @@ from typing import Literal
 from shared.profile import Keepsake, Profile
 from shared.world import Tile
 
-Kind = Literal["player", "cyclops"]
+Kind = Literal["player", "cyclops", "aithra"]
 
 
 @dataclass(frozen=True)
@@ -26,6 +26,10 @@ STATS: dict[Kind, Stats] = {
     ),
     "cyclops": Stats(
         max_hp=120, speed=2.4, damage=(10, 16), reach=1.5, attack_pause=1.9, strike_delay=0.65
+    ),
+    # She does not fight.
+    "aithra": Stats(
+        max_hp=100, speed=2.4, damage=(0, 0), reach=1.0, attack_pause=1.0, strike_delay=0.5
     ),
 }
 

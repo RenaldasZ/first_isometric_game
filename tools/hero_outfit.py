@@ -14,7 +14,7 @@ import bpy
 from mathutils import Vector
 from mathutils.bvhtree import BVHTree
 
-HAIR, CLOTH, CAPE, GOLD, TUNIC = 1 / 8, 2 / 8, 3 / 8, 4 / 8, 5 / 8
+HAIR, CLOTH, CAPE, GOLD, TUNIC, HOOD = 1 / 8, 2 / 8, 3 / 8, 4 / 8, 5 / 8, 6 / 8
 WAIST, HEM = 1.02, 0.56  # heights of the skirt
 rng = random.Random(4)
 
@@ -252,9 +252,142 @@ def make_tunic(points, normals, triangles, arm_share, body, armature):
                 weights = {
                     bone_names[g.group]: g.weight for g in body.data.vertices[i].groups if g.weight > 0.001
                 }
-                copies[i] = part.add(p + normals[i] * loose, (edge, 0.5, TUNIC, 0), weights)
+                copies[i] = part.add(p + normals[i] * loose, (edge, 1, TUNIC, 0), weights)
             face.append(copies[i])
         part.faces.append(face)
+    return part.finish(body, armature)
+
+
+def make_robe(tree, center_y, body, armature):
+    """A woman's dress from the neck to the feet, tied under the chest."""
+    part = Part("robe")
+    sides, pleats = 132, 20
+    tie = 1.16  # height of the ribbon
+    heights = [1.50 - i * 0.02 for i in range(18)] + [1.14 - i * 0.045 for i in range(25)]
+    rings = []
+    for z in heights:
+        radii = [body_radius(tree, center_y, z, 2 * pi * s / sides) for s in range(sides)]
+        # Smooth out the muscles, like thick cloth does.
+        rings.append([
+            max(sum(radii[(s + k) % sides] for k in range(-9, 10)) / 19, radii[s] + 0.004)
+            for s in range(sides)
+        ])
+    widest = [0.0] * sides  # below the ribbon the cloth hangs down and never goes inward again
+    for row, z in enumerate(heights):
+        t = (heights[0] - z) / (heights[0] - heights[-1])
+        low = smooth(tie, 0.1, z)
+        for s in range(sides):
+            angle = 2 * pi * s / sides
+            fold = sin(angle * pleats + 0.9 * sin(angle * 3)) * 0.5 + 0.5
+            r = rings[row][s]
+            if z < tie:
+                widest[s] = r = max(r, widest[s])
+            loose = 0.012 + 0.016 * (1 - exp(-((z - tie) / 0.05) ** 2)) * smooth(1.48, 1.40, z)
+            r += loose + 0.085 * low + fold * (0.005 + 0.030 * low)
+            share = 0.5 * smooth(0.95, 0.3, z)
+            weights = leg_weights(cos(angle) * r, share)
+            up = smooth(1.02, 1.25, z)
+            weights = {name: w * (1 - up) for name, w in weights.items()}
+            weights["Spine2"] = up
+            part.add(
+                Vector((cos(angle) * r, center_y + sin(angle) * r, z)), (t, fold, CLOTH, 0), weights
+            )
+    for row in range(len(heights) - 1):
+        for s in range(sides):
+            a, b = row * sides + s, row * sides + (s + 1) % sides
+            part.faces.append((a, a + sides, b + sides, b))
+    return part.finish(body, armature)
+
+
+def make_sleeves(points, normals, triangles, body, armature):
+    """Loose sleeves down to the wrists. Red is cut off below 0.5, as in the tunic."""
+    part = Part("sleeves")
+    bone_names = {group.index: group.name.split(":")[-1] for group in body.vertex_groups}
+    copies = {}
+
+    def weights_of(i):
+        return {bone_names[g.group]: g.weight for g in body.data.vertices[i].groups if g.weight > 0.001}
+
+    def inside(weights):
+        arm = sum(w for name, w in weights.items() if "Arm" in name)
+        hand = sum(w for name, w in weights.items() if "Hand" in name)
+        return min(arm - 0.10, 0.35 - hand)
+
+    found = {i: weights_of(i) for i in range(len(points))}
+    for triangle in triangles:
+        if max(inside(found[i]) for i in triangle) < -0.05:
+            continue
+        face = []
+        for i in triangle:
+            if i not in copies:
+                edge = min(max(0.5 + inside(found[i]) * 2, 0), 1)
+                on_shoulder = smooth(1.33, 1.42, points[i].z)  # tight there, under the shawl
+                loose = 0.020 - 0.012 * on_shoulder + 0.004 * sin(points[i].x * 90)
+                copies[i] = part.add(points[i] + normals[i] * loose, (edge, 0.45, TUNIC, 0), found[i])
+            face.append(copies[i])
+        part.faces.append(face)
+    return part.finish(body, armature)
+
+
+def make_hood(points, tree, whole_tree, body, armature):
+    """A shawl over the head and shoulders. The opening for the face is cut out by the shader."""
+    part = Part("hood")
+    sides, dome_rows, fall_rows = 128, 14, 34
+    crown = [p for p in points if p.z > 1.60 and abs(p.x) < 0.13]
+    middle_y = (min(p.y for p in crown) + max(p.y for p in crown)) / 2
+    middle = Vector((0, middle_y, 1.64))
+    bottom = 1.02
+
+    def inside(p):
+        """How far a point is from the edges: the opening for the face and the lower edge."""
+        angle = atan2(p.y - middle_y, p.x)
+        # Lowest in the middle of the back, highest over the arms.
+        lower_edge = p.z - (1.31 - (0.24 if angle > 0 else 0.14) * abs(sin(angle)) ** 1.5)
+        if p.y > middle_y:
+            return lower_edge
+        half = 0.074 + 0.10 * smooth(1.52, 1.34, p.z)
+        top = 1.722 - 0.25 * max(abs(p.x) - 0.03, 0)
+        return min(max(abs(p.x) - half, p.z - top), lower_edge)
+
+    def reach(way):
+        hit = whole_tree.ray_cast(middle + way * 0.5, -way, 0.5)
+        return 0.5 - hit[3] if hit[0] else 0.1
+
+    def add(p, weights, shade=1.0):
+        edge = min(max(0.5 + inside(p) * 10, 0), 1)
+        part.add(p, (edge, shade, HOOD, 0), weights)
+
+    for row in range(dome_rows):
+        rise = pi / 2 * (1 - row / (dome_rows - 1))
+        for s in range(sides):
+            angle = 2 * pi * s / sides
+            way = Vector((cos(angle) * cos(rise), sin(angle) * cos(rise), sin(rise)))
+            p = middle + way * (reach(way) + 0.042)
+            add(p, {"Head": 1})
+    radii = [(p - middle).length for p in part.vertices[-sides:]]
+    for row in range(1, fall_rows + 1):
+        t = row / fall_rows
+        z = middle.z + (bottom - middle.z) * t
+        around = [0.0] * sides
+        if z < 1.50:
+            for s in range(sides):
+                angle = 2 * pi * s / sides
+                with_arm = min(body_radius(whole_tree, middle_y, z, angle), 0.215)
+                around[s] = max(body_radius(tree, middle_y, z, angle), with_arm)
+        for s in range(sides):
+            angle = 2 * pi * s / sides
+            near = max(around[(s + k) % sides] for k in range(-4, 5))
+            fold = sin(angle * 9 + 1.5 * sin(angle * 2)) * 0.007 * t
+            radii[s] = max(radii[s] + 0.0015 * t, near + 0.040)
+            head = 1 - smooth(1.60, 1.46, z)
+            add(
+                Vector((cos(angle) * (radii[s] + fold), middle_y + sin(angle) * (radii[s] + fold), z)),
+                {"Head": head, "Spine2": 1 - head}, 1 + fold * 60,
+            )
+    for row in range(dome_rows + fall_rows - 1):
+        for s in range(sides):
+            a, b = row * sides + s, row * sides + (s + 1) % sides
+            part.faces.append((a, a + sides, b + sides, b))
     return part.finish(body, armature)
 
 
@@ -364,4 +497,7 @@ def dress(body, armature):
         make_tunic(*surface, arm_share, body, armature),
         *make_skirt(tree, center_y, body, armature),
         *make_cape(tree, whole_tree, body, armature),
+        make_robe(tree, center_y, body, armature),
+        make_sleeves(*surface, body, armature),
+        make_hood(points, tree, whole_tree, body, armature),
     ]

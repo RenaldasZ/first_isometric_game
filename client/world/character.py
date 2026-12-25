@@ -22,26 +22,29 @@ HEALTH_BAR_TIME = 5.0  # seconds the HP bar stays after the last attack or wound
 class Character(Entity):
     """The 3D body of one unit. The model is made by tools/convert_hero.py."""
 
-    def __init__(self, unit: Unit, ring_color: str) -> None:
+    def __init__(self, unit: Unit, ring_color: str, name: str | None = None) -> None:
+        """name is shown above the head; players have it in their profile."""
         super().__init__()
+        name = unit.profile.name if unit.profile else name
         self.unit = unit
         self.look = look_of(unit.kind, unit.profile)
         self.scale = self.look.scale
 
-        self.figure = Entity(parent=self)  # the part that falls over when the unit dies
+        self.figure = Entity(parent=self, scale_x=self.look.width)  # the part that falls over when the unit dies
         self.body = Actor(Filename.fromOsSpecific(str(HERO_MODEL)))
         self.body.reparentTo(self.figure)
         self.body.setAttrib(character_shader)
         self.body.setShaderInput("skin_color", Vec3(*self.look.skin))
         self.body.setShaderInput("cloth_color", Vec3(*self.look.cloth))
         self.body.setShaderInput("trim_color", Vec3(*self.look.trim))
+        self.body.setShaderInput("mantle_color", Vec3(*(self.look.mantle or self.look.cloth)))
         self.body.setShaderInput("hair_color", Vec3(*self.look.hair))
         self.body.setShaderInput("flash", 0.0)
         self.body.setShaderInput("walking", 0.0)
         self.body.setTwoSided(True)
         self.body.setShaderInput("trim_shine", self.look.trim_shine)
-        for name in ALL_PARTS.difference(self.look.wears):
-            self.body.find(f"**/{name}").removeNode()
+        for part in ALL_PARTS.difference(self.look.wears):
+            self.body.find(f"**/{part}").removeNode()
         self.body.setH(180)  # the model itself faces -z
 
         # Several animations play at once; the amounts say how much of each one is visible.
@@ -59,7 +62,7 @@ class Character(Entity):
 
         self.eye = self._make_eye() if self.look.has_one_eye else None
         self.hand = self.body.exposeJoint(None, "modelRoot", "mixamorig:RightHandMiddle1")
-        self.weapon = self.look.make_weapon(self.figure)
+        self.weapon = self.look.make_weapon(self.figure) if self.look.make_weapon else None
 
         # A ring on the ground tells units apart.
         self.ring = Entity(
@@ -68,7 +71,7 @@ class Character(Entity):
         )
         self.ring.setTransparency(TransparencyAttrib.MAlpha)
         self.health_bar = HealthBar(ring_color)
-        self.name_tag = NameTag(unit.profile.name, ring_color) if unit.profile else None
+        self.name_tag = NameTag(name, ring_color) if name else None
 
         self.seen_attacks = unit.attacks_made
         self.seen_hp = unit.hp
@@ -93,7 +96,8 @@ class Character(Entity):
         self._notice_damage()
         self._fall_or_stand()
         self._blend_animations()
-        self._hold_weapon()
+        if self.weapon:
+            self._hold_weapon()
 
         self.ring.enabled = self.unit.is_alive
         is_fighting = self.unit.is_alive and self.peace_time < HEALTH_BAR_TIME

@@ -17,9 +17,11 @@ Po kiekvieno žingsnio žaidimas veikia, ir jį galima išbandyti.
 - [x] **2. Išsaugojimas.** Serveris prisimena iki 3 personažų, paleidus žaidimą renkiesi iš sąrašo.
       Slaptažodžių dar nėra: žaidėją serveris atpažįsta pagal raktą jo kompiuteryje.
       Tikrų paskyrų reikės prieš leidžiant žaisti per internetą.
-- [ ] **3. Aitra ir pokalbiai.** Ji stovi prie alyvmedžio, su ja galima kalbėtis.
+- [x] **3. Aitra ir pokalbiai.** Ji stovi prie alyvmedžio, su ja galima kalbėtis.
       Tokių pokalbių reikės visiems vėlesniems veikėjams.
-- [ ] **4. Kaimelis.** Aitros namelis, laužas, valtis, daržas: matosi, kad čia gyvenama.
+      Žaidimas dar neprisimena, kas jau pasakyta: išjungus viskas prasideda iš naujo (žr. 5 žingsnį).
+- [x] **4. Kaimelis.** Aitros namelis, laužas, valtis, daržas: matosi, kad čia gyvenama.
+      Į namelį įeiti dar negalima, o prie laužo ir valties kol kas nėra ką veikti.
 - [ ] **5. Užduotys.** Pirmoji – ryto darbas su šakėmis. Ekrane matosi, ką dabar daryti.
 - [ ] **6. Ciklopo užpuolimas.** Jis išlipa iš jūros ir krisdamas pasako savo žodžius.
 - [ ] **7. Lygiai.** Patirtis už priešus ir silpnesni priešai, su kuriais galima sustiprėti.

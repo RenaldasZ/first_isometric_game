@@ -87,6 +87,7 @@ uniform struct {
     mat4 shadowViewMatrix;
 } p3d_LightSource[1];
 uniform float osg_FrameTime;
+uniform vec4 p3d_ColorScale;  // the color of the whole object; its alpha makes it see-through
 uniform mat4 p3d_ViewMatrix;
 uniform sampler2D noise_map;
 uniform sampler2D grass;
@@ -179,12 +180,11 @@ void main() {
     // Film-like contrast, then conversion to screen colors.
     color *= 0.46;
     color = (color * (2.51 * color + 0.03)) / (color * (2.43 * color + 0.59) + 0.14);
-    fragment_color = vec4(pow(clamp(color, 0.0, 1.0), vec3(1.0 / 2.2)), s.opacity);
+    fragment_color = vec4(pow(clamp(color, 0.0, 1.0), vec3(1.0 / 2.2)), s.opacity * p3d_ColorScale.a);
 }
 """
 
 _PLAIN = """
-uniform vec4 p3d_ColorScale;
 uniform float shine;
 Surface surface() {
     vec3 color = pow(vertex_color.rgb * p3d_ColorScale.rgb, vec3(2.2));
@@ -199,6 +199,7 @@ _CHARACTER = """
 uniform vec3 skin_color;
 uniform vec3 hair_color;
 uniform vec3 cloth_color;
+uniform vec3 mantle_color;  // cape and shawl
 uniform vec3 trim_color;
 uniform float trim_shine;  // gold shines, leather does not
 uniform float flash;  // 1 right after being hit
@@ -223,14 +224,15 @@ Surface surface() {
     } else if (material < 3.5) {  // skirt and cape, with a golden stripe near the lower edge
         float soft = max(fwidth(along), 0.002);
         float stripe = smoothstep(0.90 - soft, 0.90 + soft, along) * (1.0 - smoothstep(0.96 - soft, 0.96 + soft, along));
-        vec3 cloth = cloth_color * (material < 2.5 ? 1.5 : 0.9);
+        vec3 cloth = material < 2.5 ? cloth_color * 1.5 : mantle_color * 0.9;
         float threads = texture(noise_map, local_position.xy * vec2(3.0, 0.6)).r;
         color = mix(cloth * (0.75 + 0.5 * threads), trim_color, stripe);
         if (material < 2.5) color *= 0.55 + 0.45 * vertex_color.g;  // the deep part of a fold is darker
-    } else if (material > 4.5) {  // tunic: cut off outside its edge, with a sewn border along it
+    } else if (material > 4.5) {  // tunic, sleeves and shawl: cut off outside its edge, with a sewn border along it
         if (along < 0.5) discard;
         float threads = texture(noise_map, local_position.xy * vec2(3.0, 0.6)).r;
-        color = mix(trim_color, cloth_color * 1.5 * (0.75 + 0.5 * threads), smoothstep(0.55, 0.57, along));
+        color = mix(trim_color, (material < 5.5 ? cloth_color * 1.5 : mantle_color * 0.9) * (0.75 + 0.5 * threads), smoothstep(0.55, 0.57, along));
+        color *= 0.55 + 0.45 * vertex_color.g;
     } else {  // belt and pins
         color = trim_color;
         shine = trim_shine;
@@ -360,6 +362,46 @@ Surface surface() {
 }
 """
 
+# Fire gives light instead of receiving it, so it does without the sun and has its own small shader.
+_FIRE_VERTEX = """#version 150
+uniform mat4 p3d_ModelViewProjectionMatrix;
+in vec4 p3d_Vertex;
+in vec2 p3d_MultiTexCoord0;
+out vec2 place;
+
+void main() {
+    place = p3d_MultiTexCoord0;
+    gl_Position = p3d_ModelViewProjectionMatrix * p3d_Vertex;
+}
+"""
+_FIRE_FRAGMENT = """#version 150
+uniform sampler2D noise_map;
+uniform float osg_FrameTime;
+uniform float glow;  // 1 = the light on the ground around the fire, 0 = the flames
+in vec2 place;  // x from -1 to 1, y from 0 to 1
+out vec4 fragment_color;
+
+float noise(vec2 p) { return texture(noise_map, p / 32.0).g; }
+
+void main() {
+    float t = osg_FrameTime;
+    if (glow > 0.5) {
+        float away = length(vec2(place.x, place.y * 2.0 - 1.0));
+        float flicker = 0.75 + 0.5 * (noise(vec2(t * 2.5, 3.0)) - 0.5);
+        fragment_color = vec4(1.0, 0.45, 0.10, 0.38 * flicker * pow(max(1.0 - away, 0.0), 2.0));
+        return;
+    }
+    vec2 p = place;
+    p.x += (noise(vec2(p.x * 1.2, p.y * 2.0 - t * 2.6)) - 0.5) * 0.9 * p.y;
+    float tongues = noise(vec2(p.x * 3.0 + 7.0, p.y * 2.2 - t * 3.4));
+    float width = 0.85 * pow(1.0 - p.y, 0.75) * smoothstep(-0.15, 0.18, p.y);
+    float heat = 1.0 - abs(p.x) / max(width, 0.001) + (tongues - 0.5) * 1.3 - p.y * 0.35;
+    vec3 color = mix(vec3(0.85, 0.16, 0.02), vec3(1.0, 0.55, 0.08), smoothstep(0.05, 0.40, heat));
+    color = mix(color, vec3(1.0, 0.90, 0.55), smoothstep(0.40, 0.85, heat));
+    fragment_color = vec4(color, smoothstep(0.0, 0.22, heat) * 0.95);
+}
+"""
+
 
 def _make(surface: str, inputs: str = "", change: str = "") -> Shader:
     return Shader.make(
@@ -376,6 +418,7 @@ water_shader = _make(_WATER)
 wood_shader = _make(_WOOD)
 blade_shader = _make(_BLADE, _GROW_INPUTS, _GROW + _SWAY)
 leaf_shader = _make(_LEAF, change=_SWAY)
+fire_shader = Shader.make(Shader.SL_GLSL, vertex=_FIRE_VERTEX, fragment=_FIRE_FRAGMENT)
 
 # Bending characters by their bones on the graphics card instead of the processor
 # saves about 5 ms per frame for every character on screen.

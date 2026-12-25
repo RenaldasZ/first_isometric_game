@@ -63,8 +63,9 @@ class CharacterPanel(Entity):
         unit = Unit(SPAWN_TILE, profile=profile)
         unit.looks_toward = looks_toward
         self.preview = Character(unit, LOCAL_PLAYER_COLOR)
-        self.preview.name_tag.remove()  # the panel shows the name
-        self.preview.name_tag = None
+        if self.preview.name_tag:  # not needed, the panel shows the name
+            self.preview.name_tag.remove()
+            self.preview.name_tag = None
         self.preview.refresh()
 
     def show_error(self, text: str) -> None:
