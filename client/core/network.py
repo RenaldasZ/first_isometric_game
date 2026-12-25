@@ -2,9 +2,11 @@ import json
 import logging
 import queue
 import threading
+from dataclasses import asdict
 
 import websocket
 
+from shared.profile import Profile
 from shared.world import Direction
 
 logger = logging.getLogger(__name__)
@@ -15,8 +17,10 @@ RECONNECT_DELAY = 2.0  # seconds
 class Network:
     """WebSocket client on a background thread. Reconnects until stopped."""
 
-    def __init__(self, url: str) -> None:
+    def __init__(self, url: str, key: str) -> None:
         self.url = url
+        self.character_id: str | None = None  # who to play again after a lost connection
+        self._key = key
         self.is_connected = False
         self._messages: queue.Queue[dict] = queue.Queue()
         self._ws: websocket.WebSocketApp | None = None
@@ -30,7 +34,8 @@ class Network:
         self._stopping.set()
         if self._ws:
             self._ws.close()
-        self._thread.join(timeout=1)
+        if self._thread.is_alive():
+            self._thread.join(timeout=1)
 
     def poll(self) -> list[dict]:
         """Return the messages received since the last call."""
@@ -41,14 +46,29 @@ class Network:
             except queue.Empty:
                 return messages
 
+    def send_create(self, profile: Profile) -> bool:
+        return self._send({"type": "create", "profile": asdict(profile)})
+
+    def send_play(self, character_id: str) -> bool:
+        return self._send({"type": "play", "character_id": character_id})
+
+    def send_delete(self, character_id: str) -> bool:
+        return self._send({"type": "delete", "character_id": character_id})
+
     def send_move(self, direction: Direction) -> bool:
-        """Send a move. Returns False if it could not be sent."""
+        return self._send({"type": "move", "direction": direction})
+
+    def send_attack(self, target_id: str) -> bool:
+        return self._send({"type": "attack", "target_id": target_id})
+
+    def _send(self, request: dict) -> bool:
+        """Returns False if the request could not be sent."""
         if not self.is_connected:
             return False
         try:
-            self._ws.send(json.dumps({"move": direction}))
+            self._ws.send(json.dumps(request))
         except (websocket.WebSocketException, OSError) as error:
-            logger.warning("Could not send move: %s", error)
+            logger.warning("Could not send: %s", error)
             return False
         return True
 
@@ -65,9 +85,12 @@ class Network:
             self.is_connected = False
             self._stopping.wait(RECONNECT_DELAY)
 
-    def _on_open(self, _ws) -> None:
+    def _on_open(self, ws) -> None:
         logger.info("Connected to %s", self.url)
+        ws.send(json.dumps({"type": "hello", "key": self._key}))
         self.is_connected = True
+        if self.character_id:
+            self.send_play(self.character_id)
 
     def _on_close(self, _ws, _code, _reason) -> None:
         logger.info("Disconnected")

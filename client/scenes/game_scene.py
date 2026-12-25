@@ -1,22 +1,37 @@
 from math import floor
 
-from ursina import Entity, camera, clamp, color, destroy, held_keys, mouse, scene, time
+from ursina import Entity, Text, Vec3, camera, clamp, color, held_keys, invoke, mouse, time
 
 from client.config import (
-    LOCAL_PLAYER_COLOR, OTHER_PLAYER_COLOR, ZOOM_MAX, ZOOM_MIN, ZOOM_START,
+    ENEMY_COLOR, LOCAL_PLAYER_COLOR, OTHER_PLAYER_COLOR, ZOOM_MAX, ZOOM_MIN, ZOOM_START,
 )
 from client.core.input import MoveControls
 from client.core.network import Network
-from client.core.player import Player
 from client.core.state import GameState
+from client.core.unit import Unit
+from client.ui.character_creator import CharacterCreator
+from client.ui.character_list import CharacterInfo, CharacterList
+from client.ui.curtain import Curtain
 from client.ui.hud import Hud
-from client.world.hero import Hero
+from client.world.character import Character
 from client.world.island import Island
 from client.world.light import add_sun
-from client.world.noise_map import make_noise_map
 from client.world.shapes import to_3d
+from client.world.textures import load_textures
 from client.world.tree import OliveTree
+from shared.profile import MAX_CHARACTERS
+from shared.units import distance, in_reach
 from shared.world import GRID_HEIGHT, GRID_WIDTH, TREE_TILE, Tile, in_bounds, neighbor
+
+ATTACK_STANDSTILL = 0.4  # seconds the player stands still after starting an attack
+RETRY_DELAY = 2.0  # seconds
+
+REFUSALS = {
+    "name_taken": "Toks vardas saloje jau yra. Sugalvok kitą.",
+    "too_many": f"Daugiau nei {MAX_CHARACTERS} personažų turėti negalima.",
+    "playing": "Šis personažas jau žaidžia kitame lange.",
+    "unknown": "Tokio personažo nebėra.",
+}
 
 
 class GameScene(Entity):
@@ -27,16 +42,13 @@ class GameScene(Entity):
         self.network = network
         self.state = GameState()
         self.controls = MoveControls()
-        self.heroes: dict[str, Hero] = {}
+        self.characters: dict[str, Character] = {}
+        self.last_attack_at = 0.0
 
-        scene.setShaderInput("noise_map", make_noise_map())
-        self.island = Island()
-        self.tree = OliveTree(TREE_TILE)
-        self.sun = add_sun()
-        self.hover_marker = Entity(
-            model="quad", color=color.rgba(1, 1, 1, 0.22), rotation_x=90, enabled=False
-        )
-        self.hud = Hud()
+        # Before the game, there is a menu instead of the HUD: a list of characters or the creator.
+        self.own_characters: list[CharacterInfo] = []
+        self.menu: CharacterList | CharacterCreator | None = None
+        self.hud: Hud | None = None
 
         # The isometric view: no perspective, looking down along the map's diagonal.
         camera.orthographic = True
@@ -44,7 +56,94 @@ class GameScene(Entity):
         camera.rotation = (30, -45, 0)
         self._look_at((GRID_WIDTH / 2, GRID_HEIGHT / 2))
 
+        load_textures()
+        self.island = Island()
+        self.tree = OliveTree(TREE_TILE)
+        self.sun = add_sun()
+        self.hover_marker = Entity(
+            model="quad", color=color.rgba(1, 1, 1, 0.22), rotation_x=90, enabled=False
+        )
+        self.notice = Text("Jungiamasi prie serverio...", origin=(0, 0), scale=2)
+
+    # --- Before the game ---
+
+    def _show_list(self) -> None:
+        self._set_menu(CharacterList(
+            self.own_characters,
+            on_play=lambda character_id: self._request(self.network.send_play(character_id)),
+            on_new=self._show_creator,
+            on_delete=lambda character_id: self._request(self.network.send_delete(character_id)),
+        ))
+
+    def _show_creator(self) -> None:
+        self._set_menu(CharacterCreator(
+            on_finish=lambda profile: self._request(self.network.send_create(profile)),
+            on_leave=self._show_list if self.own_characters else None,
+        ))
+
+    def _set_menu(self, menu: CharacterList | CharacterCreator | None) -> None:
+        if self.menu:
+            self.menu.remove()
+        self.menu = menu
+        self.notice.enabled = False
+
+    def _request(self, was_sent: bool) -> None:
+        if not was_sent:
+            self._refuse("Nėra ryšio su serveriu. Pabandyk po akimirkos.")
+
+    def _refuse(self, reason: str) -> None:
+        if isinstance(self.menu, CharacterCreator):
+            self.menu.refuse(reason)
+        elif self.menu:
+            self.menu.show_error(reason)
+
+    def _receive(self, message: dict) -> None:
+        """A message from the server: about the menu, or about the world."""
+        match message["type"]:
+            case "characters":
+                self._receive_characters(
+                    [CharacterInfo.from_message(info) for info in message["characters"]]
+                )
+            case "refused" if self.network.character_id:
+                # After a lost connection, the server may need time to notice that we had left.
+                invoke(self.network.send_play, self.network.character_id, delay=RETRY_DELAY)
+            case "refused":
+                self._refuse(REFUSALS[message["reason"]])
+            case "init":
+                self.state.apply_message(message)
+                if not self.network.character_id:
+                    self.network.character_id = message["client_id"]
+                    self._enter_game()
+            case _:
+                self.state.apply_message(message)
+
+    def _receive_characters(self, characters: list[CharacterInfo]) -> None:
+        self.own_characters = characters
+        if self.network.character_id:
+            return  # already playing, this was only a new connection
+        if isinstance(self.menu, CharacterCreator) and not self.menu.is_waiting:
+            return  # do not disturb someone who is making a character
+        if characters:
+            self._show_list()
+        else:
+            self._show_creator()
+
+    def _enter_game(self) -> None:
+        if isinstance(self.menu, CharacterCreator):
+            Curtain("Praėjo aštuoniolika metų...", when_dark=self._start_game)
+        else:
+            self._start_game()
+
+    def _start_game(self) -> None:
+        self._set_menu(None)
+        camera.fov = ZOOM_START
+        self.hud = Hud()
+
+    # --- The game ---
+
     def input(self, key: str) -> None:
+        if not self.hud:
+            return
         if key == "scroll up":
             camera.fov = clamp(camera.fov - 1, ZOOM_MIN, ZOOM_MAX)
         elif key == "scroll down":
@@ -52,53 +151,76 @@ class GameScene(Entity):
         elif key == "left mouse up":
             self.controls.release()
         elif key == "left mouse down" and self.state.player:
-            self.controls.press(self._hovered_tile(), self.state.player)
+            enemy = self._hovered_enemy()
+            if enemy:
+                self.controls.press_enemy(enemy.unit)
+            else:
+                self.controls.press(self._hovered_tile(), self.state.player)
 
     def update(self) -> None:
         for message in self.network.poll():
-            self.state.apply_message(message)
-        for player in self.state.players.values():
-            player.update(time.dt)
-        if self.state.player:
-            self._control_player(self.state.player)
+            self._receive(message)
+        if not self.hud:
+            return
+        for unit in self.state.units.values():
+            unit.update(time.dt)
+        player = self.state.player
+        if player:
+            self._control_player(player)
 
-        self._match_heroes_to_players()
-        for hero in self.heroes.values():
-            hero.refresh()
-        if self.state.player:
-            self._look_at(self.state.player.position)
+        self._match_characters_to_units()
+        hovered_enemy = self._hovered_enemy()
+        for character in self.characters.values():
+            character.is_highlighted = character is hovered_enemy
+            character.refresh()
+        if player:
+            self._look_at(player.position)
+        self.tree.refresh(player.position if player else None)
 
-        self.tree.refresh(self.state.player.position if self.state.player else None)
-
-        hovered = self._hovered_tile()
+        hovered = None if hovered_enemy else self._hovered_tile()
         self.hover_marker.enabled = hovered is not None
         if hovered:
             self.hover_marker.position = to_3d(*hovered, height=0.02)
-        self.hud.show(self.network.is_connected, len(self.state.players))
+        self.hud.show(self.network.is_connected, self.state)
 
-    def _control_player(self, player: Player) -> None:
-        if not self.network.is_connected:
+    # --- Controlling the local player ---
+
+    def _control_player(self, player: Unit) -> None:
+        if not self.network.is_connected or not player.is_alive:
             self.controls.reset()
             return
+
+        since_attack = time.monotonic() - self.last_attack_at
+        if since_attack < ATTACK_STANDSTILL:
+            return
+        target_id = self._find_target(player)
+        if target_id and since_attack >= player.stats.attack_pause:
+            if not player.is_moving:  # otherwise finish the current step first
+                self._attack(player, target_id)
+            return
+
         direction = self.controls.next_step(player, self._held_direction(), self._hovered_tile())
         if not direction or not neighbor(player.tile, direction):
             return
         if self.network.send_move(direction):
             self.state.predict_move(direction)
 
-    def _match_heroes_to_players(self) -> None:
-        """Add characters for new players and remove those of players who are gone."""
-        for player_id, hero in list(self.heroes.items()):
-            if self.state.players.get(player_id) is not hero.player:
-                hero.remove()
-                destroy(hero)
-                del self.heroes[player_id]
-        for player_id, player in self.state.players.items():
-            if player_id not in self.heroes:
-                is_local = player is self.state.player
-                self.heroes[player_id] = Hero(
-                    player, LOCAL_PLAYER_COLOR if is_local else OTHER_PLAYER_COLOR
-                )
+    def _find_target(self, player: Unit) -> str | None:
+        """The enemy to attack now: the clicked one, or the nearest while space is held."""
+        near = {
+            i: enemy for i, enemy in self.state.living_enemies.items()
+            if in_reach(player.kind, player.tile, enemy.tile)
+        }
+        if held_keys["space"]:
+            return min(near, key=lambda i: distance(player.tile, near[i].tile), default=None)
+        if self._held_direction() != (0, 0):
+            return None  # walking away
+        return next((i for i, enemy in near.items() if enemy is self.controls.target), None)
+
+    def _attack(self, player: Unit, target_id: str) -> None:
+        if self.network.send_attack(target_id):
+            self.last_attack_at = time.monotonic()
+            player.attack(self.state.units[target_id])
 
     @staticmethod
     def _held_direction() -> Tile:
@@ -106,17 +228,54 @@ class GameScene(Entity):
         dy = max(held_keys["s"], held_keys["down arrow"]) - max(held_keys["w"], held_keys["up arrow"])
         return dx, dy
 
+    # --- What is under the mouse ---
+
     @staticmethod
-    def _hovered_tile() -> Tile | None:
-        """Follow a straight line from the mouse, along the camera's view, down to the ground."""
-        point = (
+    def _mouse_point() -> Vec3:
+        """The mouse as a 3D point right in front of the camera."""
+        return (
             camera.position
             + camera.right * mouse.x * camera.fov
             + camera.up * mouse.y * camera.fov
         )
+
+    def _hovered_tile(self) -> Tile | None:
+        """Follow a straight line from the mouse, along the camera's view, down to the ground."""
+        point = self._mouse_point()
         point -= camera.forward * (point.y / camera.forward.y)
         tile = (floor(point.x), floor(-point.z))
         return tile if in_bounds(tile) else None
+
+    def _hovered_enemy(self) -> Character | None:
+        point = self._mouse_point()
+        for character in self.characters.values():
+            unit = character.unit
+            if unit.kind == "player" or not unit.is_alive:
+                continue
+            offset = character.position + Vec3(0, character.height / 2, 0) - point
+            if (
+                abs(offset.dot(camera.right)) < character.height * 0.25
+                and abs(offset.dot(camera.up)) < character.height * 0.5
+            ):
+                return character
+        return None
+
+    # --- Drawing ---
+
+    def _match_characters_to_units(self) -> None:
+        """Add characters for new units and remove those of units who are gone."""
+        for unit_id, character in list(self.characters.items()):
+            if self.state.units.get(unit_id) is not character.unit:
+                character.remove()
+                del self.characters[unit_id]
+        for unit_id, unit in self.state.units.items():
+            if unit_id not in self.characters:
+                self.characters[unit_id] = Character(unit, self._ring_color(unit))
+
+    def _ring_color(self, unit: Unit) -> str:
+        if unit.kind != "player":
+            return ENEMY_COLOR
+        return LOCAL_PLAYER_COLOR if unit is self.state.player else OTHER_PLAYER_COLOR
 
     @staticmethod
     def _look_at(position: tuple[float, float]) -> None:

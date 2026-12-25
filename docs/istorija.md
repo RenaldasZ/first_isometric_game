@@ -1,0 +1,168 @@
+# Žaidimo istorija
+
+Antras juodraštis. Viską galima keisti.
+
+Ženklai: **[mitas]** – taip pasakoja senovės graikų mitai, **[mūsų]** – sugalvota žaidimui.
+
+## Trumpai
+
+Mažoje Sferijos saloje gyvena kaimiečiai, kurie nepažįsta savo tėvų. Juos užaugino Aitra.
+Ji žino, bet nesako, kad visi jie yra jūrų dievo Poseidono vaikai ir kad sala yra jų slėptuvė.
+Vyresnis brolis Tesėjas jau išplaukė ieškoti tiesos ir negrįžo.
+Kai salą randa ciklopas, slėptis nebėra kur. Tu imi šakes ir išeini Tesėjo pėdomis.
+
+**Kas esi tu:** vienas iš Poseidono vaikų. Vardą pasirenki pats. Visi kiti žaidėjai yra tavo broliai ir seserys.
+
+**Apie ką ši istorija:** ar tave didvyriu padaro kraujas, ar tai, ką darai? Ir kas prisimins tuos, kurie kovojo šalia?
+
+## Veikėjai
+
+| Veikėjas | Kas jis | Iš kur |
+|---|---|---|
+| **Tu** | Poseidono vaikas, užaugęs paprastu kaimiečiu | Kad Poseidonas turėjo daug vaikų – [mitas], tu – [mūsų] |
+| **Aitra** | Tesėjo motina, buvusi Troizeno karalaitė. Tau – globėja | [mitas], kad slepia vaikus – [mūsų] |
+| **Tesėjas** | Vyresnis brolis. Pirmas pakėlė akmenį ir išplaukė | [mitas], kad yra kitų vaikų brolis saloje – [mūsų] |
+| **Poseidonas** | Tėvas, jūrų dievas. Duoda galių, bet ne už dyką | [mitas] |
+| **Heraklis** | Mokytojas. Tesėjas nuo vaikystės žavėjosi jo žygiais | [mitas], kad moko – [mūsų] |
+| **Ikaras** | Smalsus draugas. Jo tėvas Dedalas pastatė labirintą | [mitas], kad draugas – [mūsų] |
+| **Arėjas** | Karo dievas, pagrindinis priešas | [mitas], kad kursto pabaisas – [mūsų] |
+
+## Kas nutiko prieš žaidimą
+
+1. Troizeno karalaitė Aitra, sapne paraginta Atėnės, nubrido į mažą Sferijos salą. Tą naktį su ja buvo
+   ir Atėnų karalius Aigėjas, ir Poseidonas, todėl sakoma, kad jos sūnus Tesėjas turi du tėvus. **[mitas]**
+2. Kitas Poseidono sūnus, Halirotijas, užpuolė Arėjo dukterį, ir Arėjas jį nužudė.
+   Poseidonas padavė Arėją į dievų teismą, bet dievai Arėją išteisino. **[mitas]**
+3. Arėjas teismo Poseidonui neatleido ir prisiekė sunaikinti visus jo vaikus. **[mūsų]**
+4. Poseidonas negalėjo apginti visų, todėl naktimis bangos ėmė nešti kūdikius į Sferiją.
+   Aitra juos priėmė, užaugino kartu su savo sūnumi ir pažadėjo jūrai tylėti. **[mūsų]**
+5. Po sunkiu akmeniu buvo paslėptas kardas ir sandalai. Tesėjas akmenį pakėlė. **[mitas]**
+   Jis pasiėmė kardą, išplaukė ieškoti tėvo ir negrįžo. **[mūsų]**
+
+## 1 skyrius. Sala
+
+*Šį skyrių kuriame pirmą. Sala, alyvmedis, ciklopas ir šakės jau yra žaidime.*
+
+**0. Naktis, kai tave atnešė banga.** *Čia žaidėjas susikuria personažą.*
+Tamsu, audra rimsta. Aitra su žibintu randa ant kranto pintinę.
+
+> **Aitra:** Dar vienas... Na, parodyk, koks tavo veidelis.
+
+*Pasirenki išvaizdą: plaukus, odos ir tunikos spalvą.*
+
+> **Aitra:** O kas čia, tavo saujelėje? Jūra nieko neatneša be reikalo.
+
+*Pasirenki vieną daiktą. Jis duoda mažą pranašumą, o vėliau nulemia dovaną po akmeniu:*
+
+| Daiktas | Ką sako Aitra | Pranašumas |
+|---|---|---|
+| **Kriauklė** | „Girdėsi tai, ko kiti negirdi.“ | Greičiau gyja žaizdos |
+| **Inkaro skeveldra** | „Sunkus daiktas tokioms mažoms rankoms.“ | Daugiau gyvybių |
+| **Žuvėdros plunksna** | „Tavęs niekas nesugaus.“ | Greitesnis žingsnis |
+
+> **Aitra:** Reikia tau vardo. Kuo tave vadinsim?
+
+*Įrašai vardą. Ekranas užtemsta: „Praėjo aštuoniolika metų.“*
+
+**1. Rytas.** Pabundi paplūdimyje prie senų kolonų. Šalia bunda ir kiti. Aitra laukia prie alyvmedžio.
+
+> **Aitra:** Vėl nakvojai prie jūros. Lygiai kaip Tesėjas.
+>
+> **Tu:** Ar jis grįš?
+>
+> **Aitra:** *(žiūri į bangas)* Paimk šakes. Darbo daug.
+
+*Žaidėjas išmoksta vaikščioti.*
+
+**2. Riaumojimas.** Į salą išlipa ciklopas.
+
+> **Aitra:** Bėkit visi! Čia ne jūsų kova!
+>
+> **Tu:** O kieno? Tesėjo čia nėra.
+
+*Žaidėjas išmoksta pulti ir atsitraukti nuo smūgio. Kiti žaidėjai gali padėti.*
+
+**3. Ciklopo žodžiai.** Krisdamas ciklopas pauosto orą.
+
+> **Ciklopas:** Jūra... Jūs visi kvepiat jūra. Jis sakė, kad jūsų čia bus daug.
+>
+> **Tu:** Kas – jis?
+
+Ciklopas neatsako.
+
+**4. Alyvmedis.** Aitra pasako dalį tiesos.
+
+> **Aitra:** Aš nesu tavo motina. Tave atnešė banga. Tave ir visus kitus.
+>
+> **Tu:** O tėvas?
+>
+> **Aitra:** Jis jums visiems tas pats. Daugiau pasakys akmuo, ne aš.
+>
+> **Tu:** O jei akmens nepakelsiu?
+>
+> **Aitra:** Tada liksi čia, su manimi. Kiekvieną vakarą meldžiu, kad nepakeltum.
+
+**5. Akmuo.** Iš pradžių akmuo nepajuda. Reikia sustiprėti: kautis ir kelti lygį.
+
+**6. Dovana.** Akmuo pakyla. Tesėjas po juo rado kardą, o tu randi dovaną, skirtą būtent tau.
+Šalia akmenyje išraižyta: *„Plaukiu į Kretą. Neikit paskui mane. T.“*
+Tą naktį jūra pakyla ir nuneša tave į tolimą mišką.
+
+> **Balsas iš bangų:** Dar vienas.
+
+*Kiekvienas žaidėjas akmenį pakelia pats, todėl vėliau čia galima duoti skirtingus ginklus.*
+
+## 2 skyrius. Miškas
+
+- **Heraklis** moko kautis: čia atsiranda pirmieji sugebėjimai (Q, W). Jis pasakoja, kad mokė ir Tesėją.
+- **Ikaras** kuria sparnus ir pasakoja apie labirintą, kurį pastatė jo tėvas.
+- **Bosas: Polifemas**, ciklopų vyriausiasis. Mituose jis yra Poseidono ir nimfos Tosos sūnus. **[mitas]**
+- **Posūkis:** Polifemas pasako, kad jų tėvas tas pats. Kovojai su savo broliu. **[mūsų]**
+
+  > **Polifemas:** Jus jis paslėpė. O manęs – ne.
+
+## 3 skyrius. Labirintas
+
+- Karalius **Minas** nepatiki, kad esi Poseidono vaikas, ir įmeta žiedą į jūrą. Tau reikia nerti.
+  Mite taip išbandomas Tesėjas. **[mitas]**
+- Jūros dugne **pirmą kartą pamatai Poseidoną** ir gauni pirmą galią. **[mūsų]**
+
+  > **Tu:** Kur buvai visus tuos metus?
+  >
+  > **Poseidonas:** Kiekvienoje bangoje, prie kurios užmigai.
+
+- **Ariadnė** duoda siūlų kamuolį, kad rastum kelią atgal. **[mitas]**
+- Labirinte randi **sužeistą Tesėją**. **[mūsų]**
+
+  > **Tesėjas:** Rašiau juk – neikit paskui mane.
+  >
+  > **Tu:** Tai reikėjo nerašyti, kur plauki.
+
+- **Bosas: Minotauras.** Minas nepaaukojo Poseidonui jo atsiųsto jaučio, ir taip atsirado ši pabaisa. **[mitas]**
+- **Posūkis:** Minotaurą įveikiate jūs, bet miestas skanduoja tik Tesėjo vardą.
+  Štai kodėl mituose apie jus nė žodžio. **[mūsų]**
+
+## Tolesni skyriai (tik kryptis)
+
+Aleksandras Makedonietis, Pompėja ir Koliziejus yra iš kitų laikų nei Tesėjas.
+Sprendimas: Poseidono **sūkuriai** nuneša ne tik į kitą vietą, bet ir į kitą laiką. **[mūsų]**
+
+| Skyrius | Vieta | Kas vyksta |
+|---|---|---|
+| 4 | Aleksandrija, Babilono sodai, švyturys | Aleksandras Makedonietis irgi laiko save dievo sūnumi. Ką jis dėl to paaukojo? |
+| 5 | Pompėja | Pirma akistata su **Arėju**. Paaiškėja, kas siuntė ciklopą. Jūs pralaimit |
+| 6 | Tvanas ir sūkuriai | Nojus gelbsti, ką gali. Poseidono, kurį romėnai vadina Neptūnu, jūra skandina nekaltus |
+| 7 | Maras | **Chimera**. Padeda **Belerofontas**, irgi vadinamas Poseidono sūnumi: dar vienas brolis |
+| 8 | Koliziejus, olimpinės žaidynės | Arėjas verčia Poseidono vaikus kautis tarpusavyje. Čia tinka žaidėjų kovos |
+| 9 | Dar nesugalvota | |
+| 10 | Paskutinis mūšis | Visi ankstesni bosai kaip paprasti priešai, o gale – **Arėjas** |
+
+**Galimos pabaigos:** lieki su tėvu jūros dugne arba grįžti į salą, kur Aitra tebelaukia.
+
+## Ką dar reikia nuspręsti
+
+1. Ar paprastas ciklopas miršta, ar pabėga? Žaidime jis po kurio laiko atsiranda vėl.
+2. Kas yra tikroji žaidėjo motina? Tai gali būti paslaptis, kuri paaiškėja vėliau.
+3. Kokias galias ir kada duoda Poseidonas?
+4. Kokias dovanas galima rasti po akmeniu?
+5. Kas yra 9 skyriuje?

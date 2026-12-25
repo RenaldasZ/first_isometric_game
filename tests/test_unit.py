@@ -1,0 +1,36 @@
+import unittest
+
+from client.core.unit import Unit
+from shared.units import STATS
+
+TILE_TIME = 1 / STATS["player"].speed
+
+
+class UnitTest(unittest.TestCase):
+    def test_walks_through_tiles_without_losing_time(self):
+        unit = Unit((5, 5))
+        unit.move_to((6, 5))
+        unit.move_to((6, 6))
+        unit.update(TILE_TIME * 1.5)
+        self.assertEqual(unit.position, (6, 5.5))
+        self.assertEqual(unit.looks_toward, (0, 1))
+
+    def test_next_step_can_be_chosen_before_arriving(self):
+        unit = Unit((5, 5))
+        unit.move_to((6, 5))
+        self.assertFalse(unit.is_ready_for_step)
+        unit.update(TILE_TIME * 0.6)
+        self.assertTrue(unit.is_ready_for_step)
+
+    def test_correction_replaces_planned_steps(self):
+        unit = Unit((5, 5))
+        unit.move_to((6, 5))
+        unit.move_to((7, 5))
+        unit.correct((5, 5))
+        unit.update(TILE_TIME)
+        self.assertEqual(unit.position, (5, 5))
+        self.assertFalse(unit.is_moving)
+
+
+if __name__ == "__main__":
+    unittest.main()

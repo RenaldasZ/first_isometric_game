@@ -1,0 +1,76 @@
+"""The first window for someone who already has characters."""
+from collections.abc import Callable
+from dataclasses import dataclass
+
+from ursina import color
+
+from client.config import GOLD_COLOR
+from client.ui.character_creator import KEEPSAKES
+from client.ui.character_panel import LEFT, QUIET_COLOR, CharacterPanel
+from shared.profile import MAX_CHARACTERS, Profile
+
+ROW_HEIGHT = 0.12
+
+
+@dataclass(frozen=True)
+class CharacterInfo:
+    """One of the player's characters, as described by the server."""
+
+    id: str
+    profile: Profile
+    is_playing: bool  # in another window
+
+    @classmethod
+    def from_message(cls, info: dict) -> "CharacterInfo":
+        return cls(info["id"], Profile(**info["profile"]), info["is_playing"])
+
+
+class CharacterList(CharacterPanel):
+    """Click a character to play it. The one under the mouse stands on the shore."""
+
+    def __init__(
+        self,
+        characters: list[CharacterInfo],
+        on_play: Callable[[str], None],
+        on_new: Callable[[], None],
+        on_delete: Callable[[str], None],
+    ) -> None:
+        super().__init__()
+        self.characters = characters
+        self.on_play = on_play
+        self.on_new = on_new
+        self.on_delete = on_delete
+        self.show_preview(characters[0].profile)
+        self._show_list()
+
+    def _show_list(self) -> None:
+        self.new_page()
+        self.say("Kas šįryt pabus prie jūros?", speaker="Sferijos sala")
+        for i, character in enumerate(self.characters):
+            self._show_row(character, 0.20 - i * (ROW_HEIGHT + 0.02))
+        if len(self.characters) < MAX_CHARACTERS:
+            y = 0.20 - len(self.characters) * (ROW_HEIGHT + 0.02)
+            self.option("+ Naujas personažas", (0, y), (0.70, ROW_HEIGHT), False, self.on_new)
+
+    def _show_row(self, character: CharacterInfo, y: float) -> None:
+        profile = character.profile
+        row = self.option(
+            "", (-0.09, y), (0.52, ROW_HEIGHT), False, lambda: self.on_play(character.id)
+        )
+        row.on_mouse_enter = lambda: self.show_preview(profile)
+        x = LEFT + 0.02
+        self.text(profile.name, y + 0.035, 1.3, x=x)
+        if character.is_playing:
+            self.text("Jau žaidžia kitame lange", y - 0.015, 0.9, QUIET_COLOR, x)
+        else:
+            self.text(KEEPSAKES[profile.keepsake][0], y - 0.015, 0.9, color.hex(GOLD_COLOR), x)
+        self.option("Ištrinti", (0.265, y), (0.17, ROW_HEIGHT), False, lambda: self._ask(character))
+
+    def _ask(self, character: CharacterInfo) -> None:
+        """Deleting cannot be undone, so ask first."""
+        self.show_preview(character.profile)
+        self.new_page()
+        self.say(f"Ar tikrai ištrinti personažą\n{character.profile.name}?", speaker="Palauk")
+        self.text("Jo istorija dings visam laikui.", 0.20, 1.0, QUIET_COLOR)
+        self.button("Ištrinti", (-0.20, -0.38), (0.30, 0.07), lambda: self.on_delete(character.id))
+        self.button("Palikti", (0.20, -0.38), (0.30, 0.07), self._show_list, is_main=True)

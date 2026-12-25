@@ -1,6 +1,6 @@
 import unittest
 
-from client.core.pathfinding import find_path
+from shared.pathfinding import find_path
 from shared.world import DIRECTION_VECTORS, DIRECTIONS, GRID_HEIGHT, GRID_WIDTH, TREE_TILE, neighbor
 
 

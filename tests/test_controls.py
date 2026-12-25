@@ -1,7 +1,7 @@
 import unittest
 
 from client.core.input import MoveControls
-from client.core.player import Player
+from client.core.unit import Unit
 
 NO_KEYS = (0, 0)
 
@@ -9,7 +9,7 @@ NO_KEYS = (0, 0)
 class MoveControlsTest(unittest.TestCase):
     def setUp(self):
         self.controls = MoveControls()
-        self.player = Player((5, 5))
+        self.player = Unit((5, 5))
 
     def test_click_walks_the_whole_path(self):
         self.controls.press((7, 5), self.player)
@@ -27,8 +27,24 @@ class MoveControlsTest(unittest.TestCase):
         self.assertEqual(self.controls.next_step(self.player, NO_KEYS, (5, 9)), "down")
 
     def test_no_new_step_while_moving(self):
-        self.player.move_to((6, 5), "right")
+        self.player.move_to((6, 5))
         self.assertIsNone(self.controls.next_step(self.player, (1, 0), None))
+
+    def test_clicked_enemy_is_approached_only_until_in_reach(self):
+        self.controls.press_enemy(Unit((9, 5), kind="cyclops"))
+        steps = 0
+        while direction := self.controls.next_step(self.player, NO_KEYS, None):
+            self.assertEqual(direction, "right")
+            self.player.tile = self.player.position = (self.player.tile[0] + 1, 5)
+            steps += 1
+        self.assertEqual(steps, 2)
+
+    def test_dead_target_is_forgotten(self):
+        enemy = Unit((9, 5), kind="cyclops")
+        self.controls.press_enemy(enemy)
+        enemy.hp = 0
+        self.assertIsNone(self.controls.next_step(self.player, NO_KEYS, None))
+        self.assertIsNone(self.controls.target)
 
 
 if __name__ == "__main__":

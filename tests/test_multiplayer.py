@@ -4,46 +4,115 @@ from litestar.testing import TestClient
 
 from client.core.state import GameState
 from server.app import create_app
+from server.game import Game
+from server.storage import Storage
 from shared.world import SPAWN_TILE
+
+
+def peaceful_app():
+    return create_app(Game(Storage(), has_enemies=False))
+
+
+def hello(socket, person="someone"):
+    """Say who we are; returns the names of this person's characters and their ids."""
+    socket.send_json({"type": "hello", "key": f"the secret key of {person}"})
+    return {c["profile"]["name"]: c["id"] for c in socket.receive_json()["characters"]}
+
+
+def create(socket, name="Testas", **choices):
+    socket.send_json({"type": "create", "profile": {"name": name, **choices}})
+
+
+def join(socket, name="Testas"):
+    """Enter the game as a new person; returns the initial state."""
+    hello(socket, name)
+    create(socket, name)
+    return socket.receive_json()
 
 
 class ServerTest(unittest.TestCase):
     def test_join_move_and_leave_are_seen_by_other_player(self):
-        with TestClient(create_app()) as client, client.websocket_connect("/") as first:
-            first_id = first.receive_json()["client_id"]
+        with TestClient(peaceful_app()) as client, client.websocket_connect("/") as first:
+            first_id = join(first)["client_id"]
             with client.websocket_connect("/") as second:
-                init = second.receive_json()
-                self.assertEqual(set(init["players"]), {first_id, init["client_id"]})
-                self.assertEqual(first.receive_json()["type"], "player_join")
+                init = join(second, "Ąžuolas")
+                self.assertEqual(set(init["units"]), {first_id, init["client_id"]})
+                spawn = first.receive_json()
+                self.assertEqual(spawn["type"], "spawn")
+                self.assertEqual(spawn["profile"]["name"], "Ąžuolas")
 
-                second.send_json({"move": "right"})
+                second.send_json({"type": "move", "direction": "right"})
                 update = first.receive_json()
                 self.assertEqual(update["id"], init["client_id"])
                 self.assertEqual(update["position"], [SPAWN_TILE[0] + 1, SPAWN_TILE[1]])
-            self.assertEqual(
-                first.receive_json(), {"type": "player_leave", "id": init["client_id"]}
-            )
+            self.assertEqual(first.receive_json(), {"type": "leave", "id": init["client_id"]})
 
     def test_invalid_messages_are_ignored_and_blocked_moves_are_answered(self):
-        with TestClient(create_app()) as client, client.websocket_connect("/") as socket:
-            socket.receive_json()
-            for bad in ("not json", "[]", '{"move": "sideways"}'):
+        with TestClient(peaceful_app()) as client, client.websocket_connect("/") as socket:
+            join(socket)
+            for bad in ("not json", "[]", '{"type": "move", "direction": "sideways"}'):
                 socket.send_text(bad)
             for _ in range(SPAWN_TILE[0] + 1):
-                socket.send_json({"move": "left"})
+                socket.send_json({"type": "move", "direction": "left"})
             positions = [socket.receive_json()["position"][0] for _ in range(SPAWN_TILE[0] + 1)]
             self.assertEqual(positions, [4, 3, 2, 1, 0, 0])
+
+    def test_new_player_sees_the_cyclops(self):
+        app = create_app(Game(Storage()))
+        with TestClient(app) as client, client.websocket_connect("/") as socket:
+            kinds = [unit["kind"] for unit in join(socket)["units"].values()]
+            self.assertEqual(sorted(kinds), ["cyclops", "player"])
+
+    def test_nobody_joins_with_a_bad_name_or_unknown_looks(self):
+        with TestClient(peaceful_app()) as client, client.websocket_connect("/") as socket:
+            create(socket, "Jonas")  # nothing happens before a hello
+            self.assertEqual(hello(socket), {})
+            socket.send_json({"type": "move", "direction": "right"})  # not in the game yet
+            for bad in ("", "A", " Jonas", "Jo  nas", "<red>", "A" * 17, "7up"):
+                create(socket, bad)
+            create(socket, "Jonas", cloth="gold")
+            create(socket, "Jonas", keepsake="anchor")
+            init = socket.receive_json()  # the first answer is to the only good request
+            me = init["units"][init["client_id"]]
+            self.assertEqual((me["profile"]["keepsake"], me["hp"]), ("anchor", 120))
+
+    def test_characters_are_remembered_and_can_be_deleted(self):
+        with TestClient(peaceful_app()) as client:
+            with client.websocket_connect("/") as socket:
+                ona_id = join(socket, "Ona")["client_id"]
+                with client.websocket_connect("/") as window:  # the same person, a second window
+                    self.assertEqual(hello(window, "Ona"), {"Ona": ona_id})
+                    for request in ("play", "delete"):
+                        window.send_json({"type": request, "character_id": ona_id})
+                        self.assertEqual(
+                            window.receive_json(), {"type": "refused", "reason": "playing"}
+                        )
+            with client.websocket_connect("/") as stranger:
+                self.assertEqual(hello(stranger, "a thief"), {})
+                for request in ("play", "delete"):
+                    stranger.send_json({"type": request, "character_id": ona_id})
+                    self.assertEqual(
+                        stranger.receive_json(), {"type": "refused", "reason": "unknown"}
+                    )
+            with client.websocket_connect("/") as socket:
+                hello(socket, "Ona")
+                socket.send_json({"type": "play", "character_id": ona_id})
+                self.assertEqual(socket.receive_json()["client_id"], ona_id)
+            with client.websocket_connect("/") as socket:
+                hello(socket, "Ona")
+                socket.send_json({"type": "delete", "character_id": ona_id})
+                self.assertEqual(socket.receive_json()["characters"], [])
 
 
 class ClientStateTest(unittest.TestCase):
     def setUp(self):
         self.state = GameState()
-        me = {"position": [5, 5], "direction": "down"}
-        self.state.apply_message({"type": "init", "client_id": "me", "players": {"me": me}})
+        me = {"kind": "player", "position": [5, 5], "direction": "down", "hp": 100}
+        self.state.apply_message({"type": "init", "client_id": "me", "units": {"me": me}})
 
     def reply(self, x, y):
         self.state.apply_message(
-            {"type": "player_update", "id": "me", "position": [x, y], "direction": "right"}
+            {"type": "move", "id": "me", "position": [x, y], "direction": "right"}
         )
 
     def test_late_reply_does_not_pull_player_back(self):
@@ -56,6 +125,15 @@ class ClientStateTest(unittest.TestCase):
         self.state.predict_move("right")
         self.reply(5, 5)
         self.assertEqual(self.state.player.tile, (5, 5))
+
+    def test_death_and_coming_back(self):
+        self.state.apply_message({"type": "hp", "id": "me", "hp": 0})
+        self.assertFalse(self.state.player.is_alive)
+        self.state.apply_message({
+            "type": "spawn", "id": "me", "kind": "player", "position": [5, 5],
+            "direction": "down", "hp": 100,
+        })
+        self.assertTrue(self.state.player.is_alive)
 
 
 if __name__ == "__main__":

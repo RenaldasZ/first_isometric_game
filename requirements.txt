@@ -8,4 +8,5 @@ websockets==13.1
 
 # Client
 ursina==8.3.0
+watchfiles==0.24.0  # client.dev
 websocket-client==1.8.0

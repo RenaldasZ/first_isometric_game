@@ -1,0 +1,122 @@
+"""What the windows before the game have in common: a character on the shore and a panel beside it."""
+from collections.abc import Callable
+
+from ursina import Button, Entity, Text, Vec3, camera, color, window
+
+from client.config import GOLD_COLOR, LOCAL_PLAYER_COLOR
+from client.core.unit import Unit
+from client.world.character import Character
+from client.world.cleanup import destroy_all
+from client.world.shapes import to_3d
+from shared.profile import Profile
+from shared.world import SPAWN_TILE
+
+ZOOM = 2.7
+PANEL_SIZE = (0.80, 0.90)
+LEFT = -0.35  # where the contents of the panel start
+PANEL_COLOR = color.rgba(0.05, 0.04, 0.03, 0.82)
+BUTTON_COLOR = color.rgba(0.30, 0.25, 0.19, 1)
+FRAME_COLOR = color.rgba(0.42, 0.36, 0.29, 1)
+QUIET_COLOR = color.rgba(0.80, 0.76, 0.68, 1)
+ERROR_COLOR = color.rgba(1, 0.45, 0.35, 1)
+
+
+class CharacterPanel(Entity):
+    def __init__(self) -> None:
+        super().__init__(parent=camera.ui, position=(window.right.x - 0.44, 0))
+        self.page: Entity | None = None
+        self.preview: Character | None = None
+        self.shown_profile: Profile | None = None
+
+        Entity(parent=self, model="quad", color=PANEL_COLOR, scale=PANEL_SIZE, z=1)
+        self.error = Text(
+            "", parent=self, position=(LEFT, -0.30, -0.2), scale=0.95, color=ERROR_COLOR
+        )
+        camera.fov = ZOOM
+        # The character stands in the middle of the space left of the panel.
+        free_space = (window.left.x + self.x - PANEL_SIZE[0] / 2) / 2
+        camera.position = (
+            to_3d(*SPAWN_TILE, height=0.95) - camera.forward * 60 - camera.right * free_space * ZOOM
+        )
+        Button(
+            text="Pasukti", parent=self, position=(free_space - self.x, -0.41), scale=(0.2, 0.06),
+            color=PANEL_COLOR, on_click=self._turn,
+        )
+
+    def update(self) -> None:
+        if self.preview:
+            self.preview.refresh()
+
+    def remove(self) -> None:
+        if self.preview:
+            self.preview.remove()
+        destroy_all(self)
+
+    def show_preview(self, profile: Profile) -> None:
+        if profile == self.shown_profile:
+            return
+        self.shown_profile = profile
+        looks_toward = (1, 1)  # at the camera
+        if self.preview:
+            looks_toward = self.preview.unit.looks_toward
+            self.preview.remove()
+        unit = Unit(SPAWN_TILE, profile=profile)
+        unit.looks_toward = looks_toward
+        self.preview = Character(unit, LOCAL_PLAYER_COLOR)
+        self.preview.name_tag.remove()  # the panel shows the name
+        self.preview.name_tag = None
+        self.preview.refresh()
+
+    def show_error(self, text: str) -> None:
+        self.error.text = text
+
+    def _turn(self) -> None:
+        x, y = self.preview.unit.looks_toward
+        self.preview.unit.looks_toward = (-y, x)  # a quarter of a circle
+
+    # --- Pieces of a page ---
+
+    def new_page(self) -> None:
+        if self.page:
+            destroy_all(self.page)
+        self.page = Entity(parent=self)
+        self.show_error("")
+
+    def say(self, words: str, speaker: str = "Aitra") -> None:
+        self.text(speaker, 0.40, 1.0, color.hex(GOLD_COLOR))
+        self.text(words, 0.36, 1.4)
+
+    def text(
+        self, text: str, y: float, scale: float = 1.0, text_color=color.white, x: float = LEFT
+    ) -> Text:
+        return Text(
+            text, parent=self.page, position=(x, y, -0.2), scale=scale, color=text_color
+        )
+
+    def label(self, text: str, y: float) -> None:
+        self.text(text, y, 0.9, QUIET_COLOR)
+
+    def button(
+        self, text: str, position: tuple[float, float], size: tuple[float, float],
+        on_click: Callable[[], None], is_main: bool = False,
+    ) -> Button:
+        return Button(
+            text=text, parent=self.page, position=position, scale=size, on_click=on_click,
+            color=color.hex(GOLD_COLOR) if is_main else BUTTON_COLOR,
+            text_color=color.black if is_main else color.white,
+        )
+
+    def option(
+        self, text: str, position: tuple[float, float], size: tuple[float, float],
+        is_chosen: bool, on_click: Callable[[], None], option_color=BUTTON_COLOR,
+    ) -> Button:
+        """A button with a frame around it: a thick golden one if it is chosen."""
+        border = 0.012 if is_chosen else 0.004
+        Entity(
+            parent=self.page, model="quad", color=color.hex(GOLD_COLOR) if is_chosen else FRAME_COLOR,
+            position=Vec3(*position, 0.1), scale=(size[0] + border, size[1] + border),
+        )
+        return Button(
+            text=text, parent=self.page, position=position, scale=size, on_click=on_click,
+            color=option_color, radius=0,
+        )

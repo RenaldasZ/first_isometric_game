@@ -4,7 +4,9 @@ from math import cos, pi, sin, sqrt
 from panda3d.core import TransparencyAttrib
 from ursina import Entity, Mesh, Vec3, clamp, color, time
 
-from client.world.shaders import leaf_shader, stone_shader
+from client.world.meshes import MeshBuilder
+from client.world.plants import add_leaves, leaf_entity, random_vector
+from client.world.shaders import wood_shader
 from client.world.shapes import to_3d
 from shared.world import Tile
 
@@ -24,16 +26,14 @@ class OliveTree(Entity):
         self._twigs: list[Vec3] = []
 
         self._grow(Vec3(0, -0.1, 0), Vec3(0.12, 1, 0.05).normalized(), 1.35, 0.27, 5)
-        tint = color.rgba(0.50, 0.42, 0.33, 1)
-        Entity(
-            parent=self, shader=stone_shader, double_sided=True,
+        tint = color.rgba(0.60, 0.60, 0.57, 1)
+        trunk = Entity(
+            parent=self, shader=wood_shader, double_sided=True,
             model=Mesh(**self._wood, colors=[tint] * len(self._wood["vertices"])),
         )
-        self.leaves = Entity(
-            parent=self, shader=leaf_shader, double_sided=True, model=self._leaves_mesh()
-        )
+        trunk.set_shader_input("grain_size", 0.7)
+        self.leaves = leaf_entity(self, self._leaves_mesh())
         self.leaves.setTransparency(TransparencyAttrib.MAlpha)
-        self.leaves.set_shader_input("opacity", 1.0)
 
     def refresh(self, player_position: tuple[float, float] | None) -> None:
         hides_player = player_position is not None and self._is_behind(player_position)
@@ -56,7 +56,7 @@ class OliveTree(Entity):
         points, radii = [start], [radius * (1.45 if levels == 5 else 1.0)]  # wide at the roots
         steps = 5
         for step in range(1, steps + 1):
-            direction = (direction + self._random_vector() * 0.16).normalized()
+            direction = (direction + random_vector(rng) * 0.16).normalized()
             points.append(points[-1] + direction * (length / steps))
             radii.append(radius * (1 - 0.35 * step / steps))
         self._add_tube(points, radii)
@@ -71,9 +71,6 @@ class OliveTree(Entity):
             outward = Vec3(cos(angle), 0, sin(angle))
             child = (direction * 0.75 + outward * rng.uniform(0.6, 0.95) + Vec3(0, 0.18, 0)).normalized()
             self._grow(points[-1], child, length * rng.uniform(0.62, 0.78), radii[-1] * 0.72, levels - 1)
-
-    def _random_vector(self) -> Vec3:
-        return Vec3(*(self.random.gauss(0, 1) for _ in range(3)))
 
     def _add_tube(self, points: list[Vec3], radii: list[float]) -> None:
         sides = 9
@@ -95,32 +92,12 @@ class OliveTree(Entity):
                 b = first + i * sides + (side + 1) % sides
                 wood["triangles"] += [a, a + sides, b, b, a + sides, b + sides]
 
-    def _leaves_mesh(self) -> Mesh:
-        rng = self.random
+    def _leaves_mesh(self) -> MeshBuilder:
         center = sum(self._twigs, Vec3(0, 0, 0)) / len(self._twigs)
-        size = max((twig - center).length() for twig in self._twigs)
-        vertices, normals, colors, triangles = [], [], [], []
-        twigs = rng.sample(self._twigs, min(len(self._twigs), 230))
-        for twig in twigs:
-            for _ in range(LEAVES_PER_TWIG):
-                spot = twig + self._random_vector() * 0.17
-                along = (self._random_vector() + Vec3(0, -0.3, 0)).normalized()
-                across = along.cross(self._random_vector()).normalized()
-                length, width = rng.uniform(0.05, 0.09), rng.uniform(0.014, 0.024)
-
-                # Light the leaves as one round crown, darker toward the inside.
-                outward = spot - center
-                depth = min(outward.length() / size, 1)
-                normal = (outward.normalized() + self._random_vector() * 0.3).normalized()
-                shade = (0.45 + 0.55 * depth) * rng.uniform(0.8, 1.2)
-                tint = color.rgba(0.56 * shade, 0.60 * shade, 0.42 * shade, 0.6)
-
-                first = len(vertices)
-                vertices += [
-                    spot - along * length, spot + across * width,
-                    spot + along * length, spot - across * width,
-                ]
-                normals += [normal] * 4
-                colors += [tint] * 4
-                triangles += [first, first + 1, first + 2, first, first + 2, first + 3]
-        return Mesh(vertices=vertices, triangles=triangles, normals=normals, colors=colors)
+        twigs = self.random.sample(self._twigs, min(len(self._twigs), 230))
+        spots = [
+            twig + random_vector(self.random) * 0.17 for twig in twigs for _ in range(LEAVES_PER_TWIG)
+        ]
+        mesh = MeshBuilder()
+        add_leaves(mesh, self.random, spots, center, (0.56, 0.60, 0.42))
+        return mesh

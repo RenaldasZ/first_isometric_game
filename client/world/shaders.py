@@ -22,6 +22,8 @@ in vec3 p3d_Normal;
 in vec4 p3d_Color;
 %(inputs)s
 
+out vec3 local_position;
+out vec3 local_normal;
 out vec3 world_position;
 out vec3 world_normal;
 out vec4 vertex_color;
@@ -30,6 +32,8 @@ out vec4 shadow_position;
 void main() {
     vec4 position = p3d_Vertex;
     vec3 normal = p3d_Normal;
+    local_position = position.xyz;
+    local_normal = normal;
     %(change)s
     world_position = (p3d_ModelMatrix * position).xyz;
     world_normal = normalize(mat3(p3d_ModelMatrix) * normal);
@@ -43,6 +47,7 @@ _BONE_INPUTS = """
 uniform mat4 p3d_TransformTable[100];
 in vec4 transform_weight;
 in uvec4 transform_index;
+uniform float walking;  // 0 = standing, 1 = walking
 """
 _BEND_BY_BONES = """
     mat4 bones = p3d_TransformTable[transform_index.x] * transform_weight.x
@@ -51,6 +56,22 @@ _BEND_BY_BONES = """
                + p3d_TransformTable[transform_index.w] * transform_weight.w;
     position = bones * position;
     normal = mat3(bones) * normal;
+    // Alpha of the cape says how loosely it hangs. Walking makes it fly back a little.
+    if (abs(p3d_Color.b - 3.0 / 8.0) < 0.05) {
+        float flutter = sin(osg_FrameTime * (2.0 + 5.0 * walking) + position.y * 5.0 + position.x * 4.0);
+        position.z -= p3d_Color.a * (0.03 * flutter * (1.0 + walking) + 0.16 * walking);
+    }
+"""
+# Blades of grass only grow where the picture of the island says so.
+_GROW_INPUTS = """
+uniform sampler2D grass_map;
+uniform vec2 map_size;
+"""
+_GROW = """
+    vec2 place = (p3d_ModelMatrix * position).xz;
+    float grassy = textureLod(grass_map, vec2(place.x, -place.y) / map_size, 0.0).r;
+    float grown = smoothstep(p3d_Color.g - 0.05, p3d_Color.g + 0.25, grassy);
+    position.y = position.y * grown - 0.05 * (1.0 - grown);  // the rest hides under the ground
 """
 # The alpha of a blade's or leaf's color says how far that point bends in the wind.
 _SWAY = """
@@ -68,7 +89,17 @@ uniform struct {
 uniform float osg_FrameTime;
 uniform mat4 p3d_ViewMatrix;
 uniform sampler2D noise_map;
+uniform sampler2D grass;
+uniform sampler2D grass_bumps;
+uniform sampler2D sand;
+uniform sampler2D sand_bumps;
+uniform sampler2D stone;
+uniform sampler2D stone_bumps;
+uniform sampler2D wood;
+uniform sampler2D wood_bumps;
 
+in vec3 local_position;
+in vec3 local_normal;
 in vec3 world_position;
 in vec3 world_normal;
 in vec4 vertex_color;
@@ -91,6 +122,16 @@ float hash(vec2 p) {
 float clouds(vec2 p) { return texture(noise_map, p / 32.0).r; }
 float noise(vec2 p) { return texture(noise_map, p / 32.0).g; }
 
+// Textures are stored in screen colors; light has to be calculated in real ones.
+vec3 real_color(vec4 pixel) { return pow(pixel.rgb, vec3(2.2)); }
+
+// Slow changes from place to place, the same for the ground and the grass that stands on it.
+vec2 region(vec2 p) { return texture(noise_map, p * 0.6 / 32.0).rg; }
+
+vec3 grass_tint(vec2 region) {  // from lush to dry
+    return mix(vec3(1.32, 1.26, 1.21), vec3(2.24, 1.78, 1.55), region.r);
+}
+
 struct Surface {
     vec3 color;
     vec3 normal;
@@ -104,15 +145,17 @@ struct Surface {
 float sunlight(vec3 normal) {
     vec3 p = shadow_position.xyz / shadow_position.w;
     p.z -= 0.0006;
+    if (any(lessThan(p.xy, vec2(0))) || any(greaterThan(p.xy, vec2(1)))) return 1.0;
     float turn = hash(gl_FragCoord.xy) * 6.283;
     float light = 0.0;
     for (int i = 0; i < 8; i++) {
+        // Most points are fully in the sun or fully in shadow: four checks are enough for them.
+        if (i == 4 && (light < 0.01 || light > 3.99)) return light / 4.0;
         float angle = turn + float(i) * 2.4;
         vec2 offset = vec2(cos(angle), sin(angle)) * sqrt((float(i) + 0.5) / 8.0) * 0.0009;
         light += texture(p3d_LightSource[0].shadowMap, vec3(p.xy + offset, p.z));
     }
-    bool is_outside = any(lessThan(p.xy, vec2(0))) || any(greaterThan(p.xy, vec2(1)));
-    return is_outside ? 1.0 : light / 8.0;
+    return light / 8.0;
 }
 
 void main() {
@@ -149,36 +192,93 @@ Surface surface() {
 }
 """
 
-# Character vertex color: red = height on the body from 0 to 1, green = how much it belongs to an arm.
+# Vertex color of the body: red = height from 0 to 1, green = how much it belongs to an arm, blue = 0.
+# Hair and clothes come from tools/hero_outfit.py: blue = material, red = root to tip or top to bottom,
+# green = a random or side position.
 _CHARACTER = """
-Surface surface() {
-    float height = vertex_color.r;
-    float soft = max(fwidth(height), 0.0005);
-    float is_body = 1.0 - smoothstep(0.4, 0.6, vertex_color.g);
-    float cloth = smoothstep(0.372 - soft, 0.372 + soft, height)
-                * (1.0 - smoothstep(0.575 - soft, 0.575 + soft, height)) * is_body;
-    float middle = smoothstep(0.380 - soft, 0.380 + soft, height)
-                 * (1.0 - smoothstep(0.560 - soft, 0.560 + soft, height));
+uniform vec3 skin_color;
+uniform vec3 hair_color;
+uniform vec3 cloth_color;
+uniform vec3 trim_color;
+uniform float trim_shine;  // gold shines, leather does not
+uniform float flash;  // 1 right after being hit
 
-    vec3 skin = vec3(0.56, 0.27, 0.145);
-    vec3 dressed = mix(vec3(0.75, 0.46, 0.10), vec3(0.018, 0.13, 0.22), middle);  // gold trim, blue
-    return Surface(mix(skin, dressed, cloth), world_normal, mix(0.10, 0.04, cloth), 18.0, 1.0);
+Surface surface() {
+    float along = vertex_color.r;
+    float material = floor(vertex_color.b * 8.0 + 0.5);
+    vec3 n = normalize(world_normal);
+    if (dot(n, TO_CAMERA) < 0.0 && material > 1.5) n = -n;  // the inside of thin cloth
+
+    vec3 color;
+    float shine = 0.05, sharpness = 18.0;
+    if (material < 0.5) {  // skin
+        float tone = (clouds(local_position.xy * 1.3) + clouds(local_position.zy * 1.3)) * 0.5;
+        color = skin_color * mix(vec3(0.86, 0.80, 0.78), vec3(1.12, 1.10, 1.08), tone);
+        // Light shines through skin a little, so its edges look warm.
+        color += skin_color * vec3(0.35, 0.10, 0.05) * pow(1.0 - max(dot(n, TO_CAMERA), 0.0), 2.0);
+        shine = 0.10;
+    } else if (material < 1.5) {  // hair
+        color = hair_color * (0.45 + 0.55 * along) * (0.8 + 0.4 * vertex_color.g);
+        shine = 0.05;
+    } else if (material < 3.5) {  // skirt and cape, with a golden stripe near the lower edge
+        float soft = max(fwidth(along), 0.002);
+        float stripe = smoothstep(0.90 - soft, 0.90 + soft, along) * (1.0 - smoothstep(0.96 - soft, 0.96 + soft, along));
+        vec3 cloth = cloth_color * (material < 2.5 ? 1.5 : 0.9);
+        float threads = texture(noise_map, local_position.xy * vec2(3.0, 0.6)).r;
+        color = mix(cloth * (0.75 + 0.5 * threads), trim_color, stripe);
+        if (material < 2.5) color *= 0.55 + 0.45 * vertex_color.g;  // the deep part of a fold is darker
+    } else if (material > 4.5) {  // tunic: cut off outside its edge, with a sewn border along it
+        if (along < 0.5) discard;
+        float threads = texture(noise_map, local_position.xy * vec2(3.0, 0.6)).r;
+        color = mix(trim_color, cloth_color * 1.5 * (0.75 + 0.5 * threads), smoothstep(0.55, 0.57, along));
+    } else {  // belt and pins
+        color = trim_color;
+        shine = trim_shine;
+        sharpness = 40.0;
+    }
+    return Surface(mix(color, vec3(1.6, 0.5, 0.35), flash * 0.7), n, shine, sharpness, 1.0);
 }
 """
 
 _STONE = """
 Surface surface() {
-    vec3 p = world_position;
-    float grain = clouds(p.xz * 5.0 + p.y * 4.0);
-    vec3 color = pow(vertex_color.rgb, vec3(2.2)) * (0.55 + 0.8 * grain);
-    vec3 bump = vec3(noise(p.xy * 14.0) - 0.5, 0.0, noise(p.zy * 14.0) - 0.5) * 0.35;
-    return Surface(color, world_normal + bump, 0.03, 12.0, 1.0);
+    // Put the texture on from three sides and blend them where the surface turns.
+    vec3 p = world_position * 0.55;
+    vec3 share = pow(abs(world_normal), vec3(4.0));
+    share /= share.x + share.y + share.z;
+    vec3 color = real_color(texture(stone, p.zy)) * share.x + real_color(texture(stone, p.xz)) * share.y
+               + real_color(texture(stone, p.xy)) * share.z;
+    vec2 bump_x = texture(stone_bumps, p.zy).rg - 0.5;
+    vec2 bump_y = texture(stone_bumps, p.xz).rg - 0.5;
+    vec2 bump_z = texture(stone_bumps, p.xy).rg - 0.5;
+    vec3 bump = vec3(0.0, bump_x.y, bump_x.x) * share.x + vec3(bump_y.x, 0.0, bump_y.y) * share.y
+              + vec3(bump_z, 0.0) * share.z;
+
+    color *= pow(vertex_color.rgb, vec3(2.2)) * 2.1;
+    color *= mix(0.45, 1.0, smoothstep(-0.25, 0.35, world_position.y));  // less light near the ground
+    return Surface(color, world_normal + bump * 0.9, 0.04, 14.0, 1.0);
+}
+"""
+
+# The grain runs up along the shape itself, so it moves together with it.
+_WOOD = """
+uniform float grain_size;
+Surface surface() {
+    vec3 p = local_position / grain_size;
+    vec2 at = abs(local_normal.x) > abs(local_normal.z) ? p.zy : p.xy;
+    at.y *= 0.35;
+    vec3 color = real_color(texture(wood, at)) * pow(vertex_color.rgb, vec3(2.2)) * 4.0;
+    vec2 bump = texture(wood_bumps, at).rg - 0.5;
+    vec3 across = normalize(cross(world_normal, vec3(0.01, 1.0, 0.02)));
+    return Surface(color, world_normal + across * bump.x * 0.9, 0.05, 14.0, 1.0);
 }
 """
 
 _BLADE = """
 Surface surface() {
-    vec3 color = pow(vertex_color.rgb, vec3(2.2));
+    // A very small copy of the grass texture has only its average color, without single blades.
+    vec2 p = world_position.xz;
+    vec3 color = real_color(textureLod(grass, p / 2.6, 7.0)) * grass_tint(region(p)) * vertex_color.r * 2.1;
     return Surface(color, vec3(world_normal.x * 0.3, 1.0, world_normal.z * 0.3), 0.0, 1.0, 1.0);
 }
 """
@@ -193,25 +293,40 @@ Surface surface() {
 
 # Terrain vertex color: red = how grassy, green = how wet.
 _TERRAIN = """
+// Reading textures takes the most time here, so every point only reads those it shows.
+// Inside an `if` the graphics card must be told how big a pixel is on the ground: `across` and `down`.
+vec3 ground_color(sampler2D picture, vec2 p, float size, float choice, vec2 across, vec2 down) {
+    // The same texture at two sizes and angles, so nobody notices that it repeats.
+    const mat2 TURN = mat2(0.8, 0.6, -0.6, 0.8);
+    float large = size * 1.7;
+    vec3 color = vec3(0.0);
+    if (choice < 1.0) color += (1.0 - choice) * real_color(textureGrad(picture, p / size, across / size, down / size));
+    if (choice > 0.0) color += choice * real_color(textureGrad(picture, TURN * p / large, TURN * across / large, TURN * down / large));
+    return color;
+}
+
 Surface surface() {
     vec2 p = world_position.xz;
-    float large = clouds(p * 0.35);
-    float fine = clouds(p * 6.0) * 0.55 + clouds(p.yx * 19.0) * 0.45;
+    vec2 across = dFdx(p), down = dFdy(p);
+    vec2 here = region(p);
+    float choice = smoothstep(0.35, 0.65, here.g);
 
-    vec3 sand = mix(vec3(0.50, 0.37, 0.21), vec3(0.68, 0.54, 0.34), large);
-    sand *= 0.86 + 0.28 * fine;
-    vec3 grass = mix(vec3(0.075, 0.105, 0.030), vec3(0.19, 0.20, 0.065), clouds(p * 0.9 + 4.0));
-    grass *= 0.35 + 0.75 * clouds(p * vec2(9.0, 11.0)) + 0.55 * clouds(p.yx * 27.0);
+    // Grass grows into the sand in small tufts, not along a straight line.
+    float tufts = clouds(p * 3.0) * 0.6 + clouds(p.yx * 11.0) * 0.4;
+    float is_grass = smoothstep(0.42, 0.58, vertex_color.r + (tufts - 0.5) * 0.9);
 
-    float is_grass = smoothstep(0.40, 0.60, vertex_color.r + (fine - 0.5) * 0.7);
-    vec3 color = mix(sand, grass, is_grass);
+    vec3 color = vec3(0.0);
+    vec2 bump = vec2(0.0);
+    if (is_grass < 1.0) {
+        color += (1.0 - is_grass) * ground_color(sand, p, 3.2, choice, across, down) * mix(0.80, 1.15, here.r);
+        bump += (1.0 - is_grass) * 1.1 * (textureGrad(sand_bumps, p / 3.2, across / 3.2, down / 3.2).rg - 0.5);
+    }
+    if (is_grass > 0.0) {
+        color += is_grass * ground_color(grass, p, 2.6, choice, across, down) * grass_tint(here);
+        bump += is_grass * 0.5 * (textureGrad(grass_bumps, p / 2.6, across / 2.6, down / 2.6).rg - 0.5);
+    }
     color *= mix(1.0, 0.5, vertex_color.g);
-
-    float e = 0.03;
-    float here = clouds(p * 5.0);
-    vec2 slope = vec2(clouds((p + vec2(e, 0)) * 5.0) - here, clouds((p + vec2(0, e)) * 5.0) - here);
-    vec3 normal = world_normal - vec3(slope.x, 0.0, slope.y) * 2.2;
-    return Surface(color, normal, vertex_color.g * 0.12, 30.0, 1.0);
+    return Surface(color, world_normal + vec3(bump.x, 0.0, bump.y), vertex_color.g * 0.12, 30.0, 1.0);
 }
 """
 
@@ -258,7 +373,8 @@ plain_shader = _make(_PLAIN)
 stone_shader = _make(_STONE)
 terrain_shader = _make(_TERRAIN)
 water_shader = _make(_WATER)
-blade_shader = _make(_BLADE, change=_SWAY)
+wood_shader = _make(_WOOD)
+blade_shader = _make(_BLADE, _GROW_INPUTS, _GROW + _SWAY)
 leaf_shader = _make(_LEAF, change=_SWAY)
 
 # Bending characters by their bones on the graphics card instead of the processor

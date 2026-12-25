@@ -1,0 +1,93 @@
+"""What everyone looks like: colors, clothes, weapon and size."""
+from collections.abc import Callable
+from dataclasses import dataclass, replace
+
+from ursina import Entity
+
+from client.world.weapons import make_club, make_pitchfork, make_trident
+from shared.profile import Cloth, HairColor, HairStyle, Profile, Skin
+from shared.units import Kind
+
+
+@dataclass(frozen=True)
+class Look:
+    """What one kind of unit looks like. Colors are red, green and blue amounts of light."""
+
+    scale: float
+    skin: tuple[float, float, float]
+    cloth: tuple[float, float, float]
+    trim: tuple[float, float, float]
+    hair: tuple[float, float, float]
+    make_weapon: Callable[[Entity], Entity]
+    attack: str  # name of the animation in hero.glb
+    attack_hits_at: float  # seconds into that animation
+    # How the weapon is tilted: 0 = upright, 90 = pointing forward. Each pair is
+    # (time, tilt), where time 1 is the moment of the hit.
+    tilts: tuple[tuple[float, float], ...]
+    wears: tuple[str, ...]  # which parts of hero.glb, see tools/hero_outfit.py
+    trim_shine: float = 0.04
+    has_one_eye: bool = False
+
+
+STAB_TILTS = ((0, 0), (0.5, 78), (1.5, 84), (2.4, 0))
+ALL_PARTS = {"hair", "short_hair", "beard", "tunic", "skirt", "belt", "cape", "pins"}
+
+Color = tuple[float, float, float]
+
+# What a player can choose. The names come from shared/profile.py.
+HAIR_PARTS: dict[HairStyle, str] = {"short": "short_hair", "long": "hair"}
+HAIR_COLORS: dict[HairColor, Color] = {
+    "brown": (0.20, 0.105, 0.05),
+    "black": (0.03, 0.025, 0.022),
+    "blond": (0.55, 0.36, 0.14),
+    "red": (0.36, 0.10, 0.03),
+}
+SKIN_COLORS: dict[Skin, Color] = {
+    "fair": (0.70, 0.42, 0.28),
+    "tanned": (0.56, 0.27, 0.145),
+    "brown": (0.33, 0.15, 0.075),
+    "dark": (0.13, 0.058, 0.032),
+}
+CLOTH_COLORS: dict[Cloth, Color] = {
+    "wool": (0.31, 0.25, 0.165),
+    "blue": (0.05, 0.12, 0.24),
+    "green": (0.10, 0.17, 0.06),
+    "red": (0.28, 0.05, 0.03),
+    "ochre": (0.42, 0.23, 0.05),
+}
+
+LOOKS: dict[Kind, Look] = {
+    "player": Look(
+        # A young villager: undyed wool, leather belt, a pitchfork from the barn.
+        scale=1.0, skin=(0.56, 0.27, 0.145), cloth=(0.31, 0.25, 0.165), trim=(0.13, 0.060, 0.026),
+        hair=(0.20, 0.105, 0.05), wears=("short_hair", "tunic", "skirt", "belt"),
+        make_weapon=make_pitchfork, attack="stab", attack_hits_at=8 / 24, tilts=STAB_TILTS,
+    ),
+    "cyclops": Look(
+        scale=1.6, skin=(0.30, 0.29, 0.17), cloth=(0.10, 0.05, 0.025), trim=(0.20, 0.13, 0.06),
+        hair=(0.10, 0.07, 0.05), wears=("skirt", "belt"),
+        make_weapon=make_club, attack="smash", attack_hits_at=18 / 24,
+        tilts=((0, 125), (0.55, -35), (0.8, -35), (1, 105), (1.3, 110), (1.9, 125)),
+        has_one_eye=True,
+    ),
+}
+
+# The hero's father. He is not in the game yet: his look waits here for his part of the story.
+POSEIDON_LOOK = Look(
+    scale=1.15, skin=(0.56, 0.27, 0.145), cloth=(0.018, 0.13, 0.22), trim=(0.75, 0.46, 0.10),
+    hair=(0.42, 0.37, 0.31), wears=("hair", "beard", "skirt", "belt", "cape", "pins"), trim_shine=0.5,
+    make_weapon=make_trident, attack="stab", attack_hits_at=8 / 24, tilts=STAB_TILTS,
+)
+
+
+def look_of(kind: Kind, profile: Profile | None) -> Look:
+    look = LOOKS[kind]
+    if not profile:
+        return look
+    return replace(
+        look,
+        hair=HAIR_COLORS[profile.hair_color],
+        skin=SKIN_COLORS[profile.skin],
+        cloth=CLOTH_COLORS[profile.cloth],
+        wears=(HAIR_PARTS[profile.hair_style], "tunic", "skirt", "belt"),
+    )

@@ -1,4 +1,5 @@
-from client.core.player import Player
+from client.core.unit import Unit
+from shared.profile import Profile
 from shared.world import Direction, neighbor
 
 
@@ -7,49 +8,61 @@ class GameState:
 
     def __init__(self) -> None:
         self.client_id: str | None = None
-        self.players: dict[str, Player] = {}
+        self.units: dict[str, Unit] = {}
         self._unanswered_moves = 0
 
     @property
-    def player(self) -> Player | None:
+    def player(self) -> Unit | None:
         """The local player, or None until the server has sent the initial state."""
-        return self.players.get(self.client_id) if self.client_id else None
+        return self.units.get(self.client_id) if self.client_id else None
+
+    @property
+    def player_count(self) -> int:
+        return sum(unit.kind == "player" for unit in self.units.values())
+
+    @property
+    def living_enemies(self) -> dict[str, Unit]:
+        return {i: u for i, u in self.units.items() if u.kind != "player" and u.is_alive}
 
     def predict_move(self, direction: Direction) -> None:
         """Move the local player right away instead of waiting for the server's reply."""
         target = neighbor(self.player.tile, direction)
         if target:
-            self.player.move_to(target, direction)
+            self.player.move_to(target)
         self._unanswered_moves += 1
 
     def apply_message(self, message: dict) -> None:
+        unit = self.units.get(message.get("id"))
         match message["type"]:
             case "init":
                 self.client_id = message["client_id"]
-                self.players = {
-                    player_id: Player(tuple(info["position"]), info["direction"])
-                    for player_id, info in message["players"].items()
+                self.units = {
+                    unit_id: self._make_unit(info) for unit_id, info in message["units"].items()
                 }
                 self._unanswered_moves = 0
-            case "player_join":
-                self.players[message["id"]] = Player(
-                    tuple(message["position"]), message["direction"]
-                )
-            case "player_leave":
-                self.players.pop(message["id"], None)
-            case "player_update":
-                self._apply_update(message)
+            case "spawn":
+                self.units[message["id"]] = self._make_unit(message)
+            case "leave":
+                self.units.pop(message["id"], None)
+            case "move" if unit:
+                self._apply_move(unit, tuple(message["position"]))
+            case "attack" if unit and unit is not self.player:  # ours was shown when we pressed
+                target = self.units.get(message["target_id"])
+                if target:
+                    unit.attack(target)
+            case "hp" if unit:
+                unit.hp = message["hp"]
 
-    def _apply_update(self, message: dict) -> None:
-        player = self.players.get(message["id"])
-        if player is None:
+    def _apply_move(self, unit: Unit, tile) -> None:
+        if unit is not self.player:
+            unit.move_to(tile)
             return
-        tile = tuple(message["position"])
-        if player is self.player:
-            self._unanswered_moves -= 1
-            # Older replies describe where we were; only the latest one can prove us wrong.
-            if self._unanswered_moves > 0 or tile == player.tile:
-                return
-            player.correct(tile, message["direction"])
-        else:
-            player.move_to(tile, message["direction"])
+        self._unanswered_moves -= 1
+        # Older replies describe where we were; only the latest one can prove us wrong.
+        if self._unanswered_moves <= 0 and tile != unit.tile:
+            unit.correct(tile)
+
+    @staticmethod
+    def _make_unit(info: dict) -> Unit:
+        profile = Profile(**info["profile"]) if info.get("profile") else None
+        return Unit(tuple(info["position"]), info["direction"], info["kind"], info["hp"], profile)
