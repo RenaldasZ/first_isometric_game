@@ -8,7 +8,7 @@ from contextlib import asynccontextmanager
 from litestar import Litestar, WebSocket
 from pydantic import BaseModel
 
-from server.enemy import add_cyclops
+from server.invasion import Invasion
 from server.messages import (
     AttackRequest, CharacterInfo, CharactersEvent, CreateRequest, DeleteRequest, EatRequest,
     HelloRequest, InitEvent, MoveEvent, MoveRequest, PickRequest, PlayRequest, QuestEvent, RakeRequest,
@@ -54,8 +54,7 @@ class Game:
     def __init__(self, storage: Storage, has_enemies: bool = True) -> None:
         self.storage = storage
         self.world = World()
-        self.enemies = [add_cyclops(self.world)] if has_enemies else []
-        self.world.take_events()  # nobody is here to see them yet
+        self.invasion = Invasion(self.world) if has_enemies else None
         self.connections: dict[WebSocket, Connection] = {}
 
     def leave(self, socket: WebSocket) -> None:
@@ -167,14 +166,20 @@ class Game:
         finally:
             clock.cancel()
 
+    def advance(self, now: float) -> None:
+        """Everything that happens by itself."""
+        self.world.tick(now)
+        winners = self.invasion.think(now) if self.invasion else []
+        self._send_events()
+        for connection in self.connections.values():
+            if connection.unit in winners:
+                self._save_quest(connection, connection.unit)
+
     async def _run_clock(self) -> None:
         while True:
             try:
                 now = time.monotonic()
-                self.world.tick(now)
-                for enemy in self.enemies:
-                    enemy.think(now)
-                self._send_events()
+                self.advance(now)
             except Exception:
                 logger.exception("Something went wrong in the world; it keeps running")
             await asyncio.sleep(TICK)

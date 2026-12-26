@@ -1,20 +1,24 @@
 """The rules of the game: moving, fighting, dying and coming back. Knows nothing about the network."""
 import random
 import uuid
-from dataclasses import dataclass, field
+from dataclasses import dataclass, field, replace
 
 from pydantic import BaseModel
 
 from server.messages import (
-    ArmedEvent, AttackEvent, HpEvent, LeaveEvent, MoveEvent, PickEvent, RakeEvent, SpawnEvent, UnitInfo,
+    ArmedEvent, AttackEvent, HpEvent, LeaveEvent, MoveEvent, PickEvent, RakeEvent, RoarEvent, SlamEvent,
+    SpawnEvent, UnitInfo,
 )
 from shared.profile import Profile
 from shared.quests import (
     FOOD_HEALING, PICK_TIME, STROKE_TIME, Quest, can_reach_pile, can_take_pitchfork, can_talk,
     picking_place,
 )
-from shared.units import Kind, Stats, distance, in_reach, stats_of
-from shared.world import SPAWN_TILE, Direction, Tile, neighbor
+from shared.units import (
+    RAGE_PAUSE, ROAR_TIME, SLAM_DAMAGE, SLAM_DELAY, SLAM_REACH, Kind, Stats, distance, in_reach,
+    is_enraged, stats_of,
+)
+from shared.world import DIRECTION_VECTORS, SPAWN_TILE, Direction, Tile, neighbor
 
 PLAYER_RESPAWN = 3.0  # seconds
 SPAWN_SPACING = 2  # tiles between players who appear at the same time
@@ -29,7 +33,7 @@ class Strike:
     """An attack that has started but not hit yet."""
 
     lands_at: float
-    target_id: str
+    target_id: str | None  # None: the ground, which hurts everyone near
 
 
 @dataclass
@@ -39,6 +43,8 @@ class Unit:
     respawn_time: float
     profile: Profile | None = None  # only players have one
     quest: Quest = Quest()  # only matters for players
+    appears_at: Tile | None = None  # if it is not home
+    extra_hp: int = 0
     stats: Stats = field(init=False)
     id: str = field(default_factory=lambda: str(uuid.uuid4()))
     position: Tile = (0, 0)
@@ -48,9 +54,11 @@ class Unit:
     next_attack_at: float = 0.0
     next_heal_at: float = 0.0
     respawn_at: float = 0.0
+    hit_by: set[str] = field(default_factory=set)  # who has wounded this unit since it was healthy
 
     def __post_init__(self) -> None:
-        self.stats = stats_of(self.kind, self.profile)
+        stats = stats_of(self.kind, self.profile)
+        self.stats = replace(stats, max_hp=stats.max_hp + self.extra_hp)
 
     @property
     def is_alive(self) -> bool:
@@ -60,8 +68,16 @@ class Unit:
     def is_armed(self) -> bool:
         return self.kind != "player" or self.quest.has_pitchfork
 
+    @property
+    def is_enraged(self) -> bool:
+        return is_enraged(self.kind, self.hp, self.stats.max_hp)
+
+    @property
+    def attack_pause(self) -> float:
+        return self.stats.attack_pause * (RAGE_PAUSE if self.is_enraged else 1)
+
     def reset(self) -> None:
-        self.position = self.home
+        self.position = self.appears_at or self.home
         self.direction = "down"
         self.hp = self.stats.max_hp
         self.strike = None
@@ -73,7 +89,7 @@ class Unit:
     def info(self) -> UnitInfo:
         return UnitInfo(
             kind=self.kind, position=self.position, direction=self.direction, hp=self.hp,
-            profile=self.profile, is_armed=self.is_armed,
+            max_hp=self.stats.max_hp, profile=self.profile, is_armed=self.is_armed,
         )
 
 
@@ -120,6 +136,14 @@ class World:
         self.events.append(MoveEvent(id=unit.id, position=target, direction=direction))
         return True
 
+    def wade(self, unit: Unit, direction: Direction) -> None:
+        """A step in the sea, outside the map, where only monsters go."""
+        x, y = unit.position
+        dx, dy = DIRECTION_VECTORS[direction]
+        unit.position = (x + dx, y + dy)
+        unit.direction = direction
+        self.events.append(MoveEvent(id=unit.id, position=unit.position, direction=direction))
+
     def attack(self, unit: Unit, target_id: str, now: float) -> bool:
         target = self.units.get(target_id)
         if (
@@ -132,14 +156,36 @@ class World:
             or not in_reach(unit.kind, unit.position, target.position)
         ):
             return False
-        unit.keep_hands_busy(now, unit.stats.attack_pause)
+        unit.keep_hands_busy(now, unit.attack_pause)
         unit.strike = Strike(now + unit.stats.strike_delay, target_id)
         self.events.append(AttackEvent(id=unit.id, target_id=target_id))
         return True
 
+    def slam(self, unit: Unit, now: float) -> None:
+        """Strike the ground. Whoever is still near when the blow lands gets hurt."""
+        unit.keep_hands_busy(now, SLAM_DELAY + unit.attack_pause)
+        unit.strike = Strike(now + SLAM_DELAY, None)
+        self.events.append(SlamEvent(id=unit.id))
+
+    def roar(self, unit: Unit, now: float) -> None:
+        unit.keep_hands_busy(now, ROAR_TIME)
+        self.events.append(RoarEvent(id=unit.id))
+
+    def foes_of(self, enemy: Unit) -> list[Unit]:
+        """Those he came for, and those who have hit him. Others can work in peace."""
+        return [
+            unit for unit in self.units.values()
+            if unit.kind == "player" and unit.is_alive
+            and (unit.quest.awaits_cyclops or unit.id in enemy.hit_by)
+        ]
+
+    @property
+    def is_attacked(self) -> bool:
+        return any(unit.kind != "player" and unit.is_alive for unit in self.units.values())
+
     def talk(self, unit: Unit) -> bool:
-        """Returns True if this moved the player's task forward."""
-        quest = unit.quest.after_talk()
+        """Returns True if this changed the player's task or gave food."""
+        quest = unit.quest.after_talk(self.is_attacked)
         if not unit.is_alive or not can_talk(unit.position) or quest == unit.quest:
             return False
         unit.quest = quest
@@ -207,13 +253,21 @@ class World:
         self.events.append(HpEvent(id=unit.id, hp=unit.hp))
 
     def _land_strike(self, unit: Unit, now: float) -> None:
-        target = self.units.get(unit.strike.target_id)
-        unit.strike = None
-        # Stepping away in time avoids the hit.
-        if not target or not target.is_alive or not in_reach(unit.kind, unit.position, target.position):
+        """Stepping away in time avoids the hit."""
+        target_id, unit.strike = unit.strike.target_id, None
+        if target_id is None:
+            for target in self.foes_of(unit):
+                if distance(unit.position, target.position) <= SLAM_REACH:
+                    self._wound(target, unit, random.randint(*SLAM_DAMAGE), now)
             return
+        target = self.units.get(target_id)
+        if target and target.is_alive and in_reach(unit.kind, unit.position, target.position):
+            self._wound(target, unit, random.randint(*unit.stats.damage), now)
+
+    def _wound(self, target: Unit, unit: Unit, damage: int, now: float) -> None:
         target.next_heal_at = now + REST_BEFORE_HEALING
-        self.set_hp(target, target.hp - random.randint(*unit.stats.damage))
+        target.hit_by.add(unit.id)
+        self.set_hp(target, target.hp - damage)
         if not target.is_alive:
             target.strike = None
             target.respawn_at = now + target.respawn_time

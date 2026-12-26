@@ -27,12 +27,19 @@ class Look:
     # For a weapon in one hand, how it is tilted: 0 = upright, 90 = pointing forward. Each pair is
     # (time, tilt), where time 1 is the moment of the hit. Empty = a long shaft for both hands.
     tilts: tuple[tuple[float, float], ...] = ()
+    # The same for a blow to the ground, and for a roar, where time is in seconds. Only a cyclops has them.
+    slam_tilts: tuple[tuple[float, float], ...] = ()
+    roar_tilts: tuple[tuple[float, float], ...] = ()
+    angry_skin: tuple[float, float, float] | None = None
     trim_shine: float = 0.04
     mantle: tuple[float, float, float] | None = None  # cape and shawl; None = the same as cloth
     width: float = 1.0  # less than 1 = slimmer
     has_one_eye: bool = False
     model: Path = HERO_MODEL
     height: float = 1.75  # of the model, in map tiles, before it is scaled
+    # Degrees. While raking, the pitchfork points a little to the side, so turn to have the hay in front of it.
+    rake_turn: float = 0
+    rake_slide: float = 0.30  # tiles; how much farther than FORK_LENGTH the right hand is from the prongs
 
 
 # Clothes and hair. A model does not need to have all of them.
@@ -44,6 +51,9 @@ Color = tuple[float, float, float]
 
 # What a player can choose. The names come from shared/profile.py.
 MODELS: dict[Gender, tuple[Path, float]] = {"male": (HERO_MODEL, 1.75), "female": (HEROINE_MODEL, 1.65)}  # and heights
+# The end of the shaft passes him on the right and her on the left. See tools/hero_work.py.
+RAKE_TURNS: dict[Gender, float] = {"male": 0, "female": -22}
+RAKE_SLIDES: dict[Gender, float] = {"male": 0.30, "female": 0}
 HAIR_PARTS: dict[HairStyle, str] = {"short": "short_hair", "long": "hair"}
 HAIR_COLORS: dict[HairColor, Color] = {
     "brown": (0.20, 0.105, 0.05),
@@ -77,7 +87,9 @@ LOOKS: dict[Kind, Look] = {
         hair=(0.10, 0.07, 0.05), wears=("skirt", "belt"),
         make_weapon=make_club, attack="smash", attack_hits_at=18 / 24,
         tilts=((0, 125), (0.55, -35), (0.8, -35), (1, 105), (1.3, 110), (1.9, 125)),
-        has_one_eye=True,
+        slam_tilts=((0, 125), (0.23, 30), (0.48, -50), (0.84, -50), (1, 125), (1.26, 125), (1.65, 125)),
+        roar_tilts=((0, 125), (0.33, 110), (0.58, 80), (1.37, 80), (1.75, 125)),
+        angry_skin=(0.42, 0.15, 0.085), has_one_eye=True,
     ),
     "aithra": Look(
         # Once a princess, now a woman of the island: plain linen, a warm shawl, gray hair.
@@ -105,6 +117,8 @@ def look_of(kind: Kind, profile: Profile | None) -> Look:
         look,
         model=model,
         height=height,
+        rake_turn=RAKE_TURNS[profile.gender],
+        rake_slide=RAKE_SLIDES[profile.gender],
         hair=HAIR_COLORS[profile.hair_color],
         skin=SKIN_COLORS[profile.skin],
         cloth=CLOTH_COLORS[profile.cloth],

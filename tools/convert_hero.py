@@ -8,11 +8,14 @@ from math import cos, radians, sin
 from pathlib import Path
 
 import bpy
+from mathutils import Vector
 
 sys.path.append(str(Path(__file__).parent))
+from export_model import export  # noqa: E402
 from hero_moves import REST, breathe, make_moves  # noqa: E402
 from hero_outfit import dress  # noqa: E402
 from hero_poses import Poser  # noqa: E402
+from hero_work import rake_strongly  # noqa: E402
 
 HEIGHT = 1.75  # in map tiles
 KEEP_DETAIL = 1.0  # share of the triangles to keep
@@ -71,9 +74,10 @@ for curve in walk.fcurves:
             key.co.y -= drift * (key.co.x - first) / (last - first)
         curve.update()
 
-poser = Poser(armature, scene)
+TOES_OUT = 18  # degrees; his feet were made pointing outward from their bones
+poser = Poser(armature, scene, toes_out=TOES_OUT)
 
-moves = make_moves(poser, first)
+moves = make_moves(poser, first, rake_strongly)
 
 
 # --- With a club: it hangs from the right hand ---
@@ -115,19 +119,42 @@ smash = poser.make("smash", {
     1: hanging, 6: smash_lift, 11: smash_ready, 15: smash_ready, 19: smash_hit, 24: smash_hit, 36: hanging,
 }, hold_apart)
 
+
+# A blow to the ground with both hands, and a roar with the arms wide open. Also for the cyclops.
+def hold_both(hands):
+    """closed: 1 = the left hand is on the club too, 0 = it is free."""
+    way = Vector(tilted(hands["tilt"]))
+    right = Vector(hands["right"])
+    poser.put_hand("Right", hands["right"], tuple(way), elbow=(-1, 0.1, 0.1))
+    on_club = right - way * 0.09 + Vector((0.05, 0, 0))
+    poser.put_hand("Left", tuple(Vector(hands["left"]).lerp(on_club, hands["closed"])), elbow=(1, 0.1, 0.1))
+
+
+slam_high = dict(REST, hips=(0, 0.0, -0.08), lean=-20, nod=-14, left_foot=(0.06, 0, 0.12), right_foot=(-0.06, 0, -0.10),
+                 right=(-0.06, 1.88, -0.08), tilt=-50, closed=1)
+slam_lift = dict(REST, hips=(0, -0.05, 0), lean=4, nod=0, right=(-0.08, 1.30, 0.42), tilt=30, closed=1)
+slam_hit = dict(REST, hips=(0, -0.30, 0.10), lean=62, nod=-8, left_foot=(0.10, 0, 0.34), right_foot=(-0.10, 0, -0.20),
+                right_heel=24, right=(-0.05, 0.62, 0.58), tilt=125, closed=1)
+resting = dict(hanging, closed=0)
+slam = poser.make("slam", {
+    1: resting, 8: slam_lift, 16: slam_high, 27: slam_high, 32: slam_hit, 40: slam_hit, 52: resting,
+}, hold_both)
+
+roar_in = dict(REST, hips=(0, -0.10, 0.02), lean=24, nod=22, right=(-0.38, 0.95, 0.28), left=(0.38, 0.95, 0.28),
+               tilt=110, closed=0)
+roar_out = dict(REST, hips=(0, -0.06, 0.02), lean=-20, nod=-26, left_foot=(0.12, 0, 0.06), right_foot=(-0.12, 0, -0.04),
+                right=(-0.66, 1.22, 0.02), left=(0.68, 1.24, 0.04), tilt=80, closed=0)
+roar_shake = dict(roar_out, twist=7, lean=-23)
+roar_back = dict(roar_out, twist=-7, lean=-18)
+roar = poser.make("roar", {
+    1: resting, 9: roar_in, 15: roar_out, 20: roar_shake, 25: roar_back, 30: roar_shake, 34: roar_out, 43: resting,
+}, hold_both)
+
 # --- Export all animations ---
 order = (
     walk, moves["idle"], moves["idle_armed"], idle_club, moves["run"], moves["run_armed"], moves["stab"], smash,
-    moves["rake"], moves["take"], moves["pick"],
+    moves["rake"], moves["take"], moves["pick"], slam, roar,
 )
-for action in order:
-    track = armature.animation_data.nla_tracks.new()
-    track.name = action.name
-    track.strips.new(action.name, 1, action)
-armature.animation_data.action = None
-bpy.ops.export_scene.gltf(
-    filepath=target, export_format="GLB", export_animation_mode="NLA_TRACKS",
-    export_vertex_color="ACTIVE", export_all_vertex_colors=False, export_yup=True,
-)
+export(armature, order, target)
 for part in (body, *parts):
     print("Triangles:", part.name, sum(len(p.vertices) - 2 for p in part.data.polygons))

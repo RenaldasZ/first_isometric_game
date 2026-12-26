@@ -1,4 +1,4 @@
-"""The morning's work: picking vegetables, then taking the pitchfork and raking hay.
+"""The morning's work (vegetables, then the pitchfork and hay) and the cyclops who comes after it.
 
 Every player has their own progress; the server checks and saves it.
 """
@@ -13,13 +13,14 @@ RAKE_DISTANCE = 1.5
 TAKE_DISTANCE = 1.5
 STROKES_PER_PILE = 3  # with the pitchfork, until loose hay becomes a neat pile
 STROKE_TIME = 1.2  # seconds
-PICK_TIME = 1.6  # seconds to pull out one vegetable and throw it into the basket
+PICK_TIME = 2.2  # seconds to pull out one vegetable and throw it into the basket
 FOOD_HEALING = 60  # HP from Aithra's bundle of bread and cheese
 
 # new: has not talked to Aithra yet; picking: gathers vegetables in the garden;
 # picked: has to tell Aithra, who gives food; fetching: she sent the player for the pitchfork;
-# raking: gathers the hay; raked: has to tell Aithra; done: she knows.
-Stage = Literal["new", "picking", "picked", "fetching", "raking", "raked", "done"]
+# raking: gathers the hay; raked: has to tell Aithra; done: she knows, and a cyclops comes from the sea;
+# won: helped to beat him and has to talk to Aithra; told: she has told a part of the truth.
+Stage = Literal["new", "picking", "picked", "fetching", "raking", "raked", "done", "won", "told"]
 
 
 @dataclass(frozen=True)
@@ -31,7 +32,7 @@ class Quest:
 
     @property
     def has_pitchfork(self) -> bool:
-        return self.stage in ("raking", "raked", "done")
+        return self.stage in ("raking", "raked", "done", "won", "told")
 
     # --- Vegetables ---
 
@@ -71,13 +72,13 @@ class Quest:
     def gets_more_food(self) -> bool:
         """The first bundle is the reward for the vegetables; later she refills an empty one.
 
-        A player who has news for her ("raked") tells it first and gets food the next time.
+        A player who has news for her ("raked", "won") tells it first and gets food the next time.
         """
-        return not self.has_food and self.stage in ("fetching", "raking", "done")
+        return not self.has_food and self.stage in ("fetching", "raking", "done", "told")
 
-    def after_talk(self) -> "Quest":
-        """What changes when a conversation with Aithra ends."""
-        if self.gets_more_food:
+    def after_talk(self, is_attacked: bool = False) -> "Quest":
+        """What changes when a conversation with Aithra ends. While a cyclops attacks, she gives no new food."""
+        if self.gets_more_food and not is_attacked:
             return replace(self, has_food=True)
         match self.stage:
             case "new":
@@ -86,8 +87,19 @@ class Quest:
                 return replace(self, stage="fetching", has_food=True)
             case "raked":
                 return replace(self, stage="done")
+            case "won":
+                return replace(self, stage="told")
             case _:
                 return self
+
+    # --- The cyclops ---
+
+    @property
+    def awaits_cyclops(self) -> bool:
+        return self.stage == "done"
+
+    def after_victory(self) -> "Quest":
+        return replace(self, stage="won") if self.awaits_cyclops else self
 
 
 def can_talk(tile: Tile) -> bool:

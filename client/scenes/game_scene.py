@@ -10,6 +10,8 @@ from client.core.network import Network
 from client.core.state import GameState
 from client.core.unit import Unit
 from client.scenes.aithra import Aithra
+from client.scenes.cyclops_attack import CyclopsAttack
+from client.scenes.cyclops_effects import CyclopsEffects
 from client.scenes.garden_work import GardenWork
 from client.scenes.hay_work import HayWork
 from client.scenes.pitchfork import Pitchfork
@@ -24,23 +26,28 @@ from client.world.boat import Boat
 from client.world.campfire import Campfire
 from client.world.character import Character
 from client.world.cleanup import destroy_all
+from client.world.effects import CameraShake
 from client.world.garden import Garden
 from client.world.house import House
 from client.world.island import Island
 from client.world.light import add_sun
 from client.world.shapes import to_3d
+from client.world.storm import Storm
 from client.world.textures import load_textures
 from client.world.tree import OliveTree
 from shared.profile import MAX_CHARACTERS
 from shared.quests import PICK_TIME, STROKE_TIME, picking_place
-from shared.units import distance, in_reach
+from shared.units import SLAM_REACH, distance, in_reach
 from shared.world import (
-    AITHRA_TILE, GRID_HEIGHT, GRID_WIDTH, HAY_TILES, PITCHFORK_TILE, TREE_TILE, VEGETABLES, Tile,
+    AITHRA_TILE, GRID_HEIGHT, GRID_WIDTH, HAY_TILES, PITCHFORK_TILE, SPAWN_TILE, TREE_TILE, VEGETABLES, Tile,
     in_bounds, neighbor,
 )
 
 ATTACK_STANDSTILL = 0.4  # seconds the player stands still after starting an attack
 RETRY_DELAY = 2.0  # seconds
+SEES_ENEMY_AT = 5.0  # tiles; no arrow is needed any more
+FIGHT_VIEW = 0.5  # 0 = the camera looks at the player, 1 = at the enemy
+GLANCE_TIME = 1.2  # seconds for the camera to reach the cyclops in the sea
 
 REFUSALS = {
     "name_taken": "Toks vardas saloje jau yra. Sugalvok kitą.",
@@ -83,6 +90,13 @@ class GameScene(Entity):
         Garden()
         Boat()
         self.aithra = Aithra(on_talked=network.send_talk)
+        self.storm = Storm()
+        self.shake = CameraShake()
+        self.effects: dict[str, CyclopsEffects] = {}
+        self.attack = CyclopsAttack()
+        self.fight_view = (0.0, 0.0)  # how far the camera moved from the player toward the enemy
+        self.glance = 0.0  # 0: the camera is at the player, 1: at the cyclops who comes ashore
+        self.glanced_at: tuple[float, float] = SPAWN_TILE
         self.pitchfork = Pitchfork()
         self.garden_work = GardenWork()
         self.hay = HayWork()
@@ -174,8 +188,11 @@ class GameScene(Entity):
         self.network.character_id = None
         self._forget_plans()
         self.aithra.stop_talking()
+        self.attack.stop_talking()
+        self.attack = CyclopsAttack()
         self.state = GameState()
         self._match_characters_to_units()
+        self.storm.stop()
         self.pointer.show(None)
         self.hover_marker.enabled = False
         if self.hud:
@@ -185,11 +202,18 @@ class GameScene(Entity):
 
     # --- The game ---
 
+    @property
+    def is_talking(self) -> bool:
+        return self.aithra.is_talking or self.attack.is_talking
+
     def input(self, key: str) -> None:
         if not self.hud:
             return
         if self.aithra.is_talking:
             self.aithra.window.press(key)
+            return
+        if self.attack.is_talking:
+            self.attack.press(key)
             return
         player = self.state.player
         if key == "scroll up":
@@ -259,7 +283,8 @@ class GameScene(Entity):
             self._control_player(player)
 
         self._match_characters_to_units()
-        self.aithra.refresh(player, self.state.quest)
+        self.aithra.refresh(player, self.state.quest, bool(self.state.living_enemies))
+        self.attack.refresh(self.state, is_busy=self.aithra.is_talking)
         self.pitchfork.refresh(self.state.quest)
         self.hay.refresh(self.state.quest)
         hovered_enemy = self._hovered_enemy()
@@ -268,13 +293,14 @@ class GameScene(Entity):
             character.refresh()
         self.garden_work.refresh(self.state.quest, self.characters.get(self.state.client_id))
         if player:
-            self._look_at(player.position)
+            self._follow(player)
+        self._show_effects()
         for cover in (self.tree, self.house):
             cover.refresh(player.position if player else None)
 
         is_over_aithra = not hovered_enemy and self._is_under_mouse(self.aithra.character)
-        self.aithra.character.is_highlighted = is_over_aithra and not self.aithra.is_talking
-        nothing_to_mark = hovered_enemy or is_over_aithra or self.aithra.is_talking
+        self.aithra.character.is_highlighted = is_over_aithra and not self.is_talking
+        nothing_to_mark = hovered_enemy or is_over_aithra or self.is_talking
         hovered = None if nothing_to_mark else self._hovered_tile()
         self.hover_marker.enabled = hovered is not None
         if hovered:
@@ -283,13 +309,24 @@ class GameScene(Entity):
         if self.hud.aspect_ratio != window.aspect_ratio:  # the window has another shape now
             destroy_all(self.hud)
             self.hud = Hud()
-        self.hud.show(self.network.is_connected, self.state, self._hint(), self.aithra.is_talking)
+        self.hud.show(self.network.is_connected, self.state, self._hint(), self.is_talking)
 
     def _hint(self) -> str:
         """What the player can do right here."""
         player, quest = self.state.player, self.state.quest
-        if not player or not player.is_alive or self.aithra.is_talking:
+        if not player or not player.is_alive or self.is_talking:
             return ""
+        if quest.awaits_cyclops:
+            near = self._enemies_in_reach(player)
+            if any(
+                character.is_slamming and distance(player.tile, character.unit.tile) <= SLAM_REACH
+                for character in self.characters.values()
+            ):
+                return "Bėk iš rato!"
+            if any(i in near and character.is_swinging for i, character in self.characters.items()):
+                return "Atsitrauk!"
+            if near:
+                return "Tarpas: pulti"
         if self.aithra.is_near(player):
             return "E: kalbėtis su Aitra"
         if self.pitchfork.is_near(player):
@@ -307,11 +344,16 @@ class GameScene(Entity):
     def _task_place(self) -> Vec3 | None:
         """Where the player has to go now: a point above that place."""
         player, quest = self.state.player, self.state.quest
-        if not player or not player.is_alive or self.aithra.is_talking:
+        if not player or not player.is_alive or self.is_talking:
             return None
+        if quest.awaits_cyclops:
+            character = next((c for c in self.characters.values() if c.unit is self.state.boss), None)
+            if not character or distance(player.tile, character.unit.tile) < SEES_ENEMY_AT:
+                return None
+            return character.position + Vec3(0, character.height + 0.9, 0)
         if self.hay.is_ready_to_rake(player) or self.garden_work.is_ready_to_pick(player):
             return None  # already working
-        if quest.stage in ("new", "picked", "raked"):
+        if quest.stage in ("new", "picked", "raked", "won"):
             return to_3d(*AITHRA_TILE, height=2.5)
         if quest.stage == "picking":
             chosen = self.garden_work.chosen
@@ -324,7 +366,7 @@ class GameScene(Entity):
     # --- Controlling the local player ---
 
     def _control_player(self, player: Unit) -> None:
-        if not self.network.is_connected or not player.is_alive or self.aithra.is_talking:
+        if not self.network.is_connected or not player.is_alive or self.is_talking:
             self._forget_plans()
             return
         if self._held_direction() != (0, 0):
@@ -363,15 +405,18 @@ class GameScene(Entity):
         """The enemy to attack now: the clicked one, or the nearest while space is held."""
         if not player.is_armed:
             return None
-        near = {
-            i: enemy for i, enemy in self.state.living_enemies.items()
-            if in_reach(player.kind, player.tile, enemy.tile)
-        }
+        near = self._enemies_in_reach(player)
         if held_keys["space"]:
             return min(near, key=lambda i: distance(player.tile, near[i].tile), default=None)
         if self._held_direction() != (0, 0):
             return None  # walking away
         return next((i for i, enemy in near.items() if enemy is self.controls.target), None)
+
+    def _enemies_in_reach(self, player: Unit) -> dict[str, Unit]:
+        return {
+            i: enemy for i, enemy in self.state.living_enemies.items()
+            if in_reach(player.kind, player.tile, enemy.tile)
+        }
 
     def _attack(self, player: Unit, target_id: str) -> None:
         if self.network.send_attack(target_id):
@@ -449,20 +494,54 @@ class GameScene(Entity):
 
     # --- Drawing ---
 
+    def _show_effects(self) -> None:
+        """The storm, and whatever a cyclops shakes and splashes."""
+        self.storm.refresh(is_wanted=self.state.boss is not None)
+        player = self.state.player
+        for effects in self.effects.values():
+            effects.refresh(self.glanced_at if self.attack.shows_sea or not player else player.position)
+        self.shake.apply()
+
     def _match_characters_to_units(self) -> None:
         """Add characters for new units and remove those of units who are gone."""
         for unit_id, character in list(self.characters.items()):
             if self.state.units.get(unit_id) is not character.unit:
+                if unit_id in self.effects:
+                    self.effects.pop(unit_id).remove()
                 character.remove()
                 del self.characters[unit_id]
         for unit_id, unit in self.state.units.items():
             if unit_id not in self.characters:
-                self.characters[unit_id] = Character(unit, self._ring_color(unit))
+                self.characters[unit_id] = character = Character(unit, self._ring_color(unit))
+                if unit.kind == "cyclops":
+                    self.effects[unit_id] = CyclopsEffects(character, self.storm, self.shake)
 
     def _ring_color(self, unit: Unit) -> str:
         if unit.kind != "player":
             return ENEMY_COLOR
         return LOCAL_PLAYER_COLOR if unit is self.state.player else OTHER_PLAYER_COLOR
+
+    def _follow(self, player: Unit) -> None:
+        """Keep the player in the middle of the screen, or glance at the cyclops who comes from the sea."""
+        enemy = self.state.boss
+        if self.attack.shows_sea and enemy:
+            x, y = enemy.position
+            self.glanced_at = (x + 1.3, y + 1.3)  # a little nearer, so the conversation does not cover him
+        change = time.dt / GLANCE_TIME
+        self.glance = clamp(self.glance + (change if self.attack.shows_sea else -change), 0, 1)
+        part = self.glance ** 2 * (3 - 2 * self.glance)  # starts and stops gently
+        (x, y), (far_x, far_y) = self._between_fighters(player, enemy), self.glanced_at
+        self._look_at((x + (far_x - x) * part, y + (far_y - y) * part))
+
+    def _between_fighters(self, player: Unit, enemy: Unit | None) -> tuple[float, float]:
+        """In a fight the camera moves toward the enemy, so all of him fits in the picture."""
+        x, y = player.position
+        wanted = (0.0, 0.0)
+        if enemy and player.is_alive and distance(player.position, enemy.position) < SEES_ENEMY_AT:
+            wanted = ((enemy.position[0] - x) * FIGHT_VIEW, (enemy.position[1] - y) * FIGHT_VIEW)
+        part = min(time.dt * 2, 1)
+        self.fight_view = tuple(now + (goal - now) * part for now, goal in zip(self.fight_view, wanted))
+        return x + self.fight_view[0], y + self.fight_view[1]
 
     @staticmethod
     def _look_at(position: tuple[float, float]) -> None:

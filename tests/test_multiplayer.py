@@ -63,12 +63,6 @@ class ServerTest(unittest.TestCase):
             positions = [socket.receive_json()["position"][0] for _ in range(SPAWN_TILE[0] + 1)]
             self.assertEqual(positions, [4, 3, 2, 1, 0, 0])
 
-    def test_new_player_sees_the_cyclops(self):
-        app = create_app(Game(Storage()))
-        with TestClient(app) as client, client.websocket_connect("/") as socket:
-            kinds = [unit["kind"] for unit in join(socket)["units"].values()]
-            self.assertEqual(sorted(kinds), ["cyclops", "player"])
-
     def test_nobody_joins_with_a_bad_name_or_unknown_looks(self):
         with TestClient(peaceful_app()) as client, client.websocket_connect("/") as socket:
             create(socket, "Jonas")  # nothing happens before a hello

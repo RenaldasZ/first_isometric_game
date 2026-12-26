@@ -112,6 +112,8 @@ const vec3 TO_CAMERA = normalize(vec3(0.612, 0.5, -0.612));
 const vec3 SUN = vec3(1.0, 0.90, 0.74) * 2.5;
 const vec3 SKY = vec3(0.42, 0.56, 0.78) * 0.85;
 const vec3 GROUND = vec3(0.40, 0.33, 0.22) * 0.55;
+uniform float storm;      // 0 = sunny, 1 = dark clouds; both numbers come from storm.py
+uniform float lightning;  // 1 = a flash right now
 
 float hash(vec2 p) {
     vec3 q = fract(vec3(p.xyx) * 0.1031);
@@ -171,11 +173,14 @@ void main() {
     vec3 n = normalize(s.normal);
     float sun = max(dot(n, TO_SUN), 0.0) * sunlight(n);
 
-    vec3 light = SUN * sun + mix(GROUND, SKY, n.y * 0.5 + 0.5);
+    vec3 sun_color = SUN * mix(vec3(1.0), vec3(0.17, 0.21, 0.29), storm);
+    vec3 sky_color = SKY * mix(vec3(1.0), vec3(0.62, 0.62, 0.66), storm);
+    vec3 light = sun_color * sun + mix(GROUND * (1.0 - 0.5 * storm), sky_color, n.y * 0.5 + 0.5);
+    light += vec3(0.75, 0.88, 1.15) * lightning * (0.4 + 1.6 * max(dot(n, TO_SUN), 0.0));
     vec3 half_way = normalize(TO_SUN + TO_CAMERA);
     float highlight = pow(max(dot(n, half_way), 0.0), s.sharpness) * s.shine;
     float rim = pow(1.0 - max(dot(n, TO_CAMERA), 0.0), 4.0) * s.shine;
-    vec3 color = s.color * light + SUN * highlight * step(0.001, sun) * sun + SKY * rim;
+    vec3 color = s.color * light + sun_color * highlight * step(0.001, sun) * sun + sky_color * rim;
 
     // Film-like contrast, then conversion to screen colors.
     color *= 0.46;
@@ -213,6 +218,8 @@ Surface surface() {
     vec3 color;
     float shine = 0.05, sharpness = 18.0;
     if (material < 0.5) {  // skin
+        // Hips and thighs are always under a skirt. In deep bends they would come out through the cloth.
+        if (along > 0.43 && along < 0.565 && vertex_color.g < 0.3) discard;
         float tone = (clouds(local_position.xy * 1.3) + clouds(local_position.zy * 1.3)) * 0.5;
         color = skin_color * mix(vec3(0.86, 0.80, 0.78), vec3(1.12, 1.10, 1.08), tone);
         // Light shines through skin a little, so its edges look warm.
@@ -407,6 +414,77 @@ void main() {
 }
 """
 
+# Small pieces that fly out of one place, see effects.py. Their light does not depend on the sun,
+# only on how dark the storm is.
+_BURST_VERTEX = """#version 150
+uniform mat4 p3d_ModelViewProjectionMatrix;
+uniform vec3 to_right;  // of the screen
+uniform vec3 to_up;
+uniform float age;
+uniform vec4 flight;  // gravity, life, growing, drag
+in vec4 p3d_Vertex;   // a corner of the piece, seen from the front
+in vec3 p3d_Normal;   // where it flies
+in vec2 p3d_MultiTexCoord0;
+out vec2 corner;
+out float faded;
+
+void main() {
+    float time = flight.w > 0.0 ? (1.0 - exp(-flight.w * age)) / flight.w : age;
+    vec3 center = p3d_Normal * time - vec3(0.0, 0.5 * flight.x * age * age, 0.0);
+    center.y = max(center.y, 0.0);
+    vec2 size = p3d_Vertex.xy * (1.0 + flight.z * age);
+    corner = p3d_MultiTexCoord0;
+    faded = 1.0 - smoothstep(0.35, 1.0, age / flight.y);
+    gl_Position = p3d_ModelViewProjectionMatrix * vec4(center + to_right * size.x + to_up * size.y, 1.0);
+}
+"""
+_BURST_FRAGMENT = """#version 150
+uniform vec4 piece_color;
+uniform float storm;
+in vec2 corner;
+in float faded;
+out vec4 fragment_color;
+
+void main() {
+    float away = length(corner);
+    float edge = piece_color.a < 0.6 ? 0.0 : 0.7;  // dust is soft, stones and drops are not
+    float alpha = piece_color.a * faded * (1.0 - smoothstep(edge, 1.0, away));
+    fragment_color = vec4(piece_color.rgb * mix(1.0, 0.72, storm), alpha);
+}
+"""
+
+# Rain covers the whole screen, in front of the world and behind the texts.
+_RAIN_FRAGMENT = """#version 150
+uniform float osg_FrameTime;
+uniform float aspect_ratio;
+uniform float storm;
+uniform float lightning;
+in vec2 place;
+out vec4 fragment_color;
+
+float hash(float n) { return fract(sin(n * 127.1) * 43758.5453); }
+
+float drops(vec2 p, float columns, float speed, float seed) {
+    p.x += p.y * 0.16;  // the wind
+    float column = floor(p.x * columns);
+    float chance = hash(column + seed);
+    float fall = p.y * 1.3 + osg_FrameTime * speed * (0.8 + 0.4 * chance) + chance * 17.0;
+    float drop = fract(fall);
+    float is_there = step(0.45, hash(floor(fall) * 3.7 + column * 1.3 + seed));
+    float across = abs(fract(p.x * columns) - 0.5);
+    return is_there * smoothstep(0.0, 0.10, drop) * smoothstep(0.17, 0.10, drop) * smoothstep(0.16, 0.04, across);
+}
+
+void main() {
+    vec2 p = vec2(place.x * aspect_ratio, place.y);
+    float rain = drops(p, 95.0, 2.6, 1.0) * 0.30 + drops(p, 150.0, 2.0, 7.0) * 0.20 + drops(p, 52.0, 3.3, 3.0) * 0.26;
+    float corners = smoothstep(0.35, 1.05, length((place - 0.5) * vec2(1.5, 1.35)));  // darker near the edges
+    vec3 color = mix(vec3(0.02, 0.04, 0.07), vec3(0.78, 0.86, 0.95), clamp(rain * 4.0, 0.0, 1.0));
+    float alpha = max(rain, corners * 0.55) * storm;
+    fragment_color = vec4(mix(color, vec3(0.85, 0.92, 1.0), lightning * 0.6), alpha + lightning * 0.13);
+}
+"""
+
 
 def _make(surface: str, inputs: str = "", change: str = "") -> Shader:
     return Shader.make(
@@ -424,6 +502,8 @@ wood_shader = _make(_WOOD)
 blade_shader = _make(_BLADE, _GROW_INPUTS, _GROW + _SWAY)
 leaf_shader = _make(_LEAF, change=_SWAY)
 fire_shader = Shader.make(Shader.SL_GLSL, vertex=_FIRE_VERTEX, fragment=_FIRE_FRAGMENT)
+burst_shader = Shader.make(Shader.SL_GLSL, vertex=_BURST_VERTEX, fragment=_BURST_FRAGMENT)
+rain_shader = Shader.make(Shader.SL_GLSL, vertex=_FIRE_VERTEX, fragment=_RAIN_FRAGMENT)
 
 # Bending characters by their bones on the graphics card instead of the processor
 # saves about 5 ms per frame for every character on screen.

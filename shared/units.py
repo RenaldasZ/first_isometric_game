@@ -25,13 +25,22 @@ STATS: dict[Kind, Stats] = {
         max_hp=100, speed=4.0, damage=(12, 18), reach=2.0, attack_pause=0.8, strike_delay=0.25
     ),
     "cyclops": Stats(
-        max_hp=120, speed=2.4, damage=(10, 16), reach=1.5, attack_pause=1.9, strike_delay=0.65
+        max_hp=360, speed=2.4, damage=(16, 24), reach=1.5, attack_pause=1.9, strike_delay=0.65
     ),
     # She does not fight.
     "aithra": Stats(
         max_hp=100, speed=2.4, damage=(0, 0), reach=1.0, attack_pause=1.0, strike_delay=0.5
     ),
 }
+
+# The cyclops also strikes the ground. It hurts everyone around him, but there is time to run away.
+SLAM_REACH = 2.6  # tiles
+SLAM_DELAY = 1.3  # seconds from the start until it hits
+SLAM_DAMAGE = (32, 42)
+ROAR_TIME = 1.8  # seconds
+HP_FOR_EACH_HELPER = 300  # he is stronger when he comes for several players at once
+RAGE_BELOW = 0.5  # share of HP
+RAGE_PAUSE = 0.7  # an angry cyclops waits only this part of the usual pause between attacks
 
 # How each thing from the basket changes a player.
 KEEPSAKE_BONUSES: dict[Keepsake, dict[str, float]] = {
@@ -44,6 +53,10 @@ KEEPSAKE_BONUSES: dict[Keepsake, dict[str, float]] = {
 def stats_of(kind: Kind, profile: Profile | None) -> Stats:
     bonus = KEEPSAKE_BONUSES[profile.keepsake] if profile else {}
     return replace(STATS[kind], **bonus)
+
+
+def is_enraged(kind: Kind, hp: int, max_hp: int) -> bool:
+    return kind == "cyclops" and 0 < hp <= max_hp * RAGE_BELOW
 
 
 def distance(a: Tile, b: Tile) -> float:

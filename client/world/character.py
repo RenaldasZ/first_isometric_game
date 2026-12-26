@@ -1,32 +1,41 @@
-from math import acos, atan2, degrees, hypot, radians, sin
+from math import acos, atan2, degrees, hypot, radians, sin, sqrt
 
 from panda3d.core import TransparencyAttrib
 from ursina import Entity, Vec3, clamp, color, scene, time
 
 from client.config import ENEMY_HURT_COLOR, HP_COLOR, PLAYER_HURT_COLOR
 from client.core.unit import Unit
-from client.world.bodies import follow_joint, let_go, put_away, take_body
+from client.world.bodies import follow_joint, let_go, loop, put_away, take_body
 from client.world.cleanup import destroy_all, set_enabled
 from client.world.health_bar import HealthBar, show_number
 from client.world.looks import look_of
 from client.world.name_tag import NameTag
-from client.world.shapes import ball, lit_shape, ring, to_3d
+from client.world.shapes import ball, foam, lit_shape, ring, to_3d
+from client.world.terrain import WATER_LEVEL, ground_height
 from shared.quests import FOOD_HEALING, PICK_TIME, STROKE_TIME
+from shared.units import ROAR_TIME, SLAM_DELAY
 
 # Tiles per second at which the feet of the hero do not slide. Someone smaller takes shorter steps.
 WALK_ANIMATION_SPEED = 1.8
-RUN_ANIMATION_SPEED = 3.3
+RUN_ANIMATION_SPEED = 1.95  # tools/convert_hero.py prints it
 RUNS_FROM = 3.0  # tiles per second; slower units walk
 HERO_HEIGHT = 1.75
 FALL_TIME = 0.6  # seconds
 SHAFT_END = 0.80  # from the hand to the lower end of a shaft
 FORK_LENGTH = 1.14  # from the front hand to the prongs, which slide on the ground while raking
-RAKE_TURN = -20  # degrees; the pitchfork points a little to the right, so turn to have the hay in front of it
 STANDING_SHAFT = Vec3(0, 1, 0.02)  # where the shaft points while standing and running
 CARRIED_SHAFT = Vec3(0, 0.45, 0.9)
-GRAB_TIME, TAKE_TIME = 0.42, 0.88  # seconds: the hand reaches the pitchfork, and the movement ends
-PICK_HOLDS, PICK_THROWS = 0.42, 1.46  # seconds: the hands hold the vegetable, and let it go
+GRAB_TIME, TAKE_TIME = 0.55, 1.12  # seconds: the hand reaches the pitchfork, and the movement ends
+PICK_HOLDS, PICK_THROWS = 0.78, 1.85  # seconds: the hands hold the vegetable, and let it go
+TURN_SPEED = 11  # how quickly the body turns to a new direction
+LEAN_IN_TURNS = 0.035  # degrees to the side for every degree per second
+MOST_LEAN = 11  # degrees
+SETTLE_SPEED = 5  # how quickly the legs come to rest after running; the nearer to rest, the slower
+LAST_STEP_PACE = 0.65  # the legs do not move slower than this until they rest
 SHAFT_TURNS = 900  # degrees per second at most, so the shaft never jumps to a new direction
+FOAM_RADIUS = 0.36  # around someone who wades
+LYING_TILT = 175  # a club lies on the ground next to the one who fell
+SLAM_HITS_AT = 31 / 24  # seconds into its animation
 HEALTH_BAR_TIME = 5.0  # seconds the HP bar stays after the last attack or wound
 
 
@@ -59,14 +68,19 @@ class Character(Entity):
         self.moves = ("run", "run_armed") if runs else ("walk", "walk")  # with empty hands, and armed
         self.armed_idle = "idle_club" if self.look.tilts else "idle_armed"
         steps_speed = (RUN_ANIMATION_SPEED if runs else WALK_ANIMATION_SPEED) * self.look.height / HERO_HEIGHT
-        for move in self.moves:
-            self.body.setPlayRate(speed / steps_speed, move)
+        self.move_rate = speed / steps_speed
         self.attack_speed = self.look.attack_hits_at / unit.stats.strike_delay
         self.body.setPlayRate(self.attack_speed, self.look.attack)
         for animation in (*set(self.moves), "idle", self.armed_idle):
-            self.body.loop(animation)
+            loop(self.body, animation)
         self.body.setPlayRate(self.body.getDuration("rake") / STROKE_TIME, "rake")
         self.body.setPlayRate(self.body.getDuration("pick") / PICK_TIME, "pick")
+        if self.look.slam_tilts:
+            self.body.setPlayRate(SLAM_HITS_AT / SLAM_DELAY, "slam")
+            self.body.setPlayRate(self.body.getDuration("roar") / ROAR_TIME, "roar")
+        self.slam_amount = self.roar_amount = 0.0
+        self.slam_time = self.roar_time = 99.0  # seconds since each of them started
+        self.anger = 0.0  # 1 = the skin is all red
         self.move_amount = 0.0
         self.attack_amount = 0.0
         self.rake_amount = 0.0
@@ -92,12 +106,17 @@ class Character(Entity):
             double_sided=True, alpha=0.8,
         )
         self.ring.setTransparency(TransparencyAttrib.MAlpha)
+        self.foam = Entity(parent=self, model=foam(FOAM_RADIUS), double_sided=True, enabled=False)
+        self.foam.setTransparency(TransparencyAttrib.MAlpha)
+        self.foam.setBin("fixed", 5)  # after the sea, which is see-through too
         self.health_bar = HealthBar(ring_color)
         self.name_tag = NameTag(name, ring_color) if name else None
 
         self.seen_attacks = unit.attacks_made
         self.seen_strokes = unit.strokes_made
         self.seen_picks = unit.picks_made
+        self.seen_slams = unit.slams_made
+        self.seen_roars = unit.roars_made
         self.seen_hp = unit.hp
         self.peace_time = HEALTH_BAR_TIME  # seconds since the last attack or wound
         self.flash = 0.0
@@ -110,26 +129,47 @@ class Character(Entity):
         return self.look.height * self.look.scale
 
     @property
+    def is_swinging(self) -> bool:
+        """An attack has started, but it can still be avoided."""
+        return self.unit.is_alive and self.attack_time < self.unit.stats.strike_delay
+
+    @property
+    def is_slamming(self) -> bool:
+        """The club is on its way to the ground."""
+        return self.unit.is_alive and self.slam_time < SLAM_DELAY
+
+    @property
     def between_hands(self) -> Vec3:
         left, right = (scene.getRelativePoint(hand, (0, 0, 0)) for hand in (self.other_hand, self.hand))
         return Vec3(*(left + right) / 2)
 
     def refresh(self) -> None:
         """Move, turn and animate the character to match its unit."""
-        self.position = to_3d(*self.unit.position)
+        place = to_3d(*self.unit.position)
+        place.y = ground_height(place.x, place.z)  # 0 on the map, lower for someone who comes from the sea
+        self.position = place
+        is_wading = place.y < WATER_LEVEL
+        set_enabled(self.foam, is_wading)
+        if is_wading:
+            self.foam.y = (WATER_LEVEL + 0.03 - place.y) / self.scale_y
+            self.foam.scale = 1.1 + 0.12 * sin(time.monotonic() * 4)
         turn = (self._wanted_rotation() - self.rotation_y + 180) % 360 - 180  # the shorter way
-        self.rotation_y += turn * min(1, time.dt * 15)
+        turned = turn * min(1, time.dt * TURN_SPEED)
+        self.rotation_y += turned
+        self._lean_into_turn(turned / time.dt if time.dt else 0.0)
 
         self.peace_time += time.dt
         self._notice_attacks()
         self._notice_damage()
+        self._show_anger()
         self._fall_or_stand()
         self._blend_animations()
         if self.weapon:
             self._hold_weapon()
 
-        set_enabled(self.ring, self.unit.is_alive)
-        is_fighting = self.unit.is_alive and self.peace_time < HEALTH_BAR_TIME
+        set_enabled(self.ring, self.unit.is_alive and not is_wading)
+        # The bar of a cyclops is big and at the top of the screen, see hud.py.
+        is_fighting = self.unit.is_alive and self.peace_time < HEALTH_BAR_TIME and self.unit.kind == "player"
         self.health_bar.refresh(
             is_fighting,
             self.position + Vec3(0, self.height + 0.35, 0),
@@ -156,6 +196,16 @@ class Character(Entity):
         self.rake_time += time.dt
         self.pick_time += time.dt
         self.take_time += time.dt
+        self.slam_time += time.dt
+        self.roar_time += time.dt
+        if self.unit.slams_made != self.seen_slams:
+            self.seen_slams = self.unit.slams_made
+            self.slam_time = 0.0
+            self.body.play("slam")
+        if self.unit.roars_made != self.seen_roars:
+            self.seen_roars = self.unit.roars_made
+            self.roar_time = 0.0
+            self.body.play("roar")
         if self.unit.is_armed and not self.was_armed:
             self.was_armed = True
             self.take_time = 0.0
@@ -192,6 +242,19 @@ class Character(Entity):
         self.flash = max(0.0, self.flash - time.dt * 5)
         self.body.setShaderInput("flash", max(self.flash, 0.2 if self.is_highlighted else 0.0))
 
+    def _lean_into_turn(self, turning: float) -> None:
+        """Someone who runs leans toward the side where he turns. turning: degrees per second."""
+        wanted = clamp(turning * LEAN_IN_TURNS, -MOST_LEAN, MOST_LEAN) * self.move_amount
+        self.figure.rotation_z += (wanted - self.figure.rotation_z) * min(1, time.dt * 9)
+
+    def _show_anger(self) -> None:
+        if not self.look.angry_skin:
+            return
+        self.anger = _closer(self.anger, self.unit.is_enraged, time.dt)
+        calm, angry = Vec3(*self.look.skin), Vec3(*self.look.angry_skin)
+        self.body.setShaderInput("skin_color", calm + (angry - calm) * self.anger)
+        self.iris.color = color.hex("#ff3a10" if self.unit.is_enraged else "#7a3b12")
+
     def _fall_or_stand(self) -> None:
         if not self.unit.is_alive:
             self.fallen = min(1.0, self.fallen + time.dt / FALL_TIME)
@@ -201,7 +264,7 @@ class Character(Entity):
     def _blend_animations(self) -> None:
         change = time.dt * 8
         is_alive, is_moving = self.unit.is_alive, self.unit.is_moving
-        self.move_amount = _closer(self.move_amount, is_moving and is_alive, change)
+        self._move_legs(change)
         attacks = self.attack_time < self.attack_length and is_alive
         self.attack_amount = _closer(self.attack_amount, attacks, change * 1.5 if attacks else change)
         # A little longer than one stroke, so there is no pause before the next one.
@@ -211,15 +274,23 @@ class Character(Entity):
         self.pick_amount = _closer(self.pick_amount, picks, change)
         takes = self.take_time < TAKE_TIME and is_alive and not is_moving
         self.take_amount = _closer(self.take_amount, takes, change)
-        self.figure.rotation_y = RAKE_TURN * self.rake_amount
+        slams = self.slam_time < SLAM_DELAY * 1.65 and is_alive
+        self.slam_amount = _closer(self.slam_amount, slams, change)
+        roars = self.roar_time < ROAR_TIME and is_alive
+        self.roar_amount = _closer(self.roar_amount, roars, change)
+        self.figure.rotation_y = self.look.rake_turn * self.rake_amount
         self.body.setShaderInput("walking", self.move_amount)
 
         # The first ones take their part, the next ones share what is left.
         is_reaching = self.take_time < GRAB_TIME  # the pitchfork is not in the hand yet
         carries = self.unit.is_armed and self.look.make_weapon is not None and not is_reaching
-        amounts = dict.fromkeys((self.look.attack, "rake", "pick", "take", *self.moves, "idle", self.armed_idle), 0.0)
+        only_his = (("slam", self.slam_amount), ("roar", self.roar_amount)) if self.look.slam_tilts else ()
+        amounts = dict.fromkeys(
+            (*dict(only_his), self.look.attack, "rake", "pick", "take", *self.moves, "idle", self.armed_idle), 0.0
+        )
         left = 1.0
         for name, amount in (
+            *only_his,
             (self.look.attack, self.attack_amount),
             ("rake", self.rake_amount),
             ("pick", self.pick_amount),
@@ -232,18 +303,33 @@ class Character(Entity):
         for name, amount in amounts.items():
             self.body.setControlEffect(name, amount)
 
+    def _move_legs(self, change: float) -> None:
+        """While slowing down, the steps become both shorter and slower."""
+        wanted = sqrt(self.unit.pace) if self.unit.is_alive else 0.0
+        is_settling = wanted < self.move_amount and self.unit.kind == "player" and self.unit.is_alive
+        if is_settling:
+            change = time.dt * SETTLE_SPEED * (self.move_amount + 0.1)
+        self.move_amount = _closer(self.move_amount, wanted, change)
+        for move in self.moves:
+            self.body.setPlayRate(self.move_rate * max(wanted, LAST_STEP_PACE), move)
+
     def _hold_weapon(self) -> None:
         set_enabled(self.weapon, self.unit.is_armed and self.take_time >= GRAB_TIME)
         self.weapon.position = self._place_of(self.hand)
         if self.look.tilts:
-            self.weapon.rotation_x = self._planned_tilt()
+            tilt = self._planned_tilt()
+            self.weapon.rotation_x = tilt + (LYING_TILT - tilt) * self.fallen
         else:
             self._turn_shaft()
 
     def _planned_tilt(self) -> float:
-        """How a weapon in one hand is tilted at this moment of the attack."""
-        moment = self.attack_time / self.unit.stats.strike_delay
-        tilts = self.look.tilts
+        """How a weapon in one hand is tilted at this moment of the attack or the roar."""
+        if self.slam_time < SLAM_DELAY * 1.65:
+            moment, tilts = self.slam_time / SLAM_DELAY, self.look.slam_tilts
+        elif self.roar_time < ROAR_TIME:
+            moment, tilts = self.roar_time, self.look.roar_tilts
+        else:
+            moment, tilts = self.attack_time / self.unit.stats.strike_delay, self.look.tilts
         for (start, before), (end, after) in zip(tilts, tilts[1:]):
             if start <= moment < end:
                 part = (moment - start) / (end - start)
@@ -252,23 +338,26 @@ class Character(Entity):
 
     def _turn_shaft(self) -> None:
         """A long shaft is held upright by one hand, but for work and fights it goes through both."""
-        front, back = self._place_of(self.hand), self._place_of(self.other_hand)
-        through_hands = (front - back).normalized()
-        if through_hands.z < 0:  # the right hand is nearer to the prongs while raking, the left one while fighting
+        right, left = self._place_of(self.hand), self._place_of(self.other_hand)
+        through_hands = (right - left).normalized()
+        if through_hands.z < 0:  # only while she rakes, the right hand is nearer to the prongs
             through_hands = -through_hands
         works = 1 - (1 - self.rake_amount) * (1 - self.attack_amount)
-        way = STANDING_SHAFT + (CARRIED_SHAFT - STANDING_SHAFT) * max(self.move_amount, works)
-        # At first the left hand is still on its way to the shaft, so it hardly counts.
-        way += (through_hands - way) * works ** 3
+        way = STANDING_SHAFT + (CARRIED_SHAFT - STANDING_SHAFT) * max(self.move_amount, self.attack_amount)
+        # At first the hands are still on their way. A shaft that turns too early would go through the body.
+        rakes = clamp(self.rake_amount * 3 - 2, 0, 1)
+        way += (through_hands - way) * max(self.attack_amount ** 3, rakes)
+        slides = self.look.rake_slide * rakes  # how far the shaft moves forward through the right hand
         way = self.shaft_way = _turn_toward(self.shaft_way, way.normalized(), SHAFT_TURNS * time.dt)
         tilt = degrees(atan2(hypot(way.x, way.z), way.y))
         if self.rake_amount > 0:
             # The prongs slide on the ground and never go into it.
-            tilt = min(tilt, degrees(acos(clamp(-front.y / FORK_LENGTH, -1, 1))))
+            tilt = min(tilt, degrees(acos(clamp(-right.y / (FORK_LENGTH + slides), -1, 1))))
         self.weapon.rotation = (tilt, degrees(atan2(way.x, way.z)), 0)
+        self.weapon.position = right + through_hands * slides
         # While the hero stands, the shaft stands on the ground, however high the hand is.
         stands = (1 - self.move_amount) * (1 - works)
-        self.weapon.position -= way * (front.y - SHAFT_END) * stands
+        self.weapon.position -= way * (right.y - SHAFT_END) * stands
 
     def _place_of(self, joint) -> Vec3:
         return Vec3(*self.figure.getRelativePoint(joint, (0, 0, 0)))
@@ -276,7 +365,7 @@ class Character(Entity):
     def _make_eye(self) -> Entity:
         """One big eye in the middle of the face that moves together with the head."""
         eye = lit_shape(self.figure, ball(), "#f2ead2", (0, 1.645, 0.066), 0.085, shine=0.6)
-        lit_shape(eye, ball(), "#7a3b12", (0, 0, 0.30), 0.55, shine=0.6)
+        self.iris = lit_shape(eye, ball(), "#7a3b12", (0, 0, 0.30), 0.55, shine=0.6)
         lit_shape(eye, ball(), "#0a0705", (0, 0, 0.46), 0.32, shine=0.8)
         self.body.update(0, force=True)
         self.head = follow_joint(self.body, "Head")
@@ -288,9 +377,9 @@ class Character(Entity):
         return degrees(atan2(dx, -dy))
 
 
-def _closer(amount: float, is_wanted: bool, change: float) -> float:
-    """Move an amount toward 1 or 0, but not farther than the change."""
-    return amount + clamp(is_wanted - amount, -change, change)
+def _closer(amount: float, wanted: float, change: float) -> float:
+    """Move an amount toward the wanted one (True counts as 1), but not farther than the change."""
+    return amount + clamp(wanted - amount, -change, change)
 
 
 def _turn_toward(way: Vec3, wanted: Vec3, most: float) -> Vec3:

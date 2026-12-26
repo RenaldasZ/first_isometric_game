@@ -72,3 +72,19 @@ def ring(inner: float, outer: float, sides: int = 48) -> Mesh:
     for i in range(0, sides * 2, 2):
         triangles += [i, i + 1, i + 2, i + 1, i + 3, i + 2]
     return Mesh(vertices=vertices, triangles=triangles)
+
+
+def foam(radius: float, sides: int = 48) -> Mesh:
+    """White water around something that stands in it: a wavy ring that fades out at both edges."""
+    vertices, colors, triangles = [], [], []
+    for side in range(sides + 1):
+        angle = 2 * pi * side / sides
+        wave = 1 + 0.10 * sin(angle * 5) + 0.07 * sin(angle * 11 + 1)
+        for part, strength in ((0.55, 0), (0.8, 0.75), (1.0, 0.35), (1.35, 0)):
+            away = radius * part * wave
+            vertices.append(Vec3(cos(angle) * away, 0, sin(angle) * away))
+            colors.append(color.rgba(1, 1, 1, strength))
+    for i in range(0, sides * 4, 4):
+        for j in range(i, i + 3):
+            triangles += [j, j + 1, j + 4, j + 1, j + 5, j + 4]
+    return Mesh(vertices=vertices, triangles=triangles, colors=colors)

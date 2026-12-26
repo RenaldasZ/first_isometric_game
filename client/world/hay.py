@@ -13,7 +13,7 @@ STRAW = (0.86, 0.70, 0.36)
 STRAW_SIZE = {"length": (0.05, 0.11), "width": (0.004, 0.007)}
 LOOSE_RADIUS = 0.95
 STACK_RADIUS, STACK_HEIGHT = 0.46, 0.72
-PULL_START, PULL_TIME = 0.35, 0.5  # seconds: when during a stroke the hay moves, and how long
+PULL_START, PULL_TIME = 0.6, 0.45  # seconds: when during a stroke the hay moves, and how long
 
 
 class HayPile(Entity):

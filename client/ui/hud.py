@@ -1,13 +1,19 @@
-from ursina import Entity, Text, Vec3, camera, color, window
+from ursina import Entity, Text, Vec3, camera, color, time, window
 
-from client.config import GOLD_COLOR, HP_COLOR
+from client.config import ENEMY_COLOR, GOLD_COLOR, HP_COLOR
 from client.core.state import GameState
-from client.story.tasks import TITLE, task_text
+from client.core.unit import Unit
+from client.story.conversations import CYCLOPS
+from client.story.tasks import task_text, task_title
 from client.ui.lettering import TITLE_FONT, shrink_to_fit
 from client.world.cleanup import set_enabled
+from shared.units import distance
 
 HP_BAR_SIZE = (0.5, 0.035)
 TASK_SIZE = (0.50, 0.085)
+BOSS_BAR_SIZE = (0.62, 0.022)
+WOUND_SPEED = 0.3  # how fast the pale part of that bar follows the red one, screen heights per second
+BOSS_BAR_FROM = 8  # tiles
 HELP = (
     "WASD: eiti     Pelė: eiti, pulti, kalbėtis     Tarpas: pulti     "
     "E: kalbėtis, imti, dirbti     Ratukas: priartinti"
@@ -27,7 +33,7 @@ class Hud(Entity):
         corner = window.top_right + Vec3(-0.02 - TASK_SIZE[0], -0.02, 0)
         self._task_panel = self._panel(corner, TASK_SIZE)
         self._task_title = Text(
-            TITLE, parent=self, position=corner + Vec3(0.015, -0.010, 0), color=color.hex(GOLD_COLOR),
+            parent=self, position=corner + Vec3(0.015, -0.010, 0), color=color.hex(GOLD_COLOR),
             scale=0.9, font=TITLE_FONT,
         )
         self._task = Text(parent=self, position=corner + Vec3(0.015, -0.045, 0))
@@ -49,6 +55,7 @@ class Hud(Entity):
         self._hp_text = Text(
             parent=self._life, origin=(0, 0), position=(0, left.y, -1), scale=0.9, font=TITLE_FONT
         )
+        self._boss = self._make_boss_bar(Vec3(0, 0.435, 0))
         self._food = self._make_food(Vec3(HP_BAR_SIZE[0] / 2 + 0.03, left.y, 0))
         self._hint = Text(parent=self, origin=(0, 0), position=(0, -0.30, -1), scale=1.2)
         self._hint_back = self._strip(self._hint)
@@ -59,7 +66,9 @@ class Hud(Entity):
         self._set(self._hint, hint, self._hint_back)
         set_enabled(self._life, not is_talking)  # the conversation needs this place
         set_enabled(self._food, state.quest.has_food and not is_talking)
-        task = task_text(state.quest)
+        self._show_boss(None if is_talking else self._foe(state))
+        task = task_text(state.quest, bool(state.living_enemies))
+        self._set(self._task_title, task_title(state.quest))
         self._set(self._task, task)
         self._task_panel.enabled = self._task_title.enabled = bool(task)
         self._set(
@@ -75,6 +84,39 @@ class Hud(Entity):
             self._set(self._hp_text, f"HP {player.hp} / {player.stats.max_hp}")
             self._set(self._message, "" if player.is_alive else "Žuvai! Tuoj atgimsi...",
                       self._message_back)
+
+    def _make_boss_bar(self, middle: Vec3) -> Entity:
+        """The name of the enemy and a long bar under it."""
+        boss = Entity(parent=self, position=middle, enabled=False)
+        width, height = BOSS_BAR_SIZE
+        Entity(parent=boss, model="quad", color=color.rgba(0.05, 0.04, 0.03, 0.8), z=1,
+               scale=(width + 0.012, height + 0.012))
+
+        def fill(hex_color: str, z: float) -> Entity:
+            return Entity(parent=boss, model="quad", color=color.hex(hex_color), origin=(-0.5, 0),
+                          position=(-width / 2, 0, z), scale=BOSS_BAR_SIZE)
+
+        self._boss_wound, self._boss_fill = fill("#f0d9b0", 0), fill(ENEMY_COLOR, -0.1)
+        Text(CYCLOPS, parent=boss, origin=(0, 0), position=(0, 0.034, -0.2), scale=1.25, font=TITLE_FONT)
+        return boss
+
+    @staticmethod
+    def _foe(state: GameState) -> Unit | None:
+        """The cyclops, unless he is far away and came for somebody else."""
+        boss, player = state.boss, state.player
+        if boss and player and (
+            state.quest.awaits_cyclops or distance(boss.position, player.position) < BOSS_BAR_FROM
+        ):
+            return boss
+        return None
+
+    def _show_boss(self, unit: Unit | None) -> None:
+        set_enabled(self._boss, unit is not None)
+        if unit:
+            width = BOSS_BAR_SIZE[0] * unit.hp / unit.stats.max_hp
+            self._boss_fill.scale_x = width
+            slower = self._boss_wound.scale_x - WOUND_SPEED * time.dt
+            self._boss_wound.scale_x = max(width, slower)
 
     def _make_food(self, left: Vec3) -> Entity:
         """The bundle from Aithra: a tied piece of cloth, and the key that eats what is inside."""

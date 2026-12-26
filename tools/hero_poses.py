@@ -3,7 +3,7 @@
 Used by convert_hero.py and convert_heroine.py inside Blender. All places are (left, up, forward) in map tiles,
 measured from the ground between the feet. X is to the hero's left, Y is up, Z is forward.
 """
-from math import asin, cos, pi, radians, sin
+from math import asin, atan2, cos, degrees, pi, radians, sin
 
 import bpy
 from mathutils import Matrix, Quaternion, Vector
@@ -38,18 +38,26 @@ def basis(first: Vector, second: Vector) -> Matrix:
 class Poser:
     """Moves the bones of one armature. Create it while the walk animation is still playing."""
 
-    def __init__(self, armature, scene, share: float = 1.0) -> None:
-        """share: how tall this body is compared with the hero. All places are given as if it was his."""
+    def __init__(self, armature, scene, share: float = 1.0, toes_out: float = 0.0) -> None:
+        """share: how tall this body is compared with the hero. All places are given as if it was his.
+
+        toes_out: how many degrees the foot that we see points more outward than its bone.
+        """
         self.share = share
+        self.toes_out = toes_out
         self.armature = armature
         self.scene = scene
         self.bones = armature.pose.bones
         self.size = armature.matrix_world.to_scale().x / share  # bones are measured in other units
         self.bend_ways = self._learn_bend_ways()
         self.standing: dict[str, Matrix] = {}
+        self.standing_turns: dict[str, Matrix] = {}  # the same, but seen from the ground
         self.feet: dict[str, Vector] = {}
         self.rest_heights: dict[str, float] = {}
         self.foot_turns: dict[str, Matrix] = {}
+        self.feet_ways: dict[str, Vector] = {}  # from the ankle to the toes
+        self.foot_slope = 0.0  # degrees; how much a foot goes down from the ankle to the toes while standing
+        self.straight: dict[str, Matrix] = {}  # standing with the arms to the sides, as the model was made
         self.fists: dict[str, Quaternion] = {}  # the fingers around a shaft
         self._last_turns: dict[str, Quaternion] = {}
         self._thumb_ways: dict[str, int] = {}
@@ -177,10 +185,22 @@ class Poser:
 
     def remember_standing(self) -> None:
         self.standing = {b.name: b.matrix_basis.copy() for b in self.bones}
+        self.standing_turns = {name: self.bone(name).matrix.to_3x3().normalized() for name in ("Spine2", "Neck", "Head")}
         for side in ("Left", "Right"):
             self.feet[side] = self.place(f"{side}Foot")
             self.foot_turns[side] = self.bone(f"{side}Foot").matrix.to_3x3()
+            self.feet_ways[side] = self.place(f"{side}ToeBase") - self.place(f"{side}Foot")
         self.rest_heights = {part: self.place(f"Left{part}").y for part in ("Foot", "ToeBase")}
+
+    def remember_straight(self) -> None:
+        self.straight = {b.name: b.matrix_basis.copy() for b in self.bones}
+        way = self.place("LeftToeBase") - self.place("LeftFoot")
+        self.foot_slope = degrees(atan2(-way.y, way.z))
+
+    def stand_straight(self) -> None:
+        for b in self.bones:
+            b.matrix_basis = self.straight[b.name]
+        update()
 
     def stand(self) -> None:
         for b in self.bones:
@@ -195,6 +215,16 @@ class Poser:
         pivot = Matrix.Translation(b.head)
         b.matrix = pivot @ Matrix.Rotation(radians(degrees), 4, axis) @ pivot.inverted() @ b.matrix
         update()
+
+    def look_down(self, down: float) -> None:
+        """The face looks straight forward and this many degrees down, wherever the chest is turned."""
+        chest = self.bone("Spine2").matrix.to_3x3() @ self.standing_turns["Spine2"].transposed()
+        wanted = Matrix.Rotation(radians(down), 3, X)
+        for name, part in (("Neck", 0.5), ("Head", 1.0)):
+            b = self.bone(name)
+            way = chest.to_quaternion().slerp(wanted.to_quaternion(), part).to_matrix()
+            b.matrix = Matrix.Translation(b.head) @ (way @ self.standing_turns[name]).to_4x4()
+            update()
 
     def shift_hips(self, offset) -> None:
         hips = self.bone("Hips")
@@ -226,18 +256,45 @@ class Poser:
         lower.matrix = pivot @ now.rotation_difference(way2).to_matrix().to_4x4() @ pivot.inverted() @ lower.matrix
         update()
 
-    def put_foot(self, side: str, place, heel_up: float = 0.0) -> None:
-        """place is how far the foot is from where it is while standing. The toes stay on the ground."""
-        target = self.feet[side] + Vector(place)
-        for _ in range(2):  # first see how deep the toes would go, then lift the whole foot
-            self._bend(f"{side}Leg", target, KNEE_WAY)
-            self._turn_foot(side, heel_up)
-            target.y += self.rest_heights["ToeBase"] + place[1] - self.place(f"{side}ToeBase").y
-        self.turn(f"{side}ToeBase", -heel_up, X)
+    def put_foot(self, side: str, place, heel_up: float = 0.0, out: float = 0.0) -> None:
+        """place is how far the foot is from where it is while standing. The toes stay on the ground.
 
-    def _turn_foot(self, side: str, heel_up: float) -> None:
+        out: how many degrees the foot and the knee are turned away from the other leg.
+        """
+        target = self.feet[side] + Vector(place)
+        aside = Matrix.Rotation(radians(out if side == "Left" else -out), 3, Y)
+        for _ in range(2):  # first see how deep the toes would go, then lift the whole foot
+            self._bend(f"{side}Leg", target, aside @ KNEE_WAY)
+            self._turn_foot(side, heel_up, aside)
+            target.y += self.rest_heights["ToeBase"] + place[1] - self.place(f"{side}ToeBase").y
+        self.turn(f"{side}ToeBase", -heel_up, aside @ Vector((1, 0, 0)))
+
+    def plant_foot(self, side: str, place: Vector, heel_up: float = 0.0, out: float | None = None) -> None:
+        """Keep the foot on this place of the ground. The toes stay flat.
+
+        out: how many degrees it is turned away from the other foot. None = the way it already is.
+        """
+        way = self.place(f"{side}ToeBase") - self.place(f"{side}Foot")
+        if out is not None:
+            out -= self.toes_out
+            way = Matrix.Rotation(radians(out if side == "Left" else -out), 3, Y) @ Vector((0, 0, 1))
         foot = self.bone(f"{side}Foot")
-        turned = Matrix.Rotation(radians(heel_up), 3, X) @ self.foot_turns[side]
+        rest = self.foot_turns[side]
+        rest_way = self.feet_ways[side]
+        aside = Matrix.Rotation(atan2(way.x, way.z) - atan2(rest_way.x, rest_way.z), 3, Y)
+        axis = Vector((way.z, 0, -way.x)).normalized()  # to the left of the foot
+        lift = Matrix.Rotation(radians(heel_up), 3, axis)
+        to_toes = aside @ rest_way
+        ankle = Vector((place.x, self.rest_heights["Foot"] + place.y, place.z)) + to_toes - lift @ to_toes
+        seen = Matrix.Rotation(radians(self.toes_out if side == "Left" else -self.toes_out), 3, Y)
+        self._bend(f"{side}Leg", ankle, seen @ Vector((way.x, 0, way.z)))
+        foot.matrix = Matrix.Translation(foot.head) @ (lift @ aside @ rest).to_4x4()
+        update()
+        self.turn(f"{side}ToeBase", -heel_up, axis)
+
+    def _turn_foot(self, side: str, heel_up: float, aside: Matrix) -> None:
+        foot = self.bone(f"{side}Foot")
+        turned = aside @ Matrix.Rotation(radians(heel_up), 3, X) @ self.foot_turns[side]
         foot.matrix = Matrix.Translation(foot.head) @ turned.to_4x4()
         update()
 
@@ -267,6 +324,10 @@ class Poser:
         if stick:
             self._close_hand(side, Vector(stick).normalized(), closed)
 
+    def thumb_way(self, side: str) -> Vector:
+        """Where a shaft in this hand would point if the wrist did not turn at all."""
+        return self._hand_axes(side)[2]
+
     def _turn_wrist(self, side: str, stick: Vector) -> None:
         """Turn the forearm and bend the wrist, so that the shaft lies across the palm."""
         arm = (self.bone(f"{side}Hand").head - self.bone(f"{side}ForeArm").head).normalized()
@@ -290,13 +351,13 @@ class Poser:
     # --- Whole poses ---
 
     def pose(self, hips=(0, 0, 0), yaw=0.0, lean=0.0, twist=0.0, nod=0.0, left_foot=(0, 0, 0),
-             right_foot=(0, 0, 0), left_heel=0.0, right_heel=0.0) -> None:
+             right_foot=(0, 0, 0), left_heel=0.0, right_heel=0.0, left_out=0.0, right_out=0.0) -> None:
         """The body without the arms. lean bends the back forward, twist turns the chest to the left."""
         self.stand()
         self.shift_hips(hips)
         self.turn("Hips", yaw, Y)
-        self.put_foot("Left", left_foot, left_heel)
-        self.put_foot("Right", right_foot, right_heel)
+        self.put_foot("Left", left_foot, left_heel, left_out)
+        self.put_foot("Right", right_foot, right_heel, right_out)
         for name, share in (("Spine", 0.4), ("Spine1", 0.35), ("Spine2", 0.25)):
             self.turn(name, lean * share, X)
             self.turn(name, twist * share, Y)
@@ -340,61 +401,6 @@ class Poser:
             hold(hands)
             self.save(frame)
         return action
-
-    def swing_arm(self, side: str, forward: float, bend: float) -> None:
-        """An arm of a runner: how far the upper arm is forward and how much the elbow is bent."""
-        shoulder = self.place(f"{side}Arm")
-        out = 1 if side == "Left" else -1
-        upper, lower = radians(forward), radians(forward + bend)
-        elbow = shoulder + Vector((0.06 * out, -cos(upper) * 0.27, sin(upper) * 0.27))
-        palm = elbow + Vector((-0.05 * out, -cos(lower) * 0.33, sin(lower) * 0.33))
-        self.put_hand(side, palm, elbow=(0.35 * out, 0, -1))
-
-    def make_run(self, name: str, hold) -> object:
-        """hold(phase) moves the arms; phase goes from 0 to 1 during two steps."""
-        action = self.start_action(name)
-        frames = 16
-        for frame in range(frames + 1):
-            phase = frame / frames % 1
-            swing = cos(2 * pi * phase)  # 1 = the right foot lands
-            self.stand()
-            self.turn("Hips", 7 * swing, Y)
-            for side, start in (("Right", 0), ("Left", 0.5)):
-                thigh, knee, heel = (_around(line, phase + start) for line in (THIGH, KNEE, HEEL))
-                self.turn(f"{side}UpLeg", -thigh, X)
-                self.turn(f"{side}Leg", knee, X)
-                self._turn_foot(side, heel)
-            self._land(0.045 * max(0.0, sin(2 * pi * (phase * 2 - 0.62))))
-            for bone_name in ("Spine", "Spine1", "Spine2"):
-                self.turn(bone_name, 4, X)
-                self.turn(bone_name, -5 * swing, Y)
-            self.turn("Head", -8, X)
-            self.turn("Head", 7 * swing, Y)
-            hold(phase)
-            self.save(frame + 1)
-        return action
-
-    def _land(self, height: float) -> None:
-        """Move the whole body up or down, so its lowest foot is at this height."""
-        lowest = min(
-            self.place(f"{side}{part}").y - self.rest_heights[part]
-            for side in ("Left", "Right") for part in ("Foot", "ToeBase")
-        )
-        self.shift_hips((0, height - lowest, 0))
-
-
-# One leg during two steps of a run, at eight equal moments from the landing. Degrees.
-THIGH = (32, 14, -8, -26, -16, 12, 38, 44)  # forward
-KNEE = (16, 36, 26, 18, 62, 98, 92, 48)  # bent
-HEEL = (-6, 0, 14, 42, 50, 40, 18, 0)  # raised
-
-
-def _around(line: tuple[float, ...], phase: float) -> float:
-    """A smooth curve through the values, which repeats."""
-    place = phase % 1 * len(line)
-    i, t = int(place), place % 1
-    a, b, c, d = (line[(i + shift) % len(line)] for shift in (-1, 0, 1, 2))
-    return b + 0.5 * t * (c - a + t * (2 * a - 5 * b + 4 * c - d + t * (3 * (b - c) + d - a)))
 
 
 def _mix(a, b, part: float):

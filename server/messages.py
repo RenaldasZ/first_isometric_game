@@ -121,6 +121,7 @@ class UnitInfo(BaseModel):
     position: Tile
     direction: Direction
     hp: int
+    max_hp: int
     profile: Profile | None = None  # only players have one
     is_armed: bool  # new players have empty hands
 
@@ -166,6 +167,18 @@ class AttackEvent(BaseModel):
     type: Literal["attack"] = "attack"
     id: str
     target_id: str
+
+
+class SlamEvent(BaseModel):
+    """A cyclops lifts his club to strike the ground around him."""
+
+    type: Literal["slam"] = "slam"
+    id: str
+
+
+class RoarEvent(BaseModel):
+    type: Literal["roar"] = "roar"
+    id: str
 
 
 class ArmedEvent(BaseModel):

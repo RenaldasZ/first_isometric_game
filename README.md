@@ -1,7 +1,7 @@
 # first_isometric_game
 
 A 3D isometric multiplayer game prototype. Players share a 40x40 map, see each other in real time
-and fight a cyclops together. Everyone first makes a character: looks, a keepsake and a name.
+and fight the cyclopes who come from the sea. Everyone first makes a character: looks, a keepsake and a name.
 The client is written with Ursina, the server with Litestar, and they talk over WebSockets.
 
 ## Run
@@ -40,8 +40,8 @@ To be another person on the same computer, use another key file: `python -m clie
 - **Left mouse button**: walk to a tile (hold to follow the cursor), or click an enemy to attack it,
   or click Aithra to talk, a ripe vegetable to pick it, the pitchfork to take it, or loose hay to rake it
 - **E**: talk to Aithra, pick a vegetable, take the pitchfork or rake hay when you are near
-- **F**: eat the bread and cheese from Aithra, which heals you once
-- **Space** (hold): attack the nearest enemy in reach
+- **F**: eat the bread and cheese from Aithra, which heals you once; she gives more
+- **Space** (hold): attack the nearest enemy in reach. Run out of the red circle before the cyclops strikes the ground!
 - **Mouse wheel**: zoom
 
 ## Tests
@@ -57,7 +57,7 @@ shared/
 ├── world.py            # map size, directions and movement rules used by both sides
 ├── profile.py          # a player's name, looks and keepsake, and what may be chosen
 ├── units.py            # strength of players and enemies: HP, speed, damage, keepsake bonuses
-├── quests.py           # the morning's work: vegetables, the pitchfork and hay
+├── quests.py           # the tasks: vegetables, the pitchfork, hay and the cyclops
 └── pathfinding.py      # A* search
 
 server/
@@ -66,6 +66,7 @@ server/
 ├── game.py             # connects the world to the network, runs the clock
 ├── world.py            # rules: moving, fighting, dying, healing, coming back
 ├── enemy.py            # how the cyclops thinks
+├── invasion.py         # when he comes from the sea, and who has beaten him
 ├── storage.py          # saves everyone's characters in a file
 ├── messages.py         # message formats
 └── config.py           # settings from environment variables
@@ -77,6 +78,7 @@ client/
 ├── core/                   # game rules on the client, no graphics
 │   ├── key.py              # the secret key that tells the server who you are
 │   ├── network.py          # WebSocket connection on a background thread
+│   ├── pace.py             # keeps the time between frames even
 │   ├── state.py            # local copy of the world, move prediction
 │   ├── unit.py             # a player or an enemy and its smooth movement
 │   └── input.py            # turns keys and clicks into steps
@@ -101,6 +103,8 @@ client/
 │   ├── plants.py           # bushes, cypresses, flowers, leaves
 │   ├── tree.py             # olive tree in the middle of the map
 │   ├── light.py            # sun and shadows
+│   ├── storm.py            # dark light, rain and lightning while a cyclops is here
+│   ├── effects.py          # dust, drops, sparks, rings and a shaking camera
 │   ├── textures.py         # loads the pictures of grass, sand, stone and wood
 │   ├── noise_map.py        # random pattern for waves and patches of color
 │   ├── meshes.py           # joins many small shapes into one, which is faster to draw
@@ -112,6 +116,8 @@ client/
 ├── scenes/
 │   ├── game_scene.py       # connects everything, camera
 │   ├── aithra.py           # the woman by the olive tree
+│   ├── cyclops_attack.py   # his coming from the sea and his last words
+│   ├── cyclops_effects.py  # what shakes, splashes and flies around him
 │   ├── garden_work.py      # which vegetable the player picks, and its way to the basket
 │   ├── pitchfork.py        # the pitchfork by the house
 │   └── hay_work.py         # which hay the player rakes
@@ -122,7 +128,7 @@ client/
     ├── conversation_window.py  # a conversation, line by line
     ├── pointer.py          # golden arrow that shows where to go
     ├── curtain.py          # dark screen with a line of the story
-    └── hud.py              # status, your HP, help
+    └── hud.py              # status, your HP, HP of the cyclops, help
 
 assets/models/hero.glb      # model of the men and the cyclops, made by tools/convert_hero.py
 assets/models/heroine.glb   # model of the women, made by tools/convert_heroine.py
@@ -133,7 +139,12 @@ tools/hero_outfit.py        # hair, beards and clothes
 tools/convert_heroine.py    # Blender script: a woman made with the MPFB extension -> game model
 tools/heroine_outfit.py     # her face, hair and clothes
 tools/hero_moves.py         # standing, running, working and fighting, the same for both
+tools/hero_work.py          # raking, picking vegetables and taking the pitchfork, copied from recordings
 tools/hero_poses.py         # bends elbows and knees, keeps hands on the pitchfork
+tools/recorded/             # recorded movements of real people
+tools/recordings.py         # reads those recordings
+tools/follow_recording.py   # makes our people move the same way
+tools/export_model.py       # saves a finished model for the game
 tools/make_textures.py      # Blender script that makes the textures
 tools/make_fonts.py         # makes the fonts bolder
 docs/                       # the story and the plan, in Lithuanian
@@ -142,3 +153,8 @@ tests/
 
 The server decides where everyone is, who gets hurt and who dies. The client moves its own player immediately and corrects itself
 if the server's reply disagrees.
+
+## Thanks
+
+The recordings of running, standing and working come from mocap.cs.cmu.edu (Carnegie Mellon University).
+The database was created with funding from NSF EIA-0196217.

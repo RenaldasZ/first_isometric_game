@@ -6,6 +6,7 @@ from shared.quests import Stage
 
 HERO = "HERO"
 AITHRA = "Aitra"
+CYCLOPS = "Ciklopas"
 
 Conversation = tuple[tuple[str, str], ...]
 
@@ -39,7 +40,34 @@ AITHRA_TASK: dict[Stage, Conversation] = {
         (AITHRA, "Šakes pasilik. Geroms rankoms jos pravers."),
         (AITHRA, "Pailsėk. Tik nuo kranto laikykis atokiau."),
     ),
+    "done": (
+        (AITHRA, "Girdi? Žuvėdros nutilo. Negerai."),
+    ),
+    "won": (
+        (HERO, "Jis sakė, kad kvepiu jūra."),
+        (AITHRA, "(ilgai tyli)"),
+        (AITHRA, "Aš nesu tavo motina. Tave atnešė banga. Tave ir visus kitus."),
+        (HERO, "O tėvas?"),
+        (AITHRA, "Jis jums visiems tas pats. Daugiau pasakys akmuo, ne aš."),
+        (HERO, "O jei akmens nepakelsiu?"),
+        (AITHRA, "Tada liksi čia, su manimi. Kiekvieną vakarą meldžiu, kad nepakeltum."),
+    ),
 }
+
+# While a cyclops is on the island.
+AITHRA_AFRAID: Conversation = (
+    (AITHRA, "Ne dabar! Bėk, slėpkis!"),
+)
+CYCLOPS_COMES: Conversation = (
+    (AITHRA, "Bėkit visi! Čia ne jūsų kova!"),
+    (HERO, "O kieno? Tesėjo čia nėra."),
+)
+CYCLOPS_FALLS: Conversation = (
+    (CYCLOPS, "(pauosto orą)"),
+    (CYCLOPS, "Jūra... Jūs visi kvepiat jūra. Jis sakė, kad jūsų čia bus daug."),
+    (HERO, "Kas – jis?"),
+    (CYCLOPS, "(nebeatsako)"),
+)
 
 # When the player comes back without food.
 AITHRA_FOOD: Conversation = (
@@ -53,6 +81,6 @@ AITHRA_LATER: tuple[Conversation, ...] = (
         (HERO, "Tu vis žiūri į jūrą."),
         (AITHRA, "Kažkas juk turi ją stebėti."),
     ),
-    ((AITHRA, "Šiandien jau padirbėjai. Rytoj vėl bus darbo."),),
+    ((AITHRA, "Pailsėk. Šiandien padarei daugiau, nei drįsčiau prašyti."),),
     ((AITHRA, "Toli neik. Ir nuo kranto laikykis atokiau."),),
 )

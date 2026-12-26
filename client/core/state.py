@@ -26,6 +26,11 @@ class GameState:
     def living_enemies(self) -> dict[str, Unit]:
         return {i: u for i, u in self.units.items() if u.kind != "player" and u.is_alive}
 
+    @property
+    def boss(self) -> Unit | None:
+        """The living cyclops, if there is one."""
+        return next(iter(self.living_enemies.values()), None)
+
     def predict_move(self, direction: Direction) -> None:
         """Move the local player right away instead of waiting for the server's reply."""
         target = neighbor(self.player.tile, direction)
@@ -55,6 +60,10 @@ class GameState:
                 target = self.units.get(message["target_id"])
                 if target:
                     unit.attack(target)
+            case "slam" if unit:
+                unit.slams_made += 1
+            case "roar" if unit:
+                unit.roars_made += 1
             case "armed" if unit:
                 unit.take_pitchfork()
             case "rake" if unit and unit is not self.player:
@@ -85,5 +94,5 @@ class GameState:
         profile = Profile(**info["profile"]) if info.get("profile") else None
         return Unit(
             tuple(info["position"]), info["direction"], info["kind"], info["hp"], profile,
-            info["is_armed"],
+            info["is_armed"], info.get("max_hp"),
         )

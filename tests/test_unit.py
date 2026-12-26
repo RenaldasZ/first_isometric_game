@@ -32,5 +32,21 @@ class UnitTest(unittest.TestCase):
         self.assertFalse(unit.is_moving)
 
 
+    def test_player_slows_down_only_at_the_end(self):
+        unit = Unit((0, 0))
+        steps, paces = 0, []
+        while unit.is_moving or not steps:
+            if unit.is_ready_for_step and steps < 4:
+                steps += 1
+                unit.move_to((steps, 0))
+            unit.update(1 / 60)
+            paces.append((unit.position[0], unit.pace))
+        self.assertTrue(all(pace == 1 for x, pace in paces if x < 3.5))
+        self.assertLess(paces[-1][1], 0.5)
+        self.assertEqual(unit.position, (4, 0))
+        unit.update(1 / 60)
+        self.assertEqual(unit.pace, 0)
+
+
 if __name__ == "__main__":
     unittest.main()

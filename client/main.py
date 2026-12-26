@@ -9,6 +9,7 @@ from ursina import Ursina, scene
 from client.config import KEY_FILE, SERVER_URL, WINDOW_SIZE
 from client.core.key import load_key
 from client.core.network import Network
+from client.core.pace import keep_pace, prepare_pace
 from client.scenes.game_scene import GameScene
 
 
@@ -28,9 +29,11 @@ def main() -> None:
 
     # Smooth edges. This must be requested before the window opens.
     loadPrcFileData("", "framebuffer-multisample 1\nmultisamples 4")
+    prepare_pace()
     app = Ursina(
         title="Isometric Multiplayer", size=WINDOW_SIZE, borderless=False, development_mode=False
     )
+    keep_pace(app)
     scene.setAntialias(AntialiasAttrib.MMultisample)
 
     network = Network(args.server, load_key(args.key))

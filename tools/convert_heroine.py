@@ -17,8 +17,10 @@ from bl_ext.user_default.mpfb.services.targetservice import TargetService
 from mathutils import Matrix, Quaternion, Vector
 
 sys.path.append(str(Path(__file__).parent))
+from export_model import export  # noqa: E402
 from hero_moves import make_moves  # noqa: E402
 from hero_poses import Poser  # noqa: E402
+from hero_work import rake_gently  # noqa: E402
 from heroine_outfit import dress  # noqa: E402
 
 HEIGHT, HERO_HEIGHT = 1.65, 1.75  # in map tiles
@@ -194,19 +196,11 @@ for item in imported:
 # --- Everything else she does the same way as the hero, only in her own size ---
 body.hide_viewport = True
 poser = Poser(armature, scene, HEIGHT / HERO_HEIGHT)
-moves = make_moves(poser, first, FEET_CLOSER)
+moves = make_moves(poser, first, rake_gently, FEET_CLOSER)
 for item in parts:
     item.hide_viewport = False
 
 # --- Export ---
-for action in (walk, *moves.values()):
-    track = armature.animation_data.nla_tracks.new()
-    track.name = action.name
-    track.strips.new(action.name, 1, action)
-armature.animation_data.action = None
-bpy.ops.export_scene.gltf(
-    filepath=target, export_format="GLB", export_animation_mode="NLA_TRACKS",
-    export_vertex_color="ACTIVE", export_all_vertex_colors=False, export_yup=True,
-)
+export(armature, (walk, *moves.values()), target)
 for part in parts:
     print("Triangles:", part.name, sum(len(p.vertices) - 2 for p in part.data.polygons))

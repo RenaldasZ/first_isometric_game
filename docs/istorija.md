@@ -93,13 +93,13 @@ Tamsu, audra rimsta. Aitra su žibintu randa ant kranto pintinę.
 > **Aitra:** Lygios kupetos. Tesėjas tam niekada neturėjo kantrybės.
 > Šakes pasilik. Geroms rankoms jos pravers. Pailsėk. Tik nuo kranto laikykis atokiau.
 
-**2. Riaumojimas.** Į salą išlipa ciklopas.
+**2. Riaumojimas.** Dangus aptemsta, pradeda lyti. Iš jūros į salą išlipa ciklopas ir suriaumoja.
 
 > **Aitra:** Bėkit visi! Čia ne jūsų kova!
 >
 > **Tu:** O kieno? Tesėjo čia nėra.
 
-*Žaidėjas išmoksta pulti ir atsitraukti nuo smūgio. Kiti žaidėjai gali padėti.*
+*Žaidėjas išmoksta pulti, atsitraukti nuo smūgio ir išbėgti iš raudono rato. Ciklopui kritus audra nurimsta. Kiti žaidėjai gali padėti.*
 
 **3. Ciklopo žodžiai.** Krisdamas ciklopas pauosto orą.
 
@@ -111,6 +111,8 @@ Ciklopas neatsako.
 
 **4. Alyvmedis.** Aitra pasako dalį tiesos.
 
+> **Tu:** Jis sakė, kad kvepiu jūra.
+>
 > **Aitra:** Aš nesu tavo motina. Tave atnešė banga. Tave ir visus kitus.
 >
 > **Tu:** O tėvas?

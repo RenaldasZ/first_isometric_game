@@ -108,8 +108,10 @@ class CombatTest(unittest.TestCase):
         self.run_time(1, enemy_thinks=True)
         self.player.position = (39, 39)
         self.world.set_hp(self.cyclops, 30)
-        self.run_time(25, enemy_thinks=True)
+        self.run_time(20, enemy_thinks=True)
         self.assertLessEqual(distance(self.cyclops.position, CYCLOPS_HOME), 3)
+        self.assertLess(self.cyclops.hp, CYCLOPS.max_hp)  # wounds heal slowly
+        self.run_time(CYCLOPS.max_hp, enemy_thinks=True)
         self.assertEqual(self.cyclops.hp, CYCLOPS.max_hp)
 
 
