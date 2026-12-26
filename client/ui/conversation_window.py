@@ -4,8 +4,10 @@ from ursina import Entity, Text, camera, color, window
 
 from client.config import GOLD_COLOR
 from client.story.conversations import HERO, Conversation
+from client.ui.lettering import title_font, write_wrapped
 
-SIZE = (1.1, 0.20)
+WIDTH, HEIGHT = 1.2, 0.235  # there is room for two lines of words
+MARGIN = 0.03
 NEXT_KEYS = ("space", "enter", "e", "left mouse down")
 
 
@@ -15,18 +17,20 @@ class ConversationWindow(Entity):
     def __init__(
         self, conversation: Conversation, hero_name: str, on_end: Callable[[], None]
     ) -> None:
-        super().__init__(parent=camera.ui, position=(0, window.bottom.y + 0.19, -3))
+        super().__init__(parent=camera.ui, position=(0, window.bottom.y + 0.205, -3))
         self.conversation = conversation
         self.hero_name = hero_name
         self.on_end = on_end
         self.line_number = 0
-        Entity(parent=self, model="quad", color=color.rgba(0.05, 0.04, 0.03, 0.97), scale=SIZE)
-        left, top = -SIZE[0] / 2 + 0.03, SIZE[1] / 2 - 0.025
+        width = min(WIDTH, window.aspect_ratio - 0.04)  # a narrow window has less room
+        Entity(parent=self, model="quad", color=color.rgba(0.05, 0.04, 0.03, 0.97), scale=(width, HEIGHT))
+        left, top = -width / 2 + MARGIN, HEIGHT / 2 - 0.02
+        self.words_width = width - 2 * MARGIN
         self.speaker = Text("", parent=self, position=(left, top, -1), scale=1.1)
-        self.words = Text("", parent=self, position=(left, top - 0.05, -1), scale=1.5)
+        self.words = Text("", parent=self, position=(left, top - 0.05, -1), scale=1.45, line_height=1.05)
         Text(
             "Tarpas arba pelė: toliau     Esc: baigti", parent=self, origin=(0.5, 0), scale=0.75,
-            position=(SIZE[0] / 2 - 0.03, -SIZE[1] / 2 + 0.022, -1),
+            position=(width / 2 - MARGIN, -HEIGHT / 2 + 0.022, -1),
             color=color.rgba(0.80, 0.76, 0.68, 1),
         )
         self._show_line()
@@ -44,6 +48,8 @@ class ConversationWindow(Entity):
     def _show_line(self) -> None:
         speaker, words = self.conversation[self.line_number]
         is_hero = speaker == HERO
-        self.speaker.text = self.hero_name if is_hero else speaker
+        name = self.hero_name if is_hero else speaker
+        self.speaker.font = title_font(name)
+        self.speaker.text = name
         self.speaker.color = color.white if is_hero else color.hex(GOLD_COLOR)
-        self.words.text = words
+        write_wrapped(self.words, words, self.words_width)

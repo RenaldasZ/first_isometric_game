@@ -28,9 +28,11 @@ Po kiekvieno žingsnio žaidimas veikia, ir jį galima išbandyti.
       Kiekvienas žaidėjas turi savo eigą, serveris ją prisimena.
       Kai kas nors grėbia, kiti mato judesį, bet ne kupetas: kiekvienas mato savo.
 - [x] **5b. Daržovės.** Pirmas Aitros darbas visiems: prirauti pilną krepšį ropių, kopūstų ir svogūnų.
-      Už tai ji duoda ryšulėlį su duona ir sūriu: vieną kartą atstato 60 gyvybių (klavišas F).
+      Už tai ji duoda ryšulėlį su duona ir sūriu: atstato 60 gyvybių (klavišas F).
+      Suvalgius reikia grįžti pas Aitrą, ir ji duoda naują. Vienu metu galima turėti tik vieną.
       Šieno grėbimas eina po to, nes su juo žaidėjas gauna ginklą – šakes.
 - [ ] **6. Ciklopo užpuolimas.** Jis išlipa iš jūros ir krisdamas pasako savo žodžius.
+      Kol užpuolimas vyksta, Aitra naujo ryšulėlio neduoda.
 - [ ] **7. Lygiai.** Patirtis už priešus ir silpnesni priešai, su kuriais galima sustiprėti.
 - [ ] **8. Akmuo ir dovana.** Pakelti galima tik sustiprėjus. Dovana priklauso nuo daikto iš pintinės.
 - [ ] **9. Naktis ir banga.** Skyriaus pabaiga.

@@ -23,7 +23,7 @@ AITHRA_TASK: dict[Stage, Conversation] = {
     ),
     "picked": (
         (HERO, "Krepšys pilnas."),
-        (AITHRA, "Ir nė vienos ropės nenutraukta. Tesėjas pusę palikdavo žemėje."),
+        (AITHRA, "Ir nė viena ropė nenutrūkusi. Tesėjas pusę palikdavo žemėje."),
         (AITHRA, "Imk ryšulėlį: duona ir sūris. Suvalgysi, kai pritrūks jėgų."),
         (AITHRA, "O dabar šienas. Jis pievoje, už laužo. Šakės prie namelio durų."),
     ),
@@ -36,10 +36,16 @@ AITHRA_TASK: dict[Stage, Conversation] = {
     "raked": (
         (HERO, "Šienas sugrėbtas."),
         (AITHRA, "Lygios kupetos. Tesėjas tam niekada neturėjo kantrybės."),
-        (AITHRA, "Šakes pasilik. Geram darbininkui jos pravers."),
+        (AITHRA, "Šakes pasilik. Geroms rankoms jos pravers."),
         (AITHRA, "Pailsėk. Tik nuo kranto laikykis atokiau."),
     ),
 }
+
+# When the player comes back without food.
+AITHRA_FOOD: Conversation = (
+    (AITHRA, "Tuščiomis keliauji? Imk duonos ir sūrio."),
+    (AITHRA, "Tesėjas irgi viską suvalgydavo dar prie durų."),
+)
 
 # When there is no work, she says one of these, in turn.
 AITHRA_LATER: tuple[Conversation, ...] = (

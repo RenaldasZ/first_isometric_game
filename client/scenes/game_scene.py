@@ -17,6 +17,7 @@ from client.ui.character_creator import CharacterCreator
 from client.ui.character_list import CharacterInfo, CharacterList
 from client.ui.curtain import Curtain
 from client.ui.hud import Hud
+from client.ui.lettering import load_fonts
 from client.ui.pointer import Pointer
 from client.world.bodies import prepare_bodies
 from client.world.boat import Boat
@@ -72,6 +73,7 @@ class GameScene(Entity):
         camera.rotation = (30, -45, 0)
         self._look_at((GRID_WIDTH / 2, GRID_HEIGHT / 2))
 
+        load_fonts()
         load_textures()
         prepare_bodies()
         self.island = Island()
@@ -281,7 +283,7 @@ class GameScene(Entity):
         if self.hud.aspect_ratio != window.aspect_ratio:  # the window has another shape now
             destroy_all(self.hud)
             self.hud = Hud()
-        self.hud.show(self.network.is_connected, self.state, self._hint())
+        self.hud.show(self.network.is_connected, self.state, self._hint(), self.aithra.is_talking)
 
     def _hint(self) -> str:
         """What the player can do right here."""

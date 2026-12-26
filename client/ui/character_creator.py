@@ -6,6 +6,7 @@ from ursina import Entity, Text, color
 
 from client.config import GOLD_COLOR
 from client.ui.character_panel import LEFT, QUIET_COLOR, CharacterPanel
+from client.ui.lettering import TITLE_FONT, shrink_to_fit, title_font
 from client.world.looks import CLOTH_COLORS, HAIR_COLORS, SKIN_COLORS
 from shared.profile import (
     NAME_LENGTH, Gender, HairStyle, Keepsake, Profile, is_good_name, is_name_character,
@@ -65,7 +66,10 @@ class NameField(Entity):
         self.on_change(name.strip())
 
     def _show(self) -> None:
+        self.label.font = title_font(self.name_text)
         self.label.text = self.name_text + "|"
+        self.label.scale = 1.4
+        shrink_to_fit(self.label, 0.66)
 
 
 class CharacterCreator(CharacterPanel):
@@ -149,7 +153,7 @@ class CharacterCreator(CharacterPanel):
                 lambda k=keepsake: self._choose(keepsake=k),
             )
             x = LEFT + 0.02
-            self.text(name, y + 0.052, 1.2, x=x)
+            self.text(name, y + 0.055, 1.1, x=x, font=TITLE_FONT)
             self.text(quote, y + 0.012, 0.9, QUIET_COLOR, x)
             self.text(_bonus_text(keepsake), y - 0.022, 0.9, color.hex(GOLD_COLOR), x)
         self.button("Toliau", (0.23, -0.38), (0.24, 0.07), self._go_on, is_main=True)

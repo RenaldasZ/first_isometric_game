@@ -27,7 +27,7 @@ class Quest:
     stage: Stage = "new"
     strokes: tuple[int, ...] = (0,) * len(HAY_TILES)  # how many each pile already got
     picked: tuple[bool, ...] = (False,) * len(VEGETABLES)  # which vegetables are in the basket
-    has_food: bool = False  # the bundle from Aithra; it can be eaten once
+    has_food: bool = False  # the bundle from Aithra; when it is eaten, she gives a new one
 
     @property
     def has_pitchfork(self) -> bool:
@@ -67,8 +67,18 @@ class Quest:
 
     # --- Aithra ---
 
+    @property
+    def gets_more_food(self) -> bool:
+        """The first bundle is the reward for the vegetables; later she refills an empty one.
+
+        A player who has news for her ("raked") tells it first and gets food the next time.
+        """
+        return not self.has_food and self.stage in ("fetching", "raking", "done")
+
     def after_talk(self) -> "Quest":
         """What changes when a conversation with Aithra ends."""
+        if self.gets_more_food:
+            return replace(self, has_food=True)
         match self.stage:
             case "new":
                 return replace(self, stage="picking")

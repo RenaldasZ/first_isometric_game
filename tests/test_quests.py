@@ -84,6 +84,31 @@ class MorningWorkTest(unittest.TestCase):
         self.assertEqual(self.player.hp, 10 + FOOD_HEALING)
         self.assertFalse(self.world.eat(self.player))
 
+    def eat(self):
+        self.world.set_hp(self.player, 10)
+        return self.world.eat(self.player)
+
+    def test_aithra_gives_new_food_only_when_the_old_is_eaten(self):
+        self.finish_vegetables()
+        self.assertFalse(self.talk())  # the bundle is still full
+        for _ in range(2):
+            self.assertTrue(self.eat())
+            self.assertTrue(self.talk())
+            self.assertTrue(self.player.quest.has_food)
+            self.assertEqual(self.player.quest.stage, "fetching")  # the task stays the same
+
+    def test_no_food_before_the_vegetables_are_picked(self):
+        self.talk()
+        self.assertFalse(self.talk())
+        self.assertFalse(self.player.quest.has_food)
+
+    def test_news_about_the_hay_comes_before_new_food(self):
+        self.player.quest = Quest(stage="raked")
+        self.assertTrue(self.talk())
+        self.assertEqual(self.player.quest, Quest(stage="done"))
+        self.assertTrue(self.talk())
+        self.assertEqual(self.player.quest, Quest(stage="done", has_food=True))
+
     def test_the_dead_do_not_eat(self):
         self.finish_vegetables()
         self.world.set_hp(self.player, 0)

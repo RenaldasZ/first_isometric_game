@@ -1,6 +1,7 @@
 from panda3d.core import NodePath
 from ursina import Entity, Text, Vec3, camera, color, destroy, scene
 
+from client.ui.lettering import TITLE_FONT
 from client.world.cleanup import set_enabled
 
 WIDTH, HEIGHT = 0.9, 0.09
@@ -48,7 +49,7 @@ def show_number(position: Vec3, text: str, hex_color: str, side: float) -> None:
     position = position + camera.right * side
     number = Text(
         text=text, parent=scene, position=position, rotation=camera.rotation,
-        origin=(0, 0), scale=13, color=color.hex(hex_color),
+        origin=(0, 0), scale=11, color=color.hex(hex_color), font=TITLE_FONT,
     )
     keep_on_top(number, 20)
     number.animate_position(position + Vec3(0, 0.8, 0), duration=NUMBER_TIME)

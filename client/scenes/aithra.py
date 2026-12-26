@@ -2,7 +2,7 @@ from collections.abc import Callable
 
 from client.config import FRIEND_COLOR
 from client.core.unit import Unit
-from client.story.conversations import AITHRA, AITHRA_LATER, AITHRA_TASK
+from client.story.conversations import AITHRA, AITHRA_FOOD, AITHRA_LATER, AITHRA_TASK
 from client.ui.conversation_window import ConversationWindow
 from client.world.character import Character
 from client.world.cleanup import destroy_all
@@ -45,7 +45,9 @@ class Aithra:
 
     def talk(self, player: Unit, quest: Quest) -> None:
         self.is_awaited = False
-        if quest.stage == "done":
+        if quest.gets_more_food:
+            conversation = AITHRA_FOOD
+        elif quest.stage == "done":
             conversation = AITHRA_LATER[self.times_chatted % len(AITHRA_LATER)]
             self.times_chatted += 1
         else:

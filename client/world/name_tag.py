@@ -1,9 +1,10 @@
 from ursina import Entity, Text, Vec3, camera, color, destroy, scene
 
+from client.ui.lettering import title_font
 from client.world.cleanup import set_enabled
 from client.world.health_bar import keep_on_top
 
-SIZE = 0.85  # as part of the zoom, so the name is equally big on the screen at any distance
+SIZE = 0.75  # as part of the zoom, so the name is equally big on the screen at any distance
 
 
 class NameTag:
@@ -12,7 +13,7 @@ class NameTag:
     def __init__(self, name: str, hex_color: str) -> None:
         self.text = Text(
             text=name, parent=scene, rotation=camera.rotation, origin=(0, 0),
-            color=color.hex(hex_color).tint(0.25),
+            color=color.hex(hex_color).tint(0.25), font=title_font(name),
         )
         self.width, self.height = self.text.width + 0.02, self.text.height + 0.008
         self.back = Entity(

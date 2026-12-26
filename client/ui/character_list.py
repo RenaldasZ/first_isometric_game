@@ -7,6 +7,7 @@ from ursina import color
 from client.config import GOLD_COLOR
 from client.ui.character_creator import KEEPSAKES
 from client.ui.character_panel import LEFT, QUIET_COLOR, CharacterPanel
+from client.ui.lettering import title_font
 from shared.profile import MAX_CHARACTERS, Profile
 
 ROW_HEIGHT = 0.12
@@ -60,7 +61,7 @@ class CharacterList(CharacterPanel):
         )
         row.on_mouse_enter = lambda: self.show_preview(profile, character.is_armed)
         x = LEFT + 0.02
-        self.text(profile.name, y + 0.035, 1.3, x=x)
+        self.text(profile.name, y + 0.040, 1.2, x=x, width=0.48, font=title_font(profile.name))
         if character.is_playing:
             self.text("Jau žaidžia kitame lange", y - 0.015, 0.9, QUIET_COLOR, x)
         else:

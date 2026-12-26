@@ -127,6 +127,7 @@ client/
 assets/models/hero.glb      # model of the men and the cyclops, made by tools/convert_hero.py
 assets/models/heroine.glb   # model of the women, made by tools/convert_heroine.py
 assets/textures/            # surfaces, made by tools/make_textures.py
+assets/fonts/               # Alegreya for reading, Cinzel for names and titles (free, OFL license)
 tools/convert_hero.py       # Blender script: Mixamo FBX -> game model
 tools/hero_outfit.py        # hair, beards and clothes
 tools/convert_heroine.py    # Blender script: a woman made with the MPFB extension -> game model
@@ -134,6 +135,7 @@ tools/heroine_outfit.py     # her face, hair and clothes
 tools/hero_moves.py         # standing, running, working and fighting, the same for both
 tools/hero_poses.py         # bends elbows and knees, keeps hands on the pitchfork
 tools/make_textures.py      # Blender script that makes the textures
+tools/make_fonts.py         # makes the fonts bolder
 docs/                       # the story and the plan, in Lithuanian
 tests/
 ```
