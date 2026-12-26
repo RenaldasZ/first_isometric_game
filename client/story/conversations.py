@@ -9,14 +9,23 @@ AITHRA = "Aitra"
 
 Conversation = tuple[tuple[str, str], ...]
 
-# What Aithra says while the hay is not finished: shared/quests.py explains the stages.
+# What Aithra says while the morning's work is not finished: shared/quests.py explains the stages.
 AITHRA_TASK: dict[Stage, Conversation] = {
     "new": (
         (AITHRA, "Vėl nakvojai prie jūros. Lygiai kaip Tesėjas."),
         (HERO, "Ar jis grįš?"),
         (AITHRA, "(žiūri į bangas ir nutyla)"),
-        (AITHRA, "Paimk šakes. Darbo daug."),
-        (AITHRA, "Jos prie namelio durų. Pievoje už laužo laukia šienas."),
+        (AITHRA, "Darbo daug. Eik į daržą prie namelio, prirauk daržovių vakarienei."),
+        (AITHRA, "Ropės, kopūstai, svogūnai. Tik pupų dar neliesk, jos žalios."),
+    ),
+    "picking": (
+        (AITHRA, "Daržas prie namelio. Tuščias krepšys vakarienės neišvirs."),
+    ),
+    "picked": (
+        (HERO, "Krepšys pilnas."),
+        (AITHRA, "Ir nė vienos ropės nenutraukta. Tesėjas pusę palikdavo žemėje."),
+        (AITHRA, "Imk ryšulėlį: duona ir sūris. Suvalgysi, kai pritrūks jėgų."),
+        (AITHRA, "O dabar šienas. Jis pievoje, už laužo. Šakės prie namelio durų."),
     ),
     "fetching": (
         (AITHRA, "Šakės prie namelio durų. Rankomis šieno nesugrėbsi."),
@@ -27,6 +36,7 @@ AITHRA_TASK: dict[Stage, Conversation] = {
     "raked": (
         (HERO, "Šienas sugrėbtas."),
         (AITHRA, "Lygios kupetos. Tesėjas tam niekada neturėjo kantrybės."),
+        (AITHRA, "Šakes pasilik. Geram darbininkui jos pravers."),
         (AITHRA, "Pailsėk. Tik nuo kranto laikykis atokiau."),
     ),
 }

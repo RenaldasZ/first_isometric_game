@@ -256,12 +256,22 @@ def hangs_from(top, bottom):
     return weights
 
 
+def lies_on_back(woman, top, bottom):
+    """Long hair: lower down it bends together with the back under it, also when she squats."""
+    def weights(p):
+        share = smooth(0, 0.8, (top - p.z) / (top - bottom))
+        back = {name: w for name, w in woman.bones_near(p).items() if name.startswith("Spine")} or {"Spine2": 1}
+        total = sum(back.values())
+        return {"Head": 1 - share, **{name: share * w / total for name, w in back.items()}}
+    return weights
+
+
 def make_loose_hair(woman):
     """Long wavy hair, parted in the middle. It frames the face and falls on the back."""
     part, head = Part("hair"), Head(woman)
     head.add_cap(part)
     chin, end = woman.eye.z - 0.105, 1.15
-    weights = hangs_from(chin + 0.03, end)
+    weights = lies_on_back(woman, chin + 0.03, end)
     locks, joints = 420, 22
     for n in range(locks):
         side = 1 if n % 2 else -1

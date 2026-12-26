@@ -10,9 +10,9 @@ from pydantic import BaseModel
 
 from server.enemy import add_cyclops
 from server.messages import (
-    AttackRequest, CharacterInfo, CharactersEvent, CreateRequest, DeleteRequest, HelloRequest,
-    InitEvent, MoveEvent, MoveRequest, PlayRequest, QuestEvent, RakeRequest, RefusedEvent, Request,
-    TakeRequest, TalkRequest,
+    AttackRequest, CharacterInfo, CharactersEvent, CreateRequest, DeleteRequest, EatRequest,
+    HelloRequest, InitEvent, MoveEvent, MoveRequest, PickRequest, PlayRequest, QuestEvent, RakeRequest,
+    RefusedEvent, Request, TakeRequest, TalkRequest,
 )
 from server.storage import NameTaken, SavedCharacter, Storage, TooManyCharacters
 from server.world import Unit, World
@@ -143,6 +143,12 @@ class Game:
                     self._save_quest(connection, unit)
             case TakeRequest():
                 if self.world.take_pitchfork(unit):
+                    self._save_quest(connection, unit)
+            case PickRequest():
+                if self.world.pick(unit, request.vegetable, time.monotonic()):
+                    self._save_quest(connection, unit)
+            case EatRequest():
+                if self.world.eat(unit):
                     self._save_quest(connection, unit)
             case RakeRequest():
                 if self.world.rake(unit, request.pile, time.monotonic()):

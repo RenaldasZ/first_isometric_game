@@ -1,17 +1,17 @@
 from math import acos, atan2, degrees, hypot, radians, sin
 
 from panda3d.core import TransparencyAttrib
-from ursina import Entity, Vec3, clamp, color, time
+from ursina import Entity, Vec3, clamp, color, scene, time
 
-from client.config import ENEMY_HURT_COLOR, PLAYER_HURT_COLOR
+from client.config import ENEMY_HURT_COLOR, HP_COLOR, PLAYER_HURT_COLOR
 from client.core.unit import Unit
 from client.world.bodies import follow_joint, let_go, put_away, take_body
 from client.world.cleanup import destroy_all, set_enabled
-from client.world.health_bar import HealthBar, show_damage
+from client.world.health_bar import HealthBar, show_number
 from client.world.looks import look_of
 from client.world.name_tag import NameTag
 from client.world.shapes import ball, lit_shape, ring, to_3d
-from shared.quests import STROKE_TIME
+from shared.quests import FOOD_HEALING, PICK_TIME, STROKE_TIME
 
 # Tiles per second at which the feet of the hero do not slide. Someone smaller takes shorter steps.
 WALK_ANIMATION_SPEED = 1.8
@@ -25,6 +25,7 @@ RAKE_TURN = -20  # degrees; the pitchfork points a little to the right, so turn 
 STANDING_SHAFT = Vec3(0, 1, 0.02)  # where the shaft points while standing and running
 CARRIED_SHAFT = Vec3(0, 0.45, 0.9)
 GRAB_TIME, TAKE_TIME = 0.42, 0.88  # seconds: the hand reaches the pitchfork, and the movement ends
+PICK_HOLDS, PICK_THROWS = 0.42, 1.46  # seconds: the hands hold the vegetable, and let it go
 SHAFT_TURNS = 900  # degrees per second at most, so the shaft never jumps to a new direction
 HEALTH_BAR_TIME = 5.0  # seconds the HP bar stays after the last attack or wound
 
@@ -65,10 +66,13 @@ class Character(Entity):
         for animation in (*set(self.moves), "idle", self.armed_idle):
             self.body.loop(animation)
         self.body.setPlayRate(self.body.getDuration("rake") / STROKE_TIME, "rake")
+        self.body.setPlayRate(self.body.getDuration("pick") / PICK_TIME, "pick")
         self.move_amount = 0.0
         self.attack_amount = 0.0
         self.rake_amount = 0.0
         self.rake_time = 99.0  # seconds since the last stroke at the hay started
+        self.pick_amount = 0.0
+        self.pick_time = 99.0  # seconds since the player bent down to a vegetable
         self.take_amount = 0.0
         self.take_time = 99.0  # seconds since the pitchfork was taken
         self.was_armed = unit.is_armed
@@ -93,6 +97,7 @@ class Character(Entity):
 
         self.seen_attacks = unit.attacks_made
         self.seen_strokes = unit.strokes_made
+        self.seen_picks = unit.picks_made
         self.seen_hp = unit.hp
         self.peace_time = HEALTH_BAR_TIME  # seconds since the last attack or wound
         self.flash = 0.0
@@ -103,6 +108,11 @@ class Character(Entity):
     @property
     def height(self) -> float:
         return self.look.height * self.look.scale
+
+    @property
+    def between_hands(self) -> Vec3:
+        left, right = (scene.getRelativePoint(hand, (0, 0, 0)) for hand in (self.other_hand, self.hand))
+        return Vec3(*(left + right) / 2)
 
     def refresh(self) -> None:
         """Move, turn and animate the character to match its unit."""
@@ -144,6 +154,7 @@ class Character(Entity):
     def _notice_attacks(self) -> None:
         self.attack_time += time.dt
         self.rake_time += time.dt
+        self.pick_time += time.dt
         self.take_time += time.dt
         if self.unit.is_armed and not self.was_armed:
             self.was_armed = True
@@ -159,6 +170,10 @@ class Character(Entity):
             self.seen_strokes = self.unit.strokes_made
             self.rake_time = 0.0
             self.body.play("rake")
+        if self.unit.picks_made != self.seen_picks:
+            self.seen_picks = self.unit.picks_made
+            self.pick_time = 0.0
+            self.body.play("pick")
 
     def _notice_damage(self) -> None:
         lost = self.seen_hp - self.unit.hp
@@ -168,10 +183,12 @@ class Character(Entity):
             self.peace_time = 0.0
             # Different sides, so the numbers of two fighters do not cover each other.
             is_player = self.unit.kind == "player"
-            show_damage(
-                self.position + Vec3(0, self.height * 0.8, 0), lost,
+            show_number(
+                self.position + Vec3(0, self.height * 0.8, 0), str(lost),
                 PLAYER_HURT_COLOR if is_player else ENEMY_HURT_COLOR, side=-0.9 if is_player else 0.9,
             )
+        if lost <= -FOOD_HEALING / 4:  # resting heals slower, so this was food
+            show_number(self.position + Vec3(0, self.height * 0.8, 0), f"+{-lost}", HP_COLOR, side=0.9)
         self.flash = max(0.0, self.flash - time.dt * 5)
         self.body.setShaderInput("flash", max(self.flash, 0.2 if self.is_highlighted else 0.0))
 
@@ -190,6 +207,8 @@ class Character(Entity):
         # A little longer than one stroke, so there is no pause before the next one.
         rakes = self.rake_time < STROKE_TIME + 0.1 and is_alive and not is_moving
         self.rake_amount = _closer(self.rake_amount, rakes, change / 2)
+        picks = self.pick_time < PICK_TIME and is_alive and not is_moving
+        self.pick_amount = _closer(self.pick_amount, picks, change)
         takes = self.take_time < TAKE_TIME and is_alive and not is_moving
         self.take_amount = _closer(self.take_amount, takes, change)
         self.figure.rotation_y = RAKE_TURN * self.rake_amount
@@ -198,11 +217,12 @@ class Character(Entity):
         # The first ones take their part, the next ones share what is left.
         is_reaching = self.take_time < GRAB_TIME  # the pitchfork is not in the hand yet
         carries = self.unit.is_armed and self.look.make_weapon is not None and not is_reaching
-        amounts = dict.fromkeys((self.look.attack, "rake", "take", *self.moves, "idle", self.armed_idle), 0.0)
+        amounts = dict.fromkeys((self.look.attack, "rake", "pick", "take", *self.moves, "idle", self.armed_idle), 0.0)
         left = 1.0
         for name, amount in (
             (self.look.attack, self.attack_amount),
             ("rake", self.rake_amount),
+            ("pick", self.pick_amount),
             ("take", self.take_amount),
             (self.moves[carries], self.move_amount),
             (self.armed_idle if carries else "idle", 1.0),

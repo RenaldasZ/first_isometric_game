@@ -6,11 +6,11 @@ from client.core.state import GameState
 from server.app import create_app
 from server.game import Game
 from server.storage import Storage
-from shared.quests import HayQuest
-from shared.world import HAY_TILES, SPAWN_TILE
+from shared.quests import Quest
+from shared.world import HAY_TILES, SPAWN_TILE, VEGETABLES
 
 
-NEW_QUEST = {"stage": "new", "strokes": [0] * len(HAY_TILES)}
+NEW_QUEST = {"stage": "new", "strokes": [0] * len(HAY_TILES), "picked": [False] * len(VEGETABLES), "has_food": False}
 
 
 def peaceful_app():
@@ -141,7 +141,7 @@ class ClientStateTest(unittest.TestCase):
         self.assertEqual(self.state.player.tile, (7, 5))
 
     def test_task_moves_forward_when_the_server_says_so(self):
-        self.assertEqual(self.state.quest, HayQuest())
+        self.assertEqual(self.state.quest, Quest())
         self.state.apply_message({"type": "quest", "quest": {**NEW_QUEST, "stage": "raking"}})
         self.assertTrue(self.state.quest.can_rake(0))
 
@@ -151,6 +151,14 @@ class ClientStateTest(unittest.TestCase):
         self.state.apply_message({"type": "rake", "id": "friend", "pile": 0})
         unit = self.state.units["friend"]
         self.assertEqual((unit.strokes_made, unit.looks_toward), (1, (0, 1)))
+
+    def test_others_are_seen_picking_vegetables(self):
+        (x, y), _ = VEGETABLES[0]
+        friend = {"kind": "player", "position": [x, y + 1], "direction": "down", "hp": 100, "is_armed": False}
+        self.state.apply_message({"type": "spawn", "id": "friend", **friend})
+        self.state.apply_message({"type": "pick", "id": "friend", "vegetable": 0})
+        unit = self.state.units["friend"]
+        self.assertEqual((unit.picks_made, unit.looks_toward), (1, (0, -1)))
 
     def test_a_friend_takes_the_pitchfork(self):
         friend = {"kind": "player", "position": [24, 19], "direction": "up", "hp": 100}

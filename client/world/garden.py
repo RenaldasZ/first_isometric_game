@@ -1,7 +1,7 @@
 import random
-from math import cos, pi, sin
+from math import cos, hypot, pi, sin
 
-from ursina import Entity, Vec3, color
+from ursina import Entity, Vec3
 
 from client.world.meshes import MeshBuilder
 from client.world.pieces import RgbColor, add_jar, add_sheet, add_stick
@@ -9,14 +9,18 @@ from client.world.plants import add_leaves, leaf_entity
 from client.world.shaders import stone_shader, wood_shader
 from client.world.shapes import to_3d
 from client.world.terrain import smooth_noise
-from shared.world import GARDEN_BEDS, GARDEN_JAR, Area
+from client.world.vegetables import RIPE_ROW, add_cabbage, add_leaf
+from shared.world import GARDEN_BEDS, GARDEN_JAR, VEGETABLES, Area
 
 SOIL = (0.50, 0.36, 0.26)
 STICK = (0.58, 0.50, 0.41)
 
 
 class Garden(Entity):
-    """Beds of dark soil with cabbages, onions and beans, and a woven fence behind them."""
+    """Beds of dark soil with cabbages, onions and beans, and a woven fence behind them.
+
+    The ripe vegetables for Aithra are not here: see client/scenes/garden_work.py.
+    """
 
     def __init__(self) -> None:
         super().__init__()
@@ -75,39 +79,18 @@ class Garden(Entity):
         for i in range(width):
             for row in (0.28, 0.72):
                 center = Vec3(x + 0.27 + i * 0.5, 0.13, -(y + row))
-                self._add_cabbage(leaves, center, rng.uniform(0.13, 0.17))
+                if _is_taken(center):
+                    continue
+                add_cabbage(leaves, rng, center, rng.uniform(0.13, 0.17))
         for i in range(width * 3):
             for row in (0.22, 0.5, 0.78):
                 root = Vec3(x + width / 2 + 0.12 + i * 0.16, 0.12, -(y + row) + rng.uniform(-0.02, 0.02))
+                if _is_taken(root):
+                    continue
                 for _ in range(5):
                     lean = Vec3(rng.gauss(0, 0.05), rng.uniform(0.18, 0.28), rng.gauss(0, 0.05))
                     side = Vec3(0.009, 0, 0.009)
-                    self._add_leaf(leaves, [root - side, root + side, root + lean], (0.42, 0.58, 0.30), 0.3)
-
-    def _add_cabbage(self, leaves: MeshBuilder, center: Vec3, size: float) -> None:
-        """Rounded leaves in circles: the outer ones lie open, the inner ones close into a head."""
-        rng = self.random
-        for level, (count, open_by) in enumerate(((8, 1.0), (7, 0.7), (6, 0.42), (4, 0.18))):
-            for i in range(count):
-                angle = 2 * pi * (i + level * 0.4) / count + rng.uniform(-0.15, 0.15)
-                out, side = Vec3(cos(angle), 0, sin(angle)), Vec3(-sin(angle), 0, cos(angle))
-                tip = center + out * size * (0.25 + 0.95 * open_by) + Vec3(0, size * (1.15 - 0.75 * open_by), 0)
-                middle = center + out * size * (0.35 + 0.45 * open_by) + Vec3(0, size * (0.6 - 0.25 * open_by), 0)
-                half = side * size * 0.52
-                pale = 1 - open_by
-                tint = (0.36 + 0.20 * pale, 0.52 + 0.16 * pale, 0.36 + 0.02 * pale)
-                self._add_leaf(leaves, [center, middle + half, tip + half * 0.5, tip - half * 0.5, middle - half],
-                               tint, 0.0, out * 0.5 * open_by)
-
-    @staticmethod
-    def _add_leaf(
-        leaves: MeshBuilder, points: list[Vec3], tint: RgbColor, sway: float, lean=Vec3(0, 0, 0)
-    ) -> None:
-        """A flat leaf that starts at the first point, which is darker and does not sway."""
-        normal = (Vec3(0, 1, 0) + lean).normalized()
-        colors = [color.rgba(*(part * 0.6 for part in tint), 0)] + [color.rgba(*tint, sway)] * (len(points) - 1)
-        triangles = [index for i in range(1, len(points) - 1) for index in (0, i, i + 1)]
-        leaves.add(points, [normal] * len(points), colors, triangles)
+                    add_leaf(leaves, [root - side, root + side, root + lean], (0.42, 0.58, 0.30), 0.3)
 
     def _add_fence(self, mesh: MeshBuilder) -> None:
         """Thin branches woven between stakes, along the two far sides."""
@@ -130,3 +113,10 @@ class Garden(Entity):
                 ]
                 shade = rng.uniform(0.85, 1.15)
                 add_stick(mesh, points, [0.018] * len(points), tuple(part * shade for part in STICK), 5)
+
+
+def _is_taken(spot: Vec3) -> bool:
+    """Is it too close to a ripe vegetable, which stands apart so that everybody notices it?"""
+    return any(
+        hypot(spot.x - (x + 0.5), spot.z + (y + RIPE_ROW)) < 0.34 for (x, y), _ in VEGETABLES
+    )

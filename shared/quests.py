@@ -1,4 +1,4 @@
-"""The first task: taking the pitchfork and raking hay.
+"""The morning's work: picking vegetables, then taking the pitchfork and raking hay.
 
 Every player has their own progress; the server checks and saves it.
 """
@@ -6,27 +6,46 @@ from dataclasses import dataclass, replace
 from typing import Literal
 
 from shared.units import distance
-from shared.world import AITHRA_TILE, HAY_TILES, PITCHFORK_TILE, Tile
+from shared.world import AITHRA_TILE, HAY_TILES, PITCHFORK_TILE, VEGETABLES, Tile
 
 TALK_DISTANCE = 2.3  # tiles
 RAKE_DISTANCE = 1.5
 TAKE_DISTANCE = 1.5
 STROKES_PER_PILE = 3  # with the pitchfork, until loose hay becomes a neat pile
 STROKE_TIME = 1.2  # seconds
+PICK_TIME = 1.6  # seconds to pull out one vegetable and throw it into the basket
+FOOD_HEALING = 60  # HP from Aithra's bundle of bread and cheese
 
-# new: has not talked to Aithra yet; fetching: she sent the player for the pitchfork;
+# new: has not talked to Aithra yet; picking: gathers vegetables in the garden;
+# picked: has to tell Aithra, who gives food; fetching: she sent the player for the pitchfork;
 # raking: gathers the hay; raked: has to tell Aithra; done: she knows.
-Stage = Literal["new", "fetching", "raking", "raked", "done"]
+Stage = Literal["new", "picking", "picked", "fetching", "raking", "raked", "done"]
 
 
 @dataclass(frozen=True)
-class HayQuest:
+class Quest:
     stage: Stage = "new"
     strokes: tuple[int, ...] = (0,) * len(HAY_TILES)  # how many each pile already got
+    picked: tuple[bool, ...] = (False,) * len(VEGETABLES)  # which vegetables are in the basket
+    has_food: bool = False  # the bundle from Aithra; it can be eaten once
 
     @property
     def has_pitchfork(self) -> bool:
-        return self.stage not in ("new", "fetching")
+        return self.stage in ("raking", "raked", "done")
+
+    # --- Vegetables ---
+
+    def can_pick(self, vegetable: int) -> bool:
+        return self.stage == "picking" and not self.picked[vegetable]
+
+    def after_picking(self, vegetable: int) -> "Quest":
+        picked = tuple(was or i == vegetable for i, was in enumerate(self.picked))
+        return replace(self, picked=picked, stage="picked" if all(picked) else self.stage)
+
+    def after_eating(self) -> "Quest":
+        return replace(self, has_food=False)
+
+    # --- Hay ---
 
     def is_gathered(self, pile: int) -> bool:
         return self.strokes[pile] >= STROKES_PER_PILE
@@ -38,18 +57,27 @@ class HayQuest:
     def can_rake(self, pile: int) -> bool:
         return self.stage == "raking" and not self.is_gathered(pile)
 
-    def after_stroke(self, pile: int) -> "HayQuest":
+    def after_stroke(self, pile: int) -> "Quest":
         strokes = tuple(count + (i == pile) for i, count in enumerate(self.strokes))
         quest = replace(self, strokes=strokes)
         return replace(quest, stage="raked") if quest.piles_gathered == len(HAY_TILES) else quest
 
-    def after_talk(self) -> "HayQuest":
-        """What changes when a conversation with Aithra ends."""
-        next_stage = {"new": "fetching", "raked": "done"}.get(self.stage, self.stage)
-        return replace(self, stage=next_stage)
-
-    def after_taking_pitchfork(self) -> "HayQuest":
+    def after_taking_pitchfork(self) -> "Quest":
         return replace(self, stage="raking") if self.stage == "fetching" else self
+
+    # --- Aithra ---
+
+    def after_talk(self) -> "Quest":
+        """What changes when a conversation with Aithra ends."""
+        match self.stage:
+            case "new":
+                return replace(self, stage="picking")
+            case "picked":
+                return replace(self, stage="fetching", has_food=True)
+            case "raked":
+                return replace(self, stage="done")
+            case _:
+                return self
 
 
 def can_talk(tile: Tile) -> bool:
@@ -62,3 +90,9 @@ def can_take_pitchfork(tile: Tile) -> bool:
 
 def can_reach_pile(tile: Tile, pile: int) -> bool:
     return distance(tile, HAY_TILES[pile]) <= RAKE_DISTANCE
+
+
+def picking_place(vegetable: int) -> Tile:
+    """Where to stand to pick it: every vegetable grows at the lower edge of its bed."""
+    x, y = VEGETABLES[vegetable][0]
+    return x, y + 1

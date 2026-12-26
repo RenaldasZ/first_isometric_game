@@ -71,6 +71,12 @@ class Network:
     def send_rake(self, pile: int) -> bool:
         return self._send({"type": "rake", "pile": pile})
 
+    def send_pick(self, vegetable: int) -> bool:
+        return self._send({"type": "pick", "vegetable": vegetable})
+
+    def send_eat(self) -> bool:
+        return self._send({"type": "eat"})
+
     def _send(self, request: dict) -> bool:
         """Returns False if the request could not be sent."""
         if not self.is_connected:

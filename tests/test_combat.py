@@ -4,7 +4,7 @@ from server.enemy import CYCLOPS_HOME, GIVES_UP_AT, add_cyclops
 from server.messages import AttackEvent, HpEvent
 from server.world import World
 from shared.profile import Profile
-from shared.quests import HayQuest
+from shared.quests import Quest
 from shared.units import STATS, distance
 from shared.world import AITHRA_TILE, SPAWN_TILE
 
@@ -17,7 +17,7 @@ class CombatTest(unittest.TestCase):
         self.world = World()
         self.enemy = add_cyclops(self.world)
         self.cyclops = self.enemy.unit
-        self.player = self.world.add_player(Profile("Testas"), quest=HayQuest("done"))
+        self.player = self.world.add_player(Profile("Testas"), quest=Quest("done"))
         self.now = 100.0
 
     def put_player_beside_cyclops(self):
@@ -95,7 +95,7 @@ class CombatTest(unittest.TestCase):
         self.assertTrue(any(isinstance(e, HpEvent) and e.id == self.player.id for e in events))
 
     def test_nobody_fights_with_empty_hands(self):
-        self.player.quest = HayQuest()
+        self.player.quest = Quest()
         self.put_player_beside_cyclops()
         self.assertFalse(self.world.attack(self.player, self.cyclops.id, self.now))
         self.world.take_events()

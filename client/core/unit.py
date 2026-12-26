@@ -32,6 +32,7 @@ class Unit:
         self.looks_toward: tuple[float, float] = DIRECTION_VECTORS[direction]
         self.attacks_made = 0  # the drawn character plays an attack whenever this grows
         self.strokes_made = 0  # the same, but for peaceful work with the pitchfork
+        self.picks_made = 0  # and for pulling out vegetables
         self._steps: deque[Tile] = deque()
 
     @property
@@ -62,6 +63,10 @@ class Unit:
     def rake(self, tile: Tile) -> None:
         self._look_toward(tile)
         self.strokes_made += 1
+
+    def pick(self, tile: Tile) -> None:
+        self._look_toward(tile)
+        self.picks_made += 1
 
     def take_pitchfork(self) -> None:
         self._look_toward(PITCHFORK_TILE)

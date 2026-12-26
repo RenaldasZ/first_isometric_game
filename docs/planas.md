@@ -22,13 +22,14 @@ Po kiekvieno žingsnio žaidimas veikia, ir jį galima išbandyti.
       Tokių pokalbių reikės visiems vėlesniems veikėjams.
 - [x] **4. Kaimelis.** Aitros namelis, laužas, valtis, daržas: matosi, kad čia gyvenama.
       Į namelį įeiti dar negalima, o prie laužo ir valties kol kas nėra ką veikti.
-- [x] **5. Užduotys.** Pirmoji – ryto darbas su šakėmis. Ekrane matosi, ką dabar daryti.
-      Žaidėjas pabunda tuščiomis rankomis. Aitra liepia paimti šakes prie namelio ir sugrėbti šieną už laužo.
+- [x] **5. Užduotys.** Ryto darbas su šakėmis. Ekrane matosi, ką dabar daryti.
+      Žaidėjas pabunda tuščiomis rankomis. Po daržovių (5b) Aitra liepia paimti šakes prie namelio ir sugrėbti šieną už laužo.
       Kol neturi šakių, pulti negali, bet ir ciklopas jo nepuola (laikina, iki 6 žingsnio).
       Kiekvienas žaidėjas turi savo eigą, serveris ją prisimena.
       Kai kas nors grėbia, kiti mato judesį, bet ne kupetas: kiekvienas mato savo.
-- [ ] **5b. Daržovės.** Pirmas Aitros darbas visiems: priskinti daržovių. Už jį ji ką nors duoda.
-      Šieno grėbimas lieka paskutinis, nes su juo žaidėjas gauna ginklą – šakes.
+- [x] **5b. Daržovės.** Pirmas Aitros darbas visiems: prirauti pilną krepšį ropių, kopūstų ir svogūnų.
+      Už tai ji duoda ryšulėlį su duona ir sūriu: vieną kartą atstato 60 gyvybių (klavišas F).
+      Šieno grėbimas eina po to, nes su juo žaidėjas gauna ginklą – šakes.
 - [ ] **6. Ciklopo užpuolimas.** Jis išlipa iš jūros ir krisdamas pasako savo žodžius.
 - [ ] **7. Lygiai.** Patirtis už priešus ir silpnesni priešai, su kuriais galima sustiprėti.
 - [ ] **8. Akmuo ir dovana.** Pakelti galima tik sustiprėjus. Dovana priklauso nuo daikto iš pintinės.
@@ -38,6 +39,4 @@ Po kiekvieno žingsnio žaidimas veikia, ir jį galima išbandyti.
 
 - **Ciklopas ir daug žaidėjų.** Vienas jį jau nugalėjo, kitas dar ne. Siūlymas: į salą atplaukia
   vis kitas ciklopas, o serveris kiekvienam žaidėjui atskirai prisimena, ar jis savo jau įveikė.
-- **Dovana už daržoves.** Siūlymas: Aitros ryšulėlis su duona ir sūriu. Suvalgius
-  vieną kartą atsistato gyvybės, tad jis pravers kovoje su ciklopu.
 - **Silpnesni priešai.** Kas jie? Siūlymas: šernai, kuriuos į salą siunčia Arėjas.

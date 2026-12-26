@@ -70,14 +70,23 @@ Tamsu, audra rimsta. Aitra su žibintu randa ant kranto pintinę.
 >
 > **Tu:** Ar jis grįš?
 >
-> **Aitra:** *(žiūri į bangas)* Paimk šakes. Darbo daug.
-> Jos prie namelio durų. Pievoje už laužo laukia šienas.
+> **Aitra:** *(žiūri į bangas)* Darbo daug. Eik į daržą prie namelio, prirauk daržovių vakarienei.
+> Ropės, kopūstai, svogūnai. Tik pupų dar neliesk, jos žalios.
 
-*Žaidėjas išmoksta vaikščioti, pasiima šakes ir sugrėbia šieną. Tada grįžta pas Aitrą.*
+*Žaidėjas išmoksta vaikščioti ir prirauna pilną krepšį daržovių. Tada grįžta pas Aitrą.*
+
+> **Tu:** Krepšys pilnas.
+>
+> **Aitra:** Ir nė vienos ropės nenutraukta. Tesėjas pusę palikdavo žemėje.
+> Imk ryšulėlį: duona ir sūris. Suvalgysi, kai pritrūks jėgų.
+> O dabar šienas. Jis pievoje, už laužo. Šakės prie namelio durų.
+
+*Žaidėjas pasiima šakes ir sugrėbia šieną. Šakės bus jo pirmasis ginklas, bet jis to dar nežino.*
 
 > **Tu:** Šienas sugrėbtas.
 >
-> **Aitra:** Lygios kupetos. Tesėjas tam niekada neturėjo kantrybės. Pailsėk. Tik nuo kranto laikykis atokiau.
+> **Aitra:** Lygios kupetos. Tesėjas tam niekada neturėjo kantrybės.
+> Šakes pasilik. Geram darbininkui jos pravers. Pailsėk. Tik nuo kranto laikykis atokiau.
 
 **2. Riaumojimas.** Į salą išlipa ciklopas.
 

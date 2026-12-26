@@ -6,10 +6,13 @@ from dataclasses import dataclass, field
 from pydantic import BaseModel
 
 from server.messages import (
-    ArmedEvent, AttackEvent, HpEvent, LeaveEvent, MoveEvent, RakeEvent, SpawnEvent, UnitInfo,
+    ArmedEvent, AttackEvent, HpEvent, LeaveEvent, MoveEvent, PickEvent, RakeEvent, SpawnEvent, UnitInfo,
 )
 from shared.profile import Profile
-from shared.quests import STROKE_TIME, HayQuest, can_reach_pile, can_take_pitchfork, can_talk
+from shared.quests import (
+    FOOD_HEALING, PICK_TIME, STROKE_TIME, Quest, can_reach_pile, can_take_pitchfork, can_talk,
+    picking_place,
+)
 from shared.units import Kind, Stats, distance, in_reach, stats_of
 from shared.world import SPAWN_TILE, Direction, Tile, neighbor
 
@@ -35,7 +38,7 @@ class Unit:
     home: Tile
     respawn_time: float
     profile: Profile | None = None  # only players have one
-    quest: HayQuest = HayQuest()  # only matters for players
+    quest: Quest = Quest()  # only matters for players
     stats: Stats = field(init=False)
     id: str = field(default_factory=lambda: str(uuid.uuid4()))
     position: Tile = (0, 0)
@@ -93,7 +96,7 @@ class World:
         return unit
 
     def add_player(
-        self, profile: Profile, unit_id: str | None = None, quest: HayQuest = HayQuest()
+        self, profile: Profile, unit_id: str | None = None, quest: Quest = Quest()
     ) -> Unit:
         unit = Unit(
             "player", home=SPAWN_TILE, respawn_time=PLAYER_RESPAWN, profile=profile, quest=quest
@@ -140,6 +143,27 @@ class World:
         if not unit.is_alive or not can_talk(unit.position) or quest == unit.quest:
             return False
         unit.quest = quest
+        return True
+
+    def pick(self, unit: Unit, vegetable: int, now: float) -> bool:
+        if (
+            not unit.is_alive
+            or now < unit.next_attack_at - CLOCK_TOLERANCE
+            or not unit.quest.can_pick(vegetable)
+            or unit.position != picking_place(vegetable)
+        ):
+            return False
+        unit.keep_hands_busy(now, PICK_TIME)
+        unit.quest = unit.quest.after_picking(vegetable)
+        self.events.append(PickEvent(id=unit.id, vegetable=vegetable))
+        return True
+
+    def eat(self, unit: Unit) -> bool:
+        """Food is not wasted on someone who is healthy."""
+        if not unit.is_alive or not unit.quest.has_food or unit.hp == unit.stats.max_hp:
+            return False
+        unit.quest = unit.quest.after_eating()
+        self.set_hp(unit, unit.hp + FOOD_HEALING)
         return True
 
     def take_pitchfork(self, unit: Unit) -> bool:

@@ -5,7 +5,7 @@ from pathlib import Path
 
 from server.storage import NameTaken, Storage, TooManyCharacters, _hash
 from shared.profile import MAX_CHARACTERS, Profile
-from shared.quests import HayQuest
+from shared.quests import Quest
 
 
 class StorageTest(unittest.TestCase):
@@ -64,20 +64,33 @@ class StorageTest(unittest.TestCase):
             old.close()
 
             storage = Storage(path)
-            self.assertEqual(storage.characters_of("a")[0].quest, HayQuest())
+            self.assertEqual(storage.characters_of("a")[0].quest, Quest())
             self.assertEqual(storage.characters_of("a")[0].profile.gender, "male")
-            quest = HayQuest("raking").after_stroke(1)
+            quest = Quest("raking").after_stroke(1)
             storage.save_quest("1", quest)
             storage._database.close()
             storage = Storage(path)
             self.assertEqual(storage.characters_of("a")[0].quest, quest)
             storage._database.close()
 
+    def test_task_from_before_the_vegetables_goes_on(self):
+        storage = Storage()
+        jonas = storage.create("a", Profile("Jonas"))
+        with storage._database:
+            storage._database.execute(
+                "UPDATE characters SET quest = ?", ('{"stage": "raking", "strokes": [3, 1, 0, 0, 0]}',)
+            )
+        quest = storage.characters_of("a")[0].quest
+        self.assertEqual(quest, Quest("raking", (3, 1, 0, 0, 0)))
+        self.assertTrue(quest.has_pitchfork)
+        storage.save_quest(jonas.id, Quest("picking", picked=(True,)))
+        self.assertEqual(storage.characters_of("a")[0].quest, Quest("picking"))
+
     def test_changed_number_of_piles_does_not_lose_the_character(self):
         storage = Storage()
         jonas = storage.create("a", Profile("Jonas"))
-        storage.save_quest(jonas.id, HayQuest("done", (3, 3)))
-        self.assertEqual(storage.characters_of("a")[0].quest, HayQuest("done"))
+        storage.save_quest(jonas.id, Quest("done", (3, 3)))
+        self.assertEqual(storage.characters_of("a")[0].quest, Quest("done"))
 
 
 if __name__ == "__main__":

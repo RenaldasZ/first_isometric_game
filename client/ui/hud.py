@@ -3,12 +3,13 @@ from ursina import Entity, Text, Vec3, camera, color, window
 from client.config import GOLD_COLOR, HP_COLOR
 from client.core.state import GameState
 from client.story.tasks import TITLE, task_text
+from client.world.cleanup import set_enabled
 
 HP_BAR_SIZE = (0.5, 0.035)
 TASK_SIZE = (0.50, 0.085)
 HELP = (
     "WASD: eiti     Pelė: eiti, pulti, kalbėtis     Tarpas: pulti     "
-    "E: kalbėtis, imti, grėbti     Ratukas: priartinti"
+    "E: kalbėtis, imti, dirbti     Ratukas: priartinti"
 )
 
 
@@ -41,11 +42,13 @@ class Hud(Entity):
             position=left, scale=HP_BAR_SIZE,
         )
         self._hp_text = Text(parent=self, origin=(0, 0), position=(0, left.y, -1))
+        self._food = self._make_food(Vec3(HP_BAR_SIZE[0] / 2 + 0.03, left.y, 0))
         self._hint = Text(parent=self, origin=(0, 0), position=(0, -0.30, -1), scale=1.2)
         self._message = Text(parent=self, origin=(0, 0), position=(0, 0.2, -1), scale=2.2)
 
     def show(self, is_connected: bool, state: GameState, hint: str = "") -> None:
         self._set(self._hint, hint)
+        set_enabled(self._food, state.quest.has_food)
         task = task_text(state.quest)
         self._set(self._task, task)
         self._task_panel.enabled = self._task_title.enabled = bool(task)
@@ -61,6 +64,20 @@ class Hud(Entity):
             self._hp_fill.enabled = player.is_alive
             self._set(self._hp_text, f"HP {player.hp} / {player.stats.max_hp}")
             self._set(self._message, "" if player.is_alive else "Žuvai! Tuoj atgimsi...")
+
+    def _make_food(self, left: Vec3) -> Entity:
+        """The bundle from Aithra: a tied piece of cloth, and the key that eats what is inside."""
+        food = Entity(parent=self, position=left)
+        Entity(parent=food, model="quad", color=color.rgba(0, 0, 0, 0.45), origin=(-0.5, 0), z=1,
+               scale=(0.255, HP_BAR_SIZE[1] + 0.022))
+        cloth, shade = color.rgba(0.80, 0.70, 0.52, 1), color.rgba(0.58, 0.47, 0.32, 1)
+        for side in (-1, 1):  # the ends of the knot
+            Entity(parent=food, model="circle", color=cloth, position=(0.03 + side * 0.009, 0.016, 0),
+                   scale=(0.018, 0.009), rotation_z=side * -35)
+        Entity(parent=food, model="circle", color=cloth, position=(0.03, -0.005, -0.1), scale=(0.040, 0.032))
+        Entity(parent=food, model="circle", color=shade, position=(0.03, 0.010, -0.2), scale=(0.012, 0.008))
+        Text("F: duona ir sūris", parent=food, origin=(-0.5, 0), position=(0.062, 0, -0.1))
+        return food
 
     def _panel(self, corner: Vec3, size: tuple[float, float]) -> Entity:
         """A dark see-through background, so text is readable over sand and sea alike."""

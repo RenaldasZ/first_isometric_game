@@ -19,6 +19,12 @@ HOUSE: Area = (24, 15, 4, 4)
 PITCHFORK_TILE: Tile = (24, 18)  # the first pitchfork leans on the house, left of the door
 GARDEN_BEDS: tuple[Area, ...] = ((25, 22, 4, 1), (25, 24, 4, 1))  # with a path between them
 GARDEN_JAR: Tile = (25, 23)  # closes the end of that path, where the fence is
+BASKET_TILE: Tile = (29, 24)  # for the vegetables, beside the beds
+VegetableKind = Literal["cabbage", "onion", "turnip"]
+VEGETABLES: tuple[tuple[Tile, VegetableKind], ...] = (  # the ripe ones, which Aithra asks to pick
+    ((26, 22), "turnip"), ((28, 22), "turnip"),
+    ((25, 24), "cabbage"), ((26, 24), "cabbage"), ((27, 24), "onion"), ((28, 24), "onion"),
+)
 FIRE_TILE: Tile = (21, 25)
 LOGS: tuple[tuple[Tile, bool], ...] = (((19, 25), False), ((21, 27), True))  # two tiles; along x or not
 BOAT: Area = (9, 0, 2, 3)
@@ -31,7 +37,7 @@ def tiles_of(area: Area) -> set[Tile]:
 
 
 BLOCKED_TILES = frozenset(  # nobody can walk here
-    {TREE_TILE, AITHRA_TILE, FIRE_TILE, GARDEN_JAR, *HAY_TILES}
+    {TREE_TILE, AITHRA_TILE, FIRE_TILE, GARDEN_JAR, BASKET_TILE, *HAY_TILES}
     | tiles_of(HOUSE) | tiles_of(BOAT)
     | {tile for bed in GARDEN_BEDS for tile in tiles_of(bed)}
     | {tile for (x, y), is_along_x in LOGS

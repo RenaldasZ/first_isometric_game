@@ -38,8 +38,9 @@ To be another person on the same computer, use another key file: `python -m clie
 
 - **WASD / arrow keys**: move in 8 directions
 - **Left mouse button**: walk to a tile (hold to follow the cursor), or click an enemy to attack it,
-  or click Aithra to talk, the pitchfork to take it, or loose hay to rake it
-- **E**: talk to Aithra, take the pitchfork or rake hay when you are near
+  or click Aithra to talk, a ripe vegetable to pick it, the pitchfork to take it, or loose hay to rake it
+- **E**: talk to Aithra, pick a vegetable, take the pitchfork or rake hay when you are near
+- **F**: eat the bread and cheese from Aithra, which heals you once
 - **Space** (hold): attack the nearest enemy in reach
 - **Mouse wheel**: zoom
 
@@ -56,7 +57,7 @@ shared/
 ├── world.py            # map size, directions and movement rules used by both sides
 ├── profile.py          # a player's name, looks and keepsake, and what may be chosen
 ├── units.py            # strength of players and enemies: HP, speed, damage, keepsake bonuses
-├── quests.py           # the first task: taking the pitchfork and raking hay
+├── quests.py           # the morning's work: vegetables, the pitchfork and hay
 └── pathfinding.py      # A* search
 
 server/
@@ -90,6 +91,7 @@ client/
 │   ├── house.py            # Aithra's house, see-through when the player is behind it
 │   ├── campfire.py         # fire with logs to sit on
 │   ├── garden.py           # vegetable beds and a woven fence
+│   ├── vegetables.py       # single cabbages, onions and turnips, and the basket
 │   ├── boat.py             # fishing boat on the beach
 │   ├── hay.py              # loose hay that becomes neat stacks
 │   ├── pieces.py           # sticks, boxes, stones and jars to build things from
@@ -110,6 +112,7 @@ client/
 ├── scenes/
 │   ├── game_scene.py       # connects everything, camera
 │   ├── aithra.py           # the woman by the olive tree
+│   ├── garden_work.py      # which vegetable the player picks, and its way to the basket
 │   ├── pitchfork.py        # the pitchfork by the house
 │   └── hay_work.py         # which hay the player rakes
 └── ui/
@@ -128,7 +131,7 @@ tools/convert_hero.py       # Blender script: Mixamo FBX -> game model
 tools/hero_outfit.py        # hair, beards and clothes
 tools/convert_heroine.py    # Blender script: a woman made with the MPFB extension -> game model
 tools/heroine_outfit.py     # her face, hair and clothes
-tools/hero_moves.py         # standing, running, raking and fighting, the same for both
+tools/hero_moves.py         # standing, running, working and fighting, the same for both
 tools/hero_poses.py         # bends elbows and knees, keeps hands on the pitchfork
 tools/make_textures.py      # Blender script that makes the textures
 docs/                       # the story and the plan, in Lithuanian

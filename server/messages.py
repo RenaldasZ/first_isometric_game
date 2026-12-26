@@ -4,9 +4,9 @@ from typing import Literal
 from pydantic import BaseModel, Field, TypeAdapter, field_validator
 
 from shared.profile import Profile, is_good_name
-from shared.quests import HayQuest
+from shared.quests import Quest
 from shared.units import Kind
-from shared.world import HAY_TILES, Direction, Tile
+from shared.world import HAY_TILES, VEGETABLES, Direction, Tile
 
 
 # --- Client -> server ---
@@ -66,6 +66,19 @@ class TakeRequest(BaseModel):
     type: Literal["take"]
 
 
+class PickRequest(BaseModel):
+    """Pull out one of the ripe vegetables."""
+
+    type: Literal["pick"]
+    vegetable: int = Field(ge=0, lt=len(VEGETABLES))
+
+
+class EatRequest(BaseModel):
+    """Eat the food from Aithra."""
+
+    type: Literal["eat"]
+
+
 class RakeRequest(BaseModel):
     """One stroke with the pitchfork at a pile of hay."""
 
@@ -75,7 +88,7 @@ class RakeRequest(BaseModel):
 
 Request = (
     HelloRequest | CreateRequest | PlayRequest | DeleteRequest
-    | MoveRequest | AttackRequest | TalkRequest | TakeRequest | RakeRequest
+    | MoveRequest | AttackRequest | TalkRequest | TakeRequest | RakeRequest | PickRequest | EatRequest
 )
 request_parser: TypeAdapter[Request] = TypeAdapter(Request)
 
@@ -118,14 +131,14 @@ class InitEvent(BaseModel):
     type: Literal["init"] = "init"
     client_id: str
     units: dict[str, UnitInfo]
-    quest: HayQuest
+    quest: Quest
 
 
 class QuestEvent(BaseModel):
     """Sent only to the player whose task has moved forward."""
 
     type: Literal["quest"] = "quest"
-    quest: HayQuest
+    quest: Quest
 
 
 class SpawnEvent(UnitInfo):
@@ -168,6 +181,14 @@ class RakeEvent(BaseModel):
     type: Literal["rake"] = "rake"
     id: str
     pile: int
+
+
+class PickEvent(BaseModel):
+    """A player pulls out a vegetable. Everyone sees the movement; the garden is different for each."""
+
+    type: Literal["pick"] = "pick"
+    id: str
+    vegetable: int
 
 
 class HpEvent(BaseModel):

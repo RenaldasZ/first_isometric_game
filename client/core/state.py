@@ -1,7 +1,7 @@
 from client.core.unit import Unit
 from shared.profile import Profile
-from shared.quests import HayQuest
-from shared.world import HAY_TILES, Direction, Tile, neighbor
+from shared.quests import Quest
+from shared.world import HAY_TILES, VEGETABLES, Direction, Tile, neighbor
 
 
 class GameState:
@@ -10,7 +10,7 @@ class GameState:
     def __init__(self) -> None:
         self.client_id: str | None = None
         self.units: dict[str, Unit] = {}
-        self.quest = HayQuest()  # the local player's task
+        self.quest = Quest()  # the local player's task
         self._unanswered_moves = 0
 
     @property
@@ -59,6 +59,8 @@ class GameState:
                 unit.take_pitchfork()
             case "rake" if unit and unit is not self.player:
                 unit.rake(HAY_TILES[message["pile"]])
+            case "pick" if unit and unit is not self.player:
+                unit.pick(VEGETABLES[message["vegetable"]][0])
             case "hp" if unit:
                 unit.hp = message["hp"]
 
@@ -73,8 +75,10 @@ class GameState:
             unit.correct(tile)
 
     @staticmethod
-    def _read_quest(info: dict) -> HayQuest:
-        return HayQuest(info["stage"], tuple(info["strokes"]))
+    def _read_quest(info: dict) -> Quest:
+        return Quest(
+            info["stage"], tuple(info["strokes"]), tuple(info["picked"]), info["has_food"]
+        )
 
     @staticmethod
     def _make_unit(info: dict) -> Unit:

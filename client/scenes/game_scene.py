@@ -10,6 +10,7 @@ from client.core.network import Network
 from client.core.state import GameState
 from client.core.unit import Unit
 from client.scenes.aithra import Aithra
+from client.scenes.garden_work import GardenWork
 from client.scenes.hay_work import HayWork
 from client.scenes.pitchfork import Pitchfork
 from client.ui.character_creator import CharacterCreator
@@ -30,11 +31,11 @@ from client.world.shapes import to_3d
 from client.world.textures import load_textures
 from client.world.tree import OliveTree
 from shared.profile import MAX_CHARACTERS
-from shared.quests import STROKE_TIME
+from shared.quests import PICK_TIME, STROKE_TIME, picking_place
 from shared.units import distance, in_reach
 from shared.world import (
-    AITHRA_TILE, GRID_HEIGHT, GRID_WIDTH, HAY_TILES, PITCHFORK_TILE, TREE_TILE, Tile, in_bounds,
-    neighbor,
+    AITHRA_TILE, GRID_HEIGHT, GRID_WIDTH, HAY_TILES, PITCHFORK_TILE, TREE_TILE, VEGETABLES, Tile,
+    in_bounds, neighbor,
 )
 
 ATTACK_STANDSTILL = 0.4  # seconds the player stands still after starting an attack
@@ -81,6 +82,7 @@ class GameScene(Entity):
         Boat()
         self.aithra = Aithra(on_talked=network.send_talk)
         self.pitchfork = Pitchfork()
+        self.garden_work = GardenWork()
         self.hay = HayWork()
         self.pointer = Pointer()
         self.sun = add_sun()
@@ -200,12 +202,17 @@ class GameScene(Entity):
         elif key == "e" and player and self._may_take_pitchfork() and self.pitchfork.is_near(player):
             self._forget_plans()
             self.pitchfork.is_awaited = True
+        elif key == "e" and player and self.garden_work.vegetable_in_reach(player, self.state.quest) is not None:
+            self._go_to_vegetable(self.garden_work.vegetable_in_reach(player, self.state.quest), player)
+        elif key == "f" and player and self._may_eat():
+            self.network.send_eat()
         elif key == "e" and player:
             self._forget_plans()
             self.hay.chosen = self.hay.pile_in_reach(player, self.state.quest)
         elif key == "left mouse down" and player:
             enemy = self._hovered_enemy()
             pile = self.hay.pile_at(self._hovered_tile(), self.state.quest)
+            vegetable = self.garden_work.vegetable_at(self._hovered_tile(), self.state.quest)
             self._forget_plans()
             if enemy:
                 self.controls.press_enemy(enemy.unit)
@@ -217,17 +224,25 @@ class GameScene(Entity):
             ):
                 self.pitchfork.is_awaited = True
                 self.controls.go_to(PITCHFORK_TILE, player)
+            elif vegetable is not None:
+                self._go_to_vegetable(vegetable, player)
             elif pile is not None:
                 self.hay.chosen = pile
                 self.controls.go_to(HAY_TILES[pile], player)
             else:
                 self.controls.press(self._hovered_tile(), player)
 
+    def _go_to_vegetable(self, vegetable: int, player: Unit) -> None:
+        self._forget_plans()
+        self.garden_work.chosen = vegetable
+        self.controls.go_to(picking_place(vegetable), player)
+
     def _forget_plans(self) -> None:
         """The player decided to do something else."""
         self.controls.reset()
         self.aithra.is_awaited = False
         self.pitchfork.is_awaited = False
+        self.garden_work.chosen = None
         self.hay.chosen = None
 
     def update(self) -> None:
@@ -249,6 +264,7 @@ class GameScene(Entity):
         for character in self.characters.values():
             character.is_highlighted = character is hovered_enemy
             character.refresh()
+        self.garden_work.refresh(self.state.quest, self.characters.get(self.state.client_id))
         if player:
             self._look_at(player.position)
         for cover in (self.tree, self.house):
@@ -279,6 +295,9 @@ class GameScene(Entity):
                 return "Pirma pasikalbėk su Aitra"
             if quest.stage == "fetching":
                 return "E: paimti šakes"
+        works = self.garden_work.chosen is not None or time.monotonic() < self.hands_free_at
+        if not works and self.garden_work.vegetable_in_reach(player, quest) is not None:
+            return "E: rauti daržovę"
         if self.hay.chosen is None and self.hay.pile_in_reach(player, quest) is not None:
             return "E: grėbti šieną"
         return ""
@@ -288,10 +307,13 @@ class GameScene(Entity):
         player, quest = self.state.player, self.state.quest
         if not player or not player.is_alive or self.aithra.is_talking:
             return None
-        if self.hay.is_ready_to_rake(player):
+        if self.hay.is_ready_to_rake(player) or self.garden_work.is_ready_to_pick(player):
             return None  # already working
-        if quest.stage in ("new", "raked"):
+        if quest.stage in ("new", "picked", "raked"):
             return to_3d(*AITHRA_TILE, height=2.5)
+        if quest.stage == "picking":
+            chosen = self.garden_work.chosen
+            return self.garden_work.top_of(self.garden_work.nearest(player, quest) if chosen is None else chosen)
         if quest.stage == "fetching":
             return self.pitchfork.position + Vec3(0.1, 2.1, 0)
         pile = self.hay.chosen if self.hay.chosen is not None else self.hay.nearest(player, quest)
@@ -317,6 +339,11 @@ class GameScene(Entity):
         if target_id and now >= self.hands_free_at:
             if not player.is_moving:  # otherwise finish the current step first
                 self._attack(player, target_id)
+            return
+
+        if self.garden_work.is_ready_to_pick(player):
+            if now >= self.hands_free_at and not player.is_moving:
+                self._pick(player, self.garden_work.chosen)
             return
 
         if self.hay.is_ready_to_rake(player):
@@ -354,10 +381,15 @@ class GameScene(Entity):
             self._keep_hands_busy(STROKE_TIME)
             player.rake(HAY_TILES[pile])
 
-    def _keep_hands_busy(self, seconds: float) -> None:
-        """The same hands fight and rake."""
+    def _pick(self, player: Unit, vegetable: int) -> None:
+        if self.network.send_pick(vegetable):
+            self._keep_hands_busy(PICK_TIME, standstill=PICK_TIME)
+            player.pick(VEGETABLES[vegetable][0])
+
+    def _keep_hands_busy(self, seconds: float, standstill: float = ATTACK_STANDSTILL) -> None:
+        """The same hands fight and work."""
         now = time.monotonic()
-        self.stands_until, self.hands_free_at = now + ATTACK_STANDSTILL, now + seconds
+        self.stands_until, self.hands_free_at = now + standstill, now + seconds
 
     @staticmethod
     def _held_direction() -> Tile:
@@ -407,6 +439,11 @@ class GameScene(Entity):
     def _may_take_pitchfork(self) -> bool:
         """Aithra has sent the player for it."""
         return self.state.quest.stage == "fetching"
+
+    def _may_eat(self) -> bool:
+        """The server also refuses to waste food on someone who is healthy."""
+        player = self.state.player
+        return self.state.quest.has_food and 0 < player.hp < player.stats.max_hp
 
     # --- Drawing ---
 

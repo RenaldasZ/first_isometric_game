@@ -1,4 +1,5 @@
-"""What the hero and the heroine can do: stand, run, take the pitchfork, rake hay and fight.
+"""What the hero and the heroine can do: stand, run, pull out vegetables, take the pitchfork,
+rake hay and fight.
 
 Used by convert_hero.py and convert_heroine.py inside Blender. See hero_poses.py for what the numbers mean.
 """
@@ -44,6 +45,17 @@ STAB_HIT = dict(
 # Taking the pitchfork from the wall.
 TOUCH = dict(REST, hips=(0, -0.03, 0.08), yaw=12, twist=10, lean=16, right_foot=(0, 0, 0.20), left_heel=12,
              left_foot=(0, 0, -0.04), right=(-0.13, 1.00, 0.59))
+
+
+# Pulling a vegetable out of the ground with both hands: squat down, pull, stand up and throw it into the basket.
+SQUAT = dict(REST, hips=(0, -0.50, 0.13), lean=90, nod=44, left_foot=(0.04, 0, 0.40), right_foot=(-0.04, 0, 0.12),
+             left_heel=4, right_heel=36, right=(-0.045, 0.30, 0.64), left=(0.045, 0.30, 0.62), closed=0.2)
+GRAB = dict(SQUAT, closed=1)
+PULL = dict(GRAB, hips=(0, -0.44, 0.08), lean=80, right=(-0.045, 0.41, 0.58), left=(0.045, 0.41, 0.56))
+LIFT = dict(SQUAT, hips=(0, -0.06, 0.22), lean=6, nod=16, left_heel=0, right_heel=16,
+            right=(-0.05, 1.02, 0.56), left=(0.05, 0.98, 0.56), closed=1)
+THROW = dict(LIFT, hips=(0, -0.03, 0.27), lean=-2, nod=4, right_heel=24, right=(-0.09, 1.28, 0.66),
+             left=(0.09, 1.26, 0.66), closed=0)
 
 
 def breathe(poser: Poser, name: str, hold) -> object:
@@ -121,6 +133,12 @@ def make_moves(poser: Poser, walk_start: int, feet_closer: float = 0.0) -> dict[
     def hold_one(hands):
         poser.put_hand("Right", hands["right"], UPRIGHT, (-0.5, -0.6, -0.6), hands["closed"])
 
+    def hold_stem(hands):
+        for side, out in (("Right", -1), ("Left", 1)):
+            place = hands[side.lower()]
+            elbow = (0.7 * out, -0.2 - place[1], -0.5)  # lower when the hands are high
+            poser.put_hand(side, place, UPRIGHT, elbow, hands["closed"], thumb=1)
+
     # The pitchfork by the house stands in the same place for everyone, whatever their size.
     touch = dict(TOUCH, right=tuple(value / poser.share for value in TOUCH["right"]))
     return {
@@ -134,4 +152,7 @@ def make_moves(poser: Poser, walk_start: int, feet_closer: float = 0.0) -> dict[
             1: dict(REST, closed=0), 9: dict(touch, closed=0.3), 12: dict(touch, closed=1),
             22: dict(REST, right=STAFF_HAND, closed=1),
         }, hold_one),
+        "pick": poser.make("pick", {
+            1: SQUAT, 3: SQUAT, 6: GRAB, 9: GRAB, 14: PULL, 23: LIFT, 26: LIFT, 30: THROW, 32: THROW,
+        }, hold_stem),
     }

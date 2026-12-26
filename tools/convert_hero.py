@@ -118,7 +118,7 @@ smash = poser.make("smash", {
 # --- Export all animations ---
 order = (
     walk, moves["idle"], moves["idle_armed"], idle_club, moves["run"], moves["run_armed"], moves["stab"], smash,
-    moves["rake"], moves["take"],
+    moves["rake"], moves["take"], moves["pick"],
 )
 for action in order:
     track = armature.animation_data.nla_tracks.new()

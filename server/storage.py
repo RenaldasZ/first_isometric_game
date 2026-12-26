@@ -10,14 +10,14 @@ from pathlib import Path
 from pydantic import TypeAdapter, ValidationError
 
 from shared.profile import MAX_CHARACTERS, Profile
-from shared.quests import HayQuest
+from shared.quests import Quest
 
 logger = logging.getLogger(__name__)
 
 IN_MEMORY = ":memory:"  # instead of a file: forgotten when the program ends, good for tests
 
 _profile_parser = TypeAdapter(Profile)
-_quest_parser = TypeAdapter(HayQuest)
+_quest_parser = TypeAdapter(Quest)
 
 
 class NameTaken(Exception):
@@ -32,7 +32,7 @@ class TooManyCharacters(Exception):
 class SavedCharacter:
     id: str
     profile: Profile
-    quest: HayQuest = HayQuest()
+    quest: Quest = Quest()
 
 
 class Storage:
@@ -83,7 +83,7 @@ class Storage:
             raise NameTaken from None
         return character
 
-    def save_quest(self, character_id: str, quest: HayQuest) -> None:
+    def save_quest(self, character_id: str, quest: Quest) -> None:
         with self._database:
             self._database.execute(
                 "UPDATE characters SET quest = ? WHERE id = ?",
@@ -110,12 +110,15 @@ def _read_profile(text: str) -> Profile:
         return Profile(json.loads(text)["name"])
 
 
-def _read_quest(text: str) -> HayQuest:
+def _read_quest(text: str) -> Quest:
     try:
         quest = _quest_parser.validate_json(text)
     except ValidationError:
         logger.warning("Could not read a saved task: %s", text)
-        return HayQuest()
-    if len(quest.strokes) != len(HayQuest().strokes):  # the game now has more or fewer piles
-        return replace(quest, strokes=HayQuest().strokes)
+        return Quest()
+    new = Quest()
+    if len(quest.strokes) != len(new.strokes):  # the game now has more or fewer piles
+        quest = replace(quest, strokes=new.strokes)
+    if len(quest.picked) != len(new.picked):
+        quest = replace(quest, picked=new.picked)
     return quest

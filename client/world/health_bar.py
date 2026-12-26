@@ -4,7 +4,7 @@ from ursina import Entity, Text, Vec3, camera, color, destroy, scene
 from client.world.cleanup import set_enabled
 
 WIDTH, HEIGHT = 0.9, 0.09
-DAMAGE_TIME = 0.9  # seconds a damage number stays visible
+NUMBER_TIME = 0.9  # seconds a number stays visible
 
 
 def keep_on_top(node: NodePath, order: int) -> None:
@@ -43,14 +43,14 @@ class HealthBar:
         destroy(self.fill)
 
 
-def show_damage(position: Vec3, amount: int, hex_color: str, side: float) -> None:
-    """Let a number rise from a unit that was hit. side moves it right (or left, if negative)."""
+def show_number(position: Vec3, text: str, hex_color: str, side: float) -> None:
+    """Let a number rise from a unit that lost or got HP. side moves it right (or left, if negative)."""
     position = position + camera.right * side
     number = Text(
-        text=str(amount), parent=scene, position=position, rotation=camera.rotation,
+        text=text, parent=scene, position=position, rotation=camera.rotation,
         origin=(0, 0), scale=13, color=color.hex(hex_color),
     )
     keep_on_top(number, 20)
-    number.animate_position(position + Vec3(0, 0.8, 0), duration=DAMAGE_TIME)
-    number.fade_out(delay=DAMAGE_TIME * 0.5, duration=DAMAGE_TIME * 0.5)
-    destroy(number, delay=DAMAGE_TIME)
+    number.animate_position(position + Vec3(0, 0.8, 0), duration=NUMBER_TIME)
+    number.fade_out(delay=NUMBER_TIME * 0.5, duration=NUMBER_TIME * 0.5)
+    destroy(number, delay=NUMBER_TIME)

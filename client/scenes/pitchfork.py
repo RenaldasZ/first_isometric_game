@@ -4,7 +4,7 @@ from client.core.unit import Unit
 from client.world.character import GRAB_TIME, TAKE_TIME
 from client.world.shapes import to_3d
 from client.world.weapons import make_pitchfork
-from shared.quests import HayQuest, can_take_pitchfork
+from shared.quests import Quest, can_take_pitchfork
 from shared.world import PITCHFORK_TILE
 
 
@@ -24,7 +24,7 @@ class Pitchfork(Entity):
         self.was_taken = True  # until the server says otherwise
         self.taken_time = 99.0  # seconds since the player took it
 
-    def refresh(self, quest: HayQuest) -> None:
+    def refresh(self, quest: Quest) -> None:
         self.taken_time += time.dt
         if quest.has_pitchfork and not self.was_taken:
             self.taken_time = 0.0

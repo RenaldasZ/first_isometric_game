@@ -6,7 +6,7 @@ from client.story.conversations import AITHRA, AITHRA_LATER, AITHRA_TASK
 from client.ui.conversation_window import ConversationWindow
 from client.world.character import Character
 from client.world.cleanup import destroy_all
-from shared.quests import HayQuest, can_talk
+from shared.quests import Quest, can_talk
 from shared.world import AITHRA_TILE
 
 LOOKS_AT_SEA = (1, 1)
@@ -34,7 +34,7 @@ class Aithra:
     def is_near(self, player: Unit) -> bool:
         return player.is_alive and can_talk(player.tile)
 
-    def refresh(self, player: Unit | None, quest: HayQuest) -> None:
+    def refresh(self, player: Unit | None, quest: Quest) -> None:
         if self.is_talking and (not player or player.hp < self._player_hp):
             self.stop_talking()  # somebody attacks: no time for words
         if player:
@@ -43,7 +43,7 @@ class Aithra:
             self.talk(player, quest)
         self.character.refresh()
 
-    def talk(self, player: Unit, quest: HayQuest) -> None:
+    def talk(self, player: Unit, quest: Quest) -> None:
         self.is_awaited = False
         if quest.stage == "done":
             conversation = AITHRA_LATER[self.times_chatted % len(AITHRA_LATER)]
