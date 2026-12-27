@@ -157,7 +157,22 @@ Tą naktį jūra pakyla ir nuneša tave į tolimą mišką.
 
 > **Balsas iš bangų:** Dar vienas.
 
-*Kiekvienas žaidėjas akmenį pakelia pats, todėl vėliau čia galima duoti skirtingus ginklus.*
+*Kiekvienas žaidėjas akmenį pakelia pats, o ginklas priklauso nuo daikto iš pintinės:*
+
+| Daiktas | Ginklas | Kodėl jis |
+|---|---|---|
+| **Kriauklė** | Trišakis | Tritonas, Poseidono sūnus, turi ir kriauklę, ir trišakį. **[mitas]** |
+| **Inkaro skeveldra** | Dviašmenis kirvis | Kretos ženklas: ten išplaukė Tesėjas |
+| **Žuvėdros plunksna** | Du trumpi kalavijai | Lengvi kaip sparnai. **[mūsų]** |
+
+> **Tu:** Akmuo pakilo.
+>
+> **Aitra:** *(ilgai žiūri į ginklą)* Tesėjui tėvas paliko kardą. Tau – ką kita. Vadinasi, jis tave pažįsta.
+>
+> **Tu:** Po akmeniu įrašas. Tesėjas išplaukė į Kretą.
+>
+> **Aitra:** Žinau. Kas vakarą ieškau jo burės.
+> Dabar ir tu galėsi išplaukti. Tik ne šiandien. Pirma išmok šitą laikyti.
 
 ## 2 skyrius. Miškas
 
@@ -211,5 +226,4 @@ Sprendimas: Poseidono **sūkuriai** nuneša ne tik į kitą vietą, bet ir į ki
 1. Ar paprastas ciklopas miršta, ar pabėga? Žaidime jis grįžta tik tada, kai kas nors papučia į kriauklę.
 2. Kas yra tikroji žaidėjo motina? Tai gali būti paslaptis, kuri paaiškėja vėliau.
 3. Kokias galias ir kada duoda Poseidonas?
-4. Kokias dovanas galima rasti po akmeniu?
-5. Kas yra 9 skyriuje?
+4. Kas yra 9 skyriuje?

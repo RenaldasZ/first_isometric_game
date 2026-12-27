@@ -295,6 +295,11 @@ Surface surface() {
 }
 """
 
+# For a stone that moves: the texture must not slide over it. home: where in the world it lies.
+_LOOSE_STONE = "uniform vec3 home;\n" + _STONE.replace(
+    "vec3 p = world_position * 0.55;", "vec3 p = (local_position + home) * 0.55;"
+).replace("pow(abs(world_normal), vec3(4.0))", "pow(abs(local_normal), vec3(4.0))")
+
 # The grain runs up along the shape itself, so it moves together with it.
 _WOOD = """
 uniform float grain_size;
@@ -517,6 +522,7 @@ def _make(surface: str, inputs: str = "", change: str = "") -> Shader:
 
 plain_shader = _make(_PLAIN)
 stone_shader = _make(_STONE)
+loose_stone_shader = _make(_LOOSE_STONE)
 terrain_shader = _make(_TERRAIN)
 water_shader = _make(_WATER)
 wood_shader = _make(_WOOD)

@@ -61,7 +61,7 @@ class Enemy:
 
         target = self._choose_target()
         if target:
-            if not in_reach(unit.kind, unit.position, target.position):
+            if not in_reach(unit.stats, unit.position, target.position):
                 self._step_toward(target.position, now)
             elif now >= max(unit.next_attack_at, self.arrives_at):
                 self._strike(target, now)
@@ -95,7 +95,7 @@ class Enemy:
             self.is_going_home = True
         if self.is_coming or self.is_going_home:  # does not chase anyone, but strikes those who stand in his way
             self.target_id = None
-            near = [u for u in self.world.foes_of(unit) if in_reach(unit.kind, unit.position, u.position)]
+            near = [u for u in self.world.foes_of(unit) if in_reach(unit.stats, unit.position, u.position)]
             return min(near, key=lambda u: distance(u.position, unit.position), default=None)
 
         current = self.world.units.get(self.target_id) if self.target_id else None

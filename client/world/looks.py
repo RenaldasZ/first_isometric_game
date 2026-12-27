@@ -8,7 +8,7 @@ from ursina import Entity
 from client.config import AITHRA_MODEL, HERO_MODEL, HEROINE_MODEL
 from client.world.weapons import make_club, make_pitchfork, make_trident
 from shared.profile import Cloth, Gender, HairColor, HairStyle, Profile, Skin
-from shared.units import Kind
+from shared.units import Kind, Weapon
 
 
 @dataclass(frozen=True)
@@ -69,6 +69,8 @@ CLOTH_COLORS: dict[Cloth, Color] = {
     "red": (0.28, 0.05, 0.03),
     "ochre": (0.42, 0.23, 0.05),
 }
+
+WEAPONS: dict[Weapon, Callable[[Entity], Entity]] = {"pitchfork": make_pitchfork, "trident": make_trident}
 
 LOOKS: dict[Kind, Look] = {
     "player": Look(

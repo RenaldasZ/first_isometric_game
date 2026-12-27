@@ -51,7 +51,10 @@ Po kiekvieno žingsnio žaidimas veikia, ir jį galima išbandyti.
 - [x] **7d. Sunkus akmuo.** Po pokalbio apie tėvą Aitra pasako, kur jis guli: salos vakaruose. Ant jo iškaltas trišakis.
       Žaidėjas bando pakelti (klavišas E), bet akmuo nė nekrusteli. Tada Aitra pataria sustiprėti.
 - [x] **7b. Šernai.** Pietų pievose ganosi penki. Patys nepuola. Sužeistas šernas kasa koja žemę ir bėga tiesiai: žingtelėk į šoną, ir jis apsvaigs. Po 30 patirties už kiekvieną.
-- [ ] **8. Akmuo pakyla.** Nuo 4 lygio. Po juo dovana – ginklas. Ji priklauso nuo daikto iš pintinės.
+- [x] **8. Akmuo pakyla.** Nuo 4 lygio. Iš po jo kyla šviesa ir trišakis: stipresnis už šakes ir siekia toliau (beveik 3 langelius).
+      Perskaitęs Tesėjo įrašą, žaidėjas dovaną parodo Aitrai. Akmuo nukrenta atgal, nes kiekvienas jį pakelia pats.
+- [ ] **8a. Kiti du ginklai.** Dovana priklauso nuo daikto iš pintinės: kriauklei – trišakis, inkarui – dviašmenis kirvis,
+      plunksnai – du trumpi kalavijai. Kol jų nėra, trišakį gauna visi.
 - [ ] **8b. Šernų vadas.** Didelis šernas, su kuriuo išbandomas naujas ginklas.
 - [ ] **9. Naktis ir banga.** Skyriaus pabaiga.
 

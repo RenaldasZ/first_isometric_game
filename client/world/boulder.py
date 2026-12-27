@@ -11,7 +11,7 @@ from client.world.terrain import smooth_noise
 SIZE = Vec3(1.62, 1.14, 1.26)  # of the round shape from which the flat sides are cut off
 MIDDLE = 0.46  # its height above the ground; the rest is under it
 RINGS, SIDES = 100, 170
-STONE, MOSS = (0.70, 0.67, 0.60), (0.36, 0.43, 0.20)
+STONE, MOSS, EARTH = (0.70, 0.67, 0.60), (0.36, 0.43, 0.20), (0.36, 0.27, 0.19)
 # Poseidon's trident, carved into the front, right of the middle. Lines between points (to the right, up).
 CARVING = (
     ((0.70, 0.34), (0.70, 1.10)),
@@ -31,7 +31,7 @@ WORN = 0.05  # how round the edges between them are
 
 
 def make_boulder():
-    mesh, rng = MeshBuilder(), random.Random(12)
+    mesh = MeshBuilder()
     cuts = [(Vec3(*way).normalized(), far) for way, far in CUTS]
     vertices, triangles = [], []
     for i in range(RINGS + 1):
@@ -48,7 +48,13 @@ def make_boulder():
     normals = smooth_normals(vertices, triangles)
     colors = [_tint(v, n) for v, n in zip(vertices, normals)]
     mesh.add(vertices, normals, colors, triangles)
-    for x, z, size in (  # small ones around it, but not where the player stands
+    return mesh.build()
+
+
+def make_pebbles():
+    """Small stones around it, but not where the player stands."""
+    mesh, rng = MeshBuilder(), random.Random(12)
+    for x, z, size in (
         (-1.45, -0.75, 0.22), (-1.20, -1.02, 0.12), (1.42, -0.85, 0.17), (1.62, -0.35, 0.12), (1.35, 0.90, 0.24),
         (-1.40, 0.80, 0.20), (1.05, -1.12, 0.08),
     ):
@@ -86,9 +92,12 @@ def _distance_to_line(x: float, y: float, start: tuple[float, float], end: tuple
 
 
 def _tint(place: Vec3, normal: Vec3):
-    """Moss grows on top and near the ground; the carved lines are dark."""
+    """Moss grows on top and near the ground; the carved lines are dark. Earth sticks to what was under the ground."""
     patches = smooth_noise(place.x * 2.6 + 30, place.z * 2.6 + place.y * 1.7 + 30, 8)
     near_ground = max(1 - place.y / 0.35, 0)
-    moss = min(max((patches - 0.5) * 3.2, 0), 1) * max(normal.y, near_ground, 0)
+    under = min(max(-place.y / 0.10, 0), 1)
+    moss = min(max((patches - 0.5) * 3.2, 0), 1) * max(normal.y, near_ground, 0) * (1 - under)
     dark = 1 - 0.75 * (_carved(place) if normal.z < 0 else 0)
-    return color.rgba(*((s + (m - s) * moss) * dark for s, m in zip(STONE, MOSS)), 1)
+    tint = [(s + (m - s) * moss) * dark for s, m in zip(STONE, MOSS)]
+    earthy = under * (0.55 + 0.45 * patches)
+    return color.rgba(*(t + (e - t) * earthy for t, e in zip(tint, EARTH)), 1)

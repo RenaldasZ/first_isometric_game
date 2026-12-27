@@ -17,6 +17,7 @@ from client.scenes.cyclops_effects import CyclopsEffects
 from client.scenes.garden_work import GardenWork
 from client.scenes.hay_work import HayWork
 from client.scenes.heavy_stone import HeavyStone
+from client.scenes.inscription import Inscription
 from client.scenes.pitchfork import Pitchfork
 from client.scenes.seashell import Seashell
 from client.ui.character_creator import CharacterCreator
@@ -43,7 +44,7 @@ from client.world.storm import Storm
 from client.world.textures import load_textures
 from client.world.tree import OliveTree
 from shared.profile import MAX_CHARACTERS
-from shared.quests import BLOW_TIME, HEAVE_TIME, PICK_TIME, STROKE_TIME, Quest, picking_place
+from shared.quests import BLOW_TIME, HEAVE_TIME, LIFT_LEVEL, LIFT_TIME, PICK_TIME, STROKE_TIME, Quest, picking_place
 from shared.units import SLAM_REACH, distance, in_reach
 from shared.world import (
     AITHRA_TILE, GRID_HEIGHT, GRID_WIDTH, HAY_TILES, HEAVE_TILE, PITCHFORK_TILE, SPAWN_TILE, TREE_TILE, VEGETABLES,
@@ -115,7 +116,8 @@ class GameScene(Entity):
         self.glanced_at: tuple[float, float] = SPAWN_TILE
         self.pitchfork = Pitchfork()
         self.seashell = Seashell()
-        self.stone = HeavyStone()
+        self.stone = HeavyStone(self.shake)
+        self.inscription = Inscription()
         self.shown_quest = Quest()  # while the player lifts the stone, the screen does not tell how it ends
         self.garden_work = GardenWork()
         self.hay = HayWork()
@@ -208,6 +210,8 @@ class GameScene(Entity):
         self.network.character_id = None
         self._forget_plans()
         self.aithra.stop_talking()
+        self.inscription.stop_talking()
+        self.inscription = Inscription()
         self.attack.stop_talking()
         self.attack = CyclopsAttack()
         self.state = GameState()
@@ -230,7 +234,7 @@ class GameScene(Entity):
 
     @property
     def is_talking(self) -> bool:
-        return self.aithra.is_talking or self.attack.is_talking
+        return self.aithra.is_talking or self.attack.is_talking or self.inscription.is_talking
 
     def input(self, key: str) -> None:
         if not self.hud:
@@ -240,6 +244,9 @@ class GameScene(Entity):
             return
         if self.aithra.is_talking:
             self.aithra.window.press(key)
+            return
+        if self.inscription.is_talking:
+            self.inscription.window.press(key)
             return
         if self.attack.is_talking:
             self.attack.press(key)
@@ -335,7 +342,8 @@ class GameScene(Entity):
 
         self._match_characters_to_units()
         self.aithra.refresh(player, self.state.quest, self.state.is_hunted)
-        self.attack.refresh(self.state, is_busy=self.aithra.is_talking)
+        self.attack.refresh(self.state, is_busy=self.aithra.is_talking or self.inscription.is_talking)
+        self.inscription.refresh(player, is_busy=self.aithra.is_talking or self.attack.is_talking)
         self.pitchfork.refresh(self.state.quest)
         self.hay.refresh(self.state.quest)
         hovered_enemy = self._hovered_enemy()
@@ -343,7 +351,7 @@ class GameScene(Entity):
             character.is_highlighted = character is hovered_enemy
             character.refresh()
         self.seashell.refresh(self.people.values())
-        self.stone.refresh(self.people.values())
+        self.stone.refresh(self.people.values(), player.position if player else HEAVE_TILE)
         if not self.stone.is_being_lifted:
             self.shown_quest = self.state.quest
         self.garden_work.refresh(self.state.quest, self.characters.get(self.state.client_id))
@@ -397,7 +405,7 @@ class GameScene(Entity):
             return "E: pūsti į kriauklę" if self._may_blow() else "Palauk, kol jūra nurims"
         if self.stone.is_near(player) and quest.can_heave:
             if self.stone.was_too_heavy:
-                return "Per sunkus. Nė nekrusteli"
+                return f"Per sunkus. Reikia {LIFT_LEVEL} lygio" if quest.stage == "growing" else "Per sunkus. Nė nekrusteli"
             if time.monotonic() >= self.hands_free_at:
                 return "E: kelti akmenį"
         works = self.garden_work.chosen is not None or time.monotonic() < self.hands_free_at
@@ -411,7 +419,7 @@ class GameScene(Entity):
         boars = [boar for boar in self.characters.values() if isinstance(boar, Boar) and boar.unit.is_alive]
         if any(boar.unit.threatens(player.tile) for boar in boars):
             return "Žingtelėk į šoną!"
-        near = [boar for boar in boars if in_reach(player.kind, player.tile, boar.unit.tile)]
+        near = [boar for boar in boars if in_reach(player.stats, player.tile, boar.unit.tile)]
         if any(boar.is_dizzy for boar in near):
             return "Apsvaigo. Pulk!"
         return "Tarpas: pulti" if near else ""
@@ -428,16 +436,16 @@ class GameScene(Entity):
             return character.position + Vec3(0, character.height + 0.9, 0)
         if quest.awaits_cyclops:
             return None
-        if quest.stage == "told":
+        if quest.stage == "told" or quest.can_lift(player.level):
             return self.stone.place + Vec3(0, self.stone.HEIGHT + 0.7, 0)
-        if quest.stage == "growing":
+        if quest.stage in ("growing", "gifted"):
             boar = min(self.state.living_boars, key=lambda u: distance(u.tile, player.tile), default=None)
             if not boar or distance(boar.tile, player.tile) < SEES_ENEMY_AT:
                 return None
             return to_3d(*boar.position, height=1.9)
         if self.hay.is_ready_to_rake(player) or self.garden_work.is_ready_to_pick(player):
             return None  # already working
-        if quest.stage in ("new", "picked", "raked", "won", "tried"):
+        if quest.stage in ("new", "picked", "raked", "won", "tried", "lifted"):
             return to_3d(*AITHRA_TILE, height=2.5)
         if quest.stage == "picking":
             chosen = self.garden_work.chosen
@@ -509,7 +517,7 @@ class GameScene(Entity):
     def _enemies_in_reach(self, player: Unit) -> dict[str, Unit]:
         return {
             i: enemy for i, enemy in self.state.living_enemies.items()
-            if in_reach(player.kind, player.tile, enemy.tile)
+            if in_reach(player.stats, player.tile, enemy.tile)
         }
 
     def _attack(self, player: Unit, target_id: str) -> None:
@@ -536,7 +544,14 @@ class GameScene(Entity):
 
     def _heave(self, player: Unit) -> None:
         self.stone.is_awaited = False
-        if self.network.send_heave():
+        if not self.network.send_heave():
+            return
+        if self.state.quest.can_lift(player.level):
+            self._keep_hands_busy(LIFT_TIME, standstill=LIFT_TIME)
+            self.stone.tried_at, self.stone.lifted_at = None, time.monotonic()
+            self.inscription.stone_goes_up()
+            player.lift()
+        else:
             self._keep_hands_busy(HEAVE_TIME, standstill=HEAVE_TIME)
             self.stone.tried_at = time.monotonic()
             player.heave()

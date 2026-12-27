@@ -116,6 +116,7 @@ client/
 │   ├── sounds.py           # plays sounds, quieter from far away
 │   ├── storm.py            # dark light, rain and lightning while a cyclops is here
 │   ├── effects.py          # dust, drops, sparks, rings and a shaking camera
+│   ├── gift_light.py       # the light from under the heavy stone
 │   ├── textures.py         # loads the pictures of grass, sand, stone and wood
 │   ├── noise_map.py        # random pattern for waves and patches of color
 │   ├── meshes.py           # joins many small shapes into one, which is faster to draw
@@ -133,7 +134,8 @@ client/
 │   ├── garden_work.py      # which vegetable the player picks, and its way to the basket
 │   ├── pitchfork.py        # the pitchfork by the house
 │   ├── seashell.py         # the seashell on a stone by the sea, which calls a cyclops
-│   ├── heavy_stone.py      # the stone in the west that nobody can lift yet
+│   ├── heavy_stone.py      # the stone in the west: too heavy at first, later it turns over
+│   ├── inscription.py      # the words of Theseus under the stone
 │   └── hay_work.py         # which hay the player rakes
 └── ui/
     ├── character_panel.py  # what the two windows below have in common

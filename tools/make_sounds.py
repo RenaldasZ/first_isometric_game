@@ -345,6 +345,12 @@ LEVEL_UP = (
     (0.30, ring, 12, 2.0, 0.20), (0.60, ring, 19, 2.2, 0.22), (0.95, ring, 24, 2.6, 0.26), (1.25, ring, 28, 2.4, 0.14),
 )
 
+# The gift from under the heavy stone: the same soft voices, but deeper and slower, like the sea itself.
+GIFT = (
+    (0.00, glow, -24, 4.1, 0.42), (0.00, glow, -17, 4.0, 0.34), (0.35, glow, -12, 3.8, 0.34), (0.70, glow, -5, 3.5, 0.28),
+    (1.05, glow, 2, 3.1, 0.22), (1.35, glow, 7, 2.8, 0.20), (1.60, glow, 14, 2.5, 0.12), (1.60, ring, 7, 2.4, 0.10),
+)
+
 
 def make_storm() -> list[Sound]:
     """Wind that rises and falls, and rain. The two ears hear different drops."""
@@ -388,6 +394,7 @@ def main() -> None:
     save("boom", as_loud_as(make_boom(), 0.9))
     save("stone", as_loud_as(make_heavy_stone()))
     save("level_up", *make_level_up(LEVEL_UP))
+    save("gift", *make_level_up(GIFT))
     save_loop("storm", make_storm(), 0.12)
 
 

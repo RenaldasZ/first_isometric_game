@@ -118,9 +118,9 @@ class MorningWorkTest(unittest.TestCase):
         self.assertFalse(self.take_pitchfork())
         self.finish_vegetables()
         self.assertFalse(self.world.take_pitchfork(self.player))  # too far
-        self.assertFalse(self.player.info().is_armed)
+        self.assertIsNone(self.player.info().weapon)
         self.assertTrue(self.take_pitchfork())
-        self.assertTrue(self.player.info().is_armed)
+        self.assertEqual(self.player.info().weapon, "pitchfork")
         self.assertFalse(self.take_pitchfork())  # only once
 
     def test_the_whole_task(self):

@@ -18,6 +18,7 @@ from server.messages import (
 from server.storage import NameTaken, SavedCharacter, Storage, TooManyCharacters
 from server.world import Unit, World
 from shared.levels import level_of
+from shared.quests import weapon_of
 
 logger = logging.getLogger(__name__)
 
@@ -112,7 +113,7 @@ class Game:
         connection.send(CharactersEvent(characters=[
             CharacterInfo(
                 id=c.id, profile=c.profile, is_playing=c.id in self.world.units,
-                is_armed=c.quest.has_pitchfork, level=level_of(c.xp),
+                weapon=weapon_of(c.quest, c.profile), level=level_of(c.xp),
             )
             for c in self.storage.characters_of(connection.key)
         ]))

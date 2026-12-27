@@ -8,6 +8,7 @@ from shared.profile import Keepsake, Profile
 from shared.world import Tile
 
 Kind = Literal["player", "cyclops", "boar", "aithra"]
+Weapon = Literal["pitchfork", "trident"]  # of players
 
 
 @dataclass(frozen=True)
@@ -62,10 +63,20 @@ KEEPSAKE_BONUSES: dict[Keepsake, dict[str, float]] = {
     "feather": {"speed": 4.5},
 }
 
+# How each weapon changes a player. The numbers in STATS are for the pitchfork.
+WEAPON_BONUSES: dict[Weapon, dict] = {
+    "pitchfork": {},
+    "trident": {"damage": (16, 22), "reach": 2.9},
+}
+# What lies under the heavy stone. Later an axe will wait for the anchor, and two short swords for the feather.
+GIFTS: dict[Keepsake, Weapon] = {"shell": "trident", "anchor": "trident", "feather": "trident"}
 
-def stats_of(kind: Kind, profile: Profile | None, level: int = 1) -> Stats:
+
+def stats_of(
+    kind: Kind, profile: Profile | None, level: int = 1, weapon: Weapon | None = None
+) -> Stats:
     bonus = KEEPSAKE_BONUSES[profile.keepsake] if profile else {}
-    stats = replace(STATS[kind], **bonus)
+    stats = replace(STATS[kind], **bonus, **WEAPON_BONUSES[weapon or "pitchfork"] if kind == "player" else {})
     weakest, strongest = stats.damage
     more = DAMAGE_PER_LEVEL * (level - 1)
     return replace(
@@ -81,5 +92,5 @@ def distance(a: Tile, b: Tile) -> float:
     return hypot(a[0] - b[0], a[1] - b[1])
 
 
-def in_reach(kind: Kind, attacker: Tile, target: Tile) -> bool:
-    return distance(attacker, target) <= STATS[kind].reach
+def in_reach(stats: Stats, attacker: Tile, target: Tile) -> bool:
+    return distance(attacker, target) <= stats.reach

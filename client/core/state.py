@@ -117,6 +117,8 @@ class GameState:
                 unit.blow()
             case "heave" if unit and unit is not self.player:
                 unit.heave()
+            case "lift" if unit and unit is not self.player:
+                unit.lift()
             case "pick" if unit and unit is not self.player:
                 unit.pick(VEGETABLES[message["vegetable"]][0])
             case "hp" if unit:
@@ -143,7 +145,7 @@ class GameState:
         profile = Profile(**info["profile"]) if info.get("profile") else None
         unit = (BoarUnit if info["kind"] == "boar" else Unit)(
             tuple(info["position"]), info["direction"], info["kind"], info["hp"], profile,
-            info["is_armed"], info.get("max_hp"), info.get("level", 1),
+            info["weapon"] if info["kind"] == "player" else "pitchfork", info.get("max_hp"), info.get("level", 1),
         )
         unit.came_for = set(info.get("came_for", ()))
         return unit

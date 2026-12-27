@@ -71,7 +71,7 @@ class Hud(Entity):
         set_enabled(self._life, not is_talking)  # the conversation needs this place
         set_enabled(self._food, state.quest.has_food and not is_talking)
         self._show_boss(None if is_talking else state.foe)
-        task = task_text(quest, state.boss is not None, state.is_hunted)
+        task = task_text(quest, state.player.level if state.player else 1, state.boss is not None, state.is_hunted)
         self._set(self._task_title, task_title(quest, state.is_hunted))
         self._set(self._task, task)
         self._task_panel.enabled = self._task_title.enabled = bool(task)

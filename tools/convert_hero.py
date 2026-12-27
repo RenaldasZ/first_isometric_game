@@ -179,7 +179,7 @@ roar = poser.make("roar", {
 # --- Export all animations ---
 order = (
     walk, moves["idle"], moves["idle_armed"], idle_club, moves["run"], moves["run_armed"], moves["stab"], smash,
-    moves["rake"], moves["take"], moves["pick"], moves["blow"], moves["heave"], moves["die"], slam, roar,
+    moves["rake"], moves["take"], moves["pick"], moves["blow"], moves["heave"], moves["lift"], moves["die"], slam, roar,
 )
 export(armature, order, target)
 for part in (body, *parts):

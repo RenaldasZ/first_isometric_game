@@ -66,7 +66,22 @@ AITHRA_TASK: dict[Stage, Conversation] = {
         (HERO, "Tai iš kur jie?"),
         (AITHRA, "Kažkas atsiuntė. Kai šernas kasa koja žemę, trauk į šoną."),
     ),
+    "lifted": (
+        (HERO, "Akmuo pakilo."),
+        (AITHRA, "(ilgai žiūri į ginklą tavo rankoje)"),
+        (AITHRA, "Tesėjui tėvas paliko kardą. Tau – ką kita. Vadinasi, jis tave pažįsta."),
+        (HERO, "Po akmeniu įrašas. Tesėjas išplaukė į Kretą."),
+        (AITHRA, "Žinau. Kas vakarą ieškau jo burės."),
+        (AITHRA, "Dabar ir tu galėsi išplaukti. Tik ne šiandien. Pirma išmok šitą laikyti."),
+    ),
 }
+
+# Carved under the heavy stone.
+UNDER_THE_STONE: Conversation = (
+    ("Įrašas po akmeniu", "„Plaukiu į Kretą. Neikit paskui mane. T.“"),
+    (HERO, "Tesėjau... Tai štai kur tu."),
+    (HERO, "O čia palikta man. Lyg kas būtų žinojęs mano ranką."),
+)
 
 # While a cyclops is on the island.
 AITHRA_AFRAID: Conversation = (

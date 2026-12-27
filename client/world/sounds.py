@@ -47,6 +47,7 @@ INFOS = {
     "stone": SoundInfo(0.55, 18),
     "grunt": SoundInfo(0.30, 11, versions=3),
     "snort": SoundInfo(0.60, 16, versions=3),
+    "gift": SoundInfo(0.90, 30, is_reward=True),
     "thunder": SoundInfo(0.38, 1000),
     "gulls": SoundInfo(0.16, 1000, versions=3),
 }

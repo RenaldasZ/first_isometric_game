@@ -5,7 +5,7 @@ from pydantic import BaseModel, Field, TypeAdapter, field_validator
 
 from shared.profile import Profile, is_good_name
 from shared.quests import Quest
-from shared.units import Kind
+from shared.units import Kind, Weapon
 from shared.world import HAY_TILES, VEGETABLES, Direction, Tile
 
 
@@ -112,7 +112,7 @@ class CharacterInfo(BaseModel):
     id: str  # its unit in the game has the same id
     profile: Profile
     is_playing: bool  # in the game right now, in another window
-    is_armed: bool
+    weapon: Weapon | None
     level: int
 
 
@@ -137,7 +137,7 @@ class UnitInfo(BaseModel):
     hp: int
     max_hp: int
     profile: Profile | None = None  # only players have one
-    is_armed: bool  # new players have empty hands
+    weapon: Weapon | None = None  # new players have empty hands; enemies do not need it
     level: int = 1  # enemies do not have levels
     came_for: set[str] = set()  # the players for whom a cyclops came
 
@@ -252,6 +252,13 @@ class HeaveEvent(BaseModel):
     """A player tries to lift the heavy stone."""
 
     type: Literal["heave"] = "heave"
+    id: str
+
+
+class LiftEvent(BaseModel):
+    """A player lifts the heavy stone and takes the gift from under it."""
+
+    type: Literal["lift"] = "lift"
     id: str
 
 
