@@ -26,6 +26,7 @@ from client.ui.hud import Hud
 from client.ui.lettering import load_fonts
 from client.ui.pointer import Pointer
 from client.world.bodies import prepare_bodies
+from client.world.boar import Boar, prepare_boars
 from client.world.boat import Boat
 from client.world.campfire import Campfire
 from client.world.character import Character
@@ -53,6 +54,7 @@ ATTACK_STANDSTILL = 0.4  # seconds the player stands still after starting an att
 CAMERA_DISTANCE = 60  # tiles from the player
 VIEW_DEPTH = 200  # tiles from the camera
 RETRY_DELAY = 2.0  # seconds
+HERD_SIZE = 5  # boars that are usually on the island
 SEES_ENEMY_AT = 5.0  # tiles; no arrow is needed any more
 FIGHT_VIEW = 0.5  # 0 = the camera looks at the player, 1 = at the enemy
 GLANCE_TIME = 1.2  # seconds for the camera to reach the cyclops in the sea
@@ -73,7 +75,7 @@ class GameScene(Entity):
         self.network = network
         self.state = GameState()
         self.controls = MoveControls()
-        self.characters: dict[str, Character] = {}
+        self.characters: dict[str, Character | Boar] = {}
         self.stands_until = 0.0  # the player does not walk while a blow is starting
         self.hands_free_at = 0.0  # when the next attack or stroke may start
         self.seen_xp = 0
@@ -94,6 +96,7 @@ class GameScene(Entity):
         load_fonts()
         load_textures()
         prepare_bodies()
+        prepare_boars(HERD_SIZE)
         sounds.load()
         self.island = Island()
         self.tree = OliveTree(TREE_TILE)
@@ -221,6 +224,11 @@ class GameScene(Entity):
     # --- The game ---
 
     @property
+    def people(self) -> dict[str, Character]:
+        """Players and the cyclops."""
+        return {i: character for i, character in self.characters.items() if isinstance(character, Character)}
+
+    @property
     def is_talking(self) -> bool:
         return self.aithra.is_talking or self.attack.is_talking
 
@@ -334,8 +342,8 @@ class GameScene(Entity):
         for character in self.characters.values():
             character.is_highlighted = character is hovered_enemy
             character.refresh()
-        self.seashell.refresh(self.characters.values())
-        self.stone.refresh(self.characters.values())
+        self.seashell.refresh(self.people.values())
+        self.stone.refresh(self.people.values())
         if not self.stone.is_being_lifted:
             self.shown_quest = self.state.quest
         self.garden_work.refresh(self.state.quest, self.characters.get(self.state.client_id))
@@ -365,14 +373,16 @@ class GameScene(Entity):
         player, quest = self.state.player, self.state.quest
         if not player or not player.is_alive or self.is_talking:
             return ""
+        if player.is_armed and (hint := self._boar_hint(player)):
+            return hint
         if self.state.foe and player.is_armed:
             near = self._enemies_in_reach(player)
             if any(
                 character.is_slamming and distance(player.tile, character.unit.tile) <= SLAM_REACH
-                for character in self.characters.values()
+                for character in self.people.values()
             ):
                 return "Bėk iš rato!"
-            if any(i in near and character.is_swinging for i, character in self.characters.items()):
+            if any(i in near and character.is_swinging for i, character in self.people.items()):
                 return "Atsitrauk!"
             if near:
                 return "Tarpas: pulti"
@@ -397,6 +407,15 @@ class GameScene(Entity):
             return "E: grėbti šieną"
         return ""
 
+    def _boar_hint(self, player: Unit) -> str:
+        boars = [boar for boar in self.characters.values() if isinstance(boar, Boar) and boar.unit.is_alive]
+        if any(boar.unit.threatens(player.tile) for boar in boars):
+            return "Žingtelėk į šoną!"
+        near = [boar for boar in boars if in_reach(player.kind, player.tile, boar.unit.tile)]
+        if any(boar.is_dizzy for boar in near):
+            return "Apsvaigo. Pulk!"
+        return "Tarpas: pulti" if near else ""
+
     def _task_place(self) -> Vec3 | None:
         """Where the player has to go now: a point above that place."""
         player, quest = self.state.player, self.state.quest
@@ -412,8 +431,10 @@ class GameScene(Entity):
         if quest.stage == "told":
             return self.stone.place + Vec3(0, self.stone.HEIGHT + 0.7, 0)
         if quest.stage == "growing":
-            is_known = self.seashell.blown_at is not None or not self.state.is_sea_calm
-            return None if is_known else self.seashell.position + Vec3(0, self.seashell.HEIGHT + 0.5, 0)
+            boar = min(self.state.living_boars, key=lambda u: distance(u.tile, player.tile), default=None)
+            if not boar or distance(boar.tile, player.tile) < SEES_ENEMY_AT:
+                return None
+            return to_3d(*boar.position, height=1.9)
         if self.hay.is_ready_to_rake(player) or self.garden_work.is_ready_to_pick(player):
             return None  # already working
         if quest.stage in ("new", "picked", "raked", "won", "tried"):
@@ -549,7 +570,7 @@ class GameScene(Entity):
         tile = (floor(point.x), floor(-point.z))
         return tile if in_bounds(tile) else None
 
-    def _hovered_enemy(self) -> Character | None:
+    def _hovered_enemy(self) -> Character | Boar | None:
         player = self.state.player
         if not player or not player.is_armed:
             return None  # nothing to fight with
@@ -559,11 +580,11 @@ class GameScene(Entity):
                 return character
         return None
 
-    def _is_under_mouse(self, character: Character) -> bool:
-        return self._is_near_mouse(character.position, character.height)
+    def _is_under_mouse(self, character: Character | Boar) -> bool:
+        return self._is_near_mouse(character.position, character.height, character.half_width)
 
     def _is_near_mouse(self, position: Vec3, height: float, half_width: float | None = None) -> bool:
-        """Is something standing at this position, and this high, under the mouse? A person is narrow."""
+        """Is something standing at this position, and this high, under the mouse?"""
         offset = position + Vec3(0, height / 2, 0) - self._mouse_point()
         return (
             abs(offset.dot(camera.right)) < (half_width or height * 0.25)
@@ -617,7 +638,8 @@ class GameScene(Entity):
                 del self.characters[unit_id]
         for unit_id, unit in self.state.units.items():
             if unit_id not in self.characters:
-                self.characters[unit_id] = character = Character(unit, self._ring_color(unit))
+                make = Boar if unit.kind == "boar" else Character
+                self.characters[unit_id] = character = make(unit, self._ring_color(unit))
                 if unit.kind == "cyclops":
                     self.effects[unit_id] = CyclopsEffects(character, self.storm, self.shake)
 

@@ -256,6 +256,25 @@ Surface surface() {
 }
 """
 
+# Animals wear a picture. It comes from the model, see tools/boar_body.py.
+_FUR_INPUTS = _BONE_INPUTS + """
+in vec2 p3d_MultiTexCoord0;
+out vec2 picture_place;
+"""
+_FUR = """
+uniform sampler2D p3d_Texture0;
+uniform vec4 bare_color;  // for teeth, which have no picture; its alpha says how much of it to use
+uniform float flash;  // 1 right after being hit
+in vec2 picture_place;
+
+Surface surface() {
+    // The graphics card already turns the colors of this picture into real ones.
+    vec3 color = mix(texture(p3d_Texture0, picture_place).rgb * 1.15, bare_color.rgb, bare_color.a);
+    color = mix(color, vec3(1.6, 0.5, 0.35), flash * 0.7);
+    return Surface(color, world_normal, mix(0.05, 0.25, bare_color.a), mix(14.0, 50.0, bare_color.a), 1.0);
+}
+"""
+
 _STONE = """
 Surface surface() {
     // Put the texture on from three sides and blend them where the surface turns.
@@ -511,4 +530,7 @@ rain_shader = Shader.make(Shader.SL_GLSL, vertex=_FIRE_VERTEX, fragment=_RAIN_FR
 # saves about 5 ms per frame for every character on screen.
 character_shader = ShaderAttrib.make(
     _make(_CHARACTER, _BONE_INPUTS, _BEND_BY_BONES)
+).setFlag(ShaderAttrib.F_hardware_skinning, True)
+fur_shader = ShaderAttrib.make(
+    _make(_FUR, _FUR_INPUTS, "picture_place = p3d_MultiTexCoord0;" + _BEND_BY_BONES)
 ).setFlag(ShaderAttrib.F_hardware_skinning, True)

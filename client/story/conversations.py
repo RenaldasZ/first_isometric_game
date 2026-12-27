@@ -62,6 +62,9 @@ AITHRA_TASK: dict[Stage, Conversation] = {
         (HERO, "Tai kaip jis jį pakėlė?"),
         (AITHRA, "Kovojo. Krito ir vėl kėlėsi. O akmuo laukė."),
         (AITHRA, "Kai sustiprėsi, pajudės. Tik neskubėk. Man ramiau, kol jis guli."),
+        (AITHRA, "Ir dar. Pietų pievose atsirado šernai. Čia jų niekada nebuvo."),
+        (HERO, "Tai iš kur jie?"),
+        (AITHRA, "Kažkas atsiuntė. Kai šernas kasa koja žemę, trauk į šoną."),
     ),
 }
 
@@ -91,6 +94,11 @@ AITHRA_FOOD: Conversation = (
 
 # When there is no work, she says one of these, in turn.
 AITHRA_LATER: tuple[Conversation, ...] = (
+    (
+        (HERO, "Kas galėjo atsiųsti šernus?"),
+        (AITHRA, "(pažiūri į dangų, ne į jūrą)"),
+        (AITHRA, "Jie bėga tik tiesiai. Trauk į šoną ir smok, kol apsvaigę."),
+    ),
     (
         (HERO, "Kieno ta kriauklė ant kranto?"),
         (AITHRA, "Jūros. Papūsk, ir ji atsilieps. Tik nežinia kuo."),

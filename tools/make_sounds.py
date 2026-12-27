@@ -46,6 +46,11 @@ ROAR_VOICES = (
     ("0486.ogg", 2.05, 1.60, 0.45),  # roughness
     ("grizzly.mp3", 2.20, 1.50, 0.6),  # two bears give the depth
 )
+# The voice of a boar: file, start, how long, how many times higher.
+BOAR_VOICES = {
+    "grunt": (("2106.ogg", 6.20, 0.42, 1.35), ("2106.ogg", 11.80, 0.36, 1.25), ("2106.ogg", 12.10, 0.50, 1.45)),
+    "snort": (("grizzly.mp3", 2.25, 0.75, 1.55), ("grizzly.mp3", 2.60, 0.70, 1.70), ("0486.ogg", 2.10, 0.70, 1.35)),
+}
 JOIN = 2.0  # seconds in which the end of a loop turns into its beginning
 
 
@@ -173,6 +178,19 @@ def make_roar() -> Sound:
     now = average(voice)
     voice = [tanh(0.55 * value / now) * between(loud, i / RATE) for i, value in enumerate(voice)]
     return fade(add_echo(voice, ((0.11, 0.30), (0.23, 0.24), (0.39, 0.17), (0.61, 0.10)), 2.6), 0.005, 0.8)
+
+
+def make_boar_voice(file: str, start: float, length: float, higher: float, flutter: float) -> Sound:
+    """A growl becomes a boar: higher, through the nose, and cut into quick pushes of breath."""
+    voice = slower(to_mono(read(RECORDED / file, "highpass=60", start, length)), 1 / higher)
+    nose = as_loud_as(resonate(voice, lambda t: 620, 1.6), 1.0)
+    chest = as_loud_as(soften(voice, 380), 1.0)
+    result, lasts = [], len(voice) / RATE
+    for i, (high, low) in enumerate(zip(nose, chest)):
+        t = i / RATE
+        push = 0.45 + 0.55 * max(0, sin(2 * pi * flutter * t)) ** 0.6
+        result.append(tanh(1.5 * (0.6 * high + low)) * push * sin(pi * min(t / lasts, 1) ** 0.6))
+    return fade(result, 0.008, 0.10)
 
 
 def make_shell() -> Sound:
@@ -363,6 +381,9 @@ def main() -> None:
         save(f"wade_{number}", as_loud_as(wading, 0.9))
     save("dread", as_loud_as(make_dread(), 0.9))
     save("roar", as_loud_as(make_roar(), 0.9))
+    for name, voices in BOAR_VOICES.items():
+        for number, voice in enumerate(voices, 1):
+            save(f"{name}_{number}", as_loud_as(make_boar_voice(*voice, flutter=24 if name == "grunt" else 31)))
     save("shell", as_loud_as(make_shell()))
     save("boom", as_loud_as(make_boom(), 0.9))
     save("stone", as_loud_as(make_heavy_stone()))

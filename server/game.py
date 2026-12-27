@@ -8,6 +8,7 @@ from contextlib import asynccontextmanager
 from litestar import Litestar, WebSocket
 from pydantic import BaseModel
 
+from server.herd import Herd
 from server.invasion import Invasion
 from server.messages import (
     AttackRequest, BlowRequest, CharacterInfo, CharactersEvent, CreateRequest, DeleteRequest,
@@ -56,6 +57,7 @@ class Game:
         self.storage = storage
         self.world = World()
         self.invasion = Invasion(self.world) if has_enemies else None
+        self.herd = Herd(self.world) if has_enemies else None
         self.connections: dict[WebSocket, Connection] = {}
 
     def leave(self, socket: WebSocket) -> None:
@@ -177,6 +179,7 @@ class Game:
         """Everything that happens by itself."""
         self.world.tick(now)
         winners = self.invasion.think(now) if self.invasion else []
+        winners += self.herd.think(now) if self.herd else []
         self._send_events()
         for connection in self.connections.values():
             if connection.unit and connection.unit in winners:

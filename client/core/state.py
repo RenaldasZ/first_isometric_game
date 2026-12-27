@@ -1,3 +1,4 @@
+from client.core.boar_unit import BoarUnit
 from client.core.unit import Unit
 from shared.profile import Profile
 from shared.quests import Quest
@@ -33,7 +34,11 @@ class GameState:
     @property
     def boss(self) -> Unit | None:
         """The living cyclops, if there is one."""
-        return next(iter(self.living_enemies.values()), None)
+        return next((unit for unit in self.living_enemies.values() if unit.kind == "cyclops"), None)
+
+    @property
+    def living_boars(self) -> list[Unit]:
+        return [unit for unit in self.living_enemies.values() if unit.kind == "boar"]
 
     @property
     def is_hunted(self) -> bool:
@@ -43,7 +48,7 @@ class GameState:
     @property
     def is_sea_calm(self) -> bool:
         """No cyclops is here, not even a beaten one."""
-        return all(unit.kind == "player" for unit in self.units.values())
+        return all(unit.kind != "cyclops" for unit in self.units.values())
 
     @property
     def foe(self) -> Unit | None:
@@ -82,6 +87,16 @@ class GameState:
                 self.units[message["id"]] = self._make_unit(message)
             case "leave":
                 self.units.pop(message["id"], None)
+            case "move" if isinstance(unit, BoarUnit):
+                unit.walk_to(tuple(message["position"]), message["runs"])
+            case "scrape" if unit and message["target_id"] in self.units:
+                unit.scrape(self.units[message["target_id"]])
+            case "charge" if unit:
+                unit.charge(tuple(message["end"]))
+            case "gore" if unit and message["target_id"] in self.units:
+                unit.gore(self.units[message["target_id"]], tuple(message["position"]))
+            case "daze" if unit:
+                unit.daze(tuple(message["position"]))
             case "move" if unit:
                 self._apply_move(unit, tuple(message["position"]))
             case "attack" if unit and unit is not self.player:  # ours was shown when we pressed
@@ -126,7 +141,7 @@ class GameState:
     @staticmethod
     def _make_unit(info: dict) -> Unit:
         profile = Profile(**info["profile"]) if info.get("profile") else None
-        unit = Unit(
+        unit = (BoarUnit if info["kind"] == "boar" else Unit)(
             tuple(info["position"]), info["direction"], info["kind"], info["hp"], profile,
             info["is_armed"], info.get("max_hp"), info.get("level", 1),
         )

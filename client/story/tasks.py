@@ -50,6 +50,6 @@ def task_text(quest: Quest, is_attacked: bool, is_hunted: bool) -> str:
         case "tried":
             return "Grįžk pas Aitrą"
         case "growing":
-            return "Papūsk į kriauklę ant kranto"
+            return "Medžiok šernus pietų pievose"
         case _:
             return ""

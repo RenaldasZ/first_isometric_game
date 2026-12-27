@@ -164,6 +164,11 @@ class Character(Entity):
         return self.look.height * self.look.scale
 
     @property
+    def half_width(self) -> float:
+        """For the mouse: a person is narrow."""
+        return self.height * 0.25
+
+    @property
     def is_swinging(self) -> bool:
         """An attack has started, but it can still be avoided."""
         return self.unit.is_alive and self.attack_time < self.unit.stats.strike_delay

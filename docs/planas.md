@@ -50,11 +50,11 @@ Po kiekvieno žingsnio žaidimas veikia, ir jį galima išbandyti.
       Kuo toliau, tuo tyliau. Pakilus lygiui suskamba švelnus, lėtai išaugantis garsas, o visi kiti garsai trumpam pritilsta. Klavišas M garsus išjungia ir vėl įjungia. Muzikos dar nėra.
 - [x] **7d. Sunkus akmuo.** Po pokalbio apie tėvą Aitra pasako, kur jis guli: salos vakaruose. Ant jo iškaltas trišakis.
       Žaidėjas bando pakelti (klavišas E), bet akmuo nė nekrusteli. Tada Aitra pataria sustiprėti.
-- [ ] **7b. Šernai.** Silpnesni priešai, su kuriais galima sustiprėti lengviau. Maždaug 30 patirties už kiekvieną.
+- [x] **7b. Šernai.** Pietų pievose ganosi penki. Patys nepuola. Sužeistas šernas kasa koja žemę ir bėga tiesiai: žingtelėk į šoną, ir jis apsvaigs. Po 30 patirties už kiekvieną.
 - [ ] **8. Akmuo pakyla.** Nuo 4 lygio. Po juo dovana – ginklas. Ji priklauso nuo daikto iš pintinės.
 - [ ] **8b. Šernų vadas.** Didelis šernas, su kuriuo išbandomas naujas ginklas.
 - [ ] **9. Naktis ir banga.** Skyriaus pabaiga.
 
 ## Ką dar reikia sutarti
 
-- **Šernai.** Iš kur jie? Siūlymas: juos į salą siunčia Arėjas.
+- **Šernai.** Juos siunčia Arėjas, bet žaidėjas tai sužino tik vėliau. Aitra sako tik tiek: „Kažkas atsiuntė.“

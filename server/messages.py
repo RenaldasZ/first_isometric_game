@@ -177,6 +177,7 @@ class MoveEvent(BaseModel):
     id: str
     position: Tile
     direction: Direction
+    runs: bool = False  # only boars both walk and run
 
 
 class AttackEvent(BaseModel):
@@ -197,6 +198,39 @@ class SlamEvent(BaseModel):
 class RoarEvent(BaseModel):
     type: Literal["roar"] = "roar"
     id: str
+
+
+class ScrapeEvent(BaseModel):
+    """An angry boar turns to a player and scrapes the ground."""
+
+    type: Literal["scrape"] = "scrape"
+    id: str
+    target_id: str
+
+
+class ChargeEvent(BaseModel):
+    """In a moment the boar will run straight to this tile."""
+
+    type: Literal["charge"] = "charge"
+    id: str
+    end: Tile
+
+
+class GoreEvent(BaseModel):
+    """A running boar has hit a player with its tusks and stopped."""
+
+    type: Literal["gore"] = "gore"
+    id: str
+    target_id: str
+    position: Tile
+
+
+class DazeEvent(BaseModel):
+    """A boar has missed. It stands dizzy at the end of its way."""
+
+    type: Literal["daze"] = "daze"
+    id: str
+    position: Tile
 
 
 class HuntEvent(BaseModel):

@@ -6,8 +6,8 @@ from dataclasses import dataclass, field, replace
 from pydantic import BaseModel
 
 from server.messages import (
-    ArmedEvent, AttackEvent, BlowEvent, HeaveEvent, HpEvent, HuntEvent, LeaveEvent, LevelEvent, MoveEvent,
-    PickEvent, RakeEvent, RoarEvent, SlamEvent, SpawnEvent, UnitInfo,
+    ArmedEvent, AttackEvent, BlowEvent, ChargeEvent, DazeEvent, GoreEvent, HeaveEvent, HpEvent, HuntEvent,
+    LeaveEvent, LevelEvent, MoveEvent, PickEvent, RakeEvent, RoarEvent, ScrapeEvent, SlamEvent, SpawnEvent, UnitInfo,
 )
 from shared.levels import PILE_XP, VEGETABLE_XP, level_of
 from shared.profile import Profile
@@ -139,13 +139,13 @@ class World:
 
     # --- Actions ---
 
-    def move(self, unit: Unit, direction: Direction) -> bool:
+    def move(self, unit: Unit, direction: Direction, runs: bool = False) -> bool:
         target = neighbor(unit.position, direction)
         if not unit.is_alive or not target:
             return False
         unit.position = target
         unit.direction = direction
-        self.events.append(MoveEvent(id=unit.id, position=target, direction=direction))
+        self.events.append(MoveEvent(id=unit.id, position=target, direction=direction, runs=runs))
         return True
 
     def wade(self, unit: Unit, direction: Direction) -> None:
@@ -182,6 +182,21 @@ class World:
     def roar(self, unit: Unit, now: float) -> None:
         unit.keep_hands_busy(now, ROAR_TIME)
         self.events.append(RoarEvent(id=unit.id))
+
+    # What a boar does; server/boar.py decides when.
+
+    def scrape(self, unit: Unit, target: Unit) -> None:
+        self.events.append(ScrapeEvent(id=unit.id, target_id=target.id))
+
+    def charge(self, unit: Unit, end: Tile) -> None:
+        self.events.append(ChargeEvent(id=unit.id, end=end))
+
+    def gore(self, unit: Unit, target: Unit, now: float) -> None:
+        self.events.append(GoreEvent(id=unit.id, target_id=target.id, position=unit.position))
+        self._wound(target, unit, random.randint(*unit.stats.damage), now)
+
+    def daze(self, unit: Unit) -> None:
+        self.events.append(DazeEvent(id=unit.id, position=unit.position))
 
     def foes_of(self, enemy: Unit) -> list[Unit]:
         """Those he came for, and those who have hit him. Others can work in peace."""

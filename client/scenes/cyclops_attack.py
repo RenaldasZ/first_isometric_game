@@ -16,7 +16,7 @@ class CyclopsAttack:
     def __init__(self) -> None:
         self.window: ConversationWindow | None = None
         self.shows_sea = False  # the camera looks at the cyclops, not at the player
-        self._seen_id: str | None = None  # the cyclops whose coming was already shown
+        self._seen: Unit | None = None  # the cyclops whose coming was already shown
         self._was_awaiting = False
         self._speaks_at: float | None = None
         self._opened_at = 0.0
@@ -45,9 +45,8 @@ class CyclopsAttack:
         if self._speaks_at and time.monotonic() >= self._speaks_at:
             self._speaks_at = None
             self._talk(CYCLOPS_FALLS, player)
-        enemy_id = next(iter(state.living_enemies), None)
-        if state.is_hunted and enemy_id != self._seen_id:
-            self._seen_id = enemy_id
+        if state.is_hunted and state.boss is not self._seen:
+            self._seen = state.boss
             self._talk(CYCLOPS_COMES if quest.awaits_cyclops else CYCLOPS_CALLED, player)
             self.shows_sea = True
             sounds.play("dread")

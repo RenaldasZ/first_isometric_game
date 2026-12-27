@@ -2,7 +2,7 @@
 import random
 from dataclasses import dataclass
 from functools import cache
-from math import cos, exp, pi, sin
+from math import atan2, cos, degrees, exp, hypot, pi, sin
 
 from panda3d.core import OmniBoundingVolume, TransparencyAttrib
 from ursina import Entity, Mesh, Vec3, camera, color, destroy, time
@@ -30,6 +30,7 @@ class Burst:
 DUST = Burst(80, (0.70, 0.60, 0.44, 0.42), 0.34, (2.0, 7.5), (0.2, 2.2), 0.8, 1.3, grows=1.6, drag=2.2)
 STONES = Burst(40, (0.36, 0.29, 0.20, 1), 0.05, (0.8, 3.6), (3.0, 7.0), 14, 1.0)
 STEP_DUST = Burst(14, (0.70, 0.60, 0.44, 0.30), 0.18, (0.3, 1.2), (0.1, 0.6), 0.4, 0.8, grows=1.5, drag=1.5)
+DRY_DIRT = Burst(16, (0.30, 0.23, 0.15, 1), 0.030, (0.5, 1.8), (0.8, 2.4), 9, 0.6)
 SPLASH = Burst(90, (0.88, 0.96, 1.0, 0.75), 0.035, (0.4, 1.9), (1.6, 4.4), 9, 0.9)
 GLORY = Burst(70, (1.0, 0.80, 0.30, 0.9), 0.030, (0.15, 0.7), (1.0, 3.2), 0.6, 1.5, drag=0.8)
 SPARKS = Burst(22, (1.0, 0.84, 0.45, 1), 0.032, (1.0, 3.4), (0.4, 3.0), 7, 0.45)
@@ -106,6 +107,17 @@ class Wave(Entity):
             self.alpha = self.strength * (1 - part)
 
 
+def _danger_sign(parent: Entity, model, strength: float) -> Entity:
+    """Something red on the ground."""
+    part = Entity(parent=parent, model=model, color=color.rgba(1, 0.16, 0.06, strength), double_sided=True)
+    part.setTransparency(TransparencyAttrib.MAlpha)
+    part.setDepthWrite(False)
+    part.setDepthTest(False)  # grass must not hide it
+    part.setBin("fixed", 4)
+    part.hide(SUN_VIEW)
+    return part
+
+
 class DangerCircle(Entity):
     """Shows where a blow to the ground will hurt. The inside fills up until the blow lands."""
 
@@ -117,19 +129,49 @@ class DangerCircle(Entity):
         self.inside = self._part(ring(0.0, 1.0), 0.34)
 
     def _part(self, model: Mesh, strength: float) -> Entity:
-        part = Entity(parent=self, model=model, color=color.rgba(1, 0.16, 0.06, strength), double_sided=True)
-        part.setTransparency(TransparencyAttrib.MAlpha)
-        part.setDepthWrite(False)
-        part.setDepthTest(False)  # grass must not hide it
-        part.setBin("fixed", 4)
-        part.hide(SUN_VIEW)
-        return part
+        return _danger_sign(self, model, strength)
 
     def show(self, place: Vec3, part: float) -> None:
         """part: 0 when the blow starts, 1 when it lands."""
         self.enabled = True
         self.position = place + Vec3(0, 0.03, 0)
         self.inside.scale = max(self.radius * part, 0.01)
+
+
+class DangerLine(Entity):
+    """Shows where a boar will run. It fills up until the boar starts, and gets shorter while it runs."""
+
+    EDGE = 0.05  # tiles
+    NEARER = 0.4  # tiles toward the camera: grass does not cover it, and on the screen it stays in the same place
+
+    def __init__(self, half_width: float) -> None:
+        super().__init__(enabled=False)
+        self.half_width = half_width
+        self.inside = _danger_sign(self, "quad", 0.34)
+        self.edges = [_danger_sign(self, "quad", 0.85) for _ in range(3)]
+        for part in (self.inside, *self.edges):
+            part.rotation_x = 90
+            part.setDepthTest(True)  # the boar and people cover it
+
+    def show(self, start: Vec3, end: Vec3, part: float, skip: float) -> None:
+        """part: 0 when it appears, 1 when the boar starts. skip: tiles at the start that the boar itself covers."""
+        way = end - start
+        whole = hypot(way.x, way.z)
+        length = whole - skip
+        self.enabled = length > 0
+        if not self.enabled:
+            return
+        self.position = start + way * (skip / whole) - camera.forward * self.NEARER
+        self.rotation_y = degrees(atan2(way.x, way.z))
+        self.inside.position, self.inside.scale = (0, 0, length * part / 2), (self.half_width * 2, length * part, 1)
+        left, right, far = self.edges
+        left.position, right.position = (-self.half_width, 0, length / 2), (self.half_width, 0, length / 2)
+        left.scale = right.scale = (self.EDGE, length, 1)
+        far.position, far.scale = (0, 0, length), (self.half_width * 2 + self.EDGE, self.EDGE, 1)
+
+    def hide_line(self) -> None:
+        if self.enabled:
+            self.enabled = False
 
 
 class CameraShake:

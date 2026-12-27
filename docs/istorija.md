@@ -143,6 +143,14 @@ Poseidono sūnus. **[mitas]** Žaidėjas dar nežino, kodėl jūra klauso ir jo.
 
 *Reikia sustiprėti: kautis ir kelti lygį.*
 
+> **Aitra:** Pietų pievose atsirado šernai. Čia jų niekada nebuvo.
+>
+> **Tu:** Tai iš kur jie?
+>
+> **Aitra:** Kažkas atsiuntė. **[mūsų]**
+
+*Šernus siunčia Arėjas, bet žaidėjas tai supranta tik vėliau.*
+
 **6. Dovana.** Akmuo pakyla. Tesėjas po juo rado kardą, o tu randi dovaną, skirtą būtent tau.
 Šalia akmenyje išraižyta: *„Plaukiu į Kretą. Neikit paskui mane. T.“*
 Tą naktį jūra pakyla ir nuneša tave į tolimą mišką.

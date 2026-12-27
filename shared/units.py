@@ -7,7 +7,7 @@ from shared.levels import DAMAGE_PER_LEVEL, HP_PER_LEVEL
 from shared.profile import Keepsake, Profile
 from shared.world import Tile
 
-Kind = Literal["player", "cyclops", "aithra"]
+Kind = Literal["player", "cyclops", "boar", "aithra"]
 
 
 @dataclass(frozen=True)
@@ -28,6 +28,10 @@ STATS: dict[Kind, Stats] = {
     "cyclops": Stats(
         max_hp=360, speed=2.4, damage=(16, 24), reach=1.5, attack_pause=1.9, strike_delay=0.65
     ),
+    # A boar has no usual attack: it charges, see server/boar.py.
+    "boar": Stats(
+        max_hp=64, speed=0.9, damage=(14, 20), reach=1.0, attack_pause=1.0, strike_delay=0.5
+    ),
     # She does not fight.
     "aithra": Stats(
         max_hp=100, speed=2.4, damage=(0, 0), reach=1.0, attack_pause=1.0, strike_delay=0.5
@@ -42,6 +46,14 @@ ROAR_TIME = 1.8  # seconds
 HP_FOR_EACH_HELPER = 300  # he is stronger when he comes for several players at once
 RAGE_BELOW = 0.5  # share of HP
 RAGE_PAUSE = 0.7  # an angry cyclops waits only this part of the usual pause between attacks
+
+# An angry boar scrapes the ground, chooses a straight line, and a moment later runs along it.
+RUN_SPEED = 3.4  # tiles per second, when it comes closer or goes home
+CHARGE_SPEED = 7.0
+SCRAPE_TIME = 0.6  # seconds until it chooses the line
+CHARGE_WARNING = 0.8  # seconds from then until it runs
+CHARGE_HURTS_WITHIN = 0.6  # tiles from the line; one step aside is enough
+DIZZY_TIME = 2.0  # seconds after a miss
 
 # How each thing from the basket changes a player.
 KEEPSAKE_BONUSES: dict[Keepsake, dict[str, float]] = {

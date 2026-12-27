@@ -121,6 +121,13 @@ class Quest:
     def after_victory(self) -> "Quest":
         return replace(self, stage="won") if self.awaits_cyclops else self
 
+    # --- Growing stronger ---
+
+    @property
+    def meets_boars(self) -> bool:
+        """Aithra has told about the wild boars in the meadows."""
+        return self.stage == "growing"
+
     # --- The stone ---
 
     @property
