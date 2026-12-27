@@ -28,6 +28,7 @@ VEGETABLES: tuple[tuple[Tile, VegetableKind], ...] = (  # the ripe ones, which A
 FIRE_TILE: Tile = (21, 25)
 LOGS: tuple[tuple[Tile, bool], ...] = (((19, 25), False), ((21, 27), True))  # two tiles; along x or not
 BOAT: Area = (9, 0, 2, 3)
+SHELL_TILE: Tile = (18, 1)  # a big seashell lies on a stone here; whoever blows into it calls a cyclops
 HAY_TILES: tuple[Tile, ...] = ((22, 29), (25, 28), (24, 31), (28, 29), (27, 32))  # the meadow
 
 
@@ -37,7 +38,7 @@ def tiles_of(area: Area) -> set[Tile]:
 
 
 BLOCKED_TILES = frozenset(  # nobody can walk here
-    {TREE_TILE, AITHRA_TILE, FIRE_TILE, GARDEN_JAR, BASKET_TILE, *HAY_TILES}
+    {TREE_TILE, AITHRA_TILE, FIRE_TILE, GARDEN_JAR, BASKET_TILE, SHELL_TILE, *HAY_TILES}
     | tiles_of(HOUSE) | tiles_of(BOAT)
     | {tile for bed in GARDEN_BEDS for tile in tiles_of(bed)}
     | {tile for (x, y), is_along_x in LOGS

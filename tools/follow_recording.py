@@ -6,7 +6,7 @@ the body points. The lengths of arms and legs stay our own.
 from dataclasses import dataclass
 from math import atan2, degrees, radians
 
-from hero_poses import KNEE_WAY, LIMBS, Poser, update
+from hero_poses import LIMBS, Poser, update
 from mathutils import Matrix, Quaternion, Vector
 from recordings import FRAMES_PER_SECOND, Recording
 

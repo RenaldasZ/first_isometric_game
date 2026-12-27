@@ -38,8 +38,9 @@ To be another person on the same computer, use another key file: `python -m clie
 
 - **WASD / arrow keys**: move in 8 directions
 - **Left mouse button**: walk to a tile (hold to follow the cursor), or click an enemy to attack it,
-  or click Aithra to talk, a ripe vegetable to pick it, the pitchfork to take it, or loose hay to rake it
-- **E**: talk to Aithra, pick a vegetable, take the pitchfork or rake hay when you are near
+  or click Aithra to talk, a ripe vegetable to pick it, the pitchfork to take it, loose hay to rake it,
+  or the seashell by the sea to call another cyclops when you have beaten the first one
+- **E**: talk to Aithra, pick a vegetable, take the pitchfork, rake hay or blow into the seashell when you are near
 - **F**: eat the bread and cheese from Aithra, which heals you once; she gives more
 - **Space** (hold): attack the nearest enemy in reach. Run out of the red circle before the cyclops strikes the ground!
 - **Mouse wheel**: zoom
@@ -57,6 +58,7 @@ shared/
 ├── world.py            # map size, directions and movement rules used by both sides
 ├── profile.py          # a player's name, looks and keepsake, and what may be chosen
 ├── units.py            # strength of players and enemies: HP, speed, damage, keepsake bonuses
+├── levels.py           # experience: what gives it, and what every level adds
 ├── quests.py           # the tasks: vegetables, the pitchfork, hay and the cyclops
 └── pathfinding.py      # A* search
 
@@ -89,6 +91,7 @@ client/
 │   ├── name_tag.py         # a player's name above the head
 │   ├── cleanup.py          # hides and removes things
 │   ├── weapons.py          # pitchfork, club and trident
+│   ├── shell.py            # the seashell
 │   ├── health_bar.py       # HP bars and damage numbers
 │   ├── house.py            # Aithra's house, see-through when the player is behind it
 │   ├── campfire.py         # fire with logs to sit on
@@ -120,6 +123,7 @@ client/
 │   ├── cyclops_effects.py  # what shakes, splashes and flies around him
 │   ├── garden_work.py      # which vegetable the player picks, and its way to the basket
 │   ├── pitchfork.py        # the pitchfork by the house
+│   ├── seashell.py         # the seashell on a stone by the sea, which calls a cyclops
 │   └── hay_work.py         # which hay the player rakes
 └── ui/
     ├── character_panel.py  # what the two windows below have in common
@@ -132,13 +136,17 @@ client/
 
 assets/models/hero.glb      # model of the men and the cyclops, made by tools/convert_hero.py
 assets/models/heroine.glb   # model of the women, made by tools/convert_heroine.py
+assets/models/aithra.glb    # model of Aithra, made by the same script
 assets/textures/            # surfaces, made by tools/make_textures.py
 assets/fonts/               # Alegreya for reading, Cinzel for names and titles (free, OFL license)
-tools/convert_hero.py       # Blender script: Mixamo FBX -> game model
+tools/convert_hero.py       # Blender script (needs the MPFB extension too): Mixamo FBX -> game model
+tools/new_heads.py          # a head with a real face for the man
 tools/hero_outfit.py        # hair, beards and clothes
-tools/convert_heroine.py    # Blender script: a woman made with the MPFB extension -> game model
+tools/convert_heroine.py    # Blender script: women made with the MPFB extension -> game models
 tools/heroine_outfit.py     # her face, hair and clothes
+tools/aithra_outfit.py      # Aithra's long dress and veil
 tools/hero_moves.py         # standing, running, working and fighting, the same for both
+tools/hero_death.py         # how everyone falls
 tools/hero_work.py          # raking, picking vegetables and taking the pitchfork, copied from recordings
 tools/hero_poses.py         # bends elbows and knees, keeps hands on the pitchfork
 tools/recorded/             # recorded movements of real people

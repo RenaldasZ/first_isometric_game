@@ -44,12 +44,12 @@ class HealthBar:
         destroy(self.fill)
 
 
-def show_number(position: Vec3, text: str, hex_color: str, side: float) -> None:
+def show_number(position: Vec3, text: str, hex_color: str, side: float, size: float = 11) -> None:
     """Let a number rise from a unit that lost or got HP. side moves it right (or left, if negative)."""
     position = position + camera.right * side
     number = Text(
         text=text, parent=scene, position=position, rotation=camera.rotation,
-        origin=(0, 0), scale=11, color=color.hex(hex_color), font=TITLE_FONT,
+        origin=(0, 0), scale=size, color=color.hex(hex_color), font=TITLE_FONT,
     )
     keep_on_top(number, 20)
     number.animate_position(position + Vec3(0, 0.8, 0), duration=NUMBER_TIME)

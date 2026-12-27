@@ -62,6 +62,9 @@ CYCLOPS_COMES: Conversation = (
     (AITHRA, "Bėkit visi! Čia ne jūsų kova!"),
     (HERO, "O kieno? Tesėjo čia nėra."),
 )
+CYCLOPS_CALLED: Conversation = (
+    (AITHRA, "Kas pūtė į kriauklę? Slėpkitės, jis vėl ateina!"),
+)
 CYCLOPS_FALLS: Conversation = (
     (CYCLOPS, "(pauosto orą)"),
     (CYCLOPS, "Jūra... Jūs visi kvepiat jūra. Jis sakė, kad jūsų čia bus daug."),
@@ -77,6 +80,10 @@ AITHRA_FOOD: Conversation = (
 
 # When there is no work, she says one of these, in turn.
 AITHRA_LATER: tuple[Conversation, ...] = (
+    (
+        (HERO, "Kieno ta kriauklė ant kranto?"),
+        (AITHRA, "Jūros. Papūsk, ir ji atsilieps. Tik nežinia kuo."),
+    ),
     (
         (HERO, "Tu vis žiūri į jūrą."),
         (AITHRA, "Kažkas juk turi ją stebėti."),

@@ -45,9 +45,10 @@ def make_pitchfork(parent: Entity) -> Entity:
 
 
 def make_club(parent: Entity) -> Entity:
+    """Thin where the hands hold it, with a knob at the end, so it cannot slip out."""
     shape = lathe(
-        [(0, -0.13), (0.035, -0.12), (0.028, 0), (0.045, 0.25), (0.085, 0.50), (0.105, 0.66),
-         (0.095, 0.76), (0.05, 0.82), (0, 0.83)], 14, flutes=0.10,
+        [(0, -0.185), (0.027, -0.18), (0.033, -0.165), (0.029, -0.150), (0.020, -0.135), (0.019, 0), (0.021, 0.09),
+         (0.040, 0.25), (0.083, 0.50), (0.108, 0.66), (0.098, 0.76), (0.052, 0.82), (0, 0.83)], 14, flutes=0.10,
     )
     shape.colors = [color.rgba(0.62, 0.55, 0.48, 1)] * len(shape.vertices)
     shape.generate()

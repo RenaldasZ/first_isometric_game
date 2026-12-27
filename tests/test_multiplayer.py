@@ -108,7 +108,7 @@ class ClientStateTest(unittest.TestCase):
     def setUp(self):
         self.state = GameState()
         me = {"kind": "player", "position": [5, 5], "direction": "down", "hp": 100, "is_armed": True}
-        self.state.apply_message({"type": "init", "client_id": "me", "units": {"me": me}, "quest": NEW_QUEST})
+        self.state.apply_message({"type": "init", "client_id": "me", "units": {"me": me}, "quest": NEW_QUEST, "xp": 0})
 
     def reply(self, x, y):
         self.state.apply_message(
@@ -136,7 +136,7 @@ class ClientStateTest(unittest.TestCase):
 
     def test_task_moves_forward_when_the_server_says_so(self):
         self.assertEqual(self.state.quest, Quest())
-        self.state.apply_message({"type": "quest", "quest": {**NEW_QUEST, "stage": "raking"}})
+        self.state.apply_message({"type": "progress", "quest": {**NEW_QUEST, "stage": "raking"}, "xp": 60})
         self.assertTrue(self.state.quest.can_rake(0))
 
     def test_others_are_seen_raking(self):

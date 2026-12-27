@@ -10,12 +10,13 @@ from pydantic import BaseModel
 
 from server.invasion import Invasion
 from server.messages import (
-    AttackRequest, CharacterInfo, CharactersEvent, CreateRequest, DeleteRequest, EatRequest,
-    HelloRequest, InitEvent, MoveEvent, MoveRequest, PickRequest, PlayRequest, QuestEvent, RakeRequest,
-    RefusedEvent, Request, TakeRequest, TalkRequest,
+    AttackRequest, BlowRequest, CharacterInfo, CharactersEvent, CreateRequest, DeleteRequest,
+    EatRequest, HelloRequest, InitEvent, MoveEvent, MoveRequest, PickRequest, PlayRequest, ProgressEvent,
+    RakeRequest, RefusedEvent, Request, TakeRequest, TalkRequest,
 )
 from server.storage import NameTaken, SavedCharacter, Storage, TooManyCharacters
 from server.world import Unit, World
+from shared.levels import level_of
 
 logger = logging.getLogger(__name__)
 
@@ -109,18 +110,18 @@ class Game:
         connection.send(CharactersEvent(characters=[
             CharacterInfo(
                 id=c.id, profile=c.profile, is_playing=c.id in self.world.units,
-                is_armed=c.quest.has_pitchfork,
+                is_armed=c.quest.has_pitchfork, level=level_of(c.xp),
             )
             for c in self.storage.characters_of(connection.key)
         ]))
 
     def _join(self, connection: Connection, character: SavedCharacter) -> None:
-        unit = self.world.add_player(character.profile, character.id, character.quest)
+        unit = self.world.add_player(character.profile, character.id, character.quest, character.xp)
         self._send_events()  # tell the others before the new player starts to listen
         connection.unit = unit
         connection.send(InitEvent(
             client_id=unit.id, units={u.id: u.info() for u in self.world.units.values()},
-            quest=unit.quest,
+            quest=unit.quest, xp=unit.xp,
         ))
         logger.info("Player joined: %s", character.profile.name)
 
@@ -139,23 +140,26 @@ class Game:
                 self.world.attack(unit, request.target_id, time.monotonic())
             case TalkRequest():
                 if self.world.talk(unit):
-                    self._save_quest(connection, unit)
+                    self._save_progress(connection, unit)
             case TakeRequest():
                 if self.world.take_pitchfork(unit):
-                    self._save_quest(connection, unit)
+                    self._save_progress(connection, unit)
             case PickRequest():
                 if self.world.pick(unit, request.vegetable, time.monotonic()):
-                    self._save_quest(connection, unit)
+                    self._save_progress(connection, unit)
             case EatRequest():
                 if self.world.eat(unit):
-                    self._save_quest(connection, unit)
+                    self._save_progress(connection, unit)
             case RakeRequest():
                 if self.world.rake(unit, request.pile, time.monotonic()):
-                    self._save_quest(connection, unit)
+                    self._save_progress(connection, unit)
+            case BlowRequest():
+                if self.invasion:
+                    self.invasion.call(unit, time.monotonic())
 
-    def _save_quest(self, connection: Connection, unit: Unit) -> None:
-        self.storage.save_quest(unit.id, unit.quest)
-        connection.send(QuestEvent(quest=unit.quest))
+    def _save_progress(self, connection: Connection, unit: Unit) -> None:
+        self.storage.save_progress(unit.id, unit.quest, unit.xp)
+        connection.send(ProgressEvent(quest=unit.quest, xp=unit.xp))
 
     @asynccontextmanager
     async def running(self, _app: Litestar) -> AsyncIterator[None]:
@@ -172,8 +176,8 @@ class Game:
         winners = self.invasion.think(now) if self.invasion else []
         self._send_events()
         for connection in self.connections.values():
-            if connection.unit in winners:
-                self._save_quest(connection, connection.unit)
+            if connection.unit and connection.unit in winners:
+                self._save_progress(connection, connection.unit)
 
     async def _run_clock(self) -> None:
         while True:

@@ -1,7 +1,7 @@
 """Everything that shakes, splashes and flies around a cyclops."""
 from ursina import Vec3, camera, color
 
-from client.world.character import Character
+from client.world.character import CHEST_LANDS, KNEES_LAND, Character
 from client.world.cleanup import destroy_all, set_enabled
 from client.world.effects import (
     DUST, SPARKS, SPLASH, STEP_DUST, STONES, CameraShake, DangerCircle, Flying, Wave,
@@ -11,6 +11,7 @@ from client.world.terrain import WATER_LEVEL
 from shared.units import SLAM_DELAY, SLAM_REACH, distance
 
 CLUB_LANDS = 1.1  # tiles in front of him
+CHEST_FALLS = 0.6  # part of the way from his knees to his head
 STEP_LENGTH = 1.15  # tiles between two footprints
 FEELS_FROM, FEELS_UNTIL = 7.0, 26.0  # tiles: the shaking gets weaker with the distance
 
@@ -27,7 +28,7 @@ class CyclopsEffects:
         self.seen_hp = character.unit.hp
         self.seen_roars = character.unit.roars_made
         self.is_slamming = False
-        self.has_fallen = not character.unit.is_alive
+        self.seen_fall = character.fallen  # how much of it was already shown
 
     def refresh(self, viewer: tuple[float, float]) -> None:
         """viewer is the place on the map that the camera looks at."""
@@ -64,12 +65,12 @@ class CyclopsEffects:
         if self.is_slamming:
             self.is_slamming = False
             if character.unit.is_alive:
-                self._hit_ground(0.32, dust_at=CLUB_LANDS)
+                self._hit_ground(0.32, character.forward * CLUB_LANDS)
 
-    def _hit_ground(self, strength: float, dust_at: float) -> None:
-        """dust_at: how many tiles in front of him. He falls on his back, so then it is behind him."""
+    def _hit_ground(self, strength: float, away: Vec3) -> None:
+        """away: from the middle of him to the place where the dust rises."""
         place = Vec3(*self.character.position)
-        hit = place + self.character.forward * dust_at
+        hit = place + away
         Flying(DUST, hit + Vec3(0, 0.15, 0))
         Flying(STONES, hit + Vec3(0, 0.05, 0))
         Wave(place + Vec3(0, 0.05, 0), SLAM_REACH * 1.5, 0.5, color.rgb(1, 0.93, 0.78), 0.8)
@@ -91,9 +92,11 @@ class CyclopsEffects:
         if 0 < hp < self.seen_hp or (hp == 0 and self.seen_hp > 0):
             Flying(SPARKS, character.position + Vec3(0, character.height * 0.55, 0) - _to_front())
         self.seen_hp = hp
-        if not self.has_fallen and character.fallen >= 1:
-            self.has_fallen = True
-            self._hit_ground(0.4, dust_at=-CLUB_LANDS)
+        for moment, strength, part in ((KNEES_LAND, 0.2, 0.0), (CHEST_LANDS, 0.4, CHEST_FALLS)):
+            if self.seen_fall < moment <= character.fallen:
+                to_head = character.head_place - character.position
+                self._hit_ground(strength, Vec3(to_head.x, 0, to_head.z) * part)
+        self.seen_fall = character.fallen
 
 
 def _to_front() -> Vec3:

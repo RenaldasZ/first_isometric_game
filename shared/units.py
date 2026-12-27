@@ -3,6 +3,7 @@ from dataclasses import dataclass, replace
 from math import hypot
 from typing import Literal
 
+from shared.levels import DAMAGE_PER_LEVEL, HP_PER_LEVEL
 from shared.profile import Keepsake, Profile
 from shared.world import Tile
 
@@ -50,9 +51,14 @@ KEEPSAKE_BONUSES: dict[Keepsake, dict[str, float]] = {
 }
 
 
-def stats_of(kind: Kind, profile: Profile | None) -> Stats:
+def stats_of(kind: Kind, profile: Profile | None, level: int = 1) -> Stats:
     bonus = KEEPSAKE_BONUSES[profile.keepsake] if profile else {}
-    return replace(STATS[kind], **bonus)
+    stats = replace(STATS[kind], **bonus)
+    weakest, strongest = stats.damage
+    more = DAMAGE_PER_LEVEL * (level - 1)
+    return replace(
+        stats, max_hp=stats.max_hp + HP_PER_LEVEL * (level - 1), damage=(weakest + more, strongest + more)
+    )
 
 
 def is_enraged(kind: Kind, hp: int, max_hp: int) -> bool:

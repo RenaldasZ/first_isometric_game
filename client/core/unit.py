@@ -4,7 +4,7 @@ from math import hypot, sqrt
 
 from shared.profile import Profile
 from shared.units import Kind, Stats, is_enraged, stats_of
-from shared.world import DIRECTION_VECTORS, PITCHFORK_TILE, Direction, Tile
+from shared.world import DIRECTION_VECTORS, PITCHFORK_TILE, SHELL_TILE, Direction, Tile
 
 NEXT_STEP_DISTANCE = 0.5  # tiles left to walk when the next step may already be chosen
 SLOWEST_PACE = 0.2  # of the full speed, at the very end of the way
@@ -23,13 +23,14 @@ class Unit:
     def __init__(
         self, tile: Tile, direction: Direction = "down", kind: Kind = "player",
         hp: int | None = None, profile: Profile | None = None, is_armed: bool = True,
-        max_hp: int | None = None,
+        max_hp: int | None = None, level: int = 1,
     ) -> None:
         """max_hp is only needed for someone who is stronger than others of the same kind."""
         self.kind = kind
         self.profile = profile
         self.is_armed = is_armed  # new players have empty hands
-        self.stats: Stats = stats_of(kind, profile)
+        self.level = level
+        self.stats: Stats = stats_of(kind, profile, level)
         if max_hp:
             self.stats = replace(self.stats, max_hp=max_hp)
         self.hp = self.stats.max_hp if hp is None else hp
@@ -39,6 +40,8 @@ class Unit:
         self.attacks_made = 0  # the drawn character plays an attack whenever this grows
         self.strokes_made = 0  # the same, but for peaceful work with the pitchfork
         self.picks_made = 0  # and for pulling out vegetables
+        self.blows_made = 0  # and for blowing into the seashell
+        self.came_for: set[str] = set()  # ids of the players for whom a cyclops came
         self.slams_made = 0  # and for what only a cyclops does
         self.roars_made = 0
         self.pace = 0.0  # 0 = stands, 1 = moves at full speed
@@ -81,9 +84,18 @@ class Unit:
         self._look_toward(tile)
         self.picks_made += 1
 
+    def blow(self) -> None:
+        self._look_toward(SHELL_TILE)
+        self.blows_made += 1
+
     def take_pitchfork(self) -> None:
         self._look_toward(PITCHFORK_TILE)
         self.is_armed = True
+
+    def reach_level(self, level: int, hp: int) -> None:
+        self.level = level
+        self.stats = stats_of(self.kind, self.profile, level)
+        self.hp = hp
 
     def look_at(self, other: "Unit") -> None:
         self._look_toward(other.position)

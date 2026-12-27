@@ -33,12 +33,20 @@ Po kiekvieno žingsnio žaidimas veikia, ir jį galima išbandyti.
       Šieno grėbimas eina po to, nes su juo žaidėjas gauna ginklą – šakes.
 - [x] **6. Ciklopo užpuolimas.** Baigus ryto darbus, jis išlipa iš jūros ir krisdamas pasako savo žodžius.
       Laimi kiekvienas, kuris jį bent kartą sužeidė, net jei paskutinį smūgį sudavė kitas.
-      Kas nespėjo, tam atplaukia kitas ciklopas. Serveris kiekvieno pergalę prisimena atskirai.
+      Kiekvienas naujokas mato, kaip jo ciklopas išlipa iš jūros. Jei saloje jau yra kitas ir su juo niekas nekovoja,
+      jis grįžta į jūrą. Jei kiti kovoja, naujoko ciklopas palaukia, o naujokas gali padėti ir gauti patirties.
+      Serveris kiekvieno pergalę prisimena atskirai.
       Jis puola tik tuos, dėl kurių atėjo, ir tuos, kurie jį užpuolė: kiti gali ramiai dirbti.
       Kartu su juo ateina audra. Išlipęs jis suriaumoja. Netekęs pusės gyvybių įniršta ir puola dažniau.
       Smūgį į žemę parodo raudonas ratas: iš jo reikia spėti išbėgti. Keliems žaidėjams jis stipresnis.
-      Kol užpuolimas vyksta, Aitra naujo ryšulėlio neduoda. Po kovos ji pasako dalį tiesos.
-- [ ] **7. Lygiai.** Patirtis už priešus ir silpnesni priešai, su kuriais galima sustiprėti.
+      Kol užpuolimas vyksta, tiems, dėl kurių jis atėjo, Aitra naujo ryšulėlio neduoda. Po kovos ji pasako dalį tiesos.
+- [x] **7. Lygiai.** Iki 10 lygio. Patirties duoda daržovės, sugrėbtos kupetos ir nugalėtas ciklopas.
+      Kiekvienas lygis prideda 12 gyvybių ir 2 žalos. Lygis matosi prie vardo, patirtis – juostelėje po gyvybėmis.
+      Už ciklopą kiekvienas gauna visą patirtį (200), jei nuėmė bent dešimtadalį jo gyvybių, o kas mažiau – mažesnę dalį.
+- [x] **7a. Kriauklė.** Po pergalės ciklopas pats nebegrįžta. Kas nori dar kartą su juo kovoti ir stiprėti,
+      papučia į kriauklę ant kranto (klavišas E), ir jis vėl išlipa iš jūros. Keli gali jį kviesti kartu.
+      Kol saloje yra ciklopas, net ir nugalėtas, jūra į kriauklę neatsako.
+- [ ] **7b. Silpnesni priešai**, su kuriais galima sustiprėti lengviau.
 - [ ] **8. Akmuo ir dovana.** Pakelti galima tik sustiprėjus. Dovana priklauso nuo daikto iš pintinės.
 - [ ] **9. Naktis ir banga.** Skyriaus pabaiga.
 

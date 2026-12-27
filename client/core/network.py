@@ -74,6 +74,9 @@ class Network:
     def send_pick(self, vegetable: int) -> bool:
         return self._send({"type": "pick", "vegetable": vegetable})
 
+    def send_blow(self) -> bool:
+        return self._send({"type": "blow"})
+
     def send_eat(self) -> bool:
         return self._send({"type": "eat"})
 

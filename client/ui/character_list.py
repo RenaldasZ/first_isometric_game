@@ -21,10 +21,13 @@ class CharacterInfo:
     profile: Profile
     is_playing: bool  # in another window
     is_armed: bool  # already has the pitchfork
+    level: int
 
     @classmethod
     def from_message(cls, info: dict) -> "CharacterInfo":
-        return cls(info["id"], Profile(**info["profile"]), info["is_playing"], info["is_armed"])
+        return cls(
+            info["id"], Profile(**info["profile"]), info["is_playing"], info["is_armed"], info["level"]
+        )
 
 
 class CharacterList(CharacterPanel):
@@ -65,7 +68,8 @@ class CharacterList(CharacterPanel):
         if character.is_playing:
             self.text("Jau žaidžia kitame lange", y - 0.015, 0.9, QUIET_COLOR, x)
         else:
-            self.text(KEEPSAKES[profile.keepsake][0], y - 0.015, 0.9, color.hex(GOLD_COLOR), x)
+            about = f"{character.level} lygis · {KEEPSAKES[profile.keepsake][0]}"
+            self.text(about, y - 0.015, 0.9, color.hex(GOLD_COLOR), x)
         self.option("Ištrinti", (0.265, y), (0.17, ROW_HEIGHT), False, lambda: self._ask(character))
 
     def _ask(self, character: CharacterInfo) -> None:

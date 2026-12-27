@@ -6,13 +6,14 @@ from dataclasses import dataclass, field, replace
 from pydantic import BaseModel
 
 from server.messages import (
-    ArmedEvent, AttackEvent, HpEvent, LeaveEvent, MoveEvent, PickEvent, RakeEvent, RoarEvent, SlamEvent,
-    SpawnEvent, UnitInfo,
+    ArmedEvent, AttackEvent, BlowEvent, HpEvent, HuntEvent, LeaveEvent, LevelEvent, MoveEvent, PickEvent,
+    RakeEvent, RoarEvent, SlamEvent, SpawnEvent, UnitInfo,
 )
+from shared.levels import PILE_XP, VEGETABLE_XP, level_of
 from shared.profile import Profile
 from shared.quests import (
-    FOOD_HEALING, PICK_TIME, STROKE_TIME, Quest, can_reach_pile, can_take_pitchfork, can_talk,
-    picking_place,
+    BLOW_TIME, FOOD_HEALING, PICK_TIME, STROKE_TIME, Quest, can_reach_pile, can_reach_shell,
+    can_take_pitchfork, can_talk, picking_place,
 )
 from shared.units import (
     RAGE_PAUSE, ROAR_TIME, SLAM_DAMAGE, SLAM_DELAY, SLAM_REACH, Kind, Stats, distance, in_reach,
@@ -43,6 +44,7 @@ class Unit:
     respawn_time: float
     profile: Profile | None = None  # only players have one
     quest: Quest = Quest()  # only matters for players
+    xp: int = 0  # the same
     appears_at: Tile | None = None  # if it is not home
     extra_hp: int = 0
     stats: Stats = field(init=False)
@@ -54,11 +56,20 @@ class Unit:
     next_attack_at: float = 0.0
     next_heal_at: float = 0.0
     respawn_at: float = 0.0
-    hit_by: set[str] = field(default_factory=set)  # who has wounded this unit since it was healthy
+    hit_by: set[str] = field(default_factory=set)  # who fights with this unit now
+    lost_to: dict[str, int] = field(default_factory=dict)  # HP that each one took away since it was healthy
+    came_for: set[str] = field(default_factory=set)  # the players for whom a cyclops came
 
     def __post_init__(self) -> None:
-        stats = stats_of(self.kind, self.profile)
+        self.learn_strength()
+
+    def learn_strength(self) -> None:
+        stats = stats_of(self.kind, self.profile, self.level)
         self.stats = replace(stats, max_hp=stats.max_hp + self.extra_hp)
+
+    @property
+    def level(self) -> int:
+        return level_of(self.xp)
 
     @property
     def is_alive(self) -> bool:
@@ -90,6 +101,7 @@ class Unit:
         return UnitInfo(
             kind=self.kind, position=self.position, direction=self.direction, hp=self.hp,
             max_hp=self.stats.max_hp, profile=self.profile, is_armed=self.is_armed,
+            level=self.level, came_for=self.came_for,
         )
 
 
@@ -112,10 +124,10 @@ class World:
         return unit
 
     def add_player(
-        self, profile: Profile, unit_id: str | None = None, quest: Quest = Quest()
+        self, profile: Profile, unit_id: str | None = None, quest: Quest = Quest(), xp: int = 0
     ) -> Unit:
         unit = Unit(
-            "player", home=SPAWN_TILE, respawn_time=PLAYER_RESPAWN, profile=profile, quest=quest
+            "player", home=SPAWN_TILE, respawn_time=PLAYER_RESPAWN, profile=profile, quest=quest, xp=xp
         )
         if unit_id:
             unit.id = unit_id
@@ -176,16 +188,21 @@ class World:
         return [
             unit for unit in self.units.values()
             if unit.kind == "player" and unit.is_alive
-            and (unit.quest.awaits_cyclops or unit.id in enemy.hit_by)
+            and (unit.id in enemy.came_for or unit.id in enemy.hit_by)
         ]
 
-    @property
-    def is_attacked(self) -> bool:
-        return any(unit.kind != "player" and unit.is_alive for unit in self.units.values())
+    def is_hunted(self, player: Unit) -> bool:
+        """Has a living cyclops come for this player?"""
+        return any(unit.is_alive and player.id in unit.came_for for unit in self.units.values())
+
+    def hunt(self, enemy: Unit, players: set[str]) -> None:
+        """These players also become the ones he comes for."""
+        enemy.came_for = enemy.came_for | players
+        self.events.append(HuntEvent(id=enemy.id, came_for=enemy.came_for))
 
     def talk(self, unit: Unit) -> bool:
         """Returns True if this changed the player's task or gave food."""
-        quest = unit.quest.after_talk(self.is_attacked)
+        quest = unit.quest.after_talk(self.is_hunted(unit))
         if not unit.is_alive or not can_talk(unit.position) or quest == unit.quest:
             return False
         unit.quest = quest
@@ -202,6 +219,7 @@ class World:
         unit.keep_hands_busy(now, PICK_TIME)
         unit.quest = unit.quest.after_picking(vegetable)
         self.events.append(PickEvent(id=unit.id, vegetable=vegetable))
+        self.give_xp(unit, VEGETABLE_XP)
         return True
 
     def eat(self, unit: Unit) -> bool:
@@ -220,6 +238,19 @@ class World:
         self.events.append(ArmedEvent(id=unit.id))
         return True
 
+    def blow(self, unit: Unit, now: float) -> bool:
+        """Call a cyclops with the seashell. server/invasion.py brings him."""
+        if (
+            not unit.is_alive
+            or now < unit.next_attack_at - CLOCK_TOLERANCE
+            or not unit.quest.can_call_cyclops
+            or not can_reach_shell(unit.position)
+        ):
+            return False
+        unit.keep_hands_busy(now, BLOW_TIME)
+        self.events.append(BlowEvent(id=unit.id))
+        return True
+
     def rake(self, unit: Unit, pile: int, now: float) -> bool:
         if (
             not unit.is_alive
@@ -231,7 +262,20 @@ class World:
         unit.keep_hands_busy(now, STROKE_TIME)
         unit.quest = unit.quest.after_stroke(pile)
         self.events.append(RakeEvent(id=unit.id, pile=pile))
+        if unit.quest.is_gathered(pile):
+            self.give_xp(unit, PILE_XP)
         return True
+
+    def give_xp(self, unit: Unit, xp: int) -> None:
+        """A new level makes the player stronger at once, and heals all wounds."""
+        before = unit.level
+        unit.xp += xp
+        if unit.level == before:
+            return
+        unit.learn_strength()
+        if unit.is_alive:
+            unit.hp = unit.stats.max_hp
+        self.events.append(LevelEvent(id=unit.id, level=unit.level, hp=unit.hp))
 
     # --- Time ---
 
@@ -250,6 +294,8 @@ class World:
 
     def set_hp(self, unit: Unit, hp: int) -> None:
         unit.hp = max(0, min(hp, unit.stats.max_hp))
+        if unit.hp == unit.stats.max_hp:
+            unit.lost_to.clear()
         self.events.append(HpEvent(id=unit.id, hp=unit.hp))
 
     def _land_strike(self, unit: Unit, now: float) -> None:
@@ -266,7 +312,9 @@ class World:
 
     def _wound(self, target: Unit, unit: Unit, damage: int, now: float) -> None:
         target.next_heal_at = now + REST_BEFORE_HEALING
+        damage = min(damage, target.hp)
         target.hit_by.add(unit.id)
+        target.lost_to[unit.id] = target.lost_to.get(unit.id, 0) + damage
         self.set_hp(target, target.hp - damage)
         if not target.is_alive:
             target.strike = None

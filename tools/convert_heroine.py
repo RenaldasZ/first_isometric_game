@@ -1,10 +1,11 @@
-"""Make the game's heroine model: a young woman made with MPFB who walks like the hero.
+"""Make the models of the women: the heroine and Aithra. They are made with MPFB and walk like the hero.
 
 MPFB is a free Blender add-on, its people may be used in any game (CC0):
 https://extensions.blender.org/add-ons/mpfb/
 
 Run from the project root (Blender 4.2 with MPFB):
-    blender -b --python tools/convert_heroine.py -- Walking.fbx heroine.glb
+    blender -b --python tools/convert_heroine.py -- Walking.fbx assets/models/heroine.glb heroine
+    blender -b --python tools/convert_heroine.py -- Walking.fbx assets/models/aithra.glb aithra
 """
 import sys
 from math import radians
@@ -17,6 +18,7 @@ from bl_ext.user_default.mpfb.services.targetservice import TargetService
 from mathutils import Matrix, Quaternion, Vector
 
 sys.path.append(str(Path(__file__).parent))
+from aithra_outfit import dress_aithra  # noqa: E402
 from export_model import export  # noqa: E402
 from hero_moves import make_moves  # noqa: E402
 from hero_poses import Poser  # noqa: E402
@@ -27,16 +29,16 @@ HEIGHT, HERO_HEIGHT = 1.65, 1.75  # in map tiles
 FEET_CLOSER = 0.075  # MPFB makes people with their legs apart
 BONE = "mixamorig:"
 
-source, target = sys.argv[sys.argv.index("--") + 1:]
+source, target, who = sys.argv[sys.argv.index("--") + 1:]
 for item in list(bpy.data.objects):
     bpy.data.objects.remove(item)
 
 # --- The woman ---
-SHAPE = {
+HER_SHAPE = {
     "gender": 0.0, "age": 0.5, "muscle": 0.32, "weight": 0.12, "proportions": 1.0, "height": 0.5,
     "cupsize": 0.48, "firmness": 0.8, "race": {"asian": 0.0, "caucasian": 1.0, "african": 0.0},
 }
-DETAILS = {  # small changes of the face and the body, from 0 to 1
+HER_DETAILS = {  # small changes of the face and the body, from 0 to 1
     "eyes/l-eye-scale-incr": 0.5, "eyes/r-eye-scale-incr": 0.5,
     "eyes/l-eye-bag-decr": 0.6, "eyes/r-eye-bag-decr": 0.6,
     "eyes/l-eye-corner2-up": 0.3, "eyes/r-eye-corner2-up": 0.3,
@@ -47,10 +49,22 @@ DETAILS = {  # small changes of the face and the body, from 0 to 1
     "chin/chin-width-decr": 0.4, "cheek/l-cheek-bones-incr": 0.25, "cheek/r-cheek-bones-incr": 0.25,
     "head/head-oval": 0.4, "head/head-age-decr": 0.35,
     "neck/neck-scale-horiz-decr": 0.25, "torso/measure-shoulder-dist-decr": 0.35,
-    "torso/measure-hips-circ-decr": 0.8, "hip/hip-scale-horiz-decr": 0.35, "torso/measure-waist-circ-decr": 0.2, "stomach/stomach-tone-incr": 0.4,
+    "torso/measure-hips-circ-decr": 0.8, "hip/hip-scale-horiz-decr": 0.35, "torso/measure-waist-circ-decr": 0.2,
+    "stomach/stomach-tone-incr": 0.4,
 }
-human = HumanService.create_human(macro_detail_dict=SHAPE, scale=0.1 * HEIGHT / 1.61)
-for name, weight in DETAILS.items():
+# Aithra is old enough to be the mother of Theseus, but still slim and beautiful.
+AITHRA_SHAPE = dict(HER_SHAPE, age=0.57, muscle=0.28, weight=0.18, cupsize=0.52, firmness=0.7)
+AITHRA_DETAILS = HER_DETAILS | {
+    "eyes/l-eye-scale-incr": 0.4, "eyes/r-eye-scale-incr": 0.4, "nose/nose-point-up": 0.1, "nose/nose-greek-incr": 0.3,
+    "cheek/l-cheek-bones-incr": 0.45, "cheek/r-cheek-bones-incr": 0.45, "mouth/mouth-angles-up": 0.3,
+}
+PEOPLE = {
+    "heroine": (HER_SHAPE, HER_DETAILS, dress),
+    "aithra": (AITHRA_SHAPE, AITHRA_DETAILS, dress_aithra),
+}
+shape, details, put_on_clothes = PEOPLE[who]
+human = HumanService.create_human(macro_detail_dict=shape, scale=0.1 * HEIGHT / 1.61)
+for name, weight in details.items():
     file = Path(mpfb.__file__).parent / "data" / "targets" / f"{name}.target.gz"
     TargetService.load_target(human, str(file), weight=weight, name=name.split("/")[1])
 armature = HumanService.add_builtin_rig(human, "mixamo")
@@ -71,7 +85,7 @@ for last_joint in [bone for bone in armature.data.edit_bones if "Hand" in bone.n
 bpy.ops.object.mode_set(mode="OBJECT")
 bpy.context.view_layer.update()
 
-parts = dress(human, armature)
+parts = put_on_clothes(human, armature)
 bpy.data.objects.remove(human)
 
 # --- The walk is copied from the hero's skeleton, frame by frame ---

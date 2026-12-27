@@ -9,6 +9,7 @@ from pathlib import Path
 
 from pydantic import TypeAdapter, ValidationError
 
+from shared.levels import CYCLOPS_XP, PILE_XP, VEGETABLE_XP
 from shared.profile import MAX_CHARACTERS, Profile
 from shared.quests import Quest
 
@@ -33,6 +34,7 @@ class SavedCharacter:
     id: str
     profile: Profile
     quest: Quest = Quest()
+    xp: int = 0
 
 
 class Storage:
@@ -50,23 +52,34 @@ class Storage:
                 " owner TEXT NOT NULL,"
                 " name TEXT NOT NULL UNIQUE,"  # in small letters: Jonas and JONAS are the same
                 " profile TEXT NOT NULL,"
-                " quest TEXT NOT NULL DEFAULT '{}')"
+                " quest TEXT NOT NULL DEFAULT '{}',"
+                " xp INTEGER NOT NULL DEFAULT 0)"
             )
-            # Files made before there were quests do not have this column yet.
+            # Files made before there were quests or levels do not have these columns yet.
             columns = [row[1] for row in self._database.execute("PRAGMA table_info(characters)")]
             if "quest" not in columns:
                 self._database.execute(
                     "ALTER TABLE characters ADD COLUMN quest TEXT NOT NULL DEFAULT '{}'"
                 )
+            if "xp" not in columns:
+                self._add_levels()
+
+    def _add_levels(self) -> None:
+        """Nobody loses the work that was done before there were levels."""
+        self._database.execute("ALTER TABLE characters ADD COLUMN xp INTEGER NOT NULL DEFAULT 0")
+        for row_id, quest in self._database.execute("SELECT id, quest FROM characters").fetchall():
+            self._database.execute(
+                "UPDATE characters SET xp = ? WHERE id = ?", (_xp_earned_by(_read_quest(quest)), row_id)
+            )
 
     def characters_of(self, key: str) -> list[SavedCharacter]:
         rows = self._database.execute(
-            "SELECT id, profile, quest FROM characters WHERE owner = ? ORDER BY number",
+            "SELECT id, profile, quest, xp FROM characters WHERE owner = ? ORDER BY number",
             (_hash(key),),
         )
         return [
-            SavedCharacter(row_id, _read_profile(profile), _read_quest(quest))
-            for row_id, profile, quest in rows
+            SavedCharacter(row_id, _read_profile(profile), _read_quest(quest), xp)
+            for row_id, profile, quest, xp in rows
         ]
 
     def create(self, key: str, profile: Profile) -> SavedCharacter:
@@ -83,11 +96,11 @@ class Storage:
             raise NameTaken from None
         return character
 
-    def save_quest(self, character_id: str, quest: Quest) -> None:
+    def save_progress(self, character_id: str, quest: Quest, xp: int) -> None:
         with self._database:
             self._database.execute(
-                "UPDATE characters SET quest = ? WHERE id = ?",
-                (json.dumps(asdict(quest)), character_id),
+                "UPDATE characters SET quest = ?, xp = ? WHERE id = ?",
+                (json.dumps(asdict(quest)), xp, character_id),
             )
 
     def delete(self, key: str, character_id: str) -> None:
@@ -99,6 +112,13 @@ class Storage:
 
 def _hash(key: str) -> str:
     return hashlib.sha256(key.encode()).hexdigest()
+
+
+def _xp_earned_by(quest: Quest) -> int:
+    """What the finished work of someone from the time without levels is worth."""
+    vegetables = sum(quest.picked) if quest.stage in ("new", "picking") else len(quest.picked)
+    has_won = quest.stage in ("won", "told")
+    return vegetables * VEGETABLE_XP + quest.piles_gathered * PILE_XP + has_won * CYCLOPS_XP
 
 
 def _read_profile(text: str) -> Profile:

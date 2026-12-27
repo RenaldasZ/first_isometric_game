@@ -120,6 +120,8 @@ class Poser:
         for side in ("Left", "Right"):
             _, _, thumb = self._hand_axes(side)
             self._close_hand(side, thumb)
+            self._point_grip(side, thumb)
+            self.standing[f"mixamorig:{side}Grip"] = self.bone(f"{side}Grip").matrix_basis.copy()
             for b in self._finger_bones(side):
                 self.fists[b.name] = b.matrix_basis.to_quaternion()
 
@@ -323,6 +325,15 @@ class Poser:
             print(f"{self.armature.animation_data.action.name}: the {side} hand misses {tuple(target)} by {miss:.3f}")
         if stick:
             self._close_hand(side, Vector(stick).normalized(), closed)
+            self._point_grip(side, Vector(stick).normalized())
+
+    def _point_grip(self, side: str, stick: Vector) -> None:
+        """The game turns a weapon the same way as this bone, so it never comes out of the hand."""
+        grip = self.bone(f"{side}Grip")
+        _, palm, _ = self._hand_axes(side)
+        first = (palm - stick * palm.dot(stick)).normalized()
+        grip.matrix = Matrix.Translation(grip.head) @ basis(first, stick).to_4x4()
+        update()
 
     def thumb_way(self, side: str) -> Vector:
         """Where a shaft in this hand would point if the wrist did not turn at all."""
@@ -396,7 +407,7 @@ class Poser:
             part = (frame - before) / (after - before) if after > before else 0
             part = part * part * (3 - 2 * part)
             values = {k: _mix(keys[before][k], keys[after][k], part) for k in keys[before]}
-            hands = {k: values.pop(k) for k in ("left", "right", "closed", "tilt") if k in values}
+            hands = {k: values.pop(k) for k in ("left", "right", "closed", "tilt", "at_lips") if k in values}
             self.pose(**values)
             hold(hands)
             self.save(frame)

@@ -123,6 +123,13 @@ Ciklopas neatsako.
 >
 > **Aitra:** Tada liksi čia, su manimi. Kiekvieną vakarą meldžiu, kad nepakeltum.
 
+*Ant kranto guli kriauklė. Į ją papūtus jūra atsiliepia, ir ciklopas grįžta. Mituose į kriauklę pučia Tritonas,
+Poseidono sūnus. **[mitas]** Žaidėjas dar nežino, kodėl jūra klauso ir jo.*
+
+> **Tu:** Kieno ta kriauklė ant kranto?
+>
+> **Aitra:** Jūros. Papūsk, ir ji atsilieps. Tik nežinia kuo.
+
 **5. Akmuo.** Iš pradžių akmuo nepajuda. Reikia sustiprėti: kautis ir kelti lygį.
 
 **6. Dovana.** Akmuo pakyla. Tesėjas po juo rado kardą, o tu randi dovaną, skirtą būtent tau.
@@ -182,7 +189,7 @@ Sprendimas: Poseidono **sūkuriai** nuneša ne tik į kitą vietą, bet ir į ki
 
 ## Ką dar reikia nuspręsti
 
-1. Ar paprastas ciklopas miršta, ar pabėga? Žaidime jis po kurio laiko atsiranda vėl.
+1. Ar paprastas ciklopas miršta, ar pabėga? Žaidime jis grįžta tik tada, kai kas nors papučia į kriauklę.
 2. Kas yra tikroji žaidėjo motina? Tai gali būti paslaptis, kuri paaiškėja vėliau.
 3. Kokias galias ir kada duoda Poseidonas?
 4. Kokias dovanas galima rasti po akmeniu?
