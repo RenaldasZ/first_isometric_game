@@ -261,6 +261,20 @@ def make_boom() -> Sound:
     return fade(result, 0.002, 0.5)
 
 
+def make_heavy_stone() -> Sound:
+    """The ground groans under a stone that somebody tries to lift: deep, slow and soft."""
+    length = 1.9
+    groan = resonate(noise(length), lambda t: 58 + 14 * sin(pi * t / length), 5)
+    sand = soften(noise(length), 420)
+    groan, sand = as_loud_as(groan, 1.0), as_loud_as(sand, 1.0)
+    result, wobble = [], 0.0
+    for i, (deep, dry) in enumerate(zip(groan, sand)):
+        t = i / RATE
+        wobble += (rng.uniform(-1, 1) - wobble) * 0.0006  # it catches and lets go
+        result.append((deep + 0.35 * dry * min(abs(wobble) * 60, 1)) * sin(pi * t / length) ** 1.3)
+    return fade(add_echo(result, ((0.13, 0.25), (0.29, 0.15)), 2.4), 0.05, 0.5)
+
+
 def make_wading(splash: Sound) -> list[Sound]:
     """A giant leg pushes through the sea: a splash slowed down in different ways, twice at once."""
     results = []
@@ -351,6 +365,7 @@ def main() -> None:
     save("roar", as_loud_as(make_roar(), 0.9))
     save("shell", as_loud_as(make_shell()))
     save("boom", as_loud_as(make_boom(), 0.9))
+    save("stone", as_loud_as(make_heavy_stone()))
     save("level_up", *make_level_up(LEVEL_UP))
     save_loop("storm", make_storm(), 0.12)
 

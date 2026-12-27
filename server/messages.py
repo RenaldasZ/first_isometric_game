@@ -85,6 +85,12 @@ class BlowRequest(BaseModel):
     type: Literal["blow"]
 
 
+class HeaveRequest(BaseModel):
+    """Try to lift the heavy stone."""
+
+    type: Literal["heave"]
+
+
 class RakeRequest(BaseModel):
     """One stroke with the pitchfork at a pile of hay."""
 
@@ -95,7 +101,7 @@ class RakeRequest(BaseModel):
 Request = (
     HelloRequest | CreateRequest | PlayRequest | DeleteRequest
     | MoveRequest | AttackRequest | TalkRequest | TakeRequest | RakeRequest | PickRequest | EatRequest
-    | BlowRequest
+    | BlowRequest | HeaveRequest
 )
 request_parser: TypeAdapter[Request] = TypeAdapter(Request)
 
@@ -205,6 +211,13 @@ class BlowEvent(BaseModel):
     """A player blows into the seashell."""
 
     type: Literal["blow"] = "blow"
+    id: str
+
+
+class HeaveEvent(BaseModel):
+    """A player tries to lift the heavy stone."""
+
+    type: Literal["heave"] = "heave"
     id: str
 
 

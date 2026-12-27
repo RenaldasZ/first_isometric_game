@@ -44,6 +44,7 @@ INFOS = {
     "roar": SoundInfo(0.95, 60),
     "shell": SoundInfo(0.60, 60),
     "level_up": SoundInfo(0.95, 20, is_reward=True),
+    "stone": SoundInfo(0.55, 18),
     "thunder": SoundInfo(0.38, 1000),
     "gulls": SoundInfo(0.16, 1000, versions=3),
 }

@@ -8,6 +8,7 @@ from client.story.tasks import task_text, task_title
 from client.ui.lettering import TITLE_FONT, shrink_to_fit
 from client.world.cleanup import set_enabled
 from shared.levels import DAMAGE_PER_LEVEL, HP_PER_LEVEL, level_progress
+from shared.quests import Quest
 
 HP_BAR_SIZE = (0.5, 0.035)
 XP_BAR_HEIGHT = 0.009
@@ -64,13 +65,14 @@ class Hud(Entity):
         self._message = Text(parent=self, origin=(0, 0), position=(0, 0.31, -1), scale=1.9, font=TITLE_FONT)
         self._message_back = self._strip(self._message)
 
-    def show(self, is_connected: bool, state: GameState, hint: str, is_talking: bool) -> None:
+    def show(self, is_connected: bool, state: GameState, quest: Quest, hint: str, is_talking: bool) -> None:
+        """quest: what the screen should say about the task now."""
         self._set(self._hint, hint, self._hint_back)
         set_enabled(self._life, not is_talking)  # the conversation needs this place
         set_enabled(self._food, state.quest.has_food and not is_talking)
         self._show_boss(None if is_talking else state.foe)
-        task = task_text(state.quest, state.boss is not None, state.is_hunted)
-        self._set(self._task_title, task_title(state.quest, state.is_hunted))
+        task = task_text(quest, state.boss is not None, state.is_hunted)
+        self._set(self._task_title, task_title(quest, state.is_hunted))
         self._set(self._task, task)
         self._task_panel.enabled = self._task_title.enabled = bool(task)
         self._set(

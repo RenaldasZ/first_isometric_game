@@ -121,7 +121,7 @@ Ciklopas neatsako.
 >
 > **Tu:** O jei akmens nepakelsiu?
 >
-> **Aitra:** Tada liksi čia, su manimi. Kiekvieną vakarą meldžiu, kad nepakeltum.
+> **Aitra:** Tada liksi čia, su manimi. Kiekvieną vakarą meldžiu, kad nepakeltum. Jis guli salos vakaruose. Eik, jei jau nusprendei.
 
 *Ant kranto guli kriauklė. Į ją papūtus jūra atsiliepia, ir ciklopas grįžta. Mituose į kriauklę pučia Tritonas,
 Poseidono sūnus. **[mitas]** Žaidėjas dar nežino, kodėl jūra klauso ir jo.*
@@ -130,7 +130,18 @@ Poseidono sūnus. **[mitas]** Žaidėjas dar nežino, kodėl jūra klauso ir jo.
 >
 > **Aitra:** Jūros. Papūsk, ir ji atsilieps. Tik nežinia kuo.
 
-**5. Akmuo.** Iš pradžių akmuo nepajuda. Reikia sustiprėti: kautis ir kelti lygį.
+**5. Akmuo.** Ant akmens iškaltas Poseidono trišakis. **[mūsų]** Iš pradžių akmuo nepajuda.
+
+> **Tu:** Akmuo nė nekrustelėjo.
+>
+> **Aitra:** Tesėjui irgi. Pirmąkart jis grįžo piktas ir atsigulė be vakarienės.
+>
+> **Tu:** Tai kaip jis jį pakėlė?
+>
+> **Aitra:** Kovojo. Krito ir vėl kėlėsi. O akmuo laukė. Kai sustiprėsi, pajudės.
+> Tik neskubėk. Man ramiau, kol jis guli.
+
+*Reikia sustiprėti: kautis ir kelti lygį.*
 
 **6. Dovana.** Akmuo pakyla. Tesėjas po juo rado kardą, o tu randi dovaną, skirtą būtent tau.
 Šalia akmenyje išraižyta: *„Plaukiu į Kretą. Neikit paskui mane. T.“*

@@ -11,7 +11,7 @@ from pydantic import BaseModel
 from server.invasion import Invasion
 from server.messages import (
     AttackRequest, BlowRequest, CharacterInfo, CharactersEvent, CreateRequest, DeleteRequest,
-    EatRequest, HelloRequest, InitEvent, MoveEvent, MoveRequest, PickRequest, PlayRequest, ProgressEvent,
+    EatRequest, HeaveRequest, HelloRequest, InitEvent, MoveEvent, MoveRequest, PickRequest, PlayRequest, ProgressEvent,
     RakeRequest, RefusedEvent, Request, TakeRequest, TalkRequest,
 )
 from server.storage import NameTaken, SavedCharacter, Storage, TooManyCharacters
@@ -152,6 +152,9 @@ class Game:
                     self._save_progress(connection, unit)
             case RakeRequest():
                 if self.world.rake(unit, request.pile, time.monotonic()):
+                    self._save_progress(connection, unit)
+            case HeaveRequest():
+                if self.world.heave(unit, time.monotonic()):
                     self._save_progress(connection, unit)
             case BlowRequest():
                 if self.invasion:

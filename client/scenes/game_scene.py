@@ -16,6 +16,7 @@ from client.scenes.cyclops_attack import CyclopsAttack
 from client.scenes.cyclops_effects import CyclopsEffects
 from client.scenes.garden_work import GardenWork
 from client.scenes.hay_work import HayWork
+from client.scenes.heavy_stone import HeavyStone
 from client.scenes.pitchfork import Pitchfork
 from client.scenes.seashell import Seashell
 from client.ui.character_creator import CharacterCreator
@@ -41,11 +42,11 @@ from client.world.storm import Storm
 from client.world.textures import load_textures
 from client.world.tree import OliveTree
 from shared.profile import MAX_CHARACTERS
-from shared.quests import BLOW_TIME, PICK_TIME, STROKE_TIME, picking_place
+from shared.quests import BLOW_TIME, HEAVE_TIME, PICK_TIME, STROKE_TIME, Quest, picking_place
 from shared.units import SLAM_REACH, distance, in_reach
 from shared.world import (
-    AITHRA_TILE, GRID_HEIGHT, GRID_WIDTH, HAY_TILES, PITCHFORK_TILE, SPAWN_TILE, TREE_TILE, VEGETABLES, Tile,
-    in_bounds, neighbor,
+    AITHRA_TILE, GRID_HEIGHT, GRID_WIDTH, HAY_TILES, HEAVE_TILE, PITCHFORK_TILE, SPAWN_TILE, TREE_TILE, VEGETABLES,
+    Tile, in_bounds, neighbor,
 )
 
 ATTACK_STANDSTILL = 0.4  # seconds the player stands still after starting an attack
@@ -111,6 +112,8 @@ class GameScene(Entity):
         self.glanced_at: tuple[float, float] = SPAWN_TILE
         self.pitchfork = Pitchfork()
         self.seashell = Seashell()
+        self.stone = HeavyStone()
+        self.shown_quest = Quest()  # while the player lifts the stone, the screen does not tell how it ends
         self.garden_work = GardenWork()
         self.hay = HayWork()
         self.pointer = Pointer()
@@ -250,6 +253,8 @@ class GameScene(Entity):
             self._go_to_vegetable(self.garden_work.vegetable_in_reach(player, self.state.quest), player)
         elif key == "e" and player and self._may_blow() and self.seashell.is_near(player):
             self._go_to_shell(player)
+        elif key == "e" and player and self.state.quest.can_heave and self.stone.is_near(player):
+            self._go_to_stone(player)
         elif key == "f" and player and self._may_eat():
             self.network.send_eat()
         elif key == "e" and player:
@@ -272,6 +277,10 @@ class GameScene(Entity):
                 self.controls.go_to(PITCHFORK_TILE, player)
             elif self._may_blow() and self._is_near_mouse(self.seashell.position, self.seashell.HEIGHT):
                 self._go_to_shell(player)
+            elif self.state.quest.can_heave and self._is_near_mouse(
+                self.stone.place, self.stone.HEIGHT, self.stone.HALF_WIDTH
+            ):
+                self._go_to_stone(player)
             elif vegetable is not None:
                 self._go_to_vegetable(vegetable, player)
             elif pile is not None:
@@ -290,12 +299,18 @@ class GameScene(Entity):
         self.seashell.is_awaited = True
         self.controls.go_to(self.seashell.nearest_place(player), player)
 
+    def _go_to_stone(self, player: Unit) -> None:
+        self._forget_plans()
+        self.stone.is_awaited = True
+        self.controls.go_to(HEAVE_TILE, player)
+
     def _forget_plans(self) -> None:
         """The player decided to do something else."""
         self.controls.reset()
         self.aithra.is_awaited = False
         self.pitchfork.is_awaited = False
         self.seashell.is_awaited = False
+        self.stone.is_awaited = False
         self.garden_work.chosen = None
         self.hay.chosen = None
 
@@ -320,6 +335,9 @@ class GameScene(Entity):
             character.is_highlighted = character is hovered_enemy
             character.refresh()
         self.seashell.refresh(self.characters.values())
+        self.stone.refresh(self.characters.values())
+        if not self.stone.is_being_lifted:
+            self.shown_quest = self.state.quest
         self.garden_work.refresh(self.state.quest, self.characters.get(self.state.client_id))
         if player:
             self._show_xp(player)
@@ -340,7 +358,7 @@ class GameScene(Entity):
         if self.hud.aspect_ratio != window.aspect_ratio:  # the window has another shape now
             destroy_all(self.hud)
             self.hud = Hud()
-        self.hud.show(self.network.is_connected, self.state, self._hint(), self.is_talking)
+        self.hud.show(self.network.is_connected, self.state, self.shown_quest, self._hint(), self.is_talking)
 
     def _hint(self) -> str:
         """What the player can do right here."""
@@ -367,6 +385,11 @@ class GameScene(Entity):
                 return "E: paimti šakes"
         if self.seashell.is_near(player) and quest.can_call_cyclops and time.monotonic() >= self.hands_free_at:
             return "E: pūsti į kriauklę" if self._may_blow() else "Palauk, kol jūra nurims"
+        if self.stone.is_near(player) and quest.can_heave:
+            if self.stone.was_too_heavy:
+                return "Per sunkus. Nė nekrusteli"
+            if time.monotonic() >= self.hands_free_at:
+                return "E: kelti akmenį"
         works = self.garden_work.chosen is not None or time.monotonic() < self.hands_free_at
         if not works and self.garden_work.vegetable_in_reach(player, quest) is not None:
             return "E: rauti daržovę"
@@ -377,7 +400,7 @@ class GameScene(Entity):
     def _task_place(self) -> Vec3 | None:
         """Where the player has to go now: a point above that place."""
         player, quest = self.state.player, self.state.quest
-        if not player or not player.is_alive or self.is_talking:
+        if not player or not player.is_alive or self.is_talking or self.stone.is_being_lifted:
             return None
         if self.state.is_hunted:
             character = next((c for c in self.characters.values() if c.unit is self.state.boss), None)
@@ -386,12 +409,14 @@ class GameScene(Entity):
             return character.position + Vec3(0, character.height + 0.9, 0)
         if quest.awaits_cyclops:
             return None
-        if quest.can_call_cyclops:
+        if quest.stage == "told":
+            return self.stone.place + Vec3(0, self.stone.HEIGHT + 0.7, 0)
+        if quest.stage == "growing":
             is_known = self.seashell.blown_at is not None or not self.state.is_sea_calm
             return None if is_known else self.seashell.position + Vec3(0, self.seashell.HEIGHT + 0.5, 0)
         if self.hay.is_ready_to_rake(player) or self.garden_work.is_ready_to_pick(player):
             return None  # already working
-        if quest.stage in ("new", "picked", "raked", "won"):
+        if quest.stage in ("new", "picked", "raked", "won", "tried"):
             return to_3d(*AITHRA_TILE, height=2.5)
         if quest.stage == "picking":
             chosen = self.garden_work.chosen
@@ -426,6 +451,11 @@ class GameScene(Entity):
         if self.seashell.is_ready_to_blow(player):
             if now >= self.hands_free_at:
                 self._blow(player)
+            return
+
+        if self.stone.is_ready_to_lift(player):
+            if now >= self.hands_free_at:
+                self._heave(player)
             return
 
         if self.garden_work.is_ready_to_pick(player):
@@ -483,6 +513,13 @@ class GameScene(Entity):
             self.seashell.blown_at = time.monotonic()
             player.blow()
 
+    def _heave(self, player: Unit) -> None:
+        self.stone.is_awaited = False
+        if self.network.send_heave():
+            self._keep_hands_busy(HEAVE_TIME, standstill=HEAVE_TIME)
+            self.stone.tried_at = time.monotonic()
+            player.heave()
+
     def _keep_hands_busy(self, seconds: float, standstill: float = ATTACK_STANDSTILL) -> None:
         """The same hands fight and work."""
         now = time.monotonic()
@@ -525,11 +562,11 @@ class GameScene(Entity):
     def _is_under_mouse(self, character: Character) -> bool:
         return self._is_near_mouse(character.position, character.height)
 
-    def _is_near_mouse(self, position: Vec3, height: float) -> bool:
-        """Is something standing at this position, and this high, under the mouse?"""
+    def _is_near_mouse(self, position: Vec3, height: float, half_width: float | None = None) -> bool:
+        """Is something standing at this position, and this high, under the mouse? A person is narrow."""
         offset = position + Vec3(0, height / 2, 0) - self._mouse_point()
         return (
-            abs(offset.dot(camera.right)) < height * 0.25
+            abs(offset.dot(camera.right)) < (half_width or height * 0.25)
             and abs(offset.dot(camera.up)) < height * 0.5
         )
 

@@ -40,7 +40,8 @@ To be another person on the same computer, use another key file: `python -m clie
 - **Left mouse button**: walk to a tile (hold to follow the cursor), or click an enemy to attack it,
   or click Aithra to talk, a ripe vegetable to pick it, the pitchfork to take it, loose hay to rake it,
   or the seashell by the sea to call another cyclops when you have beaten the first one
-- **E**: talk to Aithra, pick a vegetable, take the pitchfork, rake hay or blow into the seashell when you are near
+- **E**: talk to Aithra, pick a vegetable, take the pitchfork, rake hay, blow into the seashell
+  or try to lift the heavy stone when you are near
 - **F**: eat the bread and cheese from Aithra, which heals you once; she gives more
 - **Space** (hold): attack the nearest enemy in reach. Run out of the red circle before the cyclops strikes the ground!
 - **Mouse wheel**: zoom
@@ -93,6 +94,7 @@ client/
 │   ├── cleanup.py          # hides and removes things
 │   ├── weapons.py          # pitchfork, club and trident
 │   ├── shell.py            # the seashell
+│   ├── boulder.py          # the shape of the heavy stone
 │   ├── health_bar.py       # HP bars and damage numbers
 │   ├── house.py            # Aithra's house, see-through when the player is behind it
 │   ├── campfire.py         # fire with logs to sit on
@@ -127,6 +129,7 @@ client/
 │   ├── garden_work.py      # which vegetable the player picks, and its way to the basket
 │   ├── pitchfork.py        # the pitchfork by the house
 │   ├── seashell.py         # the seashell on a stone by the sea, which calls a cyclops
+│   ├── heavy_stone.py      # the stone in the west that nobody can lift yet
 │   └── hay_work.py         # which hay the player rakes
 └── ui/
     ├── character_panel.py  # what the two windows below have in common

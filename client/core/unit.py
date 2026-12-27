@@ -4,7 +4,7 @@ from math import hypot, sqrt
 
 from shared.profile import Profile
 from shared.units import Kind, Stats, is_enraged, stats_of
-from shared.world import DIRECTION_VECTORS, PITCHFORK_TILE, SHELL_TILE, Direction, Tile
+from shared.world import DIRECTION_VECTORS, HEAVE_TILE, PITCHFORK_TILE, SHELL_TILE, Direction, Tile
 
 NEXT_STEP_DISTANCE = 0.5  # tiles left to walk when the next step may already be chosen
 SLOWEST_PACE = 0.2  # of the full speed, at the very end of the way
@@ -41,6 +41,7 @@ class Unit:
         self.strokes_made = 0  # the same, but for peaceful work with the pitchfork
         self.picks_made = 0  # and for pulling out vegetables
         self.blows_made = 0  # and for blowing into the seashell
+        self.heaves_made = 0  # and for trying to lift the stone
         self.came_for: set[str] = set()  # ids of the players for whom a cyclops came
         self.slams_made = 0  # and for what only a cyclops does
         self.roars_made = 0
@@ -87,6 +88,10 @@ class Unit:
     def blow(self) -> None:
         self._look_toward(SHELL_TILE)
         self.blows_made += 1
+
+    def heave(self) -> None:
+        self._look_toward((HEAVE_TILE[0], HEAVE_TILE[1] - 1))
+        self.heaves_made += 1
 
     def take_pitchfork(self) -> None:
         self._look_toward(PITCHFORK_TILE)

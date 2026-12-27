@@ -9,7 +9,9 @@ def task_title(quest: Quest, is_hunted: bool) -> str:
             return "Užpuolimas" if is_hunted else "Po darbų"
         case "won":
             return "Po kovos"
-        case "told":
+        case "told" | "tried":
+            return "Sunkus akmuo"
+        case "growing":
             return "Stiprėk"
         case _:
             return "Ryto darbas"
@@ -39,11 +41,15 @@ def task_text(quest: Quest, is_attacked: bool, is_hunted: bool) -> str:
             return "Darbai baigti. Pailsėk"
         case "won":
             return "Pasikalbėk su Aitra"
-        case "told" if is_hunted:
+        case _ if quest.can_call_cyclops and is_hunted:
             return "Nugalėk dar vieną ciklopą"
-        case "told" if is_attacked:
+        case _ if quest.can_call_cyclops and is_attacked:
             return "Padėk kitiems nugalėti ciklopą"
         case "told":
+            return "Pakelk akmenį salos vakaruose"
+        case "tried":
+            return "Grįžk pas Aitrą"
+        case "growing":
             return "Papūsk į kriauklę ant kranto"
         case _:
             return ""

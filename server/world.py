@@ -6,14 +6,14 @@ from dataclasses import dataclass, field, replace
 from pydantic import BaseModel
 
 from server.messages import (
-    ArmedEvent, AttackEvent, BlowEvent, HpEvent, HuntEvent, LeaveEvent, LevelEvent, MoveEvent, PickEvent,
-    RakeEvent, RoarEvent, SlamEvent, SpawnEvent, UnitInfo,
+    ArmedEvent, AttackEvent, BlowEvent, HeaveEvent, HpEvent, HuntEvent, LeaveEvent, LevelEvent, MoveEvent,
+    PickEvent, RakeEvent, RoarEvent, SlamEvent, SpawnEvent, UnitInfo,
 )
 from shared.levels import PILE_XP, VEGETABLE_XP, level_of
 from shared.profile import Profile
 from shared.quests import (
-    BLOW_TIME, FOOD_HEALING, PICK_TIME, STROKE_TIME, Quest, can_reach_pile, can_reach_shell,
-    can_take_pitchfork, can_talk, picking_place,
+    BLOW_TIME, FOOD_HEALING, HEAVE_TIME, PICK_TIME, STROKE_TIME, Quest, can_reach_pile, can_reach_shell,
+    can_reach_stone, can_take_pitchfork, can_talk, picking_place,
 )
 from shared.units import (
     RAGE_PAUSE, ROAR_TIME, SLAM_DAMAGE, SLAM_DELAY, SLAM_REACH, Kind, Stats, distance, in_reach,
@@ -249,6 +249,20 @@ class World:
             return False
         unit.keep_hands_busy(now, BLOW_TIME)
         self.events.append(BlowEvent(id=unit.id))
+        return True
+
+    def heave(self, unit: Unit, now: float) -> bool:
+        """Try to lift the stone."""
+        if (
+            not unit.is_alive
+            or now < unit.next_attack_at - CLOCK_TOLERANCE
+            or not unit.quest.can_heave
+            or not can_reach_stone(unit.position)
+        ):
+            return False
+        unit.keep_hands_busy(now, HEAVE_TIME)
+        unit.quest = unit.quest.after_heaving()
+        self.events.append(HeaveEvent(id=unit.id))
         return True
 
     def rake(self, unit: Unit, pile: int, now: float) -> bool:

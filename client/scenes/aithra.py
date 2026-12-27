@@ -52,7 +52,7 @@ class Aithra:
             conversation = AITHRA_AFRAID
         elif quest.gets_more_food:
             conversation = AITHRA_FOOD
-        elif quest.stage == "told":
+        elif quest.stage == "growing":
             conversation = AITHRA_LATER[self.times_chatted % len(AITHRA_LATER)]
             self.times_chatted += 1
         else:

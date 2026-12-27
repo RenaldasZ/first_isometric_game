@@ -1,4 +1,4 @@
-from math import acos, atan2, degrees, floor, hypot, radians, sin, sqrt
+from math import acos, atan2, degrees, floor, hypot, pi, radians, sin, sqrt
 
 from panda3d.core import TransparencyAttrib
 from ursina import Entity, Vec3, clamp, color, scene, time
@@ -15,7 +15,7 @@ from client.world.shapes import ball, eyelid, foam, lit_shape, ring, to_3d
 from client.world.shell import ON_THE_STONE, make_shell
 from client.world.sounds import sounds
 from client.world.terrain import WATER_LEVEL, ground_height
-from shared.quests import BLOW_TIME, FOOD_HEALING, PICK_TIME, STROKE_TIME
+from shared.quests import BLOW_TIME, FOOD_HEALING, HEAVE_TIME, PICK_TIME, STROKE_TIME
 from shared.units import ROAR_TIME, SLAM_DELAY
 
 # Tiles per second at which the feet of the hero do not slide. Someone smaller takes shorter steps.
@@ -34,6 +34,10 @@ GRAB_TIME, TAKE_TIME = 0.55, 1.12  # seconds: the hand reaches the pitchfork, an
 PICK_HOLDS, PICK_THROWS = 0.78, 1.85  # seconds: the hands hold the vegetable, and let it go
 SHELL_TAKEN, SHELL_SOUNDS, SHELL_BACK = 0.36, 1.0, 2.40  # seconds: in the hand, at the lips, on the stone again
 SHELL_MOVES_IN = 0.16  # seconds between the stone and the hand, which is not always quite there
+FORK_LEANS, FORK_BACK = (0.0, 0.33), (3.34, 3.60)  # seconds: it goes to the stone, and back to the hand
+STRAINS_FROM, STRAINS_UNTIL = 0.95, 2.40  # seconds: while trying to lift the stone
+# The pitchfork that leans on the stone: its lower end, and where it points. See AT_FORK in tools/hero_moves.py.
+LEANING_FORK = Vec3(0.50, 0, 0.04), Vec3(0, 0.96, 0.285).normalized()
 TURN_SPEED = 11  # how quickly the body turns to a new direction
 LEAN_IN_TURNS = 0.035  # degrees to the side for every degree per second
 MOST_LEAN = 11  # degrees
@@ -90,6 +94,7 @@ class Character(Entity):
         self.body.setPlayRate(self.body.getDuration("rake") / STROKE_TIME, "rake")
         self.body.setPlayRate(self.body.getDuration("pick") / PICK_TIME, "pick")
         self.body.setPlayRate(self.body.getDuration("blow") / BLOW_TIME, "blow")
+        self.body.setPlayRate(self.body.getDuration("heave") / HEAVE_TIME, "heave")
         self.body.setPlayRate(self.body.getDuration("die") / self.look.falls_in, "die")
         if self.look.has_club:
             self.body.setPlayRate(SLAM_HITS_AT / SLAM_DELAY, "slam")
@@ -111,6 +116,8 @@ class Character(Entity):
         self.blow_amount = 0.0
         self.blow_time = 99.0  # seconds since the player reached for the seashell
         self.shell: Entity | None = None  # made when it is needed
+        self.heave_amount = 0.0
+        self.heave_time = 99.0  # seconds since the player began to lift the stone
         self.take_amount = 0.0
         self.take_time = 99.0  # seconds since the pitchfork was taken
         self.was_armed = unit.is_armed
@@ -142,6 +149,7 @@ class Character(Entity):
         self.seen_strokes = unit.strokes_made
         self.seen_picks = unit.picks_made
         self.seen_blows = unit.blows_made
+        self.seen_heaves = unit.heaves_made
         self.seen_slams = unit.slams_made
         self.seen_roars = unit.roars_made
         self.seen_hp = unit.hp
@@ -168,6 +176,13 @@ class Character(Entity):
     @property
     def has_shell(self) -> bool:
         return self.unit.is_alive and self.blow_amount > 0 and SHELL_TAKEN <= self.blow_time < SHELL_BACK
+
+    @property
+    def strain(self) -> float:
+        """How strongly this one pulls the heavy stone now, from 0 to 1."""
+        if not STRAINS_FROM < self.heave_time < STRAINS_UNTIL or not self.unit.is_alive:
+            return 0.0
+        return self.heave_amount * sin(pi * (self.heave_time - STRAINS_FROM) / (STRAINS_UNTIL - STRAINS_FROM)) ** 0.5
 
     @property
     def between_hands(self) -> Vec3:
@@ -234,6 +249,7 @@ class Character(Entity):
         self.rake_time += time.dt
         self.pick_time += time.dt
         self.blow_time += time.dt
+        self.heave_time += time.dt
         self.take_time += time.dt
         self.slam_time += time.dt
         self.roar_time += time.dt
@@ -273,6 +289,11 @@ class Character(Entity):
             self.blow_time = 0.0
             self.body.play("blow")
             sounds.play("shell", self.position, after=SHELL_SOUNDS)
+        if self.unit.heaves_made != self.seen_heaves:
+            self.seen_heaves = self.unit.heaves_made
+            self.heave_time = 0.0
+            self.body.play("heave")
+            sounds.play("stone", self.position, after=STRAINS_FROM)
 
     def _sound_whoosh(self, hits_after: float) -> None:
         """Loudest just before the weapon hits. hits_after: seconds from now."""
@@ -359,6 +380,8 @@ class Character(Entity):
         self.pick_amount = _closer(self.pick_amount, picks, change)
         blows = self.blow_time < BLOW_TIME and is_alive and not is_moving
         self.blow_amount = _closer(self.blow_amount, blows, change)
+        heaves = self.heave_time < HEAVE_TIME and is_alive and not is_moving
+        self.heave_amount = _closer(self.heave_amount, heaves, change)
         takes = self.take_time < TAKE_TIME and is_alive and not is_moving
         self.take_amount = _closer(self.take_amount, takes, change)
         slams = self.slam_time < SLAM_DELAY * 1.65 and is_alive
@@ -376,8 +399,8 @@ class Character(Entity):
         carries = self.unit.is_armed and self.look.make_weapon is not None and not is_reaching
         only_his = (("slam", self.slam_amount), ("roar", self.roar_amount)) if self.look.has_club else ()
         amounts = dict.fromkeys(
-            ("die", *dict(only_his), self.look.attack, "rake", "pick", "blow", "take", *self.moves, "idle",
-             self.armed_idle),
+            ("die", *dict(only_his), self.look.attack, "rake", "pick", "blow", "heave", "take", *self.moves,
+             "idle", self.armed_idle),
             0.0,
         )
         left = 1.0
@@ -388,6 +411,7 @@ class Character(Entity):
             ("rake", self.rake_amount),
             ("pick", self.pick_amount),
             ("blow", self.blow_amount),
+            ("heave", self.heave_amount),
             ("take", self.take_amount),
             (self.moves[carries], self.move_amount),
             (self.armed_idle if carries else "idle", 1.0),
@@ -480,6 +504,17 @@ class Character(Entity):
         # While the hero stands, the shaft stands on the ground, however high the hand is.
         stands = (1 - self.move_amount) * (1 - works)
         self.weapon.position -= way * (right.y - SHAFT_END) * stands
+        if self.heave_amount > 0:
+            self._lean_shaft(way)
+
+    def _lean_shaft(self, way: Vec3) -> None:
+        """Both hands are needed for the stone, so the pitchfork leans on it."""
+        there = clamp((self.heave_time - FORK_LEANS[0]) / (FORK_LEANS[1] - FORK_LEANS[0]), 0, 1)
+        back = clamp((self.heave_time - FORK_BACK[0]) / (FORK_BACK[1] - FORK_BACK[0]), 0, 1)
+        part = there * (1 - back) * min(self.heave_amount * 3, 1)
+        end, leaning = LEANING_FORK
+        self._point_weapon((way + (leaning - way) * part).normalized())
+        self.weapon.position += (end + leaning * SHAFT_END - self.weapon.position) * part
 
     def _point_weapon(self, way: Vec3) -> None:
         self.weapon.rotation = (degrees(atan2(hypot(way.x, way.z), way.y)), degrees(atan2(way.x, way.z)), 0)

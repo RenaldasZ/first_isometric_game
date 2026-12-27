@@ -48,10 +48,13 @@ Po kiekvieno žingsnio žaidimas veikia, ir jį galima išbandyti.
       Kol saloje yra ciklopas, net ir nugalėtas, jūra į kriauklę neatsako.
 - [x] **7c. Garsai.** Bangos, žuvėdros, laužas, žingsniai, darbai, kova, kriauklė, audra ir ciklopo riaumojimas.
       Kuo toliau, tuo tyliau. Pakilus lygiui suskamba švelnus, lėtai išaugantis garsas, o visi kiti garsai trumpam pritilsta. Klavišas M garsus išjungia ir vėl įjungia. Muzikos dar nėra.
-- [ ] **7b. Silpnesni priešai**, su kuriais galima sustiprėti lengviau.
-- [ ] **8. Akmuo ir dovana.** Pakelti galima tik sustiprėjus. Dovana priklauso nuo daikto iš pintinės.
+- [x] **7d. Sunkus akmuo.** Po pokalbio apie tėvą Aitra pasako, kur jis guli: salos vakaruose. Ant jo iškaltas trišakis.
+      Žaidėjas bando pakelti (klavišas E), bet akmuo nė nekrusteli. Tada Aitra pataria sustiprėti.
+- [ ] **7b. Šernai.** Silpnesni priešai, su kuriais galima sustiprėti lengviau. Maždaug 30 patirties už kiekvieną.
+- [ ] **8. Akmuo pakyla.** Nuo 4 lygio. Po juo dovana – ginklas. Ji priklauso nuo daikto iš pintinės.
+- [ ] **8b. Šernų vadas.** Didelis šernas, su kuriuo išbandomas naujas ginklas.
 - [ ] **9. Naktis ir banga.** Skyriaus pabaiga.
 
 ## Ką dar reikia sutarti
 
-- **Silpnesni priešai.** Kas jie? Siūlymas: šernai, kuriuos į salą siunčia Arėjas.
+- **Šernai.** Iš kur jie? Siūlymas: juos į salą siunčia Arėjas.

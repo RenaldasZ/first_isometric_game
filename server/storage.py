@@ -117,8 +117,7 @@ def _hash(key: str) -> str:
 def _xp_earned_by(quest: Quest) -> int:
     """What the finished work of someone from the time without levels is worth."""
     vegetables = sum(quest.picked) if quest.stage in ("new", "picking") else len(quest.picked)
-    has_won = quest.stage in ("won", "told")
-    return vegetables * VEGETABLE_XP + quest.piles_gathered * PILE_XP + has_won * CYCLOPS_XP
+    return vegetables * VEGETABLE_XP + quest.piles_gathered * PILE_XP + quest.has_won * CYCLOPS_XP
 
 
 def _read_profile(text: str) -> Profile:

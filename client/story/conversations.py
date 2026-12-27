@@ -10,7 +10,7 @@ CYCLOPS = "Ciklopas"
 
 Conversation = tuple[tuple[str, str], ...]
 
-# What Aithra says while the morning's work is not finished: shared/quests.py explains the stages.
+# What Aithra says at every stage of the story: shared/quests.py explains the stages.
 AITHRA_TASK: dict[Stage, Conversation] = {
     "new": (
         (AITHRA, "Vėl nakvojai prie jūros. Lygiai kaip Tesėjas."),
@@ -51,6 +51,17 @@ AITHRA_TASK: dict[Stage, Conversation] = {
         (AITHRA, "Jis jums visiems tas pats. Daugiau pasakys akmuo, ne aš."),
         (HERO, "O jei akmens nepakelsiu?"),
         (AITHRA, "Tada liksi čia, su manimi. Kiekvieną vakarą meldžiu, kad nepakeltum."),
+        (AITHRA, "Jis guli salos vakaruose. Eik, jei jau nusprendei."),
+    ),
+    "told": (
+        (AITHRA, "Akmuo salos vakaruose. Jis niekur nedings. Kaip ir tavo klausimai."),
+    ),
+    "tried": (
+        (HERO, "Akmuo nė nekrustelėjo."),
+        (AITHRA, "Tesėjui irgi. Pirmąkart jis grįžo piktas ir atsigulė be vakarienės."),
+        (HERO, "Tai kaip jis jį pakėlė?"),
+        (AITHRA, "Kovojo. Krito ir vėl kėlėsi. O akmuo laukė."),
+        (AITHRA, "Kai sustiprėsi, pajudės. Tik neskubėk. Man ramiau, kol jis guli."),
     ),
 }
 

@@ -100,6 +100,8 @@ class GameState:
                 unit.rake(HAY_TILES[message["pile"]])
             case "blow" if unit and unit is not self.player:
                 unit.blow()
+            case "heave" if unit and unit is not self.player:
+                unit.heave()
             case "pick" if unit and unit is not self.player:
                 unit.pick(VEGETABLES[message["vegetable"]][0])
             case "hp" if unit:
