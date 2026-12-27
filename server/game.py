@@ -8,10 +8,11 @@ from contextlib import asynccontextmanager
 from litestar import Litestar, WebSocket
 from pydantic import BaseModel
 
-from server.enemy import add_cyclops
+from server.invasion import Invasion
 from server.messages import (
-    AttackRequest, CharacterInfo, CharactersEvent, CreateRequest, DeleteRequest, HelloRequest,
-    InitEvent, MoveEvent, MoveRequest, PlayRequest, RefusedEvent, Request,
+    AttackRequest, CharacterInfo, CharactersEvent, CreateRequest, DeleteRequest, EatRequest,
+    HelloRequest, InitEvent, MoveEvent, MoveRequest, PickRequest, PlayRequest, QuestEvent, RakeRequest,
+    RefusedEvent, Request, TakeRequest, TalkRequest,
 )
 from server.storage import NameTaken, SavedCharacter, Storage, TooManyCharacters
 from server.world import Unit, World
@@ -32,7 +33,10 @@ class Connection:
         self._task = asyncio.create_task(self._run())
 
     def send(self, message: BaseModel) -> None:
-        self._messages.put_nowait(message.model_dump_json())
+        self.send_text(message.model_dump_json())
+
+    def send_text(self, text: str) -> None:
+        self._messages.put_nowait(text)
 
     def close(self) -> None:
         self._task.cancel()
@@ -50,8 +54,7 @@ class Game:
     def __init__(self, storage: Storage, has_enemies: bool = True) -> None:
         self.storage = storage
         self.world = World()
-        self.enemies = [add_cyclops(self.world)] if has_enemies else []
-        self.world.take_events()  # nobody is here to see them yet
+        self.invasion = Invasion(self.world) if has_enemies else None
         self.connections: dict[WebSocket, Connection] = {}
 
     def leave(self, socket: WebSocket) -> None:
@@ -104,16 +107,20 @@ class Game:
 
     def _send_characters(self, connection: Connection) -> None:
         connection.send(CharactersEvent(characters=[
-            CharacterInfo(id=c.id, profile=c.profile, is_playing=c.id in self.world.units)
+            CharacterInfo(
+                id=c.id, profile=c.profile, is_playing=c.id in self.world.units,
+                is_armed=c.quest.has_pitchfork,
+            )
             for c in self.storage.characters_of(connection.key)
         ]))
 
     def _join(self, connection: Connection, character: SavedCharacter) -> None:
-        unit = self.world.add_player(character.profile, character.id)
+        unit = self.world.add_player(character.profile, character.id, character.quest)
         self._send_events()  # tell the others before the new player starts to listen
         connection.unit = unit
         connection.send(InitEvent(
-            client_id=unit.id, units={u.id: u.info() for u in self.world.units.values()}
+            client_id=unit.id, units={u.id: u.info() for u in self.world.units.values()},
+            quest=unit.quest,
         ))
         logger.info("Player joined: %s", character.profile.name)
 
@@ -130,6 +137,25 @@ class Game:
                     )
             case AttackRequest():
                 self.world.attack(unit, request.target_id, time.monotonic())
+            case TalkRequest():
+                if self.world.talk(unit):
+                    self._save_quest(connection, unit)
+            case TakeRequest():
+                if self.world.take_pitchfork(unit):
+                    self._save_quest(connection, unit)
+            case PickRequest():
+                if self.world.pick(unit, request.vegetable, time.monotonic()):
+                    self._save_quest(connection, unit)
+            case EatRequest():
+                if self.world.eat(unit):
+                    self._save_quest(connection, unit)
+            case RakeRequest():
+                if self.world.rake(unit, request.pile, time.monotonic()):
+                    self._save_quest(connection, unit)
+
+    def _save_quest(self, connection: Connection, unit: Unit) -> None:
+        self.storage.save_quest(unit.id, unit.quest)
+        connection.send(QuestEvent(quest=unit.quest))
 
     @asynccontextmanager
     async def running(self, _app: Litestar) -> AsyncIterator[None]:
@@ -140,20 +166,27 @@ class Game:
         finally:
             clock.cancel()
 
+    def advance(self, now: float) -> None:
+        """Everything that happens by itself."""
+        self.world.tick(now)
+        winners = self.invasion.think(now) if self.invasion else []
+        self._send_events()
+        for connection in self.connections.values():
+            if connection.unit in winners:
+                self._save_quest(connection, connection.unit)
+
     async def _run_clock(self) -> None:
         while True:
             try:
                 now = time.monotonic()
-                self.world.tick(now)
-                for enemy in self.enemies:
-                    enemy.think(now)
-                self._send_events()
+                self.advance(now)
             except Exception:
                 logger.exception("Something went wrong in the world; it keeps running")
             await asyncio.sleep(TICK)
 
     def _send_events(self) -> None:
         for event in self.world.take_events():
+            text = event.model_dump_json()  # once for everybody
             for connection in self.connections.values():
                 if connection.unit:
-                    connection.send(event)
+                    connection.send_text(text)

@@ -1,41 +1,76 @@
-from ursina import Entity, Text, Vec3, camera, color, window
+from ursina import Entity, Text, Vec3, camera, color, time, window
 
-from client.config import HP_COLOR
+from client.config import ENEMY_COLOR, GOLD_COLOR, HP_COLOR
 from client.core.state import GameState
+from client.core.unit import Unit
+from client.story.conversations import CYCLOPS
+from client.story.tasks import task_text, task_title
+from client.ui.lettering import TITLE_FONT, shrink_to_fit
+from client.world.cleanup import set_enabled
+from shared.units import distance
 
 HP_BAR_SIZE = (0.5, 0.035)
-HELP = "WASD: eiti     Pelė: eiti arba pulti     Tarpas: pulti     Ratukas: priartinti"
+TASK_SIZE = (0.50, 0.085)
+BOSS_BAR_SIZE = (0.62, 0.022)
+WOUND_SPEED = 0.3  # how fast the pale part of that bar follows the red one, screen heights per second
+BOSS_BAR_FROM = 8  # tiles
+HELP = (
+    "WASD: eiti     Pelė: eiti, pulti, kalbėtis     Tarpas: pulti     "
+    "E: kalbėtis, imti, dirbti     Ratukas: priartinti"
+)
 
 
-def _panel(corner: Vec3, size: tuple[float, float]) -> None:
-    """A dark see-through background, so text is readable over sand and sea alike."""
-    Entity(
-        parent=camera.ui, model="quad", color=color.rgba(0, 0, 0, 0.45),
-        origin=(-0.5, 0.5), position=corner + Vec3(0, 0, 1), scale=size,
-    )
+class Hud(Entity):
+    """What is always on the screen during the game. It fits the shape of the window it was made for."""
 
-
-class Hud:
     def __init__(self) -> None:
+        super().__init__(parent=camera.ui)
+        self.aspect_ratio = window.aspect_ratio
         top = window.top_left + Vec3(0.02, -0.02, 0)
-        _panel(top, (0.36, 0.075))
-        self._status = Text(position=top + Vec3(0.012, -0.012, 0))
+        self._panel(top, (0.36, 0.085))
+        self._status = Text(parent=self, position=top + Vec3(0.012, -0.010, 0), line_height=1.15)
+
+        corner = window.top_right + Vec3(-0.02 - TASK_SIZE[0], -0.02, 0)
+        self._task_panel = self._panel(corner, TASK_SIZE)
+        self._task_title = Text(
+            parent=self, position=corner + Vec3(0.015, -0.010, 0), color=color.hex(GOLD_COLOR),
+            scale=0.9, font=TITLE_FONT,
+        )
+        self._task = Text(parent=self, position=corner + Vec3(0.015, -0.045, 0))
 
         bottom = window.bottom_left + Vec3(0.02, 0.065, 0)
-        _panel(bottom, (0.87, 0.045))
-        Text(HELP, position=bottom + Vec3(0.012, -0.012, 0))
+        text = Text(HELP, parent=self, position=bottom + Vec3(0.012, -0.008, 0))
+        shrink_to_fit(text, window.aspect_ratio - 0.064)
+        self._panel(bottom, (text.width * text.scale_x + 0.024, 0.045))
 
         left = Vec3(-HP_BAR_SIZE[0] / 2, -0.37, 0)
-        _panel(left + Vec3(-0.006, 0.006 + HP_BAR_SIZE[1] / 2, 0),
-               (HP_BAR_SIZE[0] + 0.012, HP_BAR_SIZE[1] + 0.012))
+        self._life = Entity(parent=self)  # everything about HP
+        back = self._panel(left + Vec3(-0.006, 0.006 + HP_BAR_SIZE[1] / 2, 0),
+                           (HP_BAR_SIZE[0] + 0.012, HP_BAR_SIZE[1] + 0.012))
+        back.parent = self._life
         self._hp_fill = Entity(
-            parent=camera.ui, model="quad", color=color.hex(HP_COLOR), origin=(-0.5, 0),
+            parent=self._life, model="quad", color=color.hex(HP_COLOR), origin=(-0.5, 0),
             position=left, scale=HP_BAR_SIZE,
         )
-        self._hp_text = Text(origin=(0, 0), position=(0, left.y, -1))
-        self._message = Text(origin=(0, 0), position=(0, 0.2, -1), scale=2.2)
+        self._hp_text = Text(
+            parent=self._life, origin=(0, 0), position=(0, left.y, -1), scale=0.9, font=TITLE_FONT
+        )
+        self._boss = self._make_boss_bar(Vec3(0, 0.435, 0))
+        self._food = self._make_food(Vec3(HP_BAR_SIZE[0] / 2 + 0.03, left.y, 0))
+        self._hint = Text(parent=self, origin=(0, 0), position=(0, -0.30, -1), scale=1.2)
+        self._hint_back = self._strip(self._hint)
+        self._message = Text(parent=self, origin=(0, 0), position=(0, 0.2, -1), scale=1.9, font=TITLE_FONT)
+        self._message_back = self._strip(self._message)
 
-    def show(self, is_connected: bool, state: GameState) -> None:
+    def show(self, is_connected: bool, state: GameState, hint: str, is_talking: bool) -> None:
+        self._set(self._hint, hint, self._hint_back)
+        set_enabled(self._life, not is_talking)  # the conversation needs this place
+        set_enabled(self._food, state.quest.has_food and not is_talking)
+        self._show_boss(None if is_talking else self._foe(state))
+        task = task_text(state.quest, bool(state.living_enemies))
+        self._set(self._task_title, task_title(state.quest))
+        self._set(self._task, task)
+        self._task_panel.enabled = self._task_title.enabled = bool(task)
         self._set(
             self._status,
             f"Prisijungta\nŽaidėjų: {state.player_count}" if is_connected
@@ -47,9 +82,75 @@ class Hud:
             self._hp_fill.scale_x = HP_BAR_SIZE[0] * share
             self._hp_fill.enabled = player.is_alive
             self._set(self._hp_text, f"HP {player.hp} / {player.stats.max_hp}")
-            self._set(self._message, "" if player.is_alive else "Žuvai! Tuoj atgimsi...")
+            self._set(self._message, "" if player.is_alive else "Žuvai! Tuoj atgimsi...",
+                      self._message_back)
+
+    def _make_boss_bar(self, middle: Vec3) -> Entity:
+        """The name of the enemy and a long bar under it."""
+        boss = Entity(parent=self, position=middle, enabled=False)
+        width, height = BOSS_BAR_SIZE
+        Entity(parent=boss, model="quad", color=color.rgba(0.05, 0.04, 0.03, 0.8), z=1,
+               scale=(width + 0.012, height + 0.012))
+
+        def fill(hex_color: str, z: float) -> Entity:
+            return Entity(parent=boss, model="quad", color=color.hex(hex_color), origin=(-0.5, 0),
+                          position=(-width / 2, 0, z), scale=BOSS_BAR_SIZE)
+
+        self._boss_wound, self._boss_fill = fill("#f0d9b0", 0), fill(ENEMY_COLOR, -0.1)
+        Text(CYCLOPS, parent=boss, origin=(0, 0), position=(0, 0.034, -0.2), scale=1.25, font=TITLE_FONT)
+        return boss
 
     @staticmethod
-    def _set(label: Text, text: str) -> None:
-        if text != label.text:
-            label.text = text
+    def _foe(state: GameState) -> Unit | None:
+        """The cyclops, unless he is far away and came for somebody else."""
+        boss, player = state.boss, state.player
+        if boss and player and (
+            state.quest.awaits_cyclops or distance(boss.position, player.position) < BOSS_BAR_FROM
+        ):
+            return boss
+        return None
+
+    def _show_boss(self, unit: Unit | None) -> None:
+        set_enabled(self._boss, unit is not None)
+        if unit:
+            width = BOSS_BAR_SIZE[0] * unit.hp / unit.stats.max_hp
+            self._boss_fill.scale_x = width
+            slower = self._boss_wound.scale_x - WOUND_SPEED * time.dt
+            self._boss_wound.scale_x = max(width, slower)
+
+    def _make_food(self, left: Vec3) -> Entity:
+        """The bundle from Aithra: a tied piece of cloth, and the key that eats what is inside."""
+        food = Entity(parent=self, position=left)
+        cloth, shade = color.rgba(0.80, 0.70, 0.52, 1), color.rgba(0.58, 0.47, 0.32, 1)
+        for side in (-1, 1):  # the ends of the knot
+            Entity(parent=food, model="circle", color=cloth, position=(0.03 + side * 0.009, 0.016, 0),
+                   scale=(0.018, 0.009), rotation_z=side * -35)
+        Entity(parent=food, model="circle", color=cloth, position=(0.03, -0.005, -0.1), scale=(0.040, 0.032))
+        Entity(parent=food, model="circle", color=shade, position=(0.03, 0.010, -0.2), scale=(0.012, 0.008))
+        text = Text("F: duona ir sūris", parent=food, origin=(-0.5, 0), position=(0.062, 0, -0.1))
+        Entity(parent=food, model="quad", color=color.rgba(0, 0, 0, 0.45), origin=(-0.5, 0), z=1,
+               scale=(text.x + text.width + 0.012, HP_BAR_SIZE[1] + 0.022))
+        return food
+
+    def _panel(self, corner: Vec3, size: tuple[float, float]) -> Entity:
+        """A dark see-through background, so text is readable over sand and sea alike."""
+        return Entity(
+            parent=self, model="quad", color=color.rgba(0, 0, 0, 0.45),
+            origin=(-0.5, 0.5), position=corner + Vec3(0, 0, 1), scale=size,
+        )
+
+    def _strip(self, label: Text) -> Entity:
+        """A dark background as long as the text in the middle of the screen."""
+        return Entity(
+            parent=self, model="quad", color=color.rgba(0, 0, 0, 0.45),
+            position=(label.x, label.y, 0), enabled=False,
+        )
+
+    @staticmethod
+    def _set(label: Text, text: str, strip: Entity | None = None) -> None:
+        if text == label.text:
+            return
+        label.text = text
+        if strip:
+            strip.enabled = bool(text)
+            strip.scale = (label.width * label.scale_x + 0.04, label.height * label.scale_y + 0.014)

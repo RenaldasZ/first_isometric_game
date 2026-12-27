@@ -1,6 +1,7 @@
 from client.core.unit import Unit
 from shared.profile import Profile
-from shared.world import Direction, neighbor
+from shared.quests import Quest
+from shared.world import HAY_TILES, VEGETABLES, Direction, Tile, neighbor
 
 
 class GameState:
@@ -9,6 +10,7 @@ class GameState:
     def __init__(self) -> None:
         self.client_id: str | None = None
         self.units: dict[str, Unit] = {}
+        self.quest = Quest()  # the local player's task
         self._unanswered_moves = 0
 
     @property
@@ -23,6 +25,11 @@ class GameState:
     @property
     def living_enemies(self) -> dict[str, Unit]:
         return {i: u for i, u in self.units.items() if u.kind != "player" and u.is_alive}
+
+    @property
+    def boss(self) -> Unit | None:
+        """The living cyclops, if there is one."""
+        return next(iter(self.living_enemies.values()), None)
 
     def predict_move(self, direction: Direction) -> None:
         """Move the local player right away instead of waiting for the server's reply."""
@@ -39,7 +46,10 @@ class GameState:
                 self.units = {
                     unit_id: self._make_unit(info) for unit_id, info in message["units"].items()
                 }
+                self.quest = self._read_quest(message["quest"])
                 self._unanswered_moves = 0
+            case "quest":
+                self.quest = self._read_quest(message["quest"])
             case "spawn":
                 self.units[message["id"]] = self._make_unit(message)
             case "leave":
@@ -50,19 +60,39 @@ class GameState:
                 target = self.units.get(message["target_id"])
                 if target:
                     unit.attack(target)
+            case "slam" if unit:
+                unit.slams_made += 1
+            case "roar" if unit:
+                unit.roars_made += 1
+            case "armed" if unit:
+                unit.take_pitchfork()
+            case "rake" if unit and unit is not self.player:
+                unit.rake(HAY_TILES[message["pile"]])
+            case "pick" if unit and unit is not self.player:
+                unit.pick(VEGETABLES[message["vegetable"]][0])
             case "hp" if unit:
                 unit.hp = message["hp"]
 
-    def _apply_move(self, unit: Unit, tile) -> None:
+    def _apply_move(self, unit: Unit, tile: Tile) -> None:
         if unit is not self.player:
             unit.move_to(tile)
             return
-        self._unanswered_moves -= 1
+        # After a new connection, replies to moves from before it may still arrive.
+        self._unanswered_moves = max(0, self._unanswered_moves - 1)
         # Older replies describe where we were; only the latest one can prove us wrong.
         if self._unanswered_moves <= 0 and tile != unit.tile:
             unit.correct(tile)
 
     @staticmethod
+    def _read_quest(info: dict) -> Quest:
+        return Quest(
+            info["stage"], tuple(info["strokes"]), tuple(info["picked"]), info["has_food"]
+        )
+
+    @staticmethod
     def _make_unit(info: dict) -> Unit:
         profile = Profile(**info["profile"]) if info.get("profile") else None
-        return Unit(tuple(info["position"]), info["direction"], info["kind"], info["hp"], profile)
+        return Unit(
+            tuple(info["position"]), info["direction"], info["kind"], info["hp"], profile,
+            info["is_armed"], info.get("max_hp"),
+        )

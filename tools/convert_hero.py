@@ -4,13 +4,18 @@ Run from the project root (Blender 4.2):
     blender -b --factory-startup --python tools/convert_hero.py -- Walking.fbx assets/models/hero.glb
 """
 import sys
+from math import cos, radians, sin
 from pathlib import Path
 
 import bpy
-from mathutils import Matrix
+from mathutils import Vector
 
 sys.path.append(str(Path(__file__).parent))
+from export_model import export  # noqa: E402
+from hero_moves import REST, breathe, make_moves  # noqa: E402
 from hero_outfit import dress  # noqa: E402
+from hero_poses import Poser  # noqa: E402
+from hero_work import rake_strongly  # noqa: E402
 
 HEIGHT = 1.75  # in map tiles
 KEEP_DETAIL = 1.0  # share of the triangles to keep
@@ -23,10 +28,6 @@ armature = next(o for o in bpy.data.objects if o.type == "ARMATURE")
 body = next(o for o in bpy.data.objects if o.type == "MESH")
 bones = armature.pose.bones
 scene = bpy.context.scene
-
-
-def bone(name):
-    return bones[f"mixamorig:{name}"]
 
 
 def set_rest(is_rest):
@@ -65,7 +66,7 @@ set_rest(False)
 walk = armature.animation_data.action
 walk.name = "walk"
 first, last = (int(frame) for frame in walk.frame_range)
-hips_path = bone("Hips").path_from_id("location")
+hips_path = bones["mixamorig:Hips"].path_from_id("location")
 for curve in walk.fcurves:
     if curve.data_path == hips_path:
         drift = curve.evaluate(last) - curve.evaluate(first)
@@ -73,97 +74,87 @@ for curve in walk.fcurves:
             key.co.y -= drift * (key.co.x - first) / (last - first)
         curve.update()
 
-# The walk's closed hands are reused while standing.
-scene.frame_set(first)
-fingers = {
-    b.name: b.matrix_basis.to_quaternion() for b in bones
-    if "Hand" in b.name and not b.name.endswith("Hand")
-}
+TOES_OUT = 18  # degrees; his feet were made pointing outward from their bones
+poser = Poser(armature, scene, toes_out=TOES_OUT)
 
-# --- Idle: stand with lowered arms and breathe ---
-idle = bpy.data.actions.new("idle")
-armature.animation_data.action = idle
-for b in bones:
-    b.rotation_mode = "QUATERNION"
-    b.matrix_basis = Matrix.Identity(4)
-for name, rotation in fingers.items():
-    bones[name].rotation_quaternion = rotation
-bpy.context.view_layer.update()
+moves = make_moves(poser, first, rake_strongly)
 
 
-def turn(b, degrees, axis):
-    """Rotate a bone around an axis of the whole character."""
-    pivot = Matrix.Translation(b.head)
-    b.matrix = pivot @ Matrix.Rotation(degrees * 0.0174533, 4, axis) @ pivot.inverted() @ b.matrix
-    bpy.context.view_layer.update()
+# --- With a club: it hangs from the right hand ---
+def tilted(degrees):
+    """The direction of a club: 0 = upright, 90 = forward. The same tilts are in client/world/looks.py."""
+    return (0, cos(radians(degrees)), sin(radians(degrees)))
 
 
-turn(bone("LeftArm"), -27, "Z")
-turn(bone("RightArm"), 27, "Z")
-for frame, lean in ((1, 0), (30, 2.5), (60, 0)):
-    for name in ("Spine1", "Spine2"):
-        bone(name).rotation_quaternion = Matrix.Rotation(-lean * 0.0174533, 4, "X").to_quaternion()
-    for b in bones:
-        b.keyframe_insert("rotation_quaternion", frame=frame)
-        b.keyframe_insert("location", frame=frame)
-
-# --- Attacks: poses built from the idle one ---
-X, Y, Z = "X", "Y", "Z"  # to the hero's left, up, forward
-scene.frame_set(1)
-standing = {b.name: b.matrix_basis.copy() for b in bones}
+def hold_club():
+    poser.put_hand("Right", (-0.34, 0.875, 0.10), tilted(125), elbow=(-0.3, 0, -1))
 
 
-def make_attack(name, poses):
-    """Create an animation from {frame: [(bone, degrees, axis), ...]}; an empty list is standing."""
-    action = bpy.data.actions.new(name)
-    armature.animation_data.action = action
-    for frame, turns in poses.items():
-        for b in bones:
-            b.matrix_basis = standing[b.name]
-        bpy.context.view_layer.update()
-        for bone_name, degrees, axis in turns:
-            turn(bone(bone_name), degrees, axis)
-        for b in bones:
-            b.keyframe_insert("rotation_quaternion", frame=frame)
-            b.keyframe_insert("location", frame=frame)
-    return action
+idle_club = breathe(poser, "idle_club", hold_club)
+# Only the cyclops walks, so the walk needs a closed hand too.
+for name, fist in poser.fists.items():
+    if name.startswith("mixamorig:Right"):
+        path = bones[name].path_from_id("rotation_quaternion")
+        for curve in walk.fcurves:
+            if curve.data_path == path:
+                for key in curve.keyframe_points:
+                    key.co.y = fist[curve.array_index]
+                curve.update()
+
+# A slow blow from above with a heavy weapon, for the cyclops.
+def hold_apart(hands):
+    poser.put_hand("Right", hands["right"], tilted(hands["tilt"]), elbow=(-1, 0.2, 0.1))
+    poser.put_hand("Left", hands["left"])
 
 
-# A quick stab with a long weapon.
-stab_ready = [
-    ("Spine", -12, Y), ("Spine1", -18, Y), ("RightArm", 38, X), ("RightForeArm", -75, X),
-    ("LeftArm", -35, X), ("LeftForeArm", -35, X), ("Head", 25, Y),
-    ("LeftUpLeg", -18, X), ("LeftLeg", 14, X), ("RightUpLeg", 10, X),
-]
-stab_hit = [
-    ("Spine", 14, Y), ("Spine", 12, X), ("Spine1", 20, Y), ("RightArm", -72, X),
-    ("RightForeArm", -8, X), ("LeftArm", 25, X), ("LeftForeArm", -30, X), ("Head", -28, Y),
-    ("LeftUpLeg", -38, X), ("LeftLeg", 34, X), ("RightUpLeg", 24, X),
-]
-stab = make_attack("stab", {1: [], 5: stab_ready, 9: stab_hit, 12: stab_hit, 20: []})
+smash_ready = dict(REST, hips=(0, -0.04, -0.07), lean=-14, twist=-16, nod=-4, left_foot=(0, 0, 0.12),
+                   right_foot=(0, 0, -0.12), right=(-0.36, 1.78, -0.10), left=(0.42, 1.02, 0.08), tilt=-35)
+smash_hit = dict(REST, hips=(0, -0.13, 0.12), lean=36, twist=14, nod=10, left_foot=(0, 0, 0.34),
+                 right_foot=(0, 0, -0.18), right_heel=26, right=(-0.12, 0.885, 0.645),
+                 left=(0.42, 0.90, -0.02), tilt=105)
+smash_lift = dict(REST, hips=(0, -0.02, -0.04), lean=-5, twist=-10, nod=0, right=(-0.42, 1.28, 0.34),
+                  left=(0.38, 0.95, 0.10), tilt=45)
+hanging = dict(REST, right=(-0.34, 0.875, 0.10), tilt=125)
+smash = poser.make("smash", {
+    1: hanging, 6: smash_lift, 11: smash_ready, 15: smash_ready, 19: smash_hit, 24: smash_hit, 36: hanging,
+}, hold_apart)
 
-# A slow blow from above with a heavy weapon.
-smash_ready = [
-    ("Spine", -14, X), ("Spine1", -12, X), ("RightArm", -165, X), ("RightForeArm", -45, X),
-    ("LeftArm", -60, X), ("LeftForeArm", -40, X),
-    ("LeftUpLeg", -15, X), ("LeftLeg", 15, X), ("RightUpLeg", 12, X),
-]
-smash_hit = [
-    ("Spine", 24, X), ("Spine1", 22, X), ("RightArm", -75, X), ("RightForeArm", -10, X),
-    ("LeftArm", 25, X), ("LeftForeArm", -25, X), ("Head", -25, X),
-    ("LeftUpLeg", -35, X), ("LeftLeg", 32, X), ("RightUpLeg", 20, X),
-]
-smash = make_attack("smash", {1: [], 11: smash_ready, 15: smash_ready, 19: smash_hit, 24: smash_hit, 36: []})
+
+# A blow to the ground with both hands, and a roar with the arms wide open. Also for the cyclops.
+def hold_both(hands):
+    """closed: 1 = the left hand is on the club too, 0 = it is free."""
+    way = Vector(tilted(hands["tilt"]))
+    right = Vector(hands["right"])
+    poser.put_hand("Right", hands["right"], tuple(way), elbow=(-1, 0.1, 0.1))
+    on_club = right - way * 0.09 + Vector((0.05, 0, 0))
+    poser.put_hand("Left", tuple(Vector(hands["left"]).lerp(on_club, hands["closed"])), elbow=(1, 0.1, 0.1))
+
+
+slam_high = dict(REST, hips=(0, 0.0, -0.08), lean=-20, nod=-14, left_foot=(0.06, 0, 0.12), right_foot=(-0.06, 0, -0.10),
+                 right=(-0.06, 1.88, -0.08), tilt=-50, closed=1)
+slam_lift = dict(REST, hips=(0, -0.05, 0), lean=4, nod=0, right=(-0.08, 1.30, 0.42), tilt=30, closed=1)
+slam_hit = dict(REST, hips=(0, -0.30, 0.10), lean=62, nod=-8, left_foot=(0.10, 0, 0.34), right_foot=(-0.10, 0, -0.20),
+                right_heel=24, right=(-0.05, 0.62, 0.58), tilt=125, closed=1)
+resting = dict(hanging, closed=0)
+slam = poser.make("slam", {
+    1: resting, 8: slam_lift, 16: slam_high, 27: slam_high, 32: slam_hit, 40: slam_hit, 52: resting,
+}, hold_both)
+
+roar_in = dict(REST, hips=(0, -0.10, 0.02), lean=24, nod=22, right=(-0.38, 0.95, 0.28), left=(0.38, 0.95, 0.28),
+               tilt=110, closed=0)
+roar_out = dict(REST, hips=(0, -0.06, 0.02), lean=-20, nod=-26, left_foot=(0.12, 0, 0.06), right_foot=(-0.12, 0, -0.04),
+                right=(-0.66, 1.22, 0.02), left=(0.68, 1.24, 0.04), tilt=80, closed=0)
+roar_shake = dict(roar_out, twist=7, lean=-23)
+roar_back = dict(roar_out, twist=-7, lean=-18)
+roar = poser.make("roar", {
+    1: resting, 9: roar_in, 15: roar_out, 20: roar_shake, 25: roar_back, 30: roar_shake, 34: roar_out, 43: resting,
+}, hold_both)
 
 # --- Export all animations ---
-for action in (walk, idle, stab, smash):
-    track = armature.animation_data.nla_tracks.new()
-    track.name = action.name
-    track.strips.new(action.name, 1, action)
-armature.animation_data.action = None
-bpy.ops.export_scene.gltf(
-    filepath=target, export_format="GLB", export_animation_mode="NLA_TRACKS",
-    export_vertex_color="ACTIVE", export_all_vertex_colors=False, export_yup=True,
+order = (
+    walk, moves["idle"], moves["idle_armed"], idle_club, moves["run"], moves["run_armed"], moves["stab"], smash,
+    moves["rake"], moves["take"], moves["pick"], slam, roar,
 )
+export(armature, order, target)
 for part in (body, *parts):
     print("Triangles:", part.name, sum(len(p.vertices) - 2 for p in part.data.polygons))

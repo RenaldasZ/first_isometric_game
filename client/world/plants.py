@@ -22,7 +22,7 @@ CYPRESSES = [(1.5, 3.2, 1.0), (6, 3.4, 0.8), (13.7, 3.0, 1.1), (18.2, 3.2, 0.75)
 
 
 def random_vector(rng: random.Random) -> Vec3:
-    return Vec3(*(rng.gauss(0, 1) for _ in range(3)))
+    return Vec3(rng.gauss(0, 1), rng.gauss(0, 1), rng.gauss(0, 1))
 
 
 def add_leaves(

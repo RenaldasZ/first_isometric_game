@@ -2,6 +2,7 @@ from collections.abc import Callable
 
 from ursina import Entity, Text, camera, clamp, color, time
 
+from client.ui.lettering import TITLE_FONT
 from client.world.cleanup import destroy_all
 
 FADE_TIME = 0.8  # seconds
@@ -16,7 +17,7 @@ class Curtain(Entity):
         self.when_dark: Callable[[], None] | None = when_dark
         self.age = 0.0  # seconds
         self.darkness = Entity(parent=self, model="quad", color=color.black, scale=10, alpha=0)
-        self.line = Text(line, parent=self, origin=(0, 0), z=-1, scale=1.8)
+        self.line = Text(line, parent=self, origin=(0, 0), z=-1, scale=1.8, font=TITLE_FONT)
         self.line.alpha = 0
 
     def update(self) -> None:

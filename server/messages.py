@@ -4,8 +4,9 @@ from typing import Literal
 from pydantic import BaseModel, Field, TypeAdapter, field_validator
 
 from shared.profile import Profile, is_good_name
+from shared.quests import Quest
 from shared.units import Kind
-from shared.world import Direction, Tile
+from shared.world import HAY_TILES, VEGETABLES, Direction, Tile
 
 
 # --- Client -> server ---
@@ -53,7 +54,42 @@ class AttackRequest(BaseModel):
     target_id: str
 
 
-Request = HelloRequest | CreateRequest | PlayRequest | DeleteRequest | MoveRequest | AttackRequest
+class TalkRequest(BaseModel):
+    """A conversation with Aithra has ended."""
+
+    type: Literal["talk"]
+
+
+class TakeRequest(BaseModel):
+    """Take the pitchfork that leans on the house."""
+
+    type: Literal["take"]
+
+
+class PickRequest(BaseModel):
+    """Pull out one of the ripe vegetables."""
+
+    type: Literal["pick"]
+    vegetable: int = Field(ge=0, lt=len(VEGETABLES))
+
+
+class EatRequest(BaseModel):
+    """Eat the food from Aithra."""
+
+    type: Literal["eat"]
+
+
+class RakeRequest(BaseModel):
+    """One stroke with the pitchfork at a pile of hay."""
+
+    type: Literal["rake"]
+    pile: int = Field(ge=0, lt=len(HAY_TILES))
+
+
+Request = (
+    HelloRequest | CreateRequest | PlayRequest | DeleteRequest
+    | MoveRequest | AttackRequest | TalkRequest | TakeRequest | RakeRequest | PickRequest | EatRequest
+)
 request_parser: TypeAdapter[Request] = TypeAdapter(Request)
 
 
@@ -63,6 +99,7 @@ class CharacterInfo(BaseModel):
     id: str  # its unit in the game has the same id
     profile: Profile
     is_playing: bool  # in the game right now, in another window
+    is_armed: bool
 
 
 class CharactersEvent(BaseModel):
@@ -84,7 +121,9 @@ class UnitInfo(BaseModel):
     position: Tile
     direction: Direction
     hp: int
+    max_hp: int
     profile: Profile | None = None  # only players have one
+    is_armed: bool  # new players have empty hands
 
 
 class InitEvent(BaseModel):
@@ -93,6 +132,14 @@ class InitEvent(BaseModel):
     type: Literal["init"] = "init"
     client_id: str
     units: dict[str, UnitInfo]
+    quest: Quest
+
+
+class QuestEvent(BaseModel):
+    """Sent only to the player whose task has moved forward."""
+
+    type: Literal["quest"] = "quest"
+    quest: Quest
 
 
 class SpawnEvent(UnitInfo):
@@ -120,6 +167,41 @@ class AttackEvent(BaseModel):
     type: Literal["attack"] = "attack"
     id: str
     target_id: str
+
+
+class SlamEvent(BaseModel):
+    """A cyclops lifts his club to strike the ground around him."""
+
+    type: Literal["slam"] = "slam"
+    id: str
+
+
+class RoarEvent(BaseModel):
+    type: Literal["roar"] = "roar"
+    id: str
+
+
+class ArmedEvent(BaseModel):
+    """A player took the pitchfork."""
+
+    type: Literal["armed"] = "armed"
+    id: str
+
+
+class RakeEvent(BaseModel):
+    """A player rakes hay. Everyone sees the movement, but not how much is done."""
+
+    type: Literal["rake"] = "rake"
+    id: str
+    pile: int
+
+
+class PickEvent(BaseModel):
+    """A player pulls out a vegetable. Everyone sees the movement; the garden is different for each."""
+
+    type: Literal["pick"] = "pick"
+    id: str
+    vegetable: int
 
 
 class HpEvent(BaseModel):

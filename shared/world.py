@@ -11,8 +11,41 @@ GRID_WIDTH = 40
 GRID_HEIGHT = 40
 SPAWN_TILE: Tile = (5, 5)
 TREE_TILE: Tile = (GRID_WIDTH // 2, GRID_HEIGHT // 2)
+AITHRA_TILE: Tile = (19, 22)  # she stands by the tree
 
-BLOCKED_TILES = frozenset({TREE_TILE})  # nobody can walk here
+# The village around the tree. Areas are (x, y, width, height).
+Area = tuple[int, int, int, int]
+HOUSE: Area = (24, 15, 4, 4)
+PITCHFORK_TILE: Tile = (24, 18)  # the first pitchfork leans on the house, left of the door
+GARDEN_BEDS: tuple[Area, ...] = ((25, 22, 4, 1), (25, 24, 4, 1))  # with a path between them
+GARDEN_JAR: Tile = (25, 23)  # closes the end of that path, where the fence is
+BASKET_TILE: Tile = (29, 24)  # for the vegetables, beside the beds
+VegetableKind = Literal["cabbage", "onion", "turnip"]
+VEGETABLES: tuple[tuple[Tile, VegetableKind], ...] = (  # the ripe ones, which Aithra asks to pick
+    ((26, 22), "turnip"), ((28, 22), "turnip"),
+    ((25, 24), "cabbage"), ((26, 24), "cabbage"), ((27, 24), "onion"), ((28, 24), "onion"),
+)
+FIRE_TILE: Tile = (21, 25)
+LOGS: tuple[tuple[Tile, bool], ...] = (((19, 25), False), ((21, 27), True))  # two tiles; along x or not
+BOAT: Area = (9, 0, 2, 3)
+HAY_TILES: tuple[Tile, ...] = ((22, 29), (25, 28), (24, 31), (28, 29), (27, 32))  # the meadow
+
+
+def tiles_of(area: Area) -> set[Tile]:
+    x, y, width, height = area
+    return {(x + i, y + j) for i in range(width) for j in range(height)}
+
+
+BLOCKED_TILES = frozenset(  # nobody can walk here
+    {TREE_TILE, AITHRA_TILE, FIRE_TILE, GARDEN_JAR, BASKET_TILE, *HAY_TILES}
+    | tiles_of(HOUSE) | tiles_of(BOAT)
+    | {tile for bed in GARDEN_BEDS for tile in tiles_of(bed)}
+    | {tile for (x, y), is_along_x in LOGS
+       for tile in tiles_of((x, y, 2, 1) if is_along_x else (x, y, 1, 2))}
+)
+FREE_TILES = tuple(
+    (x, y) for x in range(GRID_WIDTH) for y in range(GRID_HEIGHT) if (x, y) not in BLOCKED_TILES
+)
 
 DIRECTIONS: tuple[Direction, ...] = get_args(Direction)
 DIRECTION_VECTORS: dict[Direction, Tile] = {

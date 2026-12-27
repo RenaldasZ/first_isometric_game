@@ -6,7 +6,11 @@ from client.core.state import GameState
 from server.app import create_app
 from server.game import Game
 from server.storage import Storage
-from shared.world import SPAWN_TILE
+from shared.quests import Quest
+from shared.world import HAY_TILES, SPAWN_TILE, VEGETABLES
+
+
+NEW_QUEST = {"stage": "new", "strokes": [0] * len(HAY_TILES), "picked": [False] * len(VEGETABLES), "has_food": False}
 
 
 def peaceful_app():
@@ -44,7 +48,9 @@ class ServerTest(unittest.TestCase):
                 second.send_json({"type": "move", "direction": "right"})
                 update = first.receive_json()
                 self.assertEqual(update["id"], init["client_id"])
-                self.assertEqual(update["position"], [SPAWN_TILE[0] + 1, SPAWN_TILE[1]])
+                x, y = spawn["position"]
+                self.assertNotEqual((x, y), SPAWN_TILE)  # the first player stands there
+                self.assertEqual(update["position"], [x + 1, y])
             self.assertEqual(first.receive_json(), {"type": "leave", "id": init["client_id"]})
 
     def test_invalid_messages_are_ignored_and_blocked_moves_are_answered(self):
@@ -56,12 +62,6 @@ class ServerTest(unittest.TestCase):
                 socket.send_json({"type": "move", "direction": "left"})
             positions = [socket.receive_json()["position"][0] for _ in range(SPAWN_TILE[0] + 1)]
             self.assertEqual(positions, [4, 3, 2, 1, 0, 0])
-
-    def test_new_player_sees_the_cyclops(self):
-        app = create_app(Game(Storage()))
-        with TestClient(app) as client, client.websocket_connect("/") as socket:
-            kinds = [unit["kind"] for unit in join(socket)["units"].values()]
-            self.assertEqual(sorted(kinds), ["cyclops", "player"])
 
     def test_nobody_joins_with_a_bad_name_or_unknown_looks(self):
         with TestClient(peaceful_app()) as client, client.websocket_connect("/") as socket:
@@ -107,8 +107,8 @@ class ServerTest(unittest.TestCase):
 class ClientStateTest(unittest.TestCase):
     def setUp(self):
         self.state = GameState()
-        me = {"kind": "player", "position": [5, 5], "direction": "down", "hp": 100}
-        self.state.apply_message({"type": "init", "client_id": "me", "units": {"me": me}})
+        me = {"kind": "player", "position": [5, 5], "direction": "down", "hp": 100, "is_armed": True}
+        self.state.apply_message({"type": "init", "client_id": "me", "units": {"me": me}, "quest": NEW_QUEST})
 
     def reply(self, x, y):
         self.state.apply_message(
@@ -126,12 +126,47 @@ class ClientStateTest(unittest.TestCase):
         self.reply(5, 5)
         self.assertEqual(self.state.player.tile, (5, 5))
 
+    def test_stray_replies_after_a_new_connection_do_no_harm(self):
+        self.reply(5, 5)
+        self.reply(5, 5)
+        self.state.predict_move("right")
+        self.state.predict_move("right")
+        self.reply(6, 5)
+        self.assertEqual(self.state.player.tile, (7, 5))
+
+    def test_task_moves_forward_when_the_server_says_so(self):
+        self.assertEqual(self.state.quest, Quest())
+        self.state.apply_message({"type": "quest", "quest": {**NEW_QUEST, "stage": "raking"}})
+        self.assertTrue(self.state.quest.can_rake(0))
+
+    def test_others_are_seen_raking(self):
+        friend = {"kind": "player", "position": [22, 28], "direction": "up", "hp": 100, "is_armed": False}
+        self.state.apply_message({"type": "spawn", "id": "friend", **friend})
+        self.state.apply_message({"type": "rake", "id": "friend", "pile": 0})
+        unit = self.state.units["friend"]
+        self.assertEqual((unit.strokes_made, unit.looks_toward), (1, (0, 1)))
+
+    def test_others_are_seen_picking_vegetables(self):
+        (x, y), _ = VEGETABLES[0]
+        friend = {"kind": "player", "position": [x, y + 1], "direction": "down", "hp": 100, "is_armed": False}
+        self.state.apply_message({"type": "spawn", "id": "friend", **friend})
+        self.state.apply_message({"type": "pick", "id": "friend", "vegetable": 0})
+        unit = self.state.units["friend"]
+        self.assertEqual((unit.picks_made, unit.looks_toward), (1, (0, -1)))
+
+    def test_a_friend_takes_the_pitchfork(self):
+        friend = {"kind": "player", "position": [24, 19], "direction": "up", "hp": 100}
+        self.state.apply_message({"type": "spawn", "id": "friend", **friend, "is_armed": False})
+        self.assertFalse(self.state.units["friend"].is_armed)
+        self.state.apply_message({"type": "armed", "id": "friend"})
+        self.assertTrue(self.state.units["friend"].is_armed)
+
     def test_death_and_coming_back(self):
         self.state.apply_message({"type": "hp", "id": "me", "hp": 0})
         self.assertFalse(self.state.player.is_alive)
         self.state.apply_message({
             "type": "spawn", "id": "me", "kind": "player", "position": [5, 5],
-            "direction": "down", "hp": 100,
+            "direction": "down", "hp": 100, "is_armed": True,
         })
         self.assertTrue(self.state.player.is_alive)
 

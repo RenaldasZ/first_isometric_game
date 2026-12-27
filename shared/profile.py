@@ -2,6 +2,7 @@
 from dataclasses import dataclass
 from typing import Literal
 
+Gender = Literal["male", "female"]
 HairStyle = Literal["short", "long"]
 HairColor = Literal["brown", "black", "blond", "red"]
 Skin = Literal["fair", "tanned", "brown", "dark"]
@@ -15,6 +16,7 @@ MAX_CHARACTERS = 3  # for one person
 @dataclass(frozen=True)
 class Profile:
     name: str
+    gender: Gender = "male"  # changes only the looks; characters made before this choice are male
     hair_style: HairStyle = "short"
     hair_color: HairColor = "brown"
     skin: Skin = "tanned"

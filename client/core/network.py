@@ -12,6 +12,7 @@ from shared.world import Direction
 logger = logging.getLogger(__name__)
 
 RECONNECT_DELAY = 2.0  # seconds
+PING_EVERY, PING_TIMEOUT = 10, 5  # seconds; notices when the server is gone without a goodbye
 
 
 class Network:
@@ -61,6 +62,21 @@ class Network:
     def send_attack(self, target_id: str) -> bool:
         return self._send({"type": "attack", "target_id": target_id})
 
+    def send_talk(self) -> bool:
+        return self._send({"type": "talk"})
+
+    def send_take(self) -> bool:
+        return self._send({"type": "take"})
+
+    def send_rake(self, pile: int) -> bool:
+        return self._send({"type": "rake", "pile": pile})
+
+    def send_pick(self, vegetable: int) -> bool:
+        return self._send({"type": "pick", "vegetable": vegetable})
+
+    def send_eat(self) -> bool:
+        return self._send({"type": "eat"})
+
     def _send(self, request: dict) -> bool:
         """Returns False if the request could not be sent."""
         if not self.is_connected:
@@ -81,7 +97,7 @@ class Network:
                 on_message=self._on_message,
                 on_error=self._on_error,
             )
-            self._ws.run_forever()
+            self._ws.run_forever(ping_interval=PING_EVERY, ping_timeout=PING_TIMEOUT)
             self.is_connected = False
             self._stopping.wait(RECONNECT_DELAY)
 

@@ -1,10 +1,9 @@
 """Weapons. Each one stands upright, with the place where the hand holds it at height 0."""
-from math import cos, pi, sin
-
 from ursina import Entity, Vec3, color
 
 from client.config import GOLD_COLOR
 from client.world.meshes import MeshBuilder
+from client.world.pieces import add_stick
 from client.world.shaders import plain_shader, wood_shader
 from client.world.shapes import lathe, lit_shape
 
@@ -29,25 +28,16 @@ def make_pitchfork(parent: Entity) -> Entity:
     """A wooden hay fork, as if grown from one branch: a shaft that splits into three long prongs."""
     fork = MeshBuilder()
 
-    def add_stick(points: list[Vec3], radii: list[float], sides: int = 8) -> None:
-        vertices, normals, triangles = [], [], []
-        for point, radius in zip(points, radii):
-            for side in range(sides):
-                outward = Vec3(cos(2 * pi * side / sides), 0, sin(2 * pi * side / sides))
-                vertices.append(point + outward * radius)
-                normals.append(outward)
-        for i in range(0, len(vertices) - sides, sides):
-            for side in range(sides):
-                a, b = i + side, i + (side + 1) % sides
-                triangles += [a, a + sides, b, b, a + sides, b + sides]
-        fork.add(vertices, normals, [color.rgba(0.72, 0.66, 0.56, 1)] * len(vertices), triangles)
-
-    add_stick([Vec3(0, -0.80, 0), Vec3(0.006, 0, 0), Vec3(0, 0.86, 0)], [0.017, 0.019, 0.017])
+    wood = (0.72, 0.66, 0.56)
+    add_stick(
+        fork, [Vec3(0, -0.80, 0), Vec3(0.006, 0, 0), Vec3(0, 0.86, 0)], [0.017, 0.019, 0.017], wood
+    )
     for way in (-1, 0, 1):
         add_stick(
+            fork,
             [Vec3(0, 0.80, 0), Vec3(way * 0.06, 0.88, 0), Vec3(way * 0.10, 0.99, 0.01),
              Vec3(way * 0.11, 1.12, 0.025), Vec3(way * 0.105, 1.24, 0.05)],
-            [0.014, 0.014, 0.012, 0.010, 0.002],
+            [0.014, 0.014, 0.012, 0.010, 0.002], wood,
         )
     pitchfork = Entity(parent=parent, model=fork.build(), shader=wood_shader, double_sided=True)
     pitchfork.set_shader_input("grain_size", 0.25)

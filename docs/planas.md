@@ -11,24 +11,37 @@ Po kiekvieno žingsnio žaidimas veikia, ir jį galima išbandyti.
 
 ## Žingsniai
 
-- [x] **1. Personažo susikūrimas.** Langas prieš žaidimą: vardas, plaukai, spalvos, daiktas iš pintinės.
+- [x] **1. Personažo susikūrimas.** Langas prieš žaidimą: vaikinas ar mergina, vardas, plaukai, spalvos,
+      daiktas iš pintinės. Mergina tokia pat stipri kaip vaikinas, skiriasi tik išvaizda.
       Vardai matomi virš galvų, visi žaidėjai mato vienas kito išvaizdą.
       Naktis, audra ir pintinė dar nenupieštos.
 - [x] **2. Išsaugojimas.** Serveris prisimena iki 3 personažų, paleidus žaidimą renkiesi iš sąrašo.
       Slaptažodžių dar nėra: žaidėją serveris atpažįsta pagal raktą jo kompiuteryje.
       Tikrų paskyrų reikės prieš leidžiant žaisti per internetą.
-- [ ] **3. Aitra ir pokalbiai.** Ji stovi prie alyvmedžio, su ja galima kalbėtis.
+- [x] **3. Aitra ir pokalbiai.** Ji stovi prie alyvmedžio, su ja galima kalbėtis.
       Tokių pokalbių reikės visiems vėlesniems veikėjams.
-- [ ] **4. Kaimelis.** Aitros namelis, laužas, valtis, daržas: matosi, kad čia gyvenama.
-- [ ] **5. Užduotys.** Pirmoji – ryto darbas su šakėmis. Ekrane matosi, ką dabar daryti.
-- [ ] **6. Ciklopo užpuolimas.** Jis išlipa iš jūros ir krisdamas pasako savo žodžius.
+- [x] **4. Kaimelis.** Aitros namelis, laužas, valtis, daržas: matosi, kad čia gyvenama.
+      Į namelį įeiti dar negalima, o prie laužo ir valties kol kas nėra ką veikti.
+- [x] **5. Užduotys.** Ryto darbas su šakėmis. Ekrane matosi, ką dabar daryti.
+      Žaidėjas pabunda tuščiomis rankomis. Po daržovių (5b) Aitra liepia paimti šakes prie namelio ir sugrėbti šieną už laužo.
+      Kol neturi šakių, pulti negali, bet ir ciklopas jo nepuola.
+      Kiekvienas žaidėjas turi savo eigą, serveris ją prisimena.
+      Kai kas nors grėbia, kiti mato judesį, bet ne kupetas: kiekvienas mato savo.
+- [x] **5b. Daržovės.** Pirmas Aitros darbas visiems: prirauti pilną krepšį ropių, kopūstų ir svogūnų.
+      Už tai ji duoda ryšulėlį su duona ir sūriu: atstato 60 gyvybių (klavišas F).
+      Suvalgius reikia grįžti pas Aitrą, ir ji duoda naują. Vienu metu galima turėti tik vieną.
+      Šieno grėbimas eina po to, nes su juo žaidėjas gauna ginklą – šakes.
+- [x] **6. Ciklopo užpuolimas.** Baigus ryto darbus, jis išlipa iš jūros ir krisdamas pasako savo žodžius.
+      Laimi kiekvienas, kuris jį bent kartą sužeidė, net jei paskutinį smūgį sudavė kitas.
+      Kas nespėjo, tam atplaukia kitas ciklopas. Serveris kiekvieno pergalę prisimena atskirai.
+      Jis puola tik tuos, dėl kurių atėjo, ir tuos, kurie jį užpuolė: kiti gali ramiai dirbti.
+      Kartu su juo ateina audra. Išlipęs jis suriaumoja. Netekęs pusės gyvybių įniršta ir puola dažniau.
+      Smūgį į žemę parodo raudonas ratas: iš jo reikia spėti išbėgti. Keliems žaidėjams jis stipresnis.
+      Kol užpuolimas vyksta, Aitra naujo ryšulėlio neduoda. Po kovos ji pasako dalį tiesos.
 - [ ] **7. Lygiai.** Patirtis už priešus ir silpnesni priešai, su kuriais galima sustiprėti.
 - [ ] **8. Akmuo ir dovana.** Pakelti galima tik sustiprėjus. Dovana priklauso nuo daikto iš pintinės.
 - [ ] **9. Naktis ir banga.** Skyriaus pabaiga.
 
 ## Ką dar reikia sutarti
 
-- **Mergina.** Dabar turime tik vyro modelį. Merginai reikės antro modelio, pavyzdžiui, iš Mixamo.
-- **Ciklopas ir daug žaidėjų.** Vienas jį jau nugalėjo, kitas dar ne. Siūlymas: į salą atplaukia
-  vis kitas ciklopas, o serveris kiekvienam žaidėjui atskirai prisimena, ar jis savo jau įveikė.
 - **Silpnesni priešai.** Kas jie? Siūlymas: šernai, kuriuos į salą siunčia Arėjas.

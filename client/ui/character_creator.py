@@ -6,11 +6,18 @@ from ursina import Entity, Text, color
 
 from client.config import GOLD_COLOR
 from client.ui.character_panel import LEFT, QUIET_COLOR, CharacterPanel
+from client.ui.lettering import TITLE_FONT, shrink_to_fit, title_font
 from client.world.looks import CLOTH_COLORS, HAIR_COLORS, SKIN_COLORS
-from shared.profile import NAME_LENGTH, Keepsake, Profile, is_good_name, is_name_character
+from shared.profile import (
+    NAME_LENGTH, Gender, HairStyle, Keepsake, Profile, is_good_name, is_name_character,
+)
 from shared.units import STATS, stats_of
 
-HAIR_STYLES = {"short": "Trumpi", "long": "Ilgi"}
+GENDERS: dict[Gender, str] = {"male": "Vaikinas", "female": "Mergina"}
+HAIR_STYLES: dict[Gender, dict[HairStyle, str]] = {
+    "male": {"short": "Trumpi", "long": "Ilgi"},
+    "female": {"short": "Uodega", "long": "Palaidi"},
+}
 KEEPSAKES: dict[Keepsake, tuple[str, str]] = {
     "shell": ("Kriauklė", "„Girdėsi tai, ko kiti negirdi.“"),
     "anchor": ("Inkaro skeveldra", "„Sunkus daiktas tokioms mažoms rankoms.“"),
@@ -59,7 +66,10 @@ class NameField(Entity):
         self.on_change(name.strip())
 
     def _show(self) -> None:
+        self.label.font = title_font(self.name_text)
         self.label.text = self.name_text + "|"
+        self.label.scale = 1.4
+        shrink_to_fit(self.label, 0.66)
 
 
 class CharacterCreator(CharacterPanel):
@@ -124,13 +134,11 @@ class CharacterCreator(CharacterPanel):
     # --- The pages ---
 
     def _show_looks(self) -> None:
-        self.say("Dar vienas...\nNa, parodyk, koks tavo veidelis.")
+        found = "Dar vienas" if self.profile.gender == "male" else "Dar viena"
+        self.say(f"{found}...\nNa, parodyk, koks tavo veidelis.")
+        self._choice_row(0.225, "gender", GENDERS)
         self.label("Plaukai", 0.17)
-        for i, (style, name) in enumerate(HAIR_STYLES.items()):
-            self.option(
-                name, (LEFT + 0.10 + i * 0.22, 0.11), (0.20, 0.06),
-                self.profile.hair_style == style, lambda s=style: self._choose(hair_style=s),
-            )
+        self._choice_row(0.11, "hair_style", HAIR_STYLES[self.profile.gender])
         self._color_row("Plaukų spalva", 0.04, "hair_color", HAIR_COLORS)
         self._color_row("Oda", -0.09, "skin", SKIN_COLORS)
         self._color_row("Tunika", -0.22, "cloth", CLOTH_COLORS)
@@ -145,7 +153,7 @@ class CharacterCreator(CharacterPanel):
                 lambda k=keepsake: self._choose(keepsake=k),
             )
             x = LEFT + 0.02
-            self.text(name, y + 0.052, 1.2, x=x)
+            self.text(name, y + 0.055, 1.1, x=x, font=TITLE_FONT)
             self.text(quote, y + 0.012, 0.9, QUIET_COLOR, x)
             self.text(_bonus_text(keepsake), y - 0.022, 0.9, color.hex(GOLD_COLOR), x)
         self.button("Toliau", (0.23, -0.38), (0.24, 0.07), self._go_on, is_main=True)
@@ -163,6 +171,14 @@ class CharacterCreator(CharacterPanel):
 
         NameField(self.page, 0.11, self.profile.name, change)
         change(self.profile.name)
+
+    def _choice_row(self, y: float, field: str, names: dict) -> None:
+        for i, (choice, name) in enumerate(names.items()):
+            self.option(
+                name, (LEFT + 0.10 + i * 0.22, y), (0.20, 0.06),
+                getattr(self.profile, field) == choice,
+                lambda c=choice: self._choose(**{field: c}),
+            )
 
     def _color_row(self, label: str, y: float, field: str, colors: dict) -> None:
         self.label(label, y)

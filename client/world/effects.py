@@ -1,0 +1,147 @@
+"""Short-lived things: dust, drops, sparks, rings of a roar and a shaking camera."""
+import random
+from dataclasses import dataclass
+from functools import cache
+from math import cos, exp, pi, sin
+
+from panda3d.core import OmniBoundingVolume, TransparencyAttrib
+from ursina import Entity, Mesh, Vec3, camera, color, destroy, time
+
+from client.world.light import SUN_VIEW
+from client.world.shaders import burst_shader
+from client.world.shapes import ring
+
+
+@dataclass(frozen=True)
+class Burst:
+    """Many small pieces that fly out of one place."""
+
+    count: int
+    color: tuple[float, float, float, float]
+    size: float  # tiles
+    outward: tuple[float, float]  # slowest and fastest, tiles per second
+    upward: tuple[float, float]
+    gravity: float
+    life: float  # seconds
+    grows: float = 0.0  # how many times bigger a piece gets in a second
+    drag: float = 0.0  # how quickly the air stops it
+
+
+DUST = Burst(80, (0.70, 0.60, 0.44, 0.42), 0.34, (2.0, 7.5), (0.2, 2.2), 0.8, 1.3, grows=1.6, drag=2.2)
+STONES = Burst(40, (0.36, 0.29, 0.20, 1), 0.05, (0.8, 3.6), (3.0, 7.0), 14, 1.0)
+STEP_DUST = Burst(14, (0.70, 0.60, 0.44, 0.30), 0.18, (0.3, 1.2), (0.1, 0.6), 0.4, 0.8, grows=1.5, drag=1.5)
+SPLASH = Burst(90, (0.88, 0.96, 1.0, 0.75), 0.035, (0.4, 1.9), (1.6, 4.4), 9, 0.9)
+SPARKS = Burst(22, (1.0, 0.84, 0.45, 1), 0.032, (1.0, 3.4), (0.4, 3.0), 7, 0.45)
+
+
+@cache
+def _pieces(burst: Burst) -> Mesh:
+    """Every piece is a small square. The graphics card moves it, see burst_shader."""
+    rng = random.Random(burst.count)
+    vertices, ways, uvs, triangles = [], [], [], []
+    for i in range(burst.count):
+        angle, speed = rng.uniform(0, 2 * pi), rng.uniform(*burst.outward)
+        way = Vec3(cos(angle) * speed, rng.uniform(*burst.upward), sin(angle) * speed)
+        size = burst.size * rng.uniform(0.6, 1.4)
+        for x, y in ((-1, -1), (1, -1), (1, 1), (-1, 1)):
+            vertices.append(Vec3(x * size, y * size, 0))
+            ways.append(way)
+            uvs.append((x, y))
+        triangles += [4 * i + corner for corner in (0, 1, 2, 0, 2, 3)]
+    return Mesh(vertices=vertices, normals=ways, uvs=uvs, triangles=triangles)
+
+
+class Flying(Entity):
+    """One burst in the world. Removes itself."""
+
+    def __init__(self, burst: Burst, place: Vec3) -> None:
+        super().__init__(position=place, shader=burst_shader, double_sided=True)
+        _pieces(burst).instanceTo(self)
+        self.burst = burst
+        self.age = 0.0
+        self.setTransparency(TransparencyAttrib.MAlpha)
+        self.setDepthWrite(False)
+        self.setBin("fixed", 6)
+        self.hide(SUN_VIEW)
+        self.setShaderInput("piece_color", burst.color)
+        self.setShaderInput("flight", (burst.gravity, burst.life, burst.grows, burst.drag))
+        self.setShaderInput("to_right", camera.right)
+        self.setShaderInput("to_up", camera.up)
+        self.setShaderInput("age", 0.0)
+        self.node().setBounds(OmniBoundingVolume())  # the pieces fly out of the shape that Panda knows
+        self.node().setFinal(True)
+
+    def update(self) -> None:
+        self.age += time.dt
+        self.setShaderInput("age", self.age)
+        if self.age > self.burst.life:
+            destroy(self)
+
+
+class Wave(Entity):
+    """A ring that quickly grows and fades: on the ground after a blow, in the air from a roar."""
+
+    def __init__(self, place: Vec3, size: float, life: float, tint, strength: float, in_air: bool = False,
+                 delay: float = 0.0) -> None:
+        super().__init__(position=place, model=ring(0.86, 1.0), double_sided=True, color=tint, scale=0.01)
+        if in_air:
+            self.rotation = (camera.rotation_x - 90, camera.rotation_y, 0)  # faces the camera
+            self.setDepthTest(False)  # the ground must not cut it
+        self.size, self.life, self.strength = size, life, strength
+        self.age = -delay
+        self.setTransparency(TransparencyAttrib.MAlpha)
+        self.setDepthWrite(False)
+        self.setBin("fixed", 6)
+        self.hide(SUN_VIEW)
+        self.alpha = 0
+
+    def update(self) -> None:
+        self.age += time.dt
+        part = self.age / self.life
+        if part >= 1:
+            destroy(self)
+        elif part > 0:
+            self.scale = self.size * (1 - (1 - part) ** 2)
+            self.alpha = self.strength * (1 - part)
+
+
+class DangerCircle(Entity):
+    """Shows where a blow to the ground will hurt. The inside fills up until the blow lands."""
+
+    def __init__(self, radius: float) -> None:
+        super().__init__(enabled=False)
+        self.radius = radius
+        self.edge = self._part(ring(0.965, 1.0), 0.9)
+        self.edge.scale = radius
+        self.inside = self._part(ring(0.0, 1.0), 0.34)
+
+    def _part(self, model: Mesh, strength: float) -> Entity:
+        part = Entity(parent=self, model=model, color=color.rgba(1, 0.16, 0.06, strength), double_sided=True)
+        part.setTransparency(TransparencyAttrib.MAlpha)
+        part.setDepthWrite(False)
+        part.setDepthTest(False)  # grass must not hide it
+        part.setBin("fixed", 4)
+        part.hide(SUN_VIEW)
+        return part
+
+    def show(self, place: Vec3, part: float) -> None:
+        """part: 0 when the blow starts, 1 when it lands."""
+        self.enabled = True
+        self.position = place + Vec3(0, 0.03, 0)
+        self.inside.scale = max(self.radius * part, 0.01)
+
+
+class CameraShake:
+    def __init__(self) -> None:
+        self.strength = 0.0  # tiles
+
+    def add(self, strength: float) -> None:
+        self.strength = max(self.strength, strength)
+
+    def apply(self) -> None:
+        """Move the camera a little. Call after it was put in its place."""
+        if self.strength < 0.002:
+            return
+        t = time.monotonic()
+        camera.position += (camera.right * sin(t * 61) + camera.up * sin(t * 47 + 1)) * self.strength
+        self.strength *= exp(-5 * time.dt)

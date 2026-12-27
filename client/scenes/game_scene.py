@@ -1,6 +1,6 @@
 from math import floor
 
-from ursina import Entity, Text, Vec3, camera, clamp, color, held_keys, invoke, mouse, time
+from ursina import Entity, Text, Vec3, camera, clamp, color, held_keys, invoke, mouse, time, window
 
 from client.config import (
     ENEMY_COLOR, LOCAL_PLAYER_COLOR, OTHER_PLAYER_COLOR, ZOOM_MAX, ZOOM_MIN, ZOOM_START,
@@ -9,22 +9,45 @@ from client.core.input import MoveControls
 from client.core.network import Network
 from client.core.state import GameState
 from client.core.unit import Unit
+from client.scenes.aithra import Aithra
+from client.scenes.cyclops_attack import CyclopsAttack
+from client.scenes.cyclops_effects import CyclopsEffects
+from client.scenes.garden_work import GardenWork
+from client.scenes.hay_work import HayWork
+from client.scenes.pitchfork import Pitchfork
 from client.ui.character_creator import CharacterCreator
 from client.ui.character_list import CharacterInfo, CharacterList
 from client.ui.curtain import Curtain
 from client.ui.hud import Hud
+from client.ui.lettering import load_fonts
+from client.ui.pointer import Pointer
+from client.world.bodies import prepare_bodies
+from client.world.boat import Boat
+from client.world.campfire import Campfire
 from client.world.character import Character
+from client.world.cleanup import destroy_all
+from client.world.effects import CameraShake
+from client.world.garden import Garden
+from client.world.house import House
 from client.world.island import Island
 from client.world.light import add_sun
 from client.world.shapes import to_3d
+from client.world.storm import Storm
 from client.world.textures import load_textures
 from client.world.tree import OliveTree
 from shared.profile import MAX_CHARACTERS
-from shared.units import distance, in_reach
-from shared.world import GRID_HEIGHT, GRID_WIDTH, TREE_TILE, Tile, in_bounds, neighbor
+from shared.quests import PICK_TIME, STROKE_TIME, picking_place
+from shared.units import SLAM_REACH, distance, in_reach
+from shared.world import (
+    AITHRA_TILE, GRID_HEIGHT, GRID_WIDTH, HAY_TILES, PITCHFORK_TILE, SPAWN_TILE, TREE_TILE, VEGETABLES, Tile,
+    in_bounds, neighbor,
+)
 
 ATTACK_STANDSTILL = 0.4  # seconds the player stands still after starting an attack
 RETRY_DELAY = 2.0  # seconds
+SEES_ENEMY_AT = 5.0  # tiles; no arrow is needed any more
+FIGHT_VIEW = 0.5  # 0 = the camera looks at the player, 1 = at the enemy
+GLANCE_TIME = 1.2  # seconds for the camera to reach the cyclops in the sea
 
 REFUSALS = {
     "name_taken": "Toks vardas saloje jau yra. Sugalvok kitą.",
@@ -43,7 +66,8 @@ class GameScene(Entity):
         self.state = GameState()
         self.controls = MoveControls()
         self.characters: dict[str, Character] = {}
-        self.last_attack_at = 0.0
+        self.stands_until = 0.0  # the player does not walk while a blow is starting
+        self.hands_free_at = 0.0  # when the next attack or stroke may start
 
         # Before the game, there is a menu instead of the HUD: a list of characters or the creator.
         self.own_characters: list[CharacterInfo] = []
@@ -56,9 +80,27 @@ class GameScene(Entity):
         camera.rotation = (30, -45, 0)
         self._look_at((GRID_WIDTH / 2, GRID_HEIGHT / 2))
 
+        load_fonts()
         load_textures()
+        prepare_bodies()
         self.island = Island()
         self.tree = OliveTree(TREE_TILE)
+        self.house = House()
+        Campfire()
+        Garden()
+        Boat()
+        self.aithra = Aithra(on_talked=network.send_talk)
+        self.storm = Storm()
+        self.shake = CameraShake()
+        self.effects: dict[str, CyclopsEffects] = {}
+        self.attack = CyclopsAttack()
+        self.fight_view = (0.0, 0.0)  # how far the camera moved from the player toward the enemy
+        self.glance = 0.0  # 0: the camera is at the player, 1: at the cyclops who comes ashore
+        self.glanced_at: tuple[float, float] = SPAWN_TILE
+        self.pitchfork = Pitchfork()
+        self.garden_work = GardenWork()
+        self.hay = HayWork()
+        self.pointer = Pointer()
         self.sun = add_sun()
         self.hover_marker = Entity(
             model="quad", color=color.rgba(1, 1, 1, 0.22), rotation_x=90, enabled=False
@@ -104,9 +146,11 @@ class GameScene(Entity):
                 self._receive_characters(
                     [CharacterInfo.from_message(info) for info in message["characters"]]
                 )
-            case "refused" if self.network.character_id:
+            case "refused" if self.network.character_id and message["reason"] == "playing":
                 # After a lost connection, the server may need time to notice that we had left.
                 invoke(self.network.send_play, self.network.character_id, delay=RETRY_DELAY)
+            case "refused" if self.network.character_id:
+                self._leave_game()
             case "refused":
                 self._refuse(REFUSALS[message["reason"]])
             case "init":
@@ -139,23 +183,93 @@ class GameScene(Entity):
         camera.fov = ZOOM_START
         self.hud = Hud()
 
+    def _leave_game(self) -> None:
+        """The server no longer has our character: go back to the menu."""
+        self.network.character_id = None
+        self._forget_plans()
+        self.aithra.stop_talking()
+        self.attack.stop_talking()
+        self.attack = CyclopsAttack()
+        self.state = GameState()
+        self._match_characters_to_units()
+        self.storm.stop()
+        self.pointer.show(None)
+        self.hover_marker.enabled = False
+        if self.hud:
+            destroy_all(self.hud)
+            self.hud = None
+        self._receive_characters(self.own_characters)
+
     # --- The game ---
+
+    @property
+    def is_talking(self) -> bool:
+        return self.aithra.is_talking or self.attack.is_talking
 
     def input(self, key: str) -> None:
         if not self.hud:
             return
+        if self.aithra.is_talking:
+            self.aithra.window.press(key)
+            return
+        if self.attack.is_talking:
+            self.attack.press(key)
+            return
+        player = self.state.player
         if key == "scroll up":
             camera.fov = clamp(camera.fov - 1, ZOOM_MIN, ZOOM_MAX)
         elif key == "scroll down":
             camera.fov = clamp(camera.fov + 1, ZOOM_MIN, ZOOM_MAX)
         elif key == "left mouse up":
             self.controls.release()
-        elif key == "left mouse down" and self.state.player:
+        elif key == "e" and player and self.aithra.is_near(player):
+            self._forget_plans()
+            self.aithra.is_awaited = True  # she waits until the player stops
+        elif key == "e" and player and self._may_take_pitchfork() and self.pitchfork.is_near(player):
+            self._forget_plans()
+            self.pitchfork.is_awaited = True
+        elif key == "e" and player and self.garden_work.vegetable_in_reach(player, self.state.quest) is not None:
+            self._go_to_vegetable(self.garden_work.vegetable_in_reach(player, self.state.quest), player)
+        elif key == "f" and player and self._may_eat():
+            self.network.send_eat()
+        elif key == "e" and player:
+            self._forget_plans()
+            self.hay.chosen = self.hay.pile_in_reach(player, self.state.quest)
+        elif key == "left mouse down" and player:
             enemy = self._hovered_enemy()
+            pile = self.hay.pile_at(self._hovered_tile(), self.state.quest)
+            vegetable = self.garden_work.vegetable_at(self._hovered_tile(), self.state.quest)
+            self._forget_plans()
             if enemy:
                 self.controls.press_enemy(enemy.unit)
+            elif self._is_under_mouse(self.aithra.character):
+                self.aithra.is_awaited = True
+                self.controls.go_to(self.aithra.unit.tile, player)
+            elif self._may_take_pitchfork() and self._is_near_mouse(
+                self.pitchfork.position, self.pitchfork.HEIGHT
+            ):
+                self.pitchfork.is_awaited = True
+                self.controls.go_to(PITCHFORK_TILE, player)
+            elif vegetable is not None:
+                self._go_to_vegetable(vegetable, player)
+            elif pile is not None:
+                self.hay.chosen = pile
+                self.controls.go_to(HAY_TILES[pile], player)
             else:
-                self.controls.press(self._hovered_tile(), self.state.player)
+                self.controls.press(self._hovered_tile(), player)
+
+    def _go_to_vegetable(self, vegetable: int, player: Unit) -> None:
+        self._forget_plans()
+        self.garden_work.chosen = vegetable
+        self.controls.go_to(picking_place(vegetable), player)
+
+    def _forget_plans(self) -> None:
+        """The player decided to do something else."""
+        self.controls.reset()
+        self.aithra.is_awaited = False
+        self.pitchfork.is_awaited = False
+        self.garden_work.chosen = None
+        self.hay.chosen = None
 
     def update(self) -> None:
         for message in self.network.poll():
@@ -169,34 +283,116 @@ class GameScene(Entity):
             self._control_player(player)
 
         self._match_characters_to_units()
+        self.aithra.refresh(player, self.state.quest, bool(self.state.living_enemies))
+        self.attack.refresh(self.state, is_busy=self.aithra.is_talking)
+        self.pitchfork.refresh(self.state.quest)
+        self.hay.refresh(self.state.quest)
         hovered_enemy = self._hovered_enemy()
         for character in self.characters.values():
             character.is_highlighted = character is hovered_enemy
             character.refresh()
+        self.garden_work.refresh(self.state.quest, self.characters.get(self.state.client_id))
         if player:
-            self._look_at(player.position)
-        self.tree.refresh(player.position if player else None)
+            self._follow(player)
+        self._show_effects()
+        for cover in (self.tree, self.house):
+            cover.refresh(player.position if player else None)
 
-        hovered = None if hovered_enemy else self._hovered_tile()
+        is_over_aithra = not hovered_enemy and self._is_under_mouse(self.aithra.character)
+        self.aithra.character.is_highlighted = is_over_aithra and not self.is_talking
+        nothing_to_mark = hovered_enemy or is_over_aithra or self.is_talking
+        hovered = None if nothing_to_mark else self._hovered_tile()
         self.hover_marker.enabled = hovered is not None
         if hovered:
             self.hover_marker.position = to_3d(*hovered, height=0.02)
-        self.hud.show(self.network.is_connected, self.state)
+        self.pointer.show(self._task_place())
+        if self.hud.aspect_ratio != window.aspect_ratio:  # the window has another shape now
+            destroy_all(self.hud)
+            self.hud = Hud()
+        self.hud.show(self.network.is_connected, self.state, self._hint(), self.is_talking)
+
+    def _hint(self) -> str:
+        """What the player can do right here."""
+        player, quest = self.state.player, self.state.quest
+        if not player or not player.is_alive or self.is_talking:
+            return ""
+        if quest.awaits_cyclops:
+            near = self._enemies_in_reach(player)
+            if any(
+                character.is_slamming and distance(player.tile, character.unit.tile) <= SLAM_REACH
+                for character in self.characters.values()
+            ):
+                return "Bėk iš rato!"
+            if any(i in near and character.is_swinging for i, character in self.characters.items()):
+                return "Atsitrauk!"
+            if near:
+                return "Tarpas: pulti"
+        if self.aithra.is_near(player):
+            return "E: kalbėtis su Aitra"
+        if self.pitchfork.is_near(player):
+            if quest.stage == "new":
+                return "Pirma pasikalbėk su Aitra"
+            if quest.stage == "fetching":
+                return "E: paimti šakes"
+        works = self.garden_work.chosen is not None or time.monotonic() < self.hands_free_at
+        if not works and self.garden_work.vegetable_in_reach(player, quest) is not None:
+            return "E: rauti daržovę"
+        if self.hay.chosen is None and self.hay.pile_in_reach(player, quest) is not None:
+            return "E: grėbti šieną"
+        return ""
+
+    def _task_place(self) -> Vec3 | None:
+        """Where the player has to go now: a point above that place."""
+        player, quest = self.state.player, self.state.quest
+        if not player or not player.is_alive or self.is_talking:
+            return None
+        if quest.awaits_cyclops:
+            character = next((c for c in self.characters.values() if c.unit is self.state.boss), None)
+            if not character or distance(player.tile, character.unit.tile) < SEES_ENEMY_AT:
+                return None
+            return character.position + Vec3(0, character.height + 0.9, 0)
+        if self.hay.is_ready_to_rake(player) or self.garden_work.is_ready_to_pick(player):
+            return None  # already working
+        if quest.stage in ("new", "picked", "raked", "won"):
+            return to_3d(*AITHRA_TILE, height=2.5)
+        if quest.stage == "picking":
+            chosen = self.garden_work.chosen
+            return self.garden_work.top_of(self.garden_work.nearest(player, quest) if chosen is None else chosen)
+        if quest.stage == "fetching":
+            return self.pitchfork.position + Vec3(0.1, 2.1, 0)
+        pile = self.hay.chosen if self.hay.chosen is not None else self.hay.nearest(player, quest)
+        return None if pile is None else to_3d(*HAY_TILES[pile], height=1.1)
 
     # --- Controlling the local player ---
 
     def _control_player(self, player: Unit) -> None:
-        if not self.network.is_connected or not player.is_alive:
-            self.controls.reset()
+        if not self.network.is_connected or not player.is_alive or self.is_talking:
+            self._forget_plans()
+            return
+        if self._held_direction() != (0, 0):
+            self._forget_plans()
+        if self.pitchfork.is_ready_to_take(player) and self.network.send_take():
+            self.pitchfork.is_awaited = False
+        if self.pitchfork.is_being_taken:
             return
 
-        since_attack = time.monotonic() - self.last_attack_at
-        if since_attack < ATTACK_STANDSTILL:
+        now = time.monotonic()
+        if now < self.stands_until:
             return
         target_id = self._find_target(player)
-        if target_id and since_attack >= player.stats.attack_pause:
+        if target_id and now >= self.hands_free_at:
             if not player.is_moving:  # otherwise finish the current step first
                 self._attack(player, target_id)
+            return
+
+        if self.garden_work.is_ready_to_pick(player):
+            if now >= self.hands_free_at and not player.is_moving:
+                self._pick(player, self.garden_work.chosen)
+            return
+
+        if self.hay.is_ready_to_rake(player):
+            if now >= self.hands_free_at and not player.is_moving:
+                self._rake(player, self.hay.chosen)
             return
 
         direction = self.controls.next_step(player, self._held_direction(), self._hovered_tile())
@@ -207,20 +403,40 @@ class GameScene(Entity):
 
     def _find_target(self, player: Unit) -> str | None:
         """The enemy to attack now: the clicked one, or the nearest while space is held."""
-        near = {
-            i: enemy for i, enemy in self.state.living_enemies.items()
-            if in_reach(player.kind, player.tile, enemy.tile)
-        }
+        if not player.is_armed:
+            return None
+        near = self._enemies_in_reach(player)
         if held_keys["space"]:
             return min(near, key=lambda i: distance(player.tile, near[i].tile), default=None)
         if self._held_direction() != (0, 0):
             return None  # walking away
         return next((i for i, enemy in near.items() if enemy is self.controls.target), None)
 
+    def _enemies_in_reach(self, player: Unit) -> dict[str, Unit]:
+        return {
+            i: enemy for i, enemy in self.state.living_enemies.items()
+            if in_reach(player.kind, player.tile, enemy.tile)
+        }
+
     def _attack(self, player: Unit, target_id: str) -> None:
         if self.network.send_attack(target_id):
-            self.last_attack_at = time.monotonic()
+            self._keep_hands_busy(player.stats.attack_pause)
             player.attack(self.state.units[target_id])
+
+    def _rake(self, player: Unit, pile: int) -> None:
+        if self.network.send_rake(pile):
+            self._keep_hands_busy(STROKE_TIME)
+            player.rake(HAY_TILES[pile])
+
+    def _pick(self, player: Unit, vegetable: int) -> None:
+        if self.network.send_pick(vegetable):
+            self._keep_hands_busy(PICK_TIME, standstill=PICK_TIME)
+            player.pick(VEGETABLES[vegetable][0])
+
+    def _keep_hands_busy(self, seconds: float, standstill: float = ATTACK_STANDSTILL) -> None:
+        """The same hands fight and work."""
+        now = time.monotonic()
+        self.stands_until, self.hands_free_at = now + standstill, now + seconds
 
     @staticmethod
     def _held_direction() -> Tile:
@@ -247,35 +463,85 @@ class GameScene(Entity):
         return tile if in_bounds(tile) else None
 
     def _hovered_enemy(self) -> Character | None:
-        point = self._mouse_point()
+        player = self.state.player
+        if not player or not player.is_armed:
+            return None  # nothing to fight with
         for character in self.characters.values():
             unit = character.unit
-            if unit.kind == "player" or not unit.is_alive:
-                continue
-            offset = character.position + Vec3(0, character.height / 2, 0) - point
-            if (
-                abs(offset.dot(camera.right)) < character.height * 0.25
-                and abs(offset.dot(camera.up)) < character.height * 0.5
-            ):
+            if unit.kind != "player" and unit.is_alive and self._is_under_mouse(character):
                 return character
         return None
 
+    def _is_under_mouse(self, character: Character) -> bool:
+        return self._is_near_mouse(character.position, character.height)
+
+    def _is_near_mouse(self, position: Vec3, height: float) -> bool:
+        """Is something standing at this position, and this high, under the mouse?"""
+        offset = position + Vec3(0, height / 2, 0) - self._mouse_point()
+        return (
+            abs(offset.dot(camera.right)) < height * 0.25
+            and abs(offset.dot(camera.up)) < height * 0.5
+        )
+
+    def _may_take_pitchfork(self) -> bool:
+        """Aithra has sent the player for it."""
+        return self.state.quest.stage == "fetching"
+
+    def _may_eat(self) -> bool:
+        """The server also refuses to waste food on someone who is healthy."""
+        player = self.state.player
+        return self.state.quest.has_food and 0 < player.hp < player.stats.max_hp
+
     # --- Drawing ---
+
+    def _show_effects(self) -> None:
+        """The storm, and whatever a cyclops shakes and splashes."""
+        self.storm.refresh(is_wanted=self.state.boss is not None)
+        player = self.state.player
+        for effects in self.effects.values():
+            effects.refresh(self.glanced_at if self.attack.shows_sea or not player else player.position)
+        self.shake.apply()
 
     def _match_characters_to_units(self) -> None:
         """Add characters for new units and remove those of units who are gone."""
         for unit_id, character in list(self.characters.items()):
             if self.state.units.get(unit_id) is not character.unit:
+                if unit_id in self.effects:
+                    self.effects.pop(unit_id).remove()
                 character.remove()
                 del self.characters[unit_id]
         for unit_id, unit in self.state.units.items():
             if unit_id not in self.characters:
-                self.characters[unit_id] = Character(unit, self._ring_color(unit))
+                self.characters[unit_id] = character = Character(unit, self._ring_color(unit))
+                if unit.kind == "cyclops":
+                    self.effects[unit_id] = CyclopsEffects(character, self.storm, self.shake)
 
     def _ring_color(self, unit: Unit) -> str:
         if unit.kind != "player":
             return ENEMY_COLOR
         return LOCAL_PLAYER_COLOR if unit is self.state.player else OTHER_PLAYER_COLOR
+
+    def _follow(self, player: Unit) -> None:
+        """Keep the player in the middle of the screen, or glance at the cyclops who comes from the sea."""
+        enemy = self.state.boss
+        if self.attack.shows_sea and enemy:
+            x, y = enemy.position
+            self.glanced_at = (x + 1.3, y + 1.3)  # a little nearer, so the conversation does not cover him
+        change = time.dt / GLANCE_TIME
+        self.glance = clamp(self.glance + (change if self.attack.shows_sea else -change), 0, 1)
+        part = self.glance ** 2 * (3 - 2 * self.glance)  # starts and stops gently
+        (x, y), (far_x, far_y) = self._between_fighters(player, enemy), self.glanced_at
+        self._look_at((x + (far_x - x) * part, y + (far_y - y) * part))
+
+    def _between_fighters(self, player: Unit, enemy: Unit | None) -> tuple[float, float]:
+        """In a fight the camera moves toward the enemy, so all of him fits in the picture."""
+        x, y = player.position
+        wanted = (0.0, 0.0)
+        if enemy and player.is_alive and distance(player.position, enemy.position) < SEES_ENEMY_AT:
+            wanted = ((enemy.position[0] - x) * FIGHT_VIEW, (enemy.position[1] - y) * FIGHT_VIEW)
+        part = min(time.dt * 2, 1)
+        self.fight_view = tuple(now + (goal - now) * part for now, goal in zip(self.fight_view, wanted))
+        return x + self.fight_view[0], y + self.fight_view[1]
 
     @staticmethod
     def _look_at(position: tuple[float, float]) -> None:

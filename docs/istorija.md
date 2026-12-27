@@ -64,23 +64,42 @@ Tamsu, audra rimsta. Aitra su žibintu randa ant kranto pintinę.
 
 *Įrašai vardą. Ekranas užtemsta: „Praėjo aštuoniolika metų.“*
 
-**1. Rytas.** Pabundi paplūdimyje prie senų kolonų. Šalia bunda ir kiti. Aitra laukia prie alyvmedžio.
+**1. Rytas.** Pabundi paplūdimyje prie senų kolonų, tuščiomis rankomis. Šalia bunda ir kiti. Aitra laukia prie alyvmedžio.
 
 > **Aitra:** Vėl nakvojai prie jūros. Lygiai kaip Tesėjas.
 >
 > **Tu:** Ar jis grįš?
 >
-> **Aitra:** *(žiūri į bangas)* Paimk šakes. Darbo daug.
+> **Aitra:** *(žiūri į bangas)* Darbo daug. Eik į daržą prie namelio, prirauk daržovių vakarienei.
+> Ropės, kopūstai, svogūnai. Tik pupų dar neliesk, jos žalios.
 
-*Žaidėjas išmoksta vaikščioti.*
+*Žaidėjas išmoksta vaikščioti ir prirauna pilną krepšį daržovių. Tada grįžta pas Aitrą.*
 
-**2. Riaumojimas.** Į salą išlipa ciklopas.
+> **Tu:** Krepšys pilnas.
+>
+> **Aitra:** Ir nė viena ropė nenutrūkusi. Tesėjas pusę palikdavo žemėje.
+> Imk ryšulėlį: duona ir sūris. Suvalgysi, kai pritrūks jėgų.
+> O dabar šienas. Jis pievoje, už laužo. Šakės prie namelio durų.
+
+*Suvalgęs duoną, žaidėjas gali grįžti pas Aitrą. Ji įdeda naujos, bet ne tada, kai salą puola ciklopas.*
+
+> **Aitra:** Tuščiomis keliauji? Imk duonos ir sūrio.
+> Tesėjas irgi viską suvalgydavo dar prie durų.
+
+*Žaidėjas pasiima šakes ir sugrėbia šieną. Šakės bus jo pirmasis ginklas, bet jis to dar nežino.*
+
+> **Tu:** Šienas sugrėbtas.
+>
+> **Aitra:** Lygios kupetos. Tesėjas tam niekada neturėjo kantrybės.
+> Šakes pasilik. Geroms rankoms jos pravers. Pailsėk. Tik nuo kranto laikykis atokiau.
+
+**2. Riaumojimas.** Dangus aptemsta, pradeda lyti. Iš jūros į salą išlipa ciklopas ir suriaumoja.
 
 > **Aitra:** Bėkit visi! Čia ne jūsų kova!
 >
 > **Tu:** O kieno? Tesėjo čia nėra.
 
-*Žaidėjas išmoksta pulti ir atsitraukti nuo smūgio. Kiti žaidėjai gali padėti.*
+*Žaidėjas išmoksta pulti, atsitraukti nuo smūgio ir išbėgti iš raudono rato. Ciklopui kritus audra nurimsta. Kiti žaidėjai gali padėti.*
 
 **3. Ciklopo žodžiai.** Krisdamas ciklopas pauosto orą.
 
@@ -92,6 +111,8 @@ Ciklopas neatsako.
 
 **4. Alyvmedis.** Aitra pasako dalį tiesos.
 
+> **Tu:** Jis sakė, kad kvepiu jūra.
+>
 > **Aitra:** Aš nesu tavo motina. Tave atnešė banga. Tave ir visus kitus.
 >
 > **Tu:** O tėvas?

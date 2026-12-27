@@ -1,4 +1,5 @@
 import unittest
+from unittest.mock import patch
 
 from client.core.input import MoveControls
 from client.core.unit import Unit
@@ -29,6 +30,16 @@ class MoveControlsTest(unittest.TestCase):
     def test_no_new_step_while_moving(self):
         self.player.move_to((6, 5))
         self.assertIsNone(self.controls.next_step(self.player, (1, 0), None))
+
+    def test_releasing_two_keys_one_after_another_makes_no_extra_step(self):
+        with patch("client.core.input.monotonic") as clock:
+            clock.return_value = 10.0
+            self.assertEqual(self.controls.next_step(self.player, (1, 1), None), "down_right")
+            clock.return_value = 10.05
+            self.assertIsNone(self.controls.next_step(self.player, (1, 0), None))
+            self.assertEqual(self.controls.next_step(self.player, (-1, 0), None), "left")
+            clock.return_value = 10.2  # still held, so it is a real turn
+            self.assertEqual(self.controls.next_step(self.player, (1, 0), None), "right")
 
     def test_clicked_enemy_is_approached_only_until_in_reach(self):
         self.controls.press_enemy(Unit((9, 5), kind="cyclops"))

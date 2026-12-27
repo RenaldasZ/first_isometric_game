@@ -1,8 +1,11 @@
 from panda3d.core import NodePath
 from ursina import Entity, Text, Vec3, camera, color, destroy, scene
 
+from client.ui.lettering import TITLE_FONT
+from client.world.cleanup import set_enabled
+
 WIDTH, HEIGHT = 0.9, 0.09
-DAMAGE_TIME = 0.9  # seconds a damage number stays visible
+NUMBER_TIME = 0.9  # seconds a number stays visible
 
 
 def keep_on_top(node: NodePath, order: int) -> None:
@@ -29,7 +32,8 @@ class HealthBar:
 
     def refresh(self, is_visible: bool, position: Vec3, share: float) -> None:
         """share is how full the bar is, from 0 to 1."""
-        self.back.enabled = self.fill.enabled = is_visible
+        set_enabled(self.back, is_visible)
+        set_enabled(self.fill, is_visible)
         if is_visible:
             self.back.position = position
             self.fill.position = position - camera.right * (WIDTH / 2)
@@ -40,14 +44,14 @@ class HealthBar:
         destroy(self.fill)
 
 
-def show_damage(position: Vec3, amount: int, hex_color: str, side: float) -> None:
-    """Let a number rise from a unit that was hit. side moves it right (or left, if negative)."""
+def show_number(position: Vec3, text: str, hex_color: str, side: float) -> None:
+    """Let a number rise from a unit that lost or got HP. side moves it right (or left, if negative)."""
     position = position + camera.right * side
     number = Text(
-        text=str(amount), parent=scene, position=position, rotation=camera.rotation,
-        origin=(0, 0), scale=13, color=color.hex(hex_color),
+        text=text, parent=scene, position=position, rotation=camera.rotation,
+        origin=(0, 0), scale=11, color=color.hex(hex_color), font=TITLE_FONT,
     )
     keep_on_top(number, 20)
-    number.animate_position(position + Vec3(0, 0.8, 0), duration=DAMAGE_TIME)
-    number.fade_out(delay=DAMAGE_TIME * 0.5, duration=DAMAGE_TIME * 0.5)
-    destroy(number, delay=DAMAGE_TIME)
+    number.animate_position(position + Vec3(0, 0.8, 0), duration=NUMBER_TIME)
+    number.fade_out(delay=NUMBER_TIME * 0.5, duration=NUMBER_TIME * 0.5)
+    destroy(number, delay=NUMBER_TIME)

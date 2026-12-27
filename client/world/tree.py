@@ -1,5 +1,5 @@
 import random
-from math import cos, pi, sin, sqrt
+from math import cos, pi, sin
 
 from panda3d.core import TransparencyAttrib
 from ursina import Entity, Mesh, Vec3, clamp, color, time
@@ -7,7 +7,7 @@ from ursina import Entity, Mesh, Vec3, clamp, color, time
 from client.world.meshes import MeshBuilder
 from client.world.plants import add_leaves, leaf_entity, random_vector
 from client.world.shaders import wood_shader
-from client.world.shapes import to_3d
+from client.world.shapes import is_hidden_behind, to_3d
 from shared.world import Tile
 
 FADED_OPACITY = 0.3
@@ -36,19 +36,14 @@ class OliveTree(Entity):
         self.leaves.setTransparency(TransparencyAttrib.MAlpha)
 
     def refresh(self, player_position: tuple[float, float] | None) -> None:
-        hides_player = player_position is not None and self._is_behind(player_position)
+        hides_player = player_position is not None and is_hidden_behind(
+            self.tile, player_position, half_width=2.6, nearest=-0.6, farthest=8.5
+        )
         wanted = FADED_OPACITY if hides_player else 1.0
         if self.opacity != wanted:
             change = time.dt * 4
             self.opacity += clamp(wanted - self.opacity, -change, change)
             self.leaves.set_shader_input("opacity", self.opacity)
-
-    def _is_behind(self, position: tuple[float, float]) -> bool:
-        """Is this map position hidden by the leaves, as seen by the camera?"""
-        dx, dy = position[0] - self.tile[0], position[1] - self.tile[1]
-        sideways = abs(dx - dy) / sqrt(2)
-        away = -(dx + dy) / sqrt(2)
-        return sideways < 2.6 and 0.3 < away < 8.5
 
     def _grow(self, start: Vec3, direction: Vec3, length: float, radius: float, levels: int) -> None:
         """Add a branch, then smaller branches at its end."""

@@ -6,19 +6,24 @@ from shared.world import GRID_HEIGHT, GRID_WIDTH
 WATER_LEVEL = -0.35
 BEACH = 12  # tiles of ground around the map; its outer part is under water
 
+# People have trodden down the grass here: (x, y, how far from it), in tiles.
+BARE_PLACES = (
+    (26, 17, 2.7), (25.6, 19.6, 1.0), (24.6, 21.0, 0.6), (23.2, 22.4, 0.6), (22.2, 23.8, 0.6),  # house, path
+    (21.5, 25.5, 1.5), (19.7, 23.6, 0.5),  # fire, Aithra
+    (25.6, 23.5, 1.5), (27, 23.5, 1.5), (28.4, 23.5, 1.5),  # garden
+)
+
 
 def smooth_noise(x: float, y: float, seed: int = 0) -> float:
     """Random values from 0 to 1 that change gradually from place to place."""
-    def corner(cx: int, cy: int) -> float:
-        value = sin(cx * 127.1 + cy * 311.7 + seed * 74.7) * 43758.5453
-        return value - floor(value)
-
     cx, cy = floor(x), floor(y)
     fx, fy = x - cx, y - cy
     fx, fy = fx * fx * (3 - 2 * fx), fy * fy * (3 - 2 * fy)
-    top = corner(cx, cy) * (1 - fx) + corner(cx + 1, cy) * fx
-    bottom = corner(cx, cy + 1) * (1 - fx) + corner(cx + 1, cy + 1) * fx
-    return top * (1 - fy) + bottom * fy
+    # Looks random, but is always the same for the same corner.
+    spot = cx * 127.1 + cy * 311.7 + seed * 74.7
+    a, b = sin(spot) * 43758.5453 % 1, sin(spot + 127.1) * 43758.5453 % 1
+    c, d = sin(spot + 311.7) * 43758.5453 % 1, sin(spot + 438.8) * 43758.5453 % 1
+    return (a * (1 - fx) + b * fx) * (1 - fy) + (c * (1 - fx) + d * fx) * fy
 
 
 def distance_outside_map(x: float, z: float) -> float:
@@ -39,7 +44,15 @@ def ground_height(x: float, z: float) -> float:
 
 def grassiness(x: float, z: float) -> float:
     """0 = sand, 1 = grass. The coast is always sandy."""
-    patches = smooth_noise(x * 0.14, z * 0.14, 2) * 0.65 + smooth_noise(x * 0.4, z * 0.4, 3) * 0.35
     edge = min(x, GRID_WIDTH - x, -z, GRID_HEIGHT + z)
     inland = min(max((edge - 0.5) / 5, 0), 1)
-    return min(max((patches - 0.30) * 3.2, 0), 1) * inland
+    if not inland:
+        return 0.0
+    patches = smooth_noise(x * 0.14, z * 0.14, 2) * 0.65 + smooth_noise(x * 0.4, z * 0.4, 3) * 0.35
+    return min(max((patches - 0.30) * 3.2, 0), 1) * inland * (1 - trodden(x, z))
+
+
+def trodden(x: float, z: float) -> float:
+    """1 = bare ground, 0 = nobody walks here."""
+    away = min(hypot(x - bare_x, -z - bare_y) - radius for bare_x, bare_y, radius in BARE_PLACES)
+    return min(max(1 - away / 0.9, 0), 1)

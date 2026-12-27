@@ -1,10 +1,12 @@
 import unittest
 
-from server.enemy import CYCLOPS_HOME, add_cyclops
+from server.enemy import CYCLOPS_HOME, GIVES_UP_AT, add_cyclops
 from server.messages import AttackEvent, HpEvent
 from server.world import World
 from shared.profile import Profile
+from shared.quests import Quest
 from shared.units import STATS, distance
+from shared.world import AITHRA_TILE, SPAWN_TILE
 
 PLAYER = STATS["player"]
 CYCLOPS = STATS["cyclops"]
@@ -15,7 +17,7 @@ class CombatTest(unittest.TestCase):
         self.world = World()
         self.enemy = add_cyclops(self.world)
         self.cyclops = self.enemy.unit
-        self.player = self.world.add_player(Profile("Testas"))
+        self.player = self.world.add_player(Profile("Testas"), quest=Quest("done"))
         self.now = 100.0
 
     def put_player_beside_cyclops(self):
@@ -43,6 +45,14 @@ class CombatTest(unittest.TestCase):
         self.assertTrue(self.world.attack(self.player, self.cyclops.id, self.now))
         self.assertFalse(self.world.attack(self.player, self.cyclops.id, self.now + 0.3))
         self.assertTrue(self.world.attack(self.player, self.cyclops.id, self.now + PLAYER.attack_pause))
+
+    def test_attacking_early_again_and_again_does_not_make_anyone_faster(self):
+        self.put_player_beside_cyclops()
+        start, attacks = self.now, 0
+        while self.now < start + 10 * PLAYER.attack_pause:
+            attacks += self.world.attack(self.player, self.cyclops.id, self.now)
+            self.now += 0.01
+        self.assertLessEqual(attacks, 11)
 
     def test_players_cannot_hurt_each_other(self):
         other = self.world.add_player(Profile("Testas"))
@@ -84,15 +94,32 @@ class CombatTest(unittest.TestCase):
         self.assertTrue(any(isinstance(e, AttackEvent) for e in events))
         self.assertTrue(any(isinstance(e, HpEvent) and e.id == self.player.id for e in events))
 
+    def test_nobody_fights_with_empty_hands(self):
+        self.player.quest = Quest()
+        self.put_player_beside_cyclops()
+        self.assertFalse(self.world.attack(self.player, self.cyclops.id, self.now))
+        self.world.take_events()
+        self.run_time(5, enemy_thinks=True)
+        self.assertFalse(any(isinstance(e, AttackEvent) for e in self.world.take_events()))
+
     def test_cyclops_returns_home_when_the_player_runs_far(self):
         x, y = self.cyclops.position
         self.player.position = (x + 4, y)
         self.run_time(1, enemy_thinks=True)
         self.player.position = (39, 39)
         self.world.set_hp(self.cyclops, 30)
-        self.run_time(25, enemy_thinks=True)
+        self.run_time(20, enemy_thinks=True)
         self.assertLessEqual(distance(self.cyclops.position, CYCLOPS_HOME), 3)
+        self.assertLess(self.cyclops.hp, CYCLOPS.max_hp)  # wounds heal slowly
+        self.run_time(CYCLOPS.max_hp, enemy_thinks=True)
         self.assertEqual(self.cyclops.hp, CYCLOPS.max_hp)
+
+
+class SafePlacesTest(unittest.TestCase):
+    def test_the_cyclops_does_not_follow_to_the_beach_or_to_aithra(self):
+        farthest = GIVES_UP_AT + 1.5 + CYCLOPS.reach  # one more diagonal step and a blow
+        for tile in (SPAWN_TILE, AITHRA_TILE):
+            self.assertGreater(distance(tile, CYCLOPS_HOME), farthest)
 
 
 if __name__ == "__main__":

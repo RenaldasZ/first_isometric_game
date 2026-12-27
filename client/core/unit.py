@@ -1,11 +1,13 @@
 from collections import deque
-from math import hypot
+from dataclasses import replace
+from math import hypot, sqrt
 
 from shared.profile import Profile
-from shared.units import Kind, Stats, stats_of
-from shared.world import DIRECTION_VECTORS, Direction, Tile
+from shared.units import Kind, Stats, is_enraged, stats_of
+from shared.world import DIRECTION_VECTORS, PITCHFORK_TILE, Direction, Tile
 
 NEXT_STEP_DISTANCE = 0.5  # tiles left to walk when the next step may already be chosen
+SLOWEST_PACE = 0.2  # of the full speed, at the very end of the way
 CATCH_UP_DISTANCE = 2.2  # tiles behind at which a unit starts to walk faster
 CATCH_UP_SPEED = 1.3
 
@@ -20,21 +22,35 @@ class Unit:
 
     def __init__(
         self, tile: Tile, direction: Direction = "down", kind: Kind = "player",
-        hp: int | None = None, profile: Profile | None = None,
+        hp: int | None = None, profile: Profile | None = None, is_armed: bool = True,
+        max_hp: int | None = None,
     ) -> None:
+        """max_hp is only needed for someone who is stronger than others of the same kind."""
         self.kind = kind
         self.profile = profile
+        self.is_armed = is_armed  # new players have empty hands
         self.stats: Stats = stats_of(kind, profile)
+        if max_hp:
+            self.stats = replace(self.stats, max_hp=max_hp)
         self.hp = self.stats.max_hp if hp is None else hp
         self.tile = tile
         self.position: tuple[float, float] = tile
         self.looks_toward: tuple[float, float] = DIRECTION_VECTORS[direction]
         self.attacks_made = 0  # the drawn character plays an attack whenever this grows
+        self.strokes_made = 0  # the same, but for peaceful work with the pitchfork
+        self.picks_made = 0  # and for pulling out vegetables
+        self.slams_made = 0  # and for what only a cyclops does
+        self.roars_made = 0
+        self.pace = 0.0  # 0 = stands, 1 = moves at full speed
         self._steps: deque[Tile] = deque()
 
     @property
     def is_alive(self) -> bool:
         return self.hp > 0
+
+    @property
+    def is_enraged(self) -> bool:
+        return is_enraged(self.kind, self.hp, self.stats.max_hp)
 
     @property
     def is_moving(self) -> bool:
@@ -54,14 +70,33 @@ class Unit:
         self.move_to(tile)
 
     def attack(self, target: "Unit") -> None:
-        dx, dy = target.position[0] - self.position[0], target.position[1] - self.position[1]
-        if dx or dy:
-            self.looks_toward = (dx, dy)
+        self.look_at(target)
         self.attacks_made += 1
 
+    def rake(self, tile: Tile) -> None:
+        self._look_toward(tile)
+        self.strokes_made += 1
+
+    def pick(self, tile: Tile) -> None:
+        self._look_toward(tile)
+        self.picks_made += 1
+
+    def take_pitchfork(self) -> None:
+        self._look_toward(PITCHFORK_TILE)
+        self.is_armed = True
+
+    def look_at(self, other: "Unit") -> None:
+        self._look_toward(other.position)
+
+    def _look_toward(self, place: tuple[float, float]) -> None:
+        dx, dy = place[0] - self.position[0], place[1] - self.position[1]
+        if dx or dy:
+            self.looks_toward = (dx, dy)
+
     def update(self, delta_time: float) -> None:
-        """Walk along the planned steps at a constant speed."""
-        distance = self.stats.speed * delta_time
+        """Walk along the planned steps, and slow down before the end."""
+        self.pace = self._planned_pace()
+        distance = self.stats.speed * self.pace * delta_time
         if self._distance_left() > CATCH_UP_DISTANCE:
             distance *= CATCH_UP_SPEED
 
@@ -78,6 +113,14 @@ class Unit:
             self.position = tile
             distance -= to_tile
             self._steps.popleft()
+
+    def _planned_pace(self) -> float:
+        """Someone who keeps running gets the next step in time. If it has not come, this is the end of the way."""
+        if not self._steps:
+            return 0.0
+        if self.kind != "player":
+            return 1.0  # the steps of enemies come one at a time, so their end is not known
+        return min(1.0, max(SLOWEST_PACE, sqrt(self._distance_left() / NEXT_STEP_DISTANCE)))
 
     def _distance_left(self) -> float:
         total = 0.0

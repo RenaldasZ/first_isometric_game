@@ -5,6 +5,7 @@ from ursina import Button, Entity, Text, Vec3, camera, color, window
 
 from client.config import GOLD_COLOR, LOCAL_PLAYER_COLOR
 from client.core.unit import Unit
+from client.ui.lettering import TEXT_FONT, TITLE_FONT, shrink_to_fit
 from client.world.character import Character
 from client.world.cleanup import destroy_all
 from client.world.shapes import to_3d
@@ -14,6 +15,7 @@ from shared.world import SPAWN_TILE
 ZOOM = 2.7
 PANEL_SIZE = (0.80, 0.90)
 LEFT = -0.35  # where the contents of the panel start
+CONTENT_WIDTH = 0.70
 PANEL_COLOR = color.rgba(0.05, 0.04, 0.03, 0.82)
 BUTTON_COLOR = color.rgba(0.30, 0.25, 0.19, 1)
 FRAME_COLOR = color.rgba(0.42, 0.36, 0.29, 1)
@@ -23,7 +25,7 @@ ERROR_COLOR = color.rgba(1, 0.45, 0.35, 1)
 
 class CharacterPanel(Entity):
     def __init__(self) -> None:
-        super().__init__(parent=camera.ui, position=(window.right.x - 0.44, 0))
+        super().__init__(parent=camera.ui)
         self.page: Entity | None = None
         self.preview: Character | None = None
         self.shown_profile: Profile | None = None
@@ -32,18 +34,25 @@ class CharacterPanel(Entity):
         self.error = Text(
             "", parent=self, position=(LEFT, -0.30, -0.2), scale=0.95, color=ERROR_COLOR
         )
+        self.turn_button = Button(
+            text="Pasukti", parent=self, scale=(0.2, 0.06), color=PANEL_COLOR, on_click=self._turn
+        )
         camera.fov = ZOOM
-        # The character stands in the middle of the space left of the panel.
+        self._fit_window()
+
+    def _fit_window(self) -> None:
+        """The panel is at the right edge, the character in the middle of the space left of it."""
+        self.aspect_ratio = window.aspect_ratio
+        self.x = window.right.x - 0.44
         free_space = (window.left.x + self.x - PANEL_SIZE[0] / 2) / 2
         camera.position = (
             to_3d(*SPAWN_TILE, height=0.95) - camera.forward * 60 - camera.right * free_space * ZOOM
         )
-        Button(
-            text="Pasukti", parent=self, position=(free_space - self.x, -0.41), scale=(0.2, 0.06),
-            color=PANEL_COLOR, on_click=self._turn,
-        )
+        self.turn_button.position = (free_space - self.x, -0.41)
 
     def update(self) -> None:
+        if self.aspect_ratio != window.aspect_ratio:
+            self._fit_window()
         if self.preview:
             self.preview.refresh()
 
@@ -52,7 +61,7 @@ class CharacterPanel(Entity):
             self.preview.remove()
         destroy_all(self)
 
-    def show_preview(self, profile: Profile) -> None:
+    def show_preview(self, profile: Profile, is_armed: bool = False) -> None:
         if profile == self.shown_profile:
             return
         self.shown_profile = profile
@@ -60,11 +69,12 @@ class CharacterPanel(Entity):
         if self.preview:
             looks_toward = self.preview.unit.looks_toward
             self.preview.remove()
-        unit = Unit(SPAWN_TILE, profile=profile)
+        unit = Unit(SPAWN_TILE, profile=profile, is_armed=is_armed)
         unit.looks_toward = looks_toward
         self.preview = Character(unit, LOCAL_PLAYER_COLOR)
-        self.preview.name_tag.remove()  # the panel shows the name
-        self.preview.name_tag = None
+        if self.preview.name_tag:  # not needed, the panel shows the name
+            self.preview.name_tag.remove()
+            self.preview.name_tag = None
         self.preview.refresh()
 
     def show_error(self, text: str) -> None:
@@ -83,18 +93,21 @@ class CharacterPanel(Entity):
         self.show_error("")
 
     def say(self, words: str, speaker: str = "Aitra") -> None:
-        self.text(speaker, 0.40, 1.0, color.hex(GOLD_COLOR))
+        self.text(speaker, 0.40, 1.0, color.hex(GOLD_COLOR), font=TITLE_FONT)
         self.text(words, 0.36, 1.4)
 
     def text(
-        self, text: str, y: float, scale: float = 1.0, text_color=color.white, x: float = LEFT
+        self, text: str, y: float, scale: float = 1.0, text_color=color.white, x: float = LEFT,
+        width: float = CONTENT_WIDTH, font: str = TEXT_FONT,
     ) -> Text:
-        return Text(
-            text, parent=self.page, position=(x, y, -0.2), scale=scale, color=text_color
+        label = Text(
+            text, parent=self.page, position=(x, y, -0.2), scale=scale, color=text_color, font=font
         )
+        shrink_to_fit(label, width)
+        return label
 
     def label(self, text: str, y: float) -> None:
-        self.text(text, y, 0.9, QUIET_COLOR)
+        self.text(text, y + 0.006, 0.9, QUIET_COLOR)
 
     def button(
         self, text: str, position: tuple[float, float], size: tuple[float, float],

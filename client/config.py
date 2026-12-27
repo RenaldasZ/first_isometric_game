@@ -5,7 +5,9 @@ SERVER_URL = "ws://127.0.0.1:8000/"
 KEY_FILE = Path.home() / ".isometric_game" / "player.key"  # see client/core/key.py
 ASSETS = Path(__file__).resolve().parents[1] / "assets"
 HERO_MODEL = ASSETS / "models" / "hero.glb"
+HEROINE_MODEL = ASSETS / "models" / "heroine.glb"
 TEXTURES = ASSETS / "textures"
+FONTS = ASSETS / "fonts"
 
 WINDOW_SIZE = (1600, 900)
 ZOOM_START, ZOOM_MIN, ZOOM_MAX = 7, 3, 30  # map tiles visible from top to bottom
@@ -13,6 +15,7 @@ ZOOM_START, ZOOM_MIN, ZOOM_MAX = 7, 3, 30  # map tiles visible from top to botto
 GOLD_COLOR = "#e3a53a"
 LOCAL_PLAYER_COLOR = "#e0b040"
 OTHER_PLAYER_COLOR = "#3d7bd9"
+FRIEND_COLOR = "#6fbf73"
 ENEMY_COLOR = "#d8402f"
 HP_COLOR = "#4fb84a"
 PLAYER_HURT_COLOR = "#ff5040"  # numbers that show lost HP

@@ -1,7 +1,7 @@
 from heapq import heappop, heappush
 from math import inf, sqrt
 
-from shared.world import DIRECTION_VECTORS, Direction, Tile, neighbor
+from shared.world import BLOCKED_TILES, DIRECTION_VECTORS, FREE_TILES, Direction, Tile, neighbor
 
 DIAGONAL_COST = sqrt(2)
 
@@ -14,6 +14,8 @@ def _distance(a: Tile, b: Tile) -> float:
 
 def find_path(start: Tile, goal: Tile) -> list[Direction]:
     """A* search. Returns the steps from start to goal, or as close to it as possible."""
+    # Nobody can stand on a blocked tile, so come as near as the nearest free ones are.
+    near_enough = min(_distance(tile, goal) for tile in FREE_TILES) if goal in BLOCKED_TILES else 0
     open_set: list[tuple[float, Tile]] = [(0, start)]
     came_from: dict[Tile, tuple[Tile, Direction]] = {}
     cost_so_far: dict[Tile, float] = {start: 0}
@@ -21,8 +23,8 @@ def find_path(start: Tile, goal: Tile) -> list[Direction]:
 
     while open_set:
         _, current = heappop(open_set)
-        if current == goal:
-            break
+        if _distance(current, goal) <= near_enough:
+            return _steps_to(current, came_from)
         if current in visited:
             continue
         visited.add(current)
@@ -37,10 +39,11 @@ def find_path(start: Tile, goal: Tile) -> list[Direction]:
                 came_from[next_tile] = (current, direction)
                 heappush(open_set, (cost + _distance(next_tile, goal), next_tile))
 
+    return []  # there is no way
+
+
+def _steps_to(tile: Tile, came_from: dict[Tile, tuple[Tile, Direction]]) -> list[Direction]:
     path: list[Direction] = []
-    tile = goal if goal in cost_so_far else min(
-        cost_so_far, key=lambda t: (_distance(t, goal), cost_so_far[t])
-    )
     while tile in came_from:
         tile, direction = came_from[tile]
         path.append(direction)
