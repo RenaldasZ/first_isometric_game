@@ -7,13 +7,14 @@ from client.story.conversations import CYCLOPS
 from client.story.tasks import task_text, task_title
 from client.ui.lettering import TITLE_FONT, shrink_to_fit
 from client.world.cleanup import set_enabled
-from shared.units import distance
+from shared.levels import DAMAGE_PER_LEVEL, HP_PER_LEVEL, level_progress
 
 HP_BAR_SIZE = (0.5, 0.035)
+XP_BAR_HEIGHT = 0.009
+LEVEL_MESSAGE_TIME = 4.0  # seconds
 TASK_SIZE = (0.50, 0.085)
 BOSS_BAR_SIZE = (0.62, 0.022)
 WOUND_SPEED = 0.3  # how fast the pale part of that bar follows the red one, screen heights per second
-BOSS_BAR_FROM = 8  # tiles
 HELP = (
     "WASD: eiti     Pelė: eiti, pulti, kalbėtis     Tarpas: pulti     "
     "E: kalbėtis, imti, dirbti     Ratukas: priartinti"
@@ -55,20 +56,21 @@ class Hud(Entity):
         self._hp_text = Text(
             parent=self._life, origin=(0, 0), position=(0, left.y, -1), scale=0.9, font=TITLE_FONT
         )
+        self._make_level(left)
         self._boss = self._make_boss_bar(Vec3(0, 0.435, 0))
         self._food = self._make_food(Vec3(HP_BAR_SIZE[0] / 2 + 0.03, left.y, 0))
         self._hint = Text(parent=self, origin=(0, 0), position=(0, -0.30, -1), scale=1.2)
         self._hint_back = self._strip(self._hint)
-        self._message = Text(parent=self, origin=(0, 0), position=(0, 0.2, -1), scale=1.9, font=TITLE_FONT)
+        self._message = Text(parent=self, origin=(0, 0), position=(0, 0.31, -1), scale=1.9, font=TITLE_FONT)
         self._message_back = self._strip(self._message)
 
     def show(self, is_connected: bool, state: GameState, hint: str, is_talking: bool) -> None:
         self._set(self._hint, hint, self._hint_back)
         set_enabled(self._life, not is_talking)  # the conversation needs this place
         set_enabled(self._food, state.quest.has_food and not is_talking)
-        self._show_boss(None if is_talking else self._foe(state))
-        task = task_text(state.quest, bool(state.living_enemies))
-        self._set(self._task_title, task_title(state.quest))
+        self._show_boss(None if is_talking else state.foe)
+        task = task_text(state.quest, state.boss is not None, state.is_hunted)
+        self._set(self._task_title, task_title(state.quest, state.is_hunted))
         self._set(self._task, task)
         self._task_panel.enabled = self._task_title.enabled = bool(task)
         self._set(
@@ -82,8 +84,45 @@ class Hud(Entity):
             self._hp_fill.scale_x = HP_BAR_SIZE[0] * share
             self._hp_fill.enabled = player.is_alive
             self._set(self._hp_text, f"HP {player.hp} / {player.stats.max_hp}")
-            self._set(self._message, "" if player.is_alive else "Žuvai! Tuoj atgimsi...",
-                      self._message_back)
+            self._show_level(player.level, state.xp)
+            news = self._level_news if self._news_left > 0 else ""
+            self._set(self._message, news if player.is_alive else "Žuvai! Tuoj atgimsi...", self._message_back)
+
+    def _make_level(self, left: Vec3) -> None:
+        """A thin golden line under the HP, which grows until the next level, and the level itself."""
+        y = left.y - HP_BAR_SIZE[1] / 2 - 0.006 - XP_BAR_HEIGHT / 2
+        self._panel(Vec3(left.x - 0.006, y + XP_BAR_HEIGHT / 2, 0),
+                    (HP_BAR_SIZE[0] + 0.012, XP_BAR_HEIGHT + 0.006)).parent = self._life
+        self._xp_fill = Entity(
+            parent=self._life, model="quad", color=color.hex(GOLD_COLOR), origin=(-0.5, 0),
+            position=(left.x, y, 0), scale=(0, XP_BAR_HEIGHT),
+        )
+        self._level_text = Text(
+            parent=self._life, origin=(0.5, 0), position=(left.x - 0.022, left.y, -1), color=color.hex(GOLD_COLOR),
+            font=TITLE_FONT,
+        )
+        self._level_back = Entity(
+            parent=self._life, model="quad", color=color.rgba(0, 0, 0, 0.45), origin=(0.5, 0),
+            position=(left.x - 0.012, left.y, 0),
+        )
+        self._level: int | None = None  # what was shown last
+        self._level_news = ""
+        self._news_left = 0.0  # seconds
+
+    def _show_level(self, level: int, xp: int) -> None:
+        self._news_left -= time.dt
+        if level != self._level:
+            if self._level is not None:
+                steps = level - self._level
+                self._level_news = (
+                    f"{level} lygis!\n+{HP_PER_LEVEL * steps} gyvybių, +{DAMAGE_PER_LEVEL * steps} žalos"
+                )
+                self._news_left = LEVEL_MESSAGE_TIME
+            self._level = level
+            self._level_text.text = f"{level} lygis"
+            self._level_back.scale = (self._level_text.width + 0.020, HP_BAR_SIZE[1] + 0.012)
+        gained, needed = level_progress(xp)
+        self._xp_fill.scale_x = HP_BAR_SIZE[0] * (gained / needed if needed else 1)
 
     def _make_boss_bar(self, middle: Vec3) -> Entity:
         """The name of the enemy and a long bar under it."""
@@ -99,16 +138,6 @@ class Hud(Entity):
         self._boss_wound, self._boss_fill = fill("#f0d9b0", 0), fill(ENEMY_COLOR, -0.1)
         Text(CYCLOPS, parent=boss, origin=(0, 0), position=(0, 0.034, -0.2), scale=1.25, font=TITLE_FONT)
         return boss
-
-    @staticmethod
-    def _foe(state: GameState) -> Unit | None:
-        """The cyclops, unless he is far away and came for somebody else."""
-        boss, player = state.boss, state.player
-        if boss and player and (
-            state.quest.awaits_cyclops or distance(boss.position, player.position) < BOSS_BAR_FROM
-        ):
-            return boss
-        return None
 
     def _show_boss(self, unit: Unit | None) -> None:
         set_enabled(self._boss, unit is not None)

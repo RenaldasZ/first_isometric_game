@@ -1,5 +1,6 @@
 """How a cyclops thinks: come out of the sea, stroll around, chase the players he came for, go back."""
 import random
+from collections.abc import Iterable
 from math import inf
 
 from server.world import Unit, World
@@ -10,6 +11,7 @@ from shared.world import DIRECTION_VECTORS, Tile
 CYCLOPS_HOME: Tile = (15, 10)  # the place on the island that he wants
 LANDING_TILE: Tile = (14, 0)  # where he comes out of the water, between two columns
 SEA_TILE: Tile = (14, -13)  # deep water, straight north of the landing
+FAR_IN_THE_SEA = -6  # y; there he still has a long way to go
 
 SEES_PLAYERS_AT = 5.0  # tiles
 GIVES_UP_AT = 8.0  # tiles from home; the beach and Aithra are farther, so they are safe
@@ -73,19 +75,28 @@ class Enemy:
             else:
                 self._step_toward(unit.home, now)
         elif now >= self.next_stroll_at:
+            if unit.hit_by:
+                self._rest()  # nobody is near, whoever has hit him
             self.next_stroll_at = now + random.uniform(*STROLL_PAUSE)
             self._stroll(now)
 
+    @property
+    def is_far_in_the_sea(self) -> bool:
+        """Whoever looks at him now will still see how he comes out of the water."""
+        return self.unit.position[1] <= FAR_IN_THE_SEA
+
+    @property
+    def is_gone(self) -> bool:
+        return self.unit.position == SEA_TILE
+
     def _choose_target(self) -> Unit | None:
         unit = self.unit
-        if self.is_coming:  # does not chase anyone yet, but strikes those who stand in his way
+        if not self.is_coming and distance(unit.position, unit.home) > GIVES_UP_AT:
+            self.is_going_home = True
+        if self.is_coming or self.is_going_home:  # does not chase anyone, but strikes those who stand in his way
+            self.target_id = None
             near = [u for u in self.world.foes_of(unit) if in_reach(unit.kind, unit.position, u.position)]
             return min(near, key=lambda u: distance(u.position, unit.position), default=None)
-        if distance(unit.position, unit.home) > GIVES_UP_AT:
-            self.is_going_home = True
-        if self.is_going_home:
-            self.target_id = None
-            return None
 
         current = self.world.units.get(self.target_id) if self.target_id else None
         if current and current.is_alive:
@@ -124,7 +135,7 @@ class Enemy:
     def _wade(self, now: float) -> None:
         if self.is_wanted:
             self.world.wade(self.unit, "down")
-        elif self.unit.position != SEA_TILE:
+        elif not self.is_gone:
             self.is_coming = True  # if somebody needs him again
             self.world.wade(self.unit, "up")
         else:
@@ -151,8 +162,12 @@ class Enemy:
         self.arrives_at = max(self.arrives_at, now) + length / self.unit.stats.speed
 
 
-def add_cyclops(world: World, tile: Tile = CYCLOPS_HOME, players: int = 1) -> Enemy:
-    """This one never comes back to life: another one comes instead, see server/invasion.py."""
+def add_cyclops(world: World, tile: Tile = CYCLOPS_HOME, came_for: Iterable[str] = ()) -> Enemy:
+    """This one never comes back to life: another one comes instead, see server/invasion.py.
+
+    came_for: ids of the players he wants to find.
+    """
+    came_for = set(came_for)
     unit = Unit("cyclops", home=CYCLOPS_HOME, respawn_time=inf, appears_at=tile,
-                extra_hp=HP_FOR_EACH_HELPER * (players - 1))
+                extra_hp=HP_FOR_EACH_HELPER * max(len(came_for) - 1, 0), came_for=came_for)
     return Enemy(world, world.add(unit))

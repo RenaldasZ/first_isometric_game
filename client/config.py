@@ -6,6 +6,7 @@ KEY_FILE = Path.home() / ".isometric_game" / "player.key"  # see client/core/key
 ASSETS = Path(__file__).resolve().parents[1] / "assets"
 HERO_MODEL = ASSETS / "models" / "hero.glb"
 HEROINE_MODEL = ASSETS / "models" / "heroine.glb"
+AITHRA_MODEL = ASSETS / "models" / "aithra.glb"
 TEXTURES = ASSETS / "textures"
 FONTS = ASSETS / "fonts"
 

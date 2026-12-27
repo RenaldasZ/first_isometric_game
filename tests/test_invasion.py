@@ -2,18 +2,19 @@ import unittest
 from math import inf
 from unittest.mock import Mock
 
-from server.enemy import CYCLOPS_HOME, LANDING_TILE, SEA_TILE
+from server.enemy import CYCLOPS_HOME, FAR_IN_THE_SEA, LANDING_TILE, SEA_TILE
 from server.game import Connection, Game
-from server.invasion import BODY_TIME, QUIET_TIME, Invasion
-from server.messages import LeaveEvent, MoveEvent, QuestEvent, RoarEvent, SlamEvent, SpawnEvent
+from server.invasion import BODY_TIME, CALLED_TIME, QUIET_TIME, Invasion
+from server.messages import BlowEvent, HuntEvent, LeaveEvent, MoveEvent, ProgressEvent, RoarEvent, SlamEvent, SpawnEvent
 from server.storage import Storage
 from server.world import World
+from shared.levels import CYCLOPS_XP, FAIR_SHARE, xp_for_fight
 from shared.profile import Profile
 from shared.quests import Quest
 from shared.units import (
     HP_FOR_EACH_HELPER, RAGE_PAUSE, ROAR_TIME, SLAM_DAMAGE, SLAM_DELAY, SLAM_REACH, distance, stats_of,
 )
-from shared.world import AITHRA_TILE
+from shared.world import AITHRA_TILE, SHELL_TILE
 
 WALK_TIME = 16  # seconds, enough to come from the sea to his place
 
@@ -82,11 +83,43 @@ class InvasionTest(unittest.TestCase):
         self.wound(self.player, 100)
         self.wound(helper, 1)  # the last blow can be of someone else
         self.assertFalse(self.cyclops.is_alive)
-        self.assertEqual(self.winners, [self.player])
+        self.assertEqual(self.winners, [self.player, helper])
         self.assertEqual([p.quest.stage for p in (self.player, late, helper)], ["won", "done", "raking"])
         self.run_time(BODY_TIME + QUIET_TIME + 0.5)
         self.assertNotEqual(self.cyclops.id, first_id)
         self.assertNotIn(first_id, self.world.units)
+
+    def test_one_blow_gives_only_a_part_of_the_experience(self):
+        friend = self.add("Ona", "done")
+        self.run_time(QUIET_TIME + WALK_TIME)
+        fallen = self.cyclops
+        self.wound(friend, 200)
+        damage = 200 - fallen.hp
+        self.assertEqual(fallen.lost_to, {friend.id: damage})
+        while fallen.hp > 20:
+            self.wound(self.player, fallen.hp)
+        self.wound(self.player, 1)
+        self.assertEqual(self.player.xp, CYCLOPS_XP)
+        self.assertEqual(friend.xp, xp_for_fight(damage, fallen.stats.max_hp))
+        self.assertLess(friend.xp, CYCLOPS_XP / 2)
+        self.assertEqual(friend.quest.stage, "won")  # the story goes on for both
+
+    def test_a_short_rest_does_not_take_away_the_experience(self):
+        self.run_time(QUIET_TIME + WALK_TIME)
+        self.wound(self.player, 200)
+        damage = 200 - self.cyclops.hp
+        self.run_time(6)  # far away, so the cyclops goes home
+        self.assertFalse(self.cyclops.hit_by)
+        self.assertEqual(self.cyclops.lost_to, {self.player.id: damage})
+        self.run_time(60)  # now he is healthy again
+        self.assertEqual(self.cyclops.hp, self.cyclops.stats.max_hp)
+        self.assertFalse(self.cyclops.lost_to)
+
+    def test_fair_share(self):
+        self.assertEqual(xp_for_fight(round(360 * FAIR_SHARE), 360), CYCLOPS_XP)
+        self.assertEqual(xp_for_fight(360, 360), CYCLOPS_XP)
+        self.assertEqual(xp_for_fight(18, 360), CYCLOPS_XP // 2)
+        self.assertEqual(xp_for_fight(0, 360), 1)
 
     def test_a_player_who_died_in_the_fight_also_wins(self):
         friend = self.add("Ona", "done")
@@ -122,13 +155,13 @@ class InvasionTest(unittest.TestCase):
         self.assertIsNone(self.cyclops)
         self.assertIn(LeaveEvent(id=cyclops_id), self.world.take_events())
 
-    def test_he_turns_back_if_somebody_needs_him_again(self):
+    def test_he_turns_back_if_the_same_player_returns(self):
         self.run_time(QUIET_TIME + WALK_TIME)
         cyclops_id = self.cyclops.id
-        self.player.quest = Quest("told")
+        self.world.remove(self.player.id)
         self.run_time(7)
         self.assertLess(self.cyclops.position[1], LANDING_TILE[1])
-        self.player.quest = Quest("done")
+        self.world.add(self.player)
         self.run_time(WALK_TIME)
         self.assertEqual(self.cyclops.id, cyclops_id)
         self.assertLessEqual(distance(self.cyclops.position, CYCLOPS_HOME), 3)
@@ -142,12 +175,119 @@ class InvasionTest(unittest.TestCase):
         self.assertTrue(self.world.talk(self.player))
         self.assertTrue(self.player.quest.has_food)
 
+    def test_aithra_feeds_those_he_did_not_come_for(self):
+        self.run_time(QUIET_TIME + 1)
+        for stage in ("raking", "told"):
+            other = self.add(stage, stage)
+            other.position = (AITHRA_TILE[0], AITHRA_TILE[1] + 1)
+            self.assertTrue(self.world.talk(other))
+            self.assertTrue(other.quest.has_food)
+
+    def test_a_newcomer_sees_his_own_one_come_when_the_first_has_nothing_to_do(self):
+        self.run_time(QUIET_TIME + WALK_TIME)
+        first_id = self.cyclops.id
+        late = self.add("Ona", "done")
+        self.assertFalse(self.world.is_hunted(late))
+        self.world.take_events()
+        while self.cyclops and self.cyclops.id == first_id and self.now < 200:
+            self.run_time(0.05)
+        self.assertIsNone(self.cyclops)
+        self.assertIn(LeaveEvent(id=first_id), self.world.take_events())
+        self.run_time(QUIET_TIME + 0.1)
+        self.assertEqual(self.cyclops.came_for, {late.id, self.player.id})
+        self.assertLessEqual(self.cyclops.position[1], FAR_IN_THE_SEA)
+
+    def test_a_newcomer_does_not_interrupt_a_fight_and_may_help(self):
+        self.run_time(QUIET_TIME + WALK_TIME)
+        first_id = self.cyclops.id
+        self.wound(self.player, 100)
+        late = self.add("Ona", "done")
+        for _ in range(20):
+            x, y = self.cyclops.position
+            self.player.position, self.player.hp = (x + 1, y), 100
+            late.position = (x - 1, y)
+            self.run_time(0.5)
+        self.assertEqual(self.cyclops.id, first_id)
+        self.cyclops.lost_to[late.id] = 40  # a few more blows
+        self.wound(late, 100)
+        self.wound(self.player, 1)
+        self.assertEqual((late.quest.stage, late.xp), ("done", CYCLOPS_XP))  # helped, but his own is still to come
+        self.run_time(BODY_TIME + QUIET_TIME + 0.5)
+        self.assertNotEqual(self.cyclops.id, first_id)
+        self.assertEqual(self.cyclops.came_for, {late.id})
+
+    def test_one_who_only_hit_him_and_ran_away_does_not_keep_him(self):
+        self.run_time(QUIET_TIME + 7)
+        self.wound(self.player, 100)  # he has not reached his place yet
+        late = self.add("Ona", "done")
+        self.run_time(2 * WALK_TIME + QUIET_TIME + 5)
+        self.assertTrue(self.world.is_hunted(late))
+
+    def test_two_who_finish_together_see_the_same_one(self):
+        self.run_time(QUIET_TIME + 1)
+        late = self.add("Ona", "done")
+        self.world.take_events()
+        self.run_time(0.1)
+        self.assertLessEqual(self.cyclops.position[1], FAR_IN_THE_SEA)
+        both = {self.player.id, late.id}
+        self.assertIn(HuntEvent(id=self.cyclops.id, came_for=both), self.world.take_events())
+        self.assertEqual(self.cyclops.info().came_for, both)
+
     def test_after_the_victory_aithra_tells_the_truth(self):
         self.player.quest = Quest("won")
         self.player.position = (AITHRA_TILE[0], AITHRA_TILE[1] + 1)
         self.assertTrue(self.world.talk(self.player))
         self.assertEqual(self.player.quest.stage, "told")
         self.assertTrue(self.player.quest.has_pitchfork)
+
+    def call(self, player):
+        player.position = (SHELL_TILE[0], SHELL_TILE[1] + 1)
+        self.now += 5
+        return self.invasion.call(player, self.now)
+
+    def test_after_the_story_he_comes_only_when_the_shell_calls(self):
+        self.player.quest = Quest("told")
+        self.run_time(120)
+        self.assertIsNone(self.cyclops)
+        self.world.take_events()
+        self.assertTrue(self.call(self.player))
+        self.assertIn(BlowEvent(id=self.player.id), self.world.take_events())
+        self.run_time(CALLED_TIME - 0.5)
+        self.assertIsNone(self.cyclops)
+        self.run_time(1)
+        self.assertLessEqual(self.cyclops.position[1], FAR_IN_THE_SEA)
+        self.assertTrue(self.world.is_hunted(self.player))
+        self.assertFalse(self.call(self.player))  # one is enough
+        self.player.position = (30, 30)
+        self.run_time(WALK_TIME)
+        self.cyclops.lost_to[self.player.id] = 40
+        self.wound(self.player, 1)
+        self.assertEqual((self.player.quest.stage, self.player.xp), ("told", CYCLOPS_XP))
+        self.assertFalse(self.call(self.player))  # the beaten one still lies there
+        self.run_time(BODY_TIME + 60)
+        self.assertIsNone(self.cyclops)
+        self.assertTrue(self.call(self.player))
+
+    def test_who_may_blow_into_the_shell(self):
+        for stage in ("new", "fetching", "raked", "done", "won"):
+            self.player.quest = Quest(stage)
+            self.assertFalse(self.call(self.player), stage)
+        self.player.quest = Quest("told")
+        self.player.position = (SHELL_TILE[0], SHELL_TILE[1] + 3)
+        self.assertFalse(self.invasion.call(self.player, self.now))
+
+    def test_nobody_comes_when_the_caller_has_left(self):
+        self.player.quest = Quest("told")
+        self.call(self.player)
+        self.world.remove(self.player.id)
+        self.run_time(CALLED_TIME * 3)
+        self.assertIsNone(self.cyclops)
+
+    def test_a_newcomer_and_a_caller_get_the_same_one(self):
+        other = self.add("Ona", "told")
+        self.assertTrue(self.call(other))
+        self.run_time(QUIET_TIME + 0.5)
+        self.assertEqual(self.cyclops.came_for, {self.player.id, other.id})
 
     def roars(self):
         return sum(isinstance(e, RoarEvent) for e in self.world.take_events())
@@ -208,11 +348,6 @@ class InvasionTest(unittest.TestCase):
         self.assertIn(slams, range(2, 5))
 
 
-
-if __name__ == "__main__":
-    unittest.main()
-
-
 class SavedVictoryTest(unittest.TestCase):
     def test_victory_is_saved_and_told_to_the_winner(self):
         game = Game(Storage())
@@ -225,9 +360,13 @@ class SavedVictoryTest(unittest.TestCase):
         game.advance(now)
         game.advance(now + QUIET_TIME)
         cyclops = game.invasion.enemy.unit
-        cyclops.hit_by.add(unit.id)
+        cyclops.lost_to[unit.id] = cyclops.stats.max_hp
         cyclops.respawn_at = inf  # as after a real blow
         game.world.set_hp(cyclops, 0)
         game.advance(now + QUIET_TIME + 0.05)
-        connection.send.assert_called_once_with(QuestEvent(quest=Quest("won")))
+        connection.send.assert_called_once_with(ProgressEvent(quest=Quest("won"), xp=CYCLOPS_XP))
         self.assertEqual(game.storage.characters_of(key)[0].quest.stage, "won")
+
+
+if __name__ == "__main__":
+    unittest.main()

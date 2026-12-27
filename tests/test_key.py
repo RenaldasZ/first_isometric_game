@@ -14,6 +14,12 @@ class KeyTest(unittest.TestCase):
             self.assertEqual(load_key(path), key)
             self.assertNotEqual(load_key(Path(folder) / "other.key"), key)
 
+    def test_an_empty_file_gets_a_new_key(self):
+        with tempfile.TemporaryDirectory() as folder:
+            path = Path(folder) / "player.key"
+            path.write_text("", encoding="utf-8")
+            self.assertGreaterEqual(len(load_key(path)), 20)
+
 
 if __name__ == "__main__":
     unittest.main()

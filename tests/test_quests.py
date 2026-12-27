@@ -180,7 +180,7 @@ class SavedQuestTest(unittest.TestCase):
                         socket.receive_json()
                 socket.send_json({"type": "talk"})
                 message = socket.receive_json()
-                self.assertEqual((message["type"], message["quest"]["stage"]), ("quest", "picking"))
+                self.assertEqual((message["type"], message["quest"]["stage"]), ("progress", "picking"))
             with client.websocket_connect("/") as socket:
                 character_id = hello(socket, "Testas")["Testas"]
                 socket.send_json({"type": "play", "character_id": character_id})

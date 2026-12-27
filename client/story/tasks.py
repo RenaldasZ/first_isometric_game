@@ -3,18 +3,23 @@ from shared.quests import Quest
 from shared.world import HAY_TILES, VEGETABLES
 
 
-def task_title(quest: Quest) -> str:
+def task_title(quest: Quest, is_hunted: bool) -> str:
     match quest.stage:
         case "done":
-            return "Užpuolimas"
+            return "Užpuolimas" if is_hunted else "Po darbų"
         case "won":
             return "Po kovos"
+        case "told":
+            return "Stiprėk"
         case _:
             return "Ryto darbas"
 
 
-def task_text(quest: Quest, is_attacked: bool) -> str:
-    """One line for the corner of the screen; empty when there is nothing to do."""
+def task_text(quest: Quest, is_attacked: bool, is_hunted: bool) -> str:
+    """One line for the corner of the screen; empty when there is nothing to do.
+
+    is_attacked: a living cyclops is here. is_hunted: he came for this player.
+    """
     match quest.stage:
         case "new":
             return "Pasikalbėk su Aitra prie alyvmedžio"
@@ -28,9 +33,17 @@ def task_text(quest: Quest, is_attacked: bool) -> str:
             return f"Sugrėbk šieną už laužo: {quest.piles_gathered} / {len(HAY_TILES)}"
         case "raked":
             return "Grįžk pas Aitrą"
-        case "done" if is_attacked:
+        case "done" if is_hunted:
             return "Nugalėk ciklopą"
+        case "done":  # the cyclops must be a surprise, so nothing here tells that he will come
+            return "Darbai baigti. Pailsėk"
         case "won":
             return "Pasikalbėk su Aitra"
+        case "told" if is_hunted:
+            return "Nugalėk dar vieną ciklopą"
+        case "told" if is_attacked:
+            return "Padėk kitiems nugalėti ciklopą"
+        case "told":
+            return "Papūsk į kriauklę ant kranto"
         case _:
             return ""

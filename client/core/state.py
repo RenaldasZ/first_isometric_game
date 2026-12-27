@@ -1,7 +1,10 @@
 from client.core.unit import Unit
 from shared.profile import Profile
 from shared.quests import Quest
+from shared.units import distance
 from shared.world import HAY_TILES, VEGETABLES, Direction, Tile, neighbor
+
+SEES_FOE_FROM = 8  # tiles
 
 
 class GameState:
@@ -11,6 +14,7 @@ class GameState:
         self.client_id: str | None = None
         self.units: dict[str, Unit] = {}
         self.quest = Quest()  # the local player's task
+        self.xp = 0  # the local player's experience
         self._unanswered_moves = 0
 
     @property
@@ -31,6 +35,26 @@ class GameState:
         """The living cyclops, if there is one."""
         return next(iter(self.living_enemies.values()), None)
 
+    @property
+    def is_hunted(self) -> bool:
+        """The living cyclops came for the local player, and not only for others."""
+        return self.boss is not None and self.client_id in self.boss.came_for
+
+    @property
+    def is_sea_calm(self) -> bool:
+        """No cyclops is here, not even a beaten one."""
+        return all(unit.kind == "player" for unit in self.units.values())
+
+    @property
+    def foe(self) -> Unit | None:
+        """The same cyclops, unless he is far away and came for somebody else."""
+        boss, player = self.boss, self.player
+        if boss and player and (
+            self.is_hunted or distance(boss.position, player.position) < SEES_FOE_FROM
+        ):
+            return boss
+        return None
+
     def predict_move(self, direction: Direction) -> None:
         """Move the local player right away instead of waiting for the server's reply."""
         target = neighbor(self.player.tile, direction)
@@ -47,9 +71,13 @@ class GameState:
                     unit_id: self._make_unit(info) for unit_id, info in message["units"].items()
                 }
                 self.quest = self._read_quest(message["quest"])
+                self.xp = message["xp"]
                 self._unanswered_moves = 0
-            case "quest":
+            case "progress":
                 self.quest = self._read_quest(message["quest"])
+                self.xp = message["xp"]
+            case "level" if unit:
+                unit.reach_level(message["level"], message["hp"])
             case "spawn":
                 self.units[message["id"]] = self._make_unit(message)
             case "leave":
@@ -62,12 +90,16 @@ class GameState:
                     unit.attack(target)
             case "slam" if unit:
                 unit.slams_made += 1
+            case "hunt" if unit:
+                unit.came_for = set(message["came_for"])
             case "roar" if unit:
                 unit.roars_made += 1
             case "armed" if unit:
                 unit.take_pitchfork()
             case "rake" if unit and unit is not self.player:
                 unit.rake(HAY_TILES[message["pile"]])
+            case "blow" if unit and unit is not self.player:
+                unit.blow()
             case "pick" if unit and unit is not self.player:
                 unit.pick(VEGETABLES[message["vegetable"]][0])
             case "hp" if unit:
@@ -92,7 +124,9 @@ class GameState:
     @staticmethod
     def _make_unit(info: dict) -> Unit:
         profile = Profile(**info["profile"]) if info.get("profile") else None
-        return Unit(
+        unit = Unit(
             tuple(info["position"]), info["direction"], info["kind"], info["hp"], profile,
-            info["is_armed"], info.get("max_hp"),
+            info["is_armed"], info.get("max_hp"), info.get("level", 1),
         )
+        unit.came_for = set(info.get("came_for", ()))
+        return unit

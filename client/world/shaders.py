@@ -204,7 +204,7 @@ _CHARACTER = """
 uniform vec3 skin_color;
 uniform vec3 hair_color;
 uniform vec3 cloth_color;
-uniform vec3 mantle_color;  // cape and shawl
+uniform vec3 mantle_color;  // cape and veil
 uniform vec3 trim_color;
 uniform float trim_shine;  // gold shines, leather does not
 uniform float flash;  // 1 right after being hit
@@ -225,9 +225,11 @@ Surface surface() {
         // Light shines through skin a little, so its edges look warm.
         color += skin_color * vec3(0.35, 0.10, 0.05) * pow(1.0 - max(dot(n, TO_CAMERA), 0.0), 2.0);
         color = mix(color, skin_color * vec3(0.92, 0.45, 0.42), 1.0 - vertex_color.a);  // lips and cheeks
+        color = mix(color, skin_color * 0.35 + hair_color * 0.35, 0.34 * min(vertex_color.b * 20.0, 1.0));  // stubble
         shine = 0.10;
-    } else if (material > 6.5) {  // eyes: the white, the iris and the black middle
-        color = along < 0.25 ? vec3(0.36, 0.33, 0.30) : along < 0.75 ? vec3(0.10, 0.045, 0.018) : vec3(0.008);
+    } else if (material > 6.5) {  // eyes: the white, the iris, a reflection and the black middle
+        vec3 iris = mix(vec3(0.030, 0.014, 0.006), vec3(0.24, 0.115, 0.042), smoothstep(0.0, 0.45, vertex_color.g));
+        color = along < 0.25 ? vec3(0.46, 0.43, 0.40) : along < 0.75 ? iris : along < 0.95 ? vec3(0.85) : vec3(0.008);
         shine = along < 0.75 ? 0.06 : 0.0;
         sharpness = 60.0;
     } else if (material < 1.5) {  // hair
@@ -240,7 +242,7 @@ Surface surface() {
         float threads = texture(noise_map, local_position.xy * vec2(3.0, 0.6)).r;
         color = mix(cloth * (0.75 + 0.5 * threads), trim_color, stripe);
         if (material < 2.5) color *= 0.55 + 0.45 * vertex_color.g;  // the deep part of a fold is darker
-    } else if (material > 4.5) {  // tunic, sleeves and shawl: cut off outside its edge, with a sewn border along it
+    } else if (material > 4.5) {  // tunic and veil: cut off outside its edge, with a sewn border along it
         if (along < 0.5) discard;
         float threads = texture(noise_map, local_position.xy * vec2(3.0, 0.6)).r;
         color = mix(trim_color, (material < 5.5 ? cloth_color * 1.5 : mantle_color * 0.9) * (0.75 + 0.5 * threads), smoothstep(0.55, 0.57, along));

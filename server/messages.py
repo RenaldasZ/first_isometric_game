@@ -79,6 +79,12 @@ class EatRequest(BaseModel):
     type: Literal["eat"]
 
 
+class BlowRequest(BaseModel):
+    """Blow into the seashell to call a cyclops."""
+
+    type: Literal["blow"]
+
+
 class RakeRequest(BaseModel):
     """One stroke with the pitchfork at a pile of hay."""
 
@@ -89,6 +95,7 @@ class RakeRequest(BaseModel):
 Request = (
     HelloRequest | CreateRequest | PlayRequest | DeleteRequest
     | MoveRequest | AttackRequest | TalkRequest | TakeRequest | RakeRequest | PickRequest | EatRequest
+    | BlowRequest
 )
 request_parser: TypeAdapter[Request] = TypeAdapter(Request)
 
@@ -100,6 +107,7 @@ class CharacterInfo(BaseModel):
     profile: Profile
     is_playing: bool  # in the game right now, in another window
     is_armed: bool
+    level: int
 
 
 class CharactersEvent(BaseModel):
@@ -124,6 +132,8 @@ class UnitInfo(BaseModel):
     max_hp: int
     profile: Profile | None = None  # only players have one
     is_armed: bool  # new players have empty hands
+    level: int = 1  # enemies do not have levels
+    came_for: set[str] = set()  # the players for whom a cyclops came
 
 
 class InitEvent(BaseModel):
@@ -133,13 +143,15 @@ class InitEvent(BaseModel):
     client_id: str
     units: dict[str, UnitInfo]
     quest: Quest
+    xp: int
 
 
-class QuestEvent(BaseModel):
-    """Sent only to the player whose task has moved forward."""
+class ProgressEvent(BaseModel):
+    """Sent only to the player whose task has moved forward or who has gained experience."""
 
-    type: Literal["quest"] = "quest"
+    type: Literal["progress"] = "progress"
     quest: Quest
+    xp: int
 
 
 class SpawnEvent(UnitInfo):
@@ -181,6 +193,21 @@ class RoarEvent(BaseModel):
     id: str
 
 
+class HuntEvent(BaseModel):
+    """More players are waiting for a cyclops who is still in the sea, so he comes for them too."""
+
+    type: Literal["hunt"] = "hunt"
+    id: str
+    came_for: set[str]
+
+
+class BlowEvent(BaseModel):
+    """A player blows into the seashell."""
+
+    type: Literal["blow"] = "blow"
+    id: str
+
+
 class ArmedEvent(BaseModel):
     """A player took the pitchfork."""
 
@@ -202,6 +229,15 @@ class PickEvent(BaseModel):
     type: Literal["pick"] = "pick"
     id: str
     vegetable: int
+
+
+class LevelEvent(BaseModel):
+    """A player reached a new level. Clients calculate the new strength themselves, see shared/units.py."""
+
+    type: Literal["level"] = "level"
+    id: str
+    level: int
+    hp: int
 
 
 class HpEvent(BaseModel):

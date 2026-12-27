@@ -3,11 +3,11 @@ import time
 
 from client.core.state import GameState
 from client.core.unit import Unit
-from client.story.conversations import CYCLOPS_COMES, CYCLOPS_FALLS, Conversation
+from client.story.conversations import CYCLOPS_CALLED, CYCLOPS_COMES, CYCLOPS_FALLS, Conversation
 from client.ui.conversation_window import ConversationWindow
 from client.world.cleanup import destroy_all
 
-FALLING_TIME = 1.0  # seconds from the last blow to the words
+FALLING_TIME = 1.3  # seconds from the last blow to the words: he is on his knees
 DEAF_TIME = 0.7  # the player still presses the keys of the fight
 
 
@@ -45,9 +45,9 @@ class CyclopsAttack:
             self._speaks_at = None
             self._talk(CYCLOPS_FALLS, player)
         enemy_id = next(iter(state.living_enemies), None)
-        if quest.awaits_cyclops and enemy_id and enemy_id != self._seen_id:
+        if state.is_hunted and enemy_id != self._seen_id:
             self._seen_id = enemy_id
-            self._talk(CYCLOPS_COMES, player)
+            self._talk(CYCLOPS_COMES if quest.awaits_cyclops else CYCLOPS_CALLED, player)
             self.shows_sea = True
 
     def press(self, key: str) -> None:

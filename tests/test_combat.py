@@ -18,6 +18,7 @@ class CombatTest(unittest.TestCase):
         self.enemy = add_cyclops(self.world)
         self.cyclops = self.enemy.unit
         self.player = self.world.add_player(Profile("Testas"), quest=Quest("done"))
+        self.cyclops.came_for.add(self.player.id)
         self.now = 100.0
 
     def put_player_beside_cyclops(self):
@@ -95,6 +96,7 @@ class CombatTest(unittest.TestCase):
         self.assertTrue(any(isinstance(e, HpEvent) and e.id == self.player.id for e in events))
 
     def test_nobody_fights_with_empty_hands(self):
+        self.cyclops.came_for.clear()
         self.player.quest = Quest()
         self.put_player_beside_cyclops()
         self.assertFalse(self.world.attack(self.player, self.cyclops.id, self.now))
@@ -113,6 +115,16 @@ class CombatTest(unittest.TestCase):
         self.assertLess(self.cyclops.hp, CYCLOPS.max_hp)  # wounds heal slowly
         self.run_time(CYCLOPS.max_hp, enemy_thinks=True)
         self.assertEqual(self.cyclops.hp, CYCLOPS.max_hp)
+
+    def test_he_strikes_back_also_on_the_way_home(self):
+        self.cyclops.position = (CYCLOPS_HOME[0] + 7, CYCLOPS_HOME[1])
+        self.enemy.is_going_home = True
+        self.put_player_beside_cyclops()
+        self.run_time(1, enemy_thinks=True)
+        self.assertLess(self.player.hp, self.player.stats.max_hp)
+        self.player.position = (39, 39)
+        self.run_time(8, enemy_thinks=True)
+        self.assertLessEqual(distance(self.cyclops.position, CYCLOPS_HOME), 3)
 
 
 class SafePlacesTest(unittest.TestCase):

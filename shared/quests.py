@@ -6,14 +6,16 @@ from dataclasses import dataclass, replace
 from typing import Literal
 
 from shared.units import distance
-from shared.world import AITHRA_TILE, HAY_TILES, PITCHFORK_TILE, VEGETABLES, Tile
+from shared.world import AITHRA_TILE, HAY_TILES, PITCHFORK_TILE, SHELL_TILE, VEGETABLES, Tile
 
 TALK_DISTANCE = 2.3  # tiles
 RAKE_DISTANCE = 1.5
 TAKE_DISTANCE = 1.5
+BLOW_DISTANCE = 1.0  # not from a corner
 STROKES_PER_PILE = 3  # with the pitchfork, until loose hay becomes a neat pile
 STROKE_TIME = 1.2  # seconds
 PICK_TIME = 2.2  # seconds to pull out one vegetable and throw it into the basket
+BLOW_TIME = 2.8  # seconds to take the shell, blow into it and put it back
 FOOD_HEALING = 60  # HP from Aithra's bundle of bread and cheese
 
 # new: has not talked to Aithra yet; picking: gathers vegetables in the garden;
@@ -76,9 +78,12 @@ class Quest:
         """
         return not self.has_food and self.stage in ("fetching", "raking", "done", "told")
 
-    def after_talk(self, is_attacked: bool = False) -> "Quest":
-        """What changes when a conversation with Aithra ends. While a cyclops attacks, she gives no new food."""
-        if self.gets_more_food and not is_attacked:
+    def after_talk(self, is_hunted: bool = False) -> "Quest":
+        """What changes when a conversation with Aithra ends.
+
+        is_hunted: a cyclops came for this player. She gives no new food until he is gone.
+        """
+        if self.gets_more_food and not is_hunted:
             return replace(self, has_food=True)
         match self.stage:
             case "new":
@@ -98,6 +103,11 @@ class Quest:
     def awaits_cyclops(self) -> bool:
         return self.stage == "done"
 
+    @property
+    def can_call_cyclops(self) -> bool:
+        """The story of the cyclops is over. He does not come by himself any more, only when the shell calls."""
+        return self.stage == "told"
+
     def after_victory(self) -> "Quest":
         return replace(self, stage="won") if self.awaits_cyclops else self
 
@@ -108,6 +118,10 @@ def can_talk(tile: Tile) -> bool:
 
 def can_take_pitchfork(tile: Tile) -> bool:
     return distance(tile, PITCHFORK_TILE) <= TAKE_DISTANCE
+
+
+def can_reach_shell(tile: Tile) -> bool:
+    return distance(tile, SHELL_TILE) <= BLOW_DISTANCE
 
 
 def can_reach_pile(tile: Tile, pile: int) -> bool:

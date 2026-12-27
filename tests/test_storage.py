@@ -67,7 +67,7 @@ class StorageTest(unittest.TestCase):
             self.assertEqual(storage.characters_of("a")[0].quest, Quest())
             self.assertEqual(storage.characters_of("a")[0].profile.gender, "male")
             quest = Quest("raking").after_stroke(1)
-            storage.save_quest("1", quest)
+            storage.save_progress("1", quest, 70)
             storage._database.close()
             storage = Storage(path)
             self.assertEqual(storage.characters_of("a")[0].quest, quest)
@@ -83,13 +83,13 @@ class StorageTest(unittest.TestCase):
         quest = storage.characters_of("a")[0].quest
         self.assertEqual(quest, Quest("raking", (3, 1, 0, 0, 0)))
         self.assertTrue(quest.has_pitchfork)
-        storage.save_quest(jonas.id, Quest("picking", picked=(True,)))
+        storage.save_progress(jonas.id, Quest("picking", picked=(True,)), 0)
         self.assertEqual(storage.characters_of("a")[0].quest, Quest("picking"))
 
     def test_changed_number_of_piles_does_not_lose_the_character(self):
         storage = Storage()
         jonas = storage.create("a", Profile("Jonas"))
-        storage.save_quest(jonas.id, Quest("done", (3, 3)))
+        storage.save_progress(jonas.id, Quest("done", (3, 3)), 0)
         self.assertEqual(storage.characters_of("a")[0].quest, Quest("done"))
 
 

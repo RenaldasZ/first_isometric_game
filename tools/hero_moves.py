@@ -1,5 +1,5 @@
 """What the hero and the heroine can do: stand, run, pull out vegetables, take the pitchfork,
-rake hay and fight.
+rake hay, fight and fall.
 
 Used by convert_hero.py and convert_heroine.py inside Blender. See hero_poses.py for what the numbers mean.
 """
@@ -8,6 +8,7 @@ from math import cos, pi
 from pathlib import Path
 
 import hero_work
+from hero_death import die
 from follow_recording import Follower
 from hero_poses import Poser, update
 from mathutils import Matrix, Vector
@@ -46,6 +47,20 @@ STAB_HIT = dict(
 
 # The shaft of the pitchfork that leans on the house.
 TOUCH = (-0.13, 1.00, 0.59)
+
+# Blowing into the seashell: take it from the stone, blow, and put it back.
+LIPS = Vector((0, 0.075, 0.135))  # from the lower end of the head bone
+FROM_LIPS = Vector((0.075, -0.035, 0.175))  # to the hand that holds the shell
+WITH_SHELL = dict(REST, left=(0.10, 0.98, 0.66), closed=0, at_lips=0)
+del WITH_SHELL["right"]
+REACH_SHELL = dict(WITH_SHELL, hips=(0, -0.07, 0.15), lean=27, nod=18, left_foot=(0, 0, 0.30), right_heel=18)
+HOLD_SHELL = dict(REACH_SHELL, closed=0.6)
+BLOW_SHELL = dict(WITH_SHELL, lean=-7, nod=-10, hips=(0, -0.02, 0.10), left_foot=(0, 0, 0.30), right_heel=8, closed=0.6, at_lips=1)
+SHELL_KEYS = {
+    1: dict(WITH_SHELL, left=LEFT_HANGS), 10: REACH_SHELL, 12: HOLD_SHELL, 23: BLOW_SHELL,
+    34: dict(BLOW_SHELL, lean=-11, nod=-14), 45: BLOW_SHELL, 56: HOLD_SHELL, 58: REACH_SHELL,
+    68: dict(WITH_SHELL, left=LEFT_HANGS),
+}
 
 
 def breathe(poser: Poser, name: str, hold) -> object:
@@ -148,6 +163,16 @@ def make_moves(
         poser.put_hand("Right", hands["right"], tuple(way), elbow=(-0.7, 0.1, -0.8), thumb=1)
         poser.put_hand("Left", hands["left"], tuple(way), elbow=(0.5, -0.9, 0), thumb=1)
 
+    def hold_shell(hands):
+        """The thumb points at the lips, as when someone drinks from a bottle. The other hand has the pitchfork."""
+        hold_staff()
+        lips = poser.place("Head") + LIPS * poser.share
+        place = Vector(hands["left"]).lerp(lips + FROM_LIPS * poser.share, hands["at_lips"])
+        elbow = (0.9, -0.6, 0.1)
+        poser.put_hand("Left", place, elbow=elbow)
+        way = poser.thumb_way("Left").lerp((lips - place).normalized(), min(hands["closed"] / 0.6, 1))
+        poser.put_hand("Left", place, tuple(way), elbow, hands["closed"], thumb=1)
+
     # The pitchfork by the house stands in the same place for everyone, whatever their size.
     touch = tuple(value / poser.share for value in TOUCH)
     return {
@@ -159,4 +184,6 @@ def make_moves(
         "stab": poser.make("stab", {1: GUARD, 5: STAB_READY, 9: STAB_HIT, 12: STAB_HIT, 20: GUARD}, hold_spear),
         "take": hero_work.take(poser, touch, STAFF_HAND, LEFT_HANGS),
         "pick": hero_work.pick(poser),
+        "blow": poser.make("blow", SHELL_KEYS, hold_shell),
+        "die": die(poser),
     }

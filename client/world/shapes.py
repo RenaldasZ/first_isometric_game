@@ -1,4 +1,4 @@
-from math import cos, pi, sin, sqrt
+from math import cos, pi, radians, sin, sqrt
 
 from ursina import Entity, Mesh, Vec3, color
 
@@ -60,6 +60,13 @@ def ball(sides: int = 16) -> Mesh:
     """1 wide. Ursina's own "sphere" takes most of a second to load."""
     steps = sides // 2
     return lathe([(0.5 * sin(pi * i / steps), -0.5 * cos(pi * i / steps)) for i in range(steps + 1)], sides)
+
+
+def eyelid(sides: int = 20) -> Mesh:
+    """A little more than half of a hollow ball, 1 wide, with the open side down."""
+    steps = 9
+    angles = [radians(96) * i / steps for i in range(steps + 1)]
+    return lathe([(0.5 * sin(a), 0.5 * cos(a)) for a in reversed(angles)], sides)
 
 
 def ring(inner: float, outer: float, sides: int = 48) -> Mesh:

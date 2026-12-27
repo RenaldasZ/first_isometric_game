@@ -10,18 +10,25 @@ SIZE = 0.75  # as part of the zoom, so the name is equally big on the screen at 
 class NameTag:
     """A player's name above the head, on a dark strip that keeps it readable over the sand."""
 
-    def __init__(self, name: str, hex_color: str) -> None:
+    def __init__(self, name: str, hex_color: str, level: int | None = None) -> None:
+        self.name = name
         self.text = Text(
             text=name, parent=scene, rotation=camera.rotation, origin=(0, 0),
             color=color.hex(hex_color).tint(0.25), font=title_font(name),
         )
-        self.width, self.height = self.text.width + 0.02, self.text.height + 0.008
         self.back = Entity(
             parent=scene, model="quad", color=color.rgba(0.05, 0.04, 0.03, 0.6),
             rotation=camera.rotation,
         )
+        self.show_level(level)
         keep_on_top(self.back, 12)
         keep_on_top(self.text, 13)
+
+    def show_level(self, level: int | None) -> None:
+        """Only players have levels."""
+        if level:
+            self.text.text = f"{self.name} · {level}"
+        self.width, self.height = self.text.width + 0.02, self.text.height + 0.008
 
     def refresh(self, is_visible: bool, position: Vec3) -> None:
         """position is the bottom of the tag."""

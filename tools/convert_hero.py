@@ -1,7 +1,9 @@
 """Turn a Mixamo walking FBX into the game's hero model.
 
-Run from the project root (Blender 4.2):
-    blender -b --factory-startup --python tools/convert_hero.py -- Walking.fbx assets/models/hero.glb
+The heads are made with the free add-on MPFB, see convert_heroine.py.
+
+Run from the project root (Blender 4.2 with MPFB):
+    blender -b --python tools/convert_hero.py -- Walking.fbx assets/models/hero.glb
 """
 import sys
 from math import cos, radians, sin
@@ -16,13 +18,15 @@ from hero_moves import REST, breathe, make_moves  # noqa: E402
 from hero_outfit import dress  # noqa: E402
 from hero_poses import Poser  # noqa: E402
 from hero_work import rake_strongly  # noqa: E402
+from new_heads import add_heads  # noqa: E402
 
 HEIGHT = 1.75  # in map tiles
 KEEP_DETAIL = 1.0  # share of the triangles to keep
 
 source, target = sys.argv[sys.argv.index("--") + 1:]
 
-bpy.ops.wm.read_factory_settings(use_empty=True)
+for item in list(bpy.data.objects):
+    bpy.data.objects.remove(item)
 bpy.ops.import_scene.fbx(filepath=source)
 armature = next(o for o in bpy.data.objects if o.type == "ARMATURE")
 body = next(o for o in bpy.data.objects if o.type == "MESH")
@@ -60,6 +64,7 @@ bpy.ops.object.modifier_apply(modifier="Decimate")
 
 # --- Hair and clothes: separate parts, so the game can leave some of them out ---
 parts = dress(body, armature)
+parts += add_heads(body, armature)
 
 # --- Walk: remove the forward drift, so the game decides where the hero is ---
 set_rest(False)
@@ -82,7 +87,7 @@ moves = make_moves(poser, first, rake_strongly)
 
 # --- With a club: it hangs from the right hand ---
 def tilted(degrees):
-    """The direction of a club: 0 = upright, 90 = forward. The same tilts are in client/world/looks.py."""
+    """The direction of a club: 0 = upright, 90 = forward."""
     return (0, cos(radians(degrees)), sin(radians(degrees)))
 
 
@@ -91,15 +96,33 @@ def hold_club():
 
 
 idle_club = breathe(poser, "idle_club", hold_club)
-# Only the cyclops walks, so the walk needs a closed hand too.
-for name, fist in poser.fists.items():
-    if name.startswith("mixamorig:Right"):
-        path = bones[name].path_from_id("rotation_quaternion")
-        for curve in walk.fcurves:
-            if curve.data_path == path:
-                for key in curve.keyframe_points:
-                    key.co.y = fist[curve.array_index]
-                curve.update()
+
+
+def walk_with_club():
+    """Only the cyclops walks. His legs are from the walk; the arm carries the club and swings with its weight."""
+    armature.animation_data.action = walk
+    poses = []
+    for frame in range(first, last + 1):
+        scene.frame_set(frame)
+        poses.append({b.name: b.matrix_basis.copy() for b in bones})
+    armature.animation_data.action = None
+    action = poser.start_action("walk")
+    for i, pose in enumerate(poses):
+        for b in bones:
+            b.matrix_basis = pose[b.name]
+        bpy.context.view_layer.update()
+        swing = poser.place("LeftFoot").z - poser.place("RightFoot").z  # the arm goes together with the other leg
+        shoulder = poser.place("RightArm")
+        poser.put_hand(
+            "Right", shoulder + Vector((-0.13, -0.50, 0.06 + 0.22 * swing)), tilted(122 - 22 * swing),
+            elbow=(-0.4, 0, -1),
+        )
+        poser.save(first + i)
+    return action
+
+
+walk.name = "walk_of_mixamo"
+walk = walk_with_club()
 
 # A slow blow from above with a heavy weapon, for the cyclops.
 def hold_apart(hands):
@@ -126,8 +149,11 @@ def hold_both(hands):
     way = Vector(tilted(hands["tilt"]))
     right = Vector(hands["right"])
     poser.put_hand("Right", hands["right"], tuple(way), elbow=(-1, 0.1, 0.1))
-    on_club = right - way * 0.09 + Vector((0.05, 0, 0))
-    poser.put_hand("Left", tuple(Vector(hands["left"]).lerp(on_club, hands["closed"])), elbow=(1, 0.1, 0.1))
+    place = tuple(Vector(hands["left"]).lerp(right - way * 0.095, hands["closed"]))
+    poser.put_hand("Left", place, elbow=(1, 0.1, 0.1))
+    if hands["closed"] > 0:
+        stick = poser.thumb_way("Left").lerp(way, hands["closed"])
+        poser.put_hand("Left", place, tuple(stick), elbow=(1, 0.1, 0.1), closed=hands["closed"], thumb=1)
 
 
 slam_high = dict(REST, hips=(0, 0.0, -0.08), lean=-20, nod=-14, left_foot=(0.06, 0, 0.12), right_foot=(-0.06, 0, -0.10),
@@ -153,7 +179,7 @@ roar = poser.make("roar", {
 # --- Export all animations ---
 order = (
     walk, moves["idle"], moves["idle_armed"], idle_club, moves["run"], moves["run_armed"], moves["stab"], smash,
-    moves["rake"], moves["take"], moves["pick"], slam, roar,
+    moves["rake"], moves["take"], moves["pick"], moves["blow"], moves["die"], slam, roar,
 )
 export(armature, order, target)
 for part in (body, *parts):

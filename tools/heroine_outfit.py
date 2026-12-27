@@ -81,7 +81,7 @@ def inside_top(p):
     return min(neckline - p.z, armhole - x, p.z - WAIST + 0.04)
 
 
-def make_body(woman, joints):
+def make_body(woman, joints, hem):
     part = Part("body")
     top = max(woman.points[i].z for i in woman.of("body"))
     nose = min(
@@ -99,7 +99,7 @@ def make_body(woman, joints):
         p = woman.points[i]
         if woman.arm(i) > 0.2:
             return False
-        return HEM + 0.08 < p.z < WAIST or (p.z >= WAIST and inside_top(p) > 0.025)
+        return hem + 0.08 < p.z < WAIST or (p.z >= WAIST and inside_top(p) > 0.025)
 
     copies = {}
     for face in woman.skin:
@@ -127,9 +127,12 @@ def soften_face(body, woman):
     body.data.normals_split_custom_set_from_vertices(normals)
 
 
-def make_face(woman):
-    """Eyes, upper lashes and eyebrows."""
-    part = Part("face")
+def make_face(woman, name="face", brow_hairs=170, brow_width=0.0020, brow_arch=1.0, brow_height=0.0235, brow_drop=0.0030):
+    """Eyes, upper lashes and eyebrows.
+
+    brow_drop: how much lower the outer end of an eyebrow is. A big drop makes the face look sad.
+    """
+    part = Part(name)
     head = {"Head": 1}
     for side in (1, -1):
         group = "helper-l-eye" if side > 0 else "helper-r-eye"
@@ -138,19 +141,23 @@ def make_face(woman):
         part.faces += [tuple(copies[i] for i in f) for f in woman.faces_of(group)]
         center = sum((woman.points[i] for i in ball), Vector()) / len(ball)
         radius = max((woman.points[i] - center).length for i in ball)
-        for size, tone, out in ((0.50, 0.5, 1.09), (0.24, 1.0, 1.17)):  # iris and pupil
-            middle = part.add(center + Vector((0, -radius * out, 0)), (tone, 0.5, EYES, 0), head)
+        # Iris, pupil and the reflection of the sky, which makes an eye look alive.
+        for size, tone, out, up in ((0.50, 0.5, 1.09, 0), (0.24, 1.0, 1.17, 0), (0.10, 0.85, 1.22, 0.20)):
+            aim = Vector((-up * 0.8, -1, up)).normalized()
+            right = aim.cross(Vector((0, 0, 1))).normalized()
+            middle = part.add(center + aim * radius * out, (tone, 1.0, EYES, 0), head)
             rim = []
             for s in range(16):
                 a = 2 * pi * s / 16
-                way = Vector((sin(size) * cos(a), -cos(size), sin(size) * sin(a)))
-                rim.append(part.add(center + way * radius * out, (tone, 0.5, EYES, 0), head))
+                way = aim * cos(size) + (right * cos(a) + aim.cross(right) * sin(a)) * sin(size)
+                rim.append(part.add(center + way * radius * out, (tone, 0.0, EYES, 0), head))
             part.faces += [(middle, rim[s], rim[(s + 1) % 16]) for s in range(16)]
 
-        for _ in range(170):  # an eyebrow of short hairs
+        for _ in range(brow_hairs):  # an eyebrow of short hairs
             u = rng.random()
             x = center.x + side * (-0.017 + 0.041 * u)
-            z = center.z + 0.0245 + 0.0035 * sin(u * 2.7) - 0.0065 * u + rng.uniform(-1, 1) * 0.0020 * (1 - u * 0.7)
+            z = center.z + brow_height + brow_arch * 0.0035 * sin(u * 2.7) - brow_drop * u
+            z += rng.uniform(-1, 1) * brow_width * (1 - u * 0.7)
             spot, normal, _, _ = woman.skin_tree.ray_cast(Vector((x, -1, z)), Vector((0, 1, 0)))
             if not spot:
                 continue
@@ -211,7 +218,8 @@ class Head:
         """A point above the skull in this direction from its middle. The ears are not felt."""
         way = way.normalized()
         spot, _, _, distance = self.woman.skull_tree.ray_cast(self.middle + way * 0.5, -way)
-        reach = min(0.5 - distance if spot else 0.09, self.widest / max(abs(way.x), 0.01))
+        is_felt = spot and distance < 0.5  # farther = it went in where an ear was, and felt the other side
+        reach = min(0.5 - distance if is_felt else 0.09, self.widest / max(abs(way.x), 0.01))
         return self.middle + way * (reach + away)
 
     def add_cap(self, part):
@@ -266,13 +274,29 @@ def lies_on_back(woman, top, bottom):
     return weights
 
 
-def make_loose_hair(woman):
-    """Long wavy hair, parted in the middle. It frames the face and falls on the back."""
+def fall_in_front(woman, start, fall, bottom, x, away):
+    """Where a lock is that falls beside the cheek and the neck, over the collarbone and on the chest.
+
+    start: where it leaves the head. fall: from 0 there to 1 at the bottom. x: how far to the side it ends.
+    """
+    jaw, collarbone = woman.eye.z - 0.10, 1.33
+    z = start.z + (bottom - start.z) * fall
+    lying = smooth(jaw, collarbone, z)  # until the jaw it hangs straight down
+    x = start.x + (x - start.x) * lying
+    chest, _, _, _ = woman.skin_tree.ray_cast(Vector((x, -1, min(z, collarbone))), Vector((0, 1, 0)))
+    return Vector((x, start.y + (chest.y - away - start.y) * lying, z))
+
+
+def make_loose_hair(woman, end=1.15, in_front=0.24, locks=420):
+    """Long wavy hair, parted in the middle. It frames the face and falls on the back.
+
+    end: how low it reaches. in_front: which share of it falls on the chest.
+    """
     part, head = Part("hair"), Head(woman)
     head.add_cap(part)
-    chin, end = woman.eye.z - 0.105, 1.15
+    chin = woman.eye.z - 0.105
     weights = lies_on_back(woman, chin + 0.03, end)
-    locks, joints = 420, 22
+    joints = 22
     for n in range(locks):
         side = 1 if n % 2 else -1
         u = min(max((n // 2 + rng.random()) / (locks / 2), 0), 1)  # 0 = at the forehead, 1 = at the back
@@ -282,17 +306,20 @@ def make_loose_hair(woman):
         down = Vector((side * sin(turn), -cos(turn), -0.32))
         lift, shade = rng.uniform(0.007, 0.018), rng.random()
         wave, long = rng.uniform(-0.9, 0.9) + 4 * u, rng.uniform(0, 0.07)
-        spread = rng.uniform(0.42, 0.72)
-        falls_in_front = u < 0.24
-        path = []
+        chest_x = side * rng.uniform(0.066, 0.104)
+        falls_in_front = u < in_front
+        path, leaves = [], None
         for k in range(joints):
             t = k / (joints - 1)
             on_head = min(t / 0.42, 1)
-            p = head.surface(root.normalized().slerp(down.normalized(), on_head), 0.002 + lift * smooth(0, 0.35, on_head))
-            if t > 0.42:
+            p = head.surface(root.normalized().slerp(down.normalized(), on_head), 0.002 + lift * smooth(-0.25, 0.35, on_head))
+            if t > 0.42 and falls_in_front:
+                leaves = leaves or p + Vector((side * 0.004, 0, 0))
+                away = 0.012 + 0.014 * smooth(0, 0.08, 1.34 - p.z) + lift * 0.7
+                p = fall_in_front(woman, leaves, (t - 0.42) / 0.58, end + long, chest_x, away)
+            elif t > 0.42:
                 fall = (t - 0.42) / 0.58
-                target = spread if falls_in_front else 2.05 + 1.05 * u  # spreads on the back or the chest
-                a = turn + (target - turn) * smooth(0, 0.55, fall)
+                a = turn + (2.05 + 1.05 * u - turn) * smooth(0, 0.55, fall)  # spreads on the back
                 r = 0.088 + 0.030 * smooth(0.2, 0.7, fall) + lift * 0.6
                 neck = Vector((0, head.middle.y + 0.012, 0))
                 goal = neck + Vector((side * sin(a) * r, -cos(a) * r, p.z + (end + long - p.z) * fall))
@@ -366,7 +393,13 @@ def make_ponytail(woman):
             lambda t: 0.40 + 0.2 * r, weights,
         )
 
-    # The front hair is too short to be tied: it is parted and falls beside the face.
+    add_front_locks(part, head)
+    return part
+
+
+def add_front_locks(part, head):
+    """The front hair is too short to be tied: it is parted and falls beside the face."""
+    only_head = {"Head": 1}
     for n in range(56):
         side = 1 if n % 2 else -1
         u, shade = rng.random(), rng.random()
@@ -386,7 +419,6 @@ def make_ponytail(woman):
             part, path, head.middle, lambda t: wide * (1 - 0.8 * smooth(0.6, 1, t)) + 0.0004, shade,
             lambda t: 0.3 + 0.35 * smooth(0, 0.3, t), lambda p: only_head,
         )
-    return part
 
 
 # --- Tunic ---
@@ -445,8 +477,12 @@ def make_top(woman):
     return part
 
 
-def dress(human, armature):
-    """Call in the rest pose. Returns all parts of the model, the body first."""
+def dress_woman(human, armature, make_hair, hem, **skirt):
+    """Call in the rest pose. Returns all parts of the model, the body first.
+
+    make_hair: a function that gets the woman and returns the parts of her hair, and whatever else covers the head.
+    hem: height of the lower edge of the dress. skirt: see make_skirt.
+    """
     woman = Woman(human)
     joints = {bone.name.split(":")[1]: armature.matrix_world @ bone.head_local for bone in armature.data.bones}
     around_waist = [
@@ -454,7 +490,14 @@ def dress(human, armature):
     ]
     center_y = (min(around_waist) + max(around_waist)) / 2
     assert body_radius(woman.trunk_tree, center_y, WAIST, 0) > 0.05, "there is no waist here"
-    parts = [make_body(woman, joints), make_face(woman), make_loose_hair(woman), make_ponytail(woman), make_top(woman)]
+    parts = [make_body(woman, joints, hem), make_face(woman), *make_hair(woman), make_top(woman)]
     finished = [part.finish(human, armature) for part in parts]
     soften_face(finished[0], woman)
-    return finished + list(make_skirt(woman.trunk_tree, center_y, human, armature, WAIST, HEM, loose=0.12, hips_at=0.50, flare=0.050))
+    return finished + list(make_skirt(woman.trunk_tree, center_y, human, armature, WAIST, hem, **skirt))
+
+
+def dress(human, armature):
+    return dress_woman(
+        human, armature, lambda woman: [make_loose_hair(woman), make_ponytail(woman)], HEM,
+        loose=0.12, hips_at=0.50, flare=0.050,
+    )
