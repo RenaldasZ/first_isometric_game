@@ -17,7 +17,7 @@ BOSS_BAR_SIZE = (0.62, 0.022)
 WOUND_SPEED = 0.3  # how fast the pale part of that bar follows the red one, screen heights per second
 HELP = (
     "WASD: eiti     Pelė: eiti, pulti, kalbėtis     Tarpas: pulti     "
-    "E: kalbėtis, imti, dirbti     Ratukas: priartinti"
+    "E: kalbėtis, imti, dirbti     Ratukas: priartinti     M: garsas"
 )
 
 

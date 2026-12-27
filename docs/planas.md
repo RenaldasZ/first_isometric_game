@@ -46,6 +46,8 @@ Po kiekvieno žingsnio žaidimas veikia, ir jį galima išbandyti.
 - [x] **7a. Kriauklė.** Po pergalės ciklopas pats nebegrįžta. Kas nori dar kartą su juo kovoti ir stiprėti,
       papučia į kriauklę ant kranto (klavišas E), ir jis vėl išlipa iš jūros. Keli gali jį kviesti kartu.
       Kol saloje yra ciklopas, net ir nugalėtas, jūra į kriauklę neatsako.
+- [x] **7c. Garsai.** Bangos, žuvėdros, laužas, žingsniai, darbai, kova, kriauklė, audra ir ciklopo riaumojimas.
+      Kuo toliau, tuo tyliau. Pakilus lygiui suskamba švelnus, lėtai išaugantis garsas, o visi kiti garsai trumpam pritilsta. Klavišas M garsus išjungia ir vėl įjungia. Muzikos dar nėra.
 - [ ] **7b. Silpnesni priešai**, su kuriais galima sustiprėti lengviau.
 - [ ] **8. Akmuo ir dovana.** Pakelti galima tik sustiprėjus. Dovana priklauso nuo daikto iš pintinės.
 - [ ] **9. Naktis ir banga.** Skyriaus pabaiga.

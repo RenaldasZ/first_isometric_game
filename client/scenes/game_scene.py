@@ -11,6 +11,7 @@ from client.core.network import Network
 from client.core.state import GameState
 from client.core.unit import Unit
 from client.scenes.aithra import Aithra
+from client.scenes.ambience import Ambience
 from client.scenes.cyclops_attack import CyclopsAttack
 from client.scenes.cyclops_effects import CyclopsEffects
 from client.scenes.garden_work import GardenWork
@@ -35,6 +36,7 @@ from client.world.house import House
 from client.world.island import Island
 from client.world.light import add_sun
 from client.world.shapes import to_3d
+from client.world.sounds import sounds
 from client.world.storm import Storm
 from client.world.textures import load_textures
 from client.world.tree import OliveTree
@@ -47,7 +49,8 @@ from shared.world import (
 )
 
 ATTACK_STANDSTILL = 0.4  # seconds the player stands still after starting an attack
-VIEW_DEPTH = 200  # tiles from the camera, which is 60 tiles away from the player
+CAMERA_DISTANCE = 60  # tiles from the player
+VIEW_DEPTH = 200  # tiles from the camera
 RETRY_DELAY = 2.0  # seconds
 SEES_ENEMY_AT = 5.0  # tiles; no arrow is needed any more
 FIGHT_VIEW = 0.5  # 0 = the camera looks at the player, 1 = at the enemy
@@ -90,6 +93,7 @@ class GameScene(Entity):
         load_fonts()
         load_textures()
         prepare_bodies()
+        sounds.load()
         self.island = Island()
         self.tree = OliveTree(TREE_TILE)
         self.house = House()
@@ -99,6 +103,7 @@ class GameScene(Entity):
         self.aithra = Aithra(on_talked=network.send_talk)
         self.storm = Storm()
         self.shake = CameraShake()
+        self.ambience = Ambience()
         self.effects: dict[str, CyclopsEffects] = {}
         self.attack = CyclopsAttack()
         self.fight_view = (0.0, 0.0)  # how far the camera moved from the player toward the enemy
@@ -202,6 +207,7 @@ class GameScene(Entity):
         self.state = GameState()
         self._match_characters_to_units()
         self.storm.stop()
+        sounds.stop()
         self.pointer.show(None)
         self.hover_marker.enabled = False
         if self.hud:
@@ -217,6 +223,9 @@ class GameScene(Entity):
 
     def input(self, key: str) -> None:
         if not self.hud:
+            return
+        if key == "m":
+            sounds.switch()
             return
         if self.aithra.is_talking:
             self.aithra.window.press(key)
@@ -316,6 +325,7 @@ class GameScene(Entity):
             self._show_xp(player)
             self._follow(player)
         self._show_effects()
+        self._sound_world()
         for cover in (self.tree, self.house):
             cover.refresh(player.position if player else None)
 
@@ -554,6 +564,12 @@ class GameScene(Entity):
             effects.refresh(self.glanced_at if self.attack.shows_sea or not player else player.position)
         self.shake.apply()
 
+    def _sound_world(self) -> None:
+        """Everything is as loud as if the listener stood in the middle of the picture."""
+        middle = camera.position + camera.forward * CAMERA_DISTANCE
+        self.ambience.refresh(middle, self.storm.strength)
+        sounds.refresh(middle)
+
     def _match_characters_to_units(self) -> None:
         """Add characters for new units and remove those of units who are gone."""
         for unit_id, character in list(self.characters.items()):
@@ -597,4 +613,4 @@ class GameScene(Entity):
 
     @staticmethod
     def _look_at(position: tuple[float, float]) -> None:
-        camera.position = to_3d(*position, height=0.8) - camera.forward * 60
+        camera.position = to_3d(*position, height=0.8) - camera.forward * CAMERA_DISTANCE

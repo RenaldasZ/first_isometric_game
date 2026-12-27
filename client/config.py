@@ -8,6 +8,7 @@ HERO_MODEL = ASSETS / "models" / "hero.glb"
 HEROINE_MODEL = ASSETS / "models" / "heroine.glb"
 AITHRA_MODEL = ASSETS / "models" / "aithra.glb"
 TEXTURES = ASSETS / "textures"
+SOUNDS = ASSETS / "sounds"
 FONTS = ASSETS / "fonts"
 
 WINDOW_SIZE = (1600, 900)

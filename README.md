@@ -44,6 +44,7 @@ To be another person on the same computer, use another key file: `python -m clie
 - **F**: eat the bread and cheese from Aithra, which heals you once; she gives more
 - **Space** (hold): attack the nearest enemy in reach. Run out of the red circle before the cyclops strikes the ground!
 - **Mouse wheel**: zoom
+- **M**: turn the sounds off or on
 
 ## Tests
 
@@ -106,6 +107,7 @@ client/
 │   ├── plants.py           # bushes, cypresses, flowers, leaves
 │   ├── tree.py             # olive tree in the middle of the map
 │   ├── light.py            # sun and shadows
+│   ├── sounds.py           # plays sounds, quieter from far away
 │   ├── storm.py            # dark light, rain and lightning while a cyclops is here
 │   ├── effects.py          # dust, drops, sparks, rings and a shaking camera
 │   ├── textures.py         # loads the pictures of grass, sand, stone and wood
@@ -119,6 +121,7 @@ client/
 ├── scenes/
 │   ├── game_scene.py       # connects everything, camera
 │   ├── aithra.py           # the woman by the olive tree
+│   ├── ambience.py         # waves, gulls, the campfire and the storm
 │   ├── cyclops_attack.py   # his coming from the sea and his last words
 │   ├── cyclops_effects.py  # what shakes, splashes and flies around him
 │   ├── garden_work.py      # which vegetable the player picks, and its way to the basket
@@ -138,7 +141,9 @@ assets/models/hero.glb      # model of the men and the cyclops, made by tools/co
 assets/models/heroine.glb   # model of the women, made by tools/convert_heroine.py
 assets/models/aithra.glb    # model of Aithra, made by the same script
 assets/textures/            # surfaces, made by tools/make_textures.py
+assets/sounds/              # made by tools/make_sounds.py, mostly from recordings of bigsoundbank.com (CC0)
 assets/fonts/               # Alegreya for reading, Cinzel for names and titles (free, OFL license)
+tools/make_sounds.py        # cuts the recordings; mixes the roar; makes the seashell, the storm and others from nothing
 tools/convert_hero.py       # Blender script (needs the MPFB extension too): Mixamo FBX -> game model
 tools/new_heads.py          # a head with a real face for the man
 tools/hero_outfit.py        # hair, beards and clothes

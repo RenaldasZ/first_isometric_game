@@ -6,13 +6,14 @@ from client.world.cleanup import destroy_all, set_enabled
 from client.world.effects import (
     DUST, SPARKS, SPLASH, STEP_DUST, STONES, CameraShake, DangerCircle, Flying, Wave,
 )
+from client.world.sounds import sounds
 from client.world.storm import Storm
 from client.world.terrain import WATER_LEVEL
 from shared.units import SLAM_DELAY, SLAM_REACH, distance
 
 CLUB_LANDS = 1.1  # tiles in front of him
 CHEST_FALLS = 0.6  # part of the way from his knees to his head
-STEP_LENGTH = 1.15  # tiles between two footprints
+FOOT_LANDS_AT = 0.55  # tiles in front of him
 FEELS_FROM, FEELS_UNTIL = 7.0, 26.0  # tiles: the shaking gets weaker with the distance
 
 
@@ -24,7 +25,7 @@ class CyclopsEffects:
         self.storm = storm
         self.shake = shake
         self.circle = DangerCircle(SLAM_REACH)
-        self.stepped_at = character.unit.position
+        self.seen_steps = character.steps_made
         self.seen_hp = character.unit.hp
         self.seen_roars = character.unit.roars_made
         self.is_slamming = False
@@ -44,16 +45,18 @@ class CyclopsEffects:
 
     def _step(self) -> None:
         """His steps do not shake the camera: for someone who runs it would look like a jerking picture."""
-        position = self.character.unit.position
-        if distance(position, self.stepped_at) < STEP_LENGTH:
+        if self.character.steps_made == self.seen_steps:
             return
-        self.stepped_at = position
-        place = Vec3(*self.character.position)
+        self.seen_steps = self.character.steps_made
+        place = self.character.position + self.character.forward * FOOT_LANDS_AT
         if place.y < WATER_LEVEL:
             place.y = WATER_LEVEL
             Flying(SPLASH, place)
+            Wave(place + Vec3(0, 0.03, 0), 2.4, 1.3, color.rgb(1, 1, 1), 0.6)
+            sounds.play("wade", place)
         else:
             Flying(STEP_DUST, place + Vec3(0, 0.1, 0))
+            sounds.play("boom", place, loudness=0.45, pitch=1.2)
 
     def _slam(self) -> None:
         character = self.character
@@ -75,6 +78,7 @@ class CyclopsEffects:
         Flying(STONES, hit + Vec3(0, 0.05, 0))
         Wave(place + Vec3(0, 0.05, 0), SLAM_REACH * 1.5, 0.5, color.rgb(1, 0.93, 0.78), 0.8)
         self.shake.add(strength * self.nearness)
+        sounds.play("boom", hit)
 
     def _roar(self) -> None:
         roars = self.character.unit.roars_made

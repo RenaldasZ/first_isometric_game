@@ -6,9 +6,11 @@ from ursina import Entity, camera, clamp, scene, time, window
 
 from client.world.cleanup import set_enabled
 from client.world.shaders import rain_shader
+from client.world.sounds import sounds
 
 GATHER_TIME = 3.5  # seconds
 LIGHTNING_PAUSE = (4.0, 10.0)
+THUNDER_DELAY = (0.2, 1.4)  # light is faster than sound
 
 
 class Storm:
@@ -45,6 +47,7 @@ class Storm:
 
     def flash(self) -> None:
         self.lightning = 1.0
+        sounds.play("thunder", loudness=random.uniform(0.5, 1.0), after=random.uniform(*THUNDER_DELAY))
 
     def _light_up(self) -> None:
         """All shaders of the world read these two numbers."""

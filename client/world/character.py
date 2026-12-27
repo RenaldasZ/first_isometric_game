@@ -1,4 +1,4 @@
-from math import acos, atan2, degrees, hypot, radians, sin, sqrt
+from math import acos, atan2, degrees, floor, hypot, radians, sin, sqrt
 
 from panda3d.core import TransparencyAttrib
 from ursina import Entity, Vec3, clamp, color, scene, time
@@ -13,6 +13,7 @@ from client.world.looks import look_of
 from client.world.name_tag import NameTag
 from client.world.shapes import ball, eyelid, foam, lit_shape, ring, to_3d
 from client.world.shell import ON_THE_STONE, make_shell
+from client.world.sounds import sounds
 from client.world.terrain import WATER_LEVEL, ground_height
 from shared.quests import BLOW_TIME, FOOD_HEALING, PICK_TIME, STROKE_TIME
 from shared.units import ROAR_TIME, SLAM_DELAY
@@ -42,6 +43,12 @@ SHAFT_TURNS = 900  # degrees per second at most, so the shaft never jumps to a n
 FOAM_RADIUS = 0.36  # around someone who wades
 SLAM_HITS_AT = 31 / 24  # seconds into its animation
 EYE_OPEN, EYE_ANGRY, EYE_CLOSED = -32, -12, 36  # degrees that the upper lid of a cyclops is turned
+FOOT_LANDS = {"run": 0.16, "walk": 0.33}  # part of the animation; the other foot lands half of it later
+BODY_LANDS = 0.55  # part of the fall of a player
+ROAR_SOUNDS = 0.45  # seconds: the mouth opens
+WHOOSH_PEAK = 0.13  # seconds into that sound
+LOW_WHOOSH = 0.6  # a club is slower than a pitchfork
+RAKE_SOUNDS = 0.35  # seconds into a stroke
 BLINK_EVERY, BLINK_TIME = 3.7, 0.16  # seconds
 HEALTH_BAR_TIME = 5.0  # seconds the HP bar stays after the last attack or wound
 
@@ -108,6 +115,8 @@ class Character(Entity):
         self.take_time = 99.0  # seconds since the pitchfork was taken
         self.was_armed = unit.is_armed
         self.attack_time = 99.0  # seconds since the last attack started
+        self.standing_foot = 0  # 0 or 1: which one landed last
+        self.steps_made = 0
         self.shaft_way = STANDING_SHAFT.normalized()
         self.attack_length = self.body.getDuration(self.look.attack) / self.attack_speed
         self._blend_animations()
@@ -232,10 +241,12 @@ class Character(Entity):
             self.seen_slams = self.unit.slams_made
             self.slam_time = 0.0
             self.body.play("slam")
+            self._sound_whoosh(SLAM_DELAY)
         if self.unit.roars_made != self.seen_roars:
             self.seen_roars = self.unit.roars_made
             self.roar_time = 0.0
             self.body.play("roar")
+            sounds.play("roar", self.position, after=ROAR_SOUNDS)
         if self.unit.is_armed and not self.was_armed:
             self.was_armed = True
             self.take_time = 0.0
@@ -246,18 +257,27 @@ class Character(Entity):
             self.rake_time = 99.0
             self.peace_time = 0.0
             self.body.play(self.look.attack)
+            self._sound_whoosh(self.unit.stats.strike_delay)
         if self.unit.strokes_made != self.seen_strokes:
             self.seen_strokes = self.unit.strokes_made
             self.rake_time = 0.0
             self.body.play("rake")
+            sounds.play("hay", self.position, after=RAKE_SOUNDS)
         if self.unit.picks_made != self.seen_picks:
             self.seen_picks = self.unit.picks_made
             self.pick_time = 0.0
             self.body.play("pick")
+            sounds.play("pull", self.position, after=PICK_HOLDS)
         if self.unit.blows_made != self.seen_blows:
             self.seen_blows = self.unit.blows_made
             self.blow_time = 0.0
             self.body.play("blow")
+            sounds.play("shell", self.position, after=SHELL_SOUNDS)
+
+    def _sound_whoosh(self, hits_after: float) -> None:
+        """Loudest just before the weapon hits. hits_after: seconds from now."""
+        pitch = LOW_WHOOSH if self.look.has_club else 1.0
+        sounds.play("whoosh", self.position, pitch=pitch, after=max(hits_after - WHOOSH_PEAK / pitch, 0))
 
     def _notice_damage(self) -> None:
         lost = self.seen_hp - self.unit.hp
@@ -265,6 +285,7 @@ class Character(Entity):
         if lost > 0:
             self.flash = 1.0
             self.peace_time = 0.0
+            sounds.play("hit", self.position)
             # Different sides, so the numbers of two fighters do not cover each other.
             is_player = self.unit.kind == "player"
             show_number(
@@ -273,6 +294,7 @@ class Character(Entity):
             )
         if lost <= -FOOD_HEALING / 4 and self.unit.level == self.seen_level:  # resting heals slower, so this was food
             show_number(self.position + Vec3(0, self.height * 0.8, 0), f"+{-lost}", HP_COLOR, side=0.9)
+            sounds.play("eat", self.position)
         self.flash = max(0.0, self.flash - time.dt * 5)
         self.body.setShaderInput("flash", max(self.flash, 0.2 if self.is_highlighted else 0.0))
 
@@ -283,6 +305,7 @@ class Character(Entity):
         self.name_tag.show_level(self.unit.level)
         ground = self.position + Vec3(0, 0.06, 0)
         Flying(GLORY, ground)
+        sounds.play("level_up", self.position)
         for delay in (0, 0.25):
             Wave(ground, 1.7, 0.9, color.hex(GOLD_COLOR), 0.9, delay=delay)
 
@@ -317,7 +340,10 @@ class Character(Entity):
             return
         if not self.fallen:
             self.body.play("die")
+        before = self.fallen
         self.fallen = min(1.0, self.fallen + time.dt / self.look.falls_in)
+        if before < BODY_LANDS <= self.fallen and not self.look.has_club:  # a cyclops: see cyclops_effects.py
+            sounds.play("fall", self.position)
 
     def _blend_animations(self) -> None:
         change = time.dt * 8
@@ -380,6 +406,20 @@ class Character(Entity):
         self.move_amount = _closer(self.move_amount, wanted, change)
         for move in self.moves:
             self.body.setPlayRate(self.move_rate * max(wanted, LAST_STEP_PACE), move)
+        self._notice_steps()
+
+    def _notice_steps(self) -> None:
+        """A step is made when a foot touches the ground, not when the character has moved far enough."""
+        move = self.moves[0]
+        passed = self.body.getCurrentFrame(move) / (self.body.getNumFrames(move) - 1)
+        foot = floor((passed - FOOT_LANDS[move]) * 2) % 2
+        if foot == self.standing_foot:
+            return
+        self.standing_foot = foot
+        if self.unit.is_moving and self.unit.is_alive:
+            self.steps_made += 1
+            if not self.look.has_club:  # those of a cyclops: see cyclops_effects.py
+                sounds.play("step", self.position)
 
     def _hold_weapon(self) -> None:
         set_enabled(self.weapon, self.unit.is_armed and self.take_time >= GRAB_TIME)

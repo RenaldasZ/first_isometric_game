@@ -6,6 +6,7 @@ from client.core.unit import Unit
 from client.story.conversations import CYCLOPS_CALLED, CYCLOPS_COMES, CYCLOPS_FALLS, Conversation
 from client.ui.conversation_window import ConversationWindow
 from client.world.cleanup import destroy_all
+from client.world.sounds import sounds
 
 FALLING_TIME = 1.3  # seconds from the last blow to the words: he is on his knees
 DEAF_TIME = 0.7  # the player still presses the keys of the fight
@@ -49,6 +50,7 @@ class CyclopsAttack:
             self._seen_id = enemy_id
             self._talk(CYCLOPS_COMES if quest.awaits_cyclops else CYCLOPS_CALLED, player)
             self.shows_sea = True
+            sounds.play("dread")
 
     def press(self, key: str) -> None:
         if time.monotonic() >= self._opened_at + DEAF_TIME:
