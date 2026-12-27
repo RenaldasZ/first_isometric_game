@@ -6,6 +6,7 @@ from client.core.unit import Unit
 from client.story.conversations import CYCLOPS_CALLED, CYCLOPS_COMES, CYCLOPS_FALLS, Conversation
 from client.ui.conversation_window import ConversationWindow
 from client.world.cleanup import destroy_all
+from client.world.sounds import sounds
 
 FALLING_TIME = 1.3  # seconds from the last blow to the words: he is on his knees
 DEAF_TIME = 0.7  # the player still presses the keys of the fight
@@ -15,7 +16,7 @@ class CyclopsAttack:
     def __init__(self) -> None:
         self.window: ConversationWindow | None = None
         self.shows_sea = False  # the camera looks at the cyclops, not at the player
-        self._seen_id: str | None = None  # the cyclops whose coming was already shown
+        self._seen: Unit | None = None  # the cyclops whose coming was already shown
         self._was_awaiting = False
         self._speaks_at: float | None = None
         self._opened_at = 0.0
@@ -44,11 +45,11 @@ class CyclopsAttack:
         if self._speaks_at and time.monotonic() >= self._speaks_at:
             self._speaks_at = None
             self._talk(CYCLOPS_FALLS, player)
-        enemy_id = next(iter(state.living_enemies), None)
-        if state.is_hunted and enemy_id != self._seen_id:
-            self._seen_id = enemy_id
+        if state.is_hunted and state.boss is not self._seen:
+            self._seen = state.boss
             self._talk(CYCLOPS_COMES if quest.awaits_cyclops else CYCLOPS_CALLED, player)
             self.shows_sea = True
+            sounds.play("dread")
 
     def press(self, key: str) -> None:
         if time.monotonic() >= self._opened_at + DEAF_TIME:

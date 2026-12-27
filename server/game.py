@@ -8,15 +8,17 @@ from contextlib import asynccontextmanager
 from litestar import Litestar, WebSocket
 from pydantic import BaseModel
 
+from server.herd import Herd
 from server.invasion import Invasion
 from server.messages import (
     AttackRequest, BlowRequest, CharacterInfo, CharactersEvent, CreateRequest, DeleteRequest,
-    EatRequest, HelloRequest, InitEvent, MoveEvent, MoveRequest, PickRequest, PlayRequest, ProgressEvent,
+    EatRequest, HeaveRequest, HelloRequest, InitEvent, MoveEvent, MoveRequest, PickRequest, PlayRequest, ProgressEvent,
     RakeRequest, RefusedEvent, Request, TakeRequest, TalkRequest,
 )
 from server.storage import NameTaken, SavedCharacter, Storage, TooManyCharacters
 from server.world import Unit, World
 from shared.levels import level_of
+from shared.quests import weapon_of
 
 logger = logging.getLogger(__name__)
 
@@ -56,6 +58,7 @@ class Game:
         self.storage = storage
         self.world = World()
         self.invasion = Invasion(self.world) if has_enemies else None
+        self.herd = Herd(self.world) if has_enemies else None
         self.connections: dict[WebSocket, Connection] = {}
 
     def leave(self, socket: WebSocket) -> None:
@@ -110,7 +113,7 @@ class Game:
         connection.send(CharactersEvent(characters=[
             CharacterInfo(
                 id=c.id, profile=c.profile, is_playing=c.id in self.world.units,
-                is_armed=c.quest.has_pitchfork, level=level_of(c.xp),
+                weapon=weapon_of(c.quest, c.profile), level=level_of(c.xp),
             )
             for c in self.storage.characters_of(connection.key)
         ]))
@@ -153,6 +156,9 @@ class Game:
             case RakeRequest():
                 if self.world.rake(unit, request.pile, time.monotonic()):
                     self._save_progress(connection, unit)
+            case HeaveRequest():
+                if self.world.heave(unit, time.monotonic()):
+                    self._save_progress(connection, unit)
             case BlowRequest():
                 if self.invasion:
                     self.invasion.call(unit, time.monotonic())
@@ -174,6 +180,7 @@ class Game:
         """Everything that happens by itself."""
         self.world.tick(now)
         winners = self.invasion.think(now) if self.invasion else []
+        winners += self.herd.think(now) if self.herd else []
         self._send_events()
         for connection in self.connections.values():
             if connection.unit and connection.unit in winners:

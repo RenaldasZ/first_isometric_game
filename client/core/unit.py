@@ -3,8 +3,8 @@ from dataclasses import replace
 from math import hypot, sqrt
 
 from shared.profile import Profile
-from shared.units import Kind, Stats, is_enraged, stats_of
-from shared.world import DIRECTION_VECTORS, PITCHFORK_TILE, SHELL_TILE, Direction, Tile
+from shared.units import GIFTS, Kind, Stats, Weapon, is_enraged, stats_of
+from shared.world import DIRECTION_VECTORS, HEAVE_TILE, PITCHFORK_TILE, SHELL_TILE, Direction, Tile
 
 NEXT_STEP_DISTANCE = 0.5  # tiles left to walk when the next step may already be chosen
 SLOWEST_PACE = 0.2  # of the full speed, at the very end of the way
@@ -22,15 +22,15 @@ class Unit:
 
     def __init__(
         self, tile: Tile, direction: Direction = "down", kind: Kind = "player",
-        hp: int | None = None, profile: Profile | None = None, is_armed: bool = True,
+        hp: int | None = None, profile: Profile | None = None, weapon: Weapon | None = "pitchfork",
         max_hp: int | None = None, level: int = 1,
     ) -> None:
         """max_hp is only needed for someone who is stronger than others of the same kind."""
         self.kind = kind
         self.profile = profile
-        self.is_armed = is_armed  # new players have empty hands
+        self.weapon = weapon  # new players have empty hands
         self.level = level
-        self.stats: Stats = stats_of(kind, profile, level)
+        self.stats: Stats = stats_of(kind, profile, level, weapon)
         if max_hp:
             self.stats = replace(self.stats, max_hp=max_hp)
         self.hp = self.stats.max_hp if hp is None else hp
@@ -38,9 +38,12 @@ class Unit:
         self.position: tuple[float, float] = tile
         self.looks_toward: tuple[float, float] = DIRECTION_VECTORS[direction]
         self.attacks_made = 0  # the drawn character plays an attack whenever this grows
+        self.attack_distance = 0.0  # tiles to whoever is attacked
         self.strokes_made = 0  # the same, but for peaceful work with the pitchfork
         self.picks_made = 0  # and for pulling out vegetables
         self.blows_made = 0  # and for blowing into the seashell
+        self.heaves_made = 0  # and for trying to lift the stone
+        self.lifts_made = 0  # and for really lifting it
         self.came_for: set[str] = set()  # ids of the players for whom a cyclops came
         self.slams_made = 0  # and for what only a cyclops does
         self.roars_made = 0
@@ -50,6 +53,10 @@ class Unit:
     @property
     def is_alive(self) -> bool:
         return self.hp > 0
+
+    @property
+    def is_armed(self) -> bool:
+        return self.weapon is not None
 
     @property
     def is_enraged(self) -> bool:
@@ -74,6 +81,7 @@ class Unit:
 
     def attack(self, target: "Unit") -> None:
         self.look_at(target)
+        self.attack_distance = hypot(target.position[0] - self.position[0], target.position[1] - self.position[1])
         self.attacks_made += 1
 
     def rake(self, tile: Tile) -> None:
@@ -88,13 +96,24 @@ class Unit:
         self._look_toward(SHELL_TILE)
         self.blows_made += 1
 
+    def heave(self) -> None:
+        self._look_toward((HEAVE_TILE[0], HEAVE_TILE[1] - 1))
+        self.heaves_made += 1
+
+    def lift(self) -> None:
+        """Lift the stone and take the gift from under it."""
+        self._look_toward((HEAVE_TILE[0], HEAVE_TILE[1] - 1))
+        self.weapon = GIFTS[self.profile.keepsake]
+        self.stats = stats_of(self.kind, self.profile, self.level, self.weapon)
+        self.lifts_made += 1
+
     def take_pitchfork(self) -> None:
         self._look_toward(PITCHFORK_TILE)
-        self.is_armed = True
+        self.weapon = "pitchfork"
 
     def reach_level(self, level: int, hp: int) -> None:
         self.level = level
-        self.stats = stats_of(self.kind, self.profile, level)
+        self.stats = stats_of(self.kind, self.profile, level, self.weapon)
         self.hp = hp
 
     def look_at(self, other: "Unit") -> None:

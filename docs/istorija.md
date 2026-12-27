@@ -121,7 +121,7 @@ Ciklopas neatsako.
 >
 > **Tu:** O jei akmens nepakelsiu?
 >
-> **Aitra:** Tada liksi čia, su manimi. Kiekvieną vakarą meldžiu, kad nepakeltum.
+> **Aitra:** Tada liksi čia, su manimi. Kiekvieną vakarą meldžiu, kad nepakeltum. Jis guli salos vakaruose. Eik, jei jau nusprendei.
 
 *Ant kranto guli kriauklė. Į ją papūtus jūra atsiliepia, ir ciklopas grįžta. Mituose į kriauklę pučia Tritonas,
 Poseidono sūnus. **[mitas]** Žaidėjas dar nežino, kodėl jūra klauso ir jo.*
@@ -130,7 +130,26 @@ Poseidono sūnus. **[mitas]** Žaidėjas dar nežino, kodėl jūra klauso ir jo.
 >
 > **Aitra:** Jūros. Papūsk, ir ji atsilieps. Tik nežinia kuo.
 
-**5. Akmuo.** Iš pradžių akmuo nepajuda. Reikia sustiprėti: kautis ir kelti lygį.
+**5. Akmuo.** Ant akmens iškaltas Poseidono trišakis. **[mūsų]** Iš pradžių akmuo nepajuda.
+
+> **Tu:** Akmuo nė nekrustelėjo.
+>
+> **Aitra:** Tesėjui irgi. Pirmąkart jis grįžo piktas ir atsigulė be vakarienės.
+>
+> **Tu:** Tai kaip jis jį pakėlė?
+>
+> **Aitra:** Kovojo. Krito ir vėl kėlėsi. O akmuo laukė. Kai sustiprėsi, pajudės.
+> Tik neskubėk. Man ramiau, kol jis guli.
+
+*Reikia sustiprėti: kautis ir kelti lygį.*
+
+> **Aitra:** Pietų pievose atsirado šernai. Čia jų niekada nebuvo.
+>
+> **Tu:** Tai iš kur jie?
+>
+> **Aitra:** Kažkas atsiuntė. **[mūsų]**
+
+*Šernus siunčia Arėjas, bet žaidėjas tai supranta tik vėliau.*
 
 **6. Dovana.** Akmuo pakyla. Tesėjas po juo rado kardą, o tu randi dovaną, skirtą būtent tau.
 Šalia akmenyje išraižyta: *„Plaukiu į Kretą. Neikit paskui mane. T.“*
@@ -138,7 +157,22 @@ Tą naktį jūra pakyla ir nuneša tave į tolimą mišką.
 
 > **Balsas iš bangų:** Dar vienas.
 
-*Kiekvienas žaidėjas akmenį pakelia pats, todėl vėliau čia galima duoti skirtingus ginklus.*
+*Kiekvienas žaidėjas akmenį pakelia pats, o ginklas priklauso nuo daikto iš pintinės:*
+
+| Daiktas | Ginklas | Kodėl jis |
+|---|---|---|
+| **Kriauklė** | Trišakis | Tritonas, Poseidono sūnus, turi ir kriauklę, ir trišakį. **[mitas]** |
+| **Inkaro skeveldra** | Dviašmenis kirvis | Kretos ženklas: ten išplaukė Tesėjas |
+| **Žuvėdros plunksna** | Du trumpi kalavijai | Lengvi kaip sparnai. **[mūsų]** |
+
+> **Tu:** Akmuo pakilo.
+>
+> **Aitra:** *(ilgai žiūri į ginklą)* Tesėjui tėvas paliko kardą. Tau – ką kita. Vadinasi, jis tave pažįsta.
+>
+> **Tu:** Po akmeniu įrašas. Tesėjas išplaukė į Kretą.
+>
+> **Aitra:** Žinau. Kas vakarą ieškau jo burės.
+> Dabar ir tu galėsi išplaukti. Tik ne šiandien. Pirma išmok šitą laikyti.
 
 ## 2 skyrius. Miškas
 
@@ -192,5 +226,4 @@ Sprendimas: Poseidono **sūkuriai** nuneša ne tik į kitą vietą, bet ir į ki
 1. Ar paprastas ciklopas miršta, ar pabėga? Žaidime jis grįžta tik tada, kai kas nors papučia į kriauklę.
 2. Kas yra tikroji žaidėjo motina? Tai gali būti paslaptis, kuri paaiškėja vėliau.
 3. Kokias galias ir kada duoda Poseidonas?
-4. Kokias dovanas galima rasti po akmeniu?
-5. Kas yra 9 skyriuje?
+4. Kas yra 9 skyriuje?

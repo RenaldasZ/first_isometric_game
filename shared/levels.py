@@ -5,7 +5,8 @@ FIRST_STEP = 100  # experience from level 1 to 2; every next step is longer by t
 VEGETABLE_XP = 10  # for each one
 PILE_XP = 10  # for each gathered pile of hay
 CYCLOPS_XP = 200  # for everyone who has really fought with him, however many they are
-FAIR_SHARE = 0.1  # of his HP; whoever took away less than this gets a smaller part of the experience
+BOAR_XP = 30  # the same for a wild boar
+FAIR_SHARE = 0.1  # of its HP; whoever took away less than this gets a smaller part of the experience
 
 HP_PER_LEVEL = 12
 DAMAGE_PER_LEVEL = 2
@@ -16,10 +17,10 @@ def xp_for(level: int) -> int:
     return FIRST_STEP * level * (level - 1) // 2
 
 
-def xp_for_fight(damage: int, max_hp: int) -> int:
-    """The reward of a player who took away this many of the cyclops's HP."""
+def xp_for_fight(damage: int, max_hp: int, reward: int = CYCLOPS_XP) -> int:
+    """What a player gets who took away this many of the enemy's HP."""
     part = damage / (max_hp * FAIR_SHARE)
-    return max(1, round(CYCLOPS_XP * min(part, 1)))
+    return max(1, round(reward * min(part, 1)))
 
 
 def level_of(xp: int) -> int:

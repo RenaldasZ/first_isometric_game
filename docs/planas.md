@@ -46,10 +46,18 @@ Po kiekvieno žingsnio žaidimas veikia, ir jį galima išbandyti.
 - [x] **7a. Kriauklė.** Po pergalės ciklopas pats nebegrįžta. Kas nori dar kartą su juo kovoti ir stiprėti,
       papučia į kriauklę ant kranto (klavišas E), ir jis vėl išlipa iš jūros. Keli gali jį kviesti kartu.
       Kol saloje yra ciklopas, net ir nugalėtas, jūra į kriauklę neatsako.
-- [ ] **7b. Silpnesni priešai**, su kuriais galima sustiprėti lengviau.
-- [ ] **8. Akmuo ir dovana.** Pakelti galima tik sustiprėjus. Dovana priklauso nuo daikto iš pintinės.
+- [x] **7c. Garsai.** Bangos, žuvėdros, laužas, žingsniai, darbai, kova, kriauklė, audra ir ciklopo riaumojimas.
+      Kuo toliau, tuo tyliau. Pakilus lygiui suskamba švelnus, lėtai išaugantis garsas, o visi kiti garsai trumpam pritilsta. Klavišas M garsus išjungia ir vėl įjungia. Muzikos dar nėra.
+- [x] **7d. Sunkus akmuo.** Po pokalbio apie tėvą Aitra pasako, kur jis guli: salos vakaruose. Ant jo iškaltas trišakis.
+      Žaidėjas bando pakelti (klavišas E), bet akmuo nė nekrusteli. Tada Aitra pataria sustiprėti.
+- [x] **7b. Šernai.** Pietų pievose ganosi penki. Patys nepuola. Sužeistas šernas kasa koja žemę ir bėga tiesiai: žingtelėk į šoną, ir jis apsvaigs. Po 30 patirties už kiekvieną.
+- [x] **8. Akmuo pakyla.** Nuo 4 lygio. Iš po jo kyla šviesa ir trišakis: stipresnis už šakes ir siekia toliau (beveik 3 langelius).
+      Perskaitęs Tesėjo įrašą, žaidėjas dovaną parodo Aitrai. Akmuo nukrenta atgal, nes kiekvienas jį pakelia pats.
+- [ ] **8a. Kiti du ginklai.** Dovana priklauso nuo daikto iš pintinės: kriauklei – trišakis, inkarui – dviašmenis kirvis,
+      plunksnai – du trumpi kalavijai. Kol jų nėra, trišakį gauna visi.
+- [ ] **8b. Šernų vadas.** Didelis šernas, su kuriuo išbandomas naujas ginklas.
 - [ ] **9. Naktis ir banga.** Skyriaus pabaiga.
 
 ## Ką dar reikia sutarti
 
-- **Silpnesni priešai.** Kas jie? Siūlymas: šernai, kuriuos į salą siunčia Arėjas.
+- **Šernai.** Juos siunčia Arėjas, bet žaidėjas tai sužino tik vėliau. Aitra sako tik tiek: „Kažkas atsiuntė.“

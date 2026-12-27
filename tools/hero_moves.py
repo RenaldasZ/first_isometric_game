@@ -1,5 +1,5 @@
 """What the hero and the heroine can do: stand, run, pull out vegetables, take the pitchfork,
-rake hay, fight and fall.
+rake hay, blow into the seashell, lift a heavy stone, fight and fall.
 
 Used by convert_hero.py and convert_heroine.py inside Blender. See hero_poses.py for what the numbers mean.
 """
@@ -60,6 +60,45 @@ SHELL_KEYS = {
     1: dict(WITH_SHELL, left=LEFT_HANGS), 10: REACH_SHELL, 12: HOLD_SHELL, 23: BLOW_SHELL,
     34: dict(BLOW_SHELL, lean=-11, nod=-14), 45: BLOW_SHELL, 56: HOLD_SHELL, 58: REACH_SHELL,
     68: dict(WITH_SHELL, left=LEFT_HANGS),
+}
+
+# Trying to lift the heavy stone. First the right hand leans the pitchfork on the stone: LEANING_FORK in
+# client/world/character.py says how it stands there. The stone does not know how tall somebody is.
+AT_FORK = (-0.50, 0.98, 0.33)
+UNDER_STONE = {"left": (0.27, 0.55, 0.50), "right": (-0.27, 0.55, 0.50)}
+WITH_STONE = dict(REST, right=STAFF_HAND, grips=0, left_out=0, right_out=0)
+LEAN_FORK = dict(WITH_STONE, hips=(0, -0.03, 0.03), lean=8, nod=10, right=AT_FORK)
+CROUCH = dict(WITH_STONE, **UNDER_STONE, hips=(0, -0.44, 0.06), lean=58, nod=34, grips=1,
+              left_foot=(0.07, 0, 0.14), right_foot=(-0.07, 0, -0.12), right_heel=16, left_out=10, right_out=14)
+STRAIN = dict(CROUCH, hips=(0, -0.38, 0.03), lean=58, nod=26)
+STRAIN_MORE = dict(CROUCH, hips=(0, -0.35, 0.01), lean=58, nod=18, right_heel=22)
+TIRED = dict(WITH_STONE, hips=(0, -0.05, -0.02), lean=20, nod=32, left=(0.30, 0.86, 0.20), right=(-0.32, 0.88, 0.20),
+             left_foot=(0.04, 0, 0.08), right_foot=(-0.04, 0, -0.06))
+STONE_KEYS = {
+    1: WITH_STONE, 9: LEAN_FORK, 11: LEAN_FORK, 21: CROUCH, 29: STRAIN, 40: STRAIN_MORE, 45: STRAIN, 56: STRAIN_MORE,
+    60: CROUCH, 69: TIRED, 75: TIRED, 81: LEAN_FORK, 82: LEAN_FORK, 88: WITH_STONE,
+}
+
+# Really lifting it: the same beginning, then the stone goes up and over, and the gift rises from the ground.
+# The game moves the stone together with the hands, see client/scenes/heavy_stone.py.
+UP_STONE = {"left": (0.27, 0.84, 0.52), "right": (-0.27, 0.84, 0.52)}
+HIGH_STONE = {"left": (0.27, 1.20, 0.50), "right": (-0.27, 1.20, 0.50)}
+OVER_STONE = {"left": (0.25, 1.50, 0.62), "right": (-0.25, 1.50, 0.62)}
+LIFTING = {
+    frame: dict(key, gift=0) for frame, key in STONE_KEYS.items() if frame <= 45
+}
+RISE = dict(LIFTING[45], **UP_STONE, hips=(0, -0.20, 0.04), lean=36, nod=16, right_heel=22)
+STAND_UP = dict(LIFTING[45], **HIGH_STONE, hips=(0, -0.06, 0.08), lean=8, nod=-4, right_heel=20)
+PUSH_OVER = dict(LIFTING[45], **OVER_STONE, hips=(0, -0.05, 0.16), lean=12, nod=-14, right_heel=32)
+AMAZED = dict(LIFTING[1], left=(0.36, 0.90, 0.20), right=(-0.38, 0.92, 0.20), hips=(0, -0.02, -0.03), lean=-2, nod=14,
+              left_foot=(0.04, 0, 0.08), right_foot=(-0.04, 0, -0.06))
+GIFT_PLACE = (-0.24, 1.12, 0.56)  # where the hand takes it; the same for everyone
+REACH_GIFT = dict(AMAZED, right=GIFT_PLACE, left=(0.33, 0.85, 0.12), hips=(0, -0.03, 0.05), lean=8, nod=8, right_heel=8)
+TAKE_GIFT = dict(REACH_GIFT, gift=1)
+RAISE_GIFT = dict(TAKE_GIFT, right=(-0.32, 1.66, 0.16), left=(0.42, 0.92, 0.10), hips=(0, 0, 0), lean=-6, nod=-20, right_heel=0)
+LIFT_KEYS = LIFTING | {
+    54: dict(LIFTING[40], lean=60), 72: RISE, 86: STAND_UP, 97: PUSH_OVER, 101: PUSH_OVER, 114: AMAZED, 134: AMAZED,
+    146: REACH_GIFT, 150: TAKE_GIFT, 166: RAISE_GIFT, 180: RAISE_GIFT, 197: dict(LIFTING[1], gift=1),
 }
 
 
@@ -173,8 +212,36 @@ def make_moves(
         way = poser.thumb_way("Left").lerp((lips - place).normalized(), min(hands["closed"] / 0.6, 1))
         poser.put_hand("Left", place, tuple(way), elbow, hands["closed"], thumb=1)
 
-    # The pitchfork by the house stands in the same place for everyone, whatever their size.
+    def hold_stone(hands):
+        """The fingers go under its edge, the palms look up."""
+        for side, way, thumb in (("Left", (1, 0, 0), 1), ("Right", (-1, 0, 0), 1)):
+            place = Vector(hands[side.lower()])
+            elbow = (0.55 if side == "Left" else -0.55, -0.3, -0.8)
+            poser.put_hand(side, place, elbow=elbow)
+            way = poser.thumb_way(side).lerp(Vector(way), hands["grips"])
+            poser.put_hand(side, place, tuple(way), elbow, 0.35 * hands["grips"], thumb)
+
+    def lift_stone(hands):
+        """Until the gift is there, both hands belong to the stone."""
+        gift = hands.pop("gift")
+        hold_stone(hands)
+        if gift > 0:
+            poser.put_hand("Right", hands["right"], elbow=(-0.5, -0.6, -0.6))
+            way = poser.thumb_way("Right").lerp(Vector(UPRIGHT), gift)
+            poser.put_hand("Right", hands["right"], tuple(way), (-0.5, -0.6, -0.6), gift, thumb=1)
+
+    # What does not belong to the body stands in the same place for everyone, whatever their size.
     touch = tuple(value / poser.share for value in TOUCH)
+    fixed = {
+        AT_FORK, GIFT_PLACE, *UNDER_STONE.values(), *UP_STONE.values(), *HIGH_STONE.values(), *OVER_STONE.values(),
+    }
+
+    def for_this_size(keys):
+        return {
+            frame: {k: tuple(v / poser.share for v in value) if value in fixed else value for k, value in key.items()}
+            for frame, key in keys.items()
+        }
+
     return {
         "idle": stand_like_recorded(poser, "idle", lambda phase: None),
         "idle_armed": stand_like_recorded(poser, "idle_armed", lambda phase: hold_staff()),
@@ -185,5 +252,7 @@ def make_moves(
         "take": hero_work.take(poser, touch, STAFF_HAND, LEFT_HANGS),
         "pick": hero_work.pick(poser),
         "blow": poser.make("blow", SHELL_KEYS, hold_shell),
+        "heave": poser.make("heave", for_this_size(STONE_KEYS), hold_stone),
+        "lift": poser.make("lift", for_this_size(LIFT_KEYS), lift_stone),
         "die": die(poser),
     }

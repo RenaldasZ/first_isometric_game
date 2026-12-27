@@ -5,7 +5,7 @@ from pydantic import BaseModel, Field, TypeAdapter, field_validator
 
 from shared.profile import Profile, is_good_name
 from shared.quests import Quest
-from shared.units import Kind
+from shared.units import Kind, Weapon
 from shared.world import HAY_TILES, VEGETABLES, Direction, Tile
 
 
@@ -85,6 +85,12 @@ class BlowRequest(BaseModel):
     type: Literal["blow"]
 
 
+class HeaveRequest(BaseModel):
+    """Try to lift the heavy stone."""
+
+    type: Literal["heave"]
+
+
 class RakeRequest(BaseModel):
     """One stroke with the pitchfork at a pile of hay."""
 
@@ -95,7 +101,7 @@ class RakeRequest(BaseModel):
 Request = (
     HelloRequest | CreateRequest | PlayRequest | DeleteRequest
     | MoveRequest | AttackRequest | TalkRequest | TakeRequest | RakeRequest | PickRequest | EatRequest
-    | BlowRequest
+    | BlowRequest | HeaveRequest
 )
 request_parser: TypeAdapter[Request] = TypeAdapter(Request)
 
@@ -106,7 +112,7 @@ class CharacterInfo(BaseModel):
     id: str  # its unit in the game has the same id
     profile: Profile
     is_playing: bool  # in the game right now, in another window
-    is_armed: bool
+    weapon: Weapon | None
     level: int
 
 
@@ -131,7 +137,7 @@ class UnitInfo(BaseModel):
     hp: int
     max_hp: int
     profile: Profile | None = None  # only players have one
-    is_armed: bool  # new players have empty hands
+    weapon: Weapon | None = None  # new players have empty hands; enemies do not need it
     level: int = 1  # enemies do not have levels
     came_for: set[str] = set()  # the players for whom a cyclops came
 
@@ -171,6 +177,7 @@ class MoveEvent(BaseModel):
     id: str
     position: Tile
     direction: Direction
+    runs: bool = False  # only boars both walk and run
 
 
 class AttackEvent(BaseModel):
@@ -193,6 +200,39 @@ class RoarEvent(BaseModel):
     id: str
 
 
+class ScrapeEvent(BaseModel):
+    """An angry boar turns to a player and scrapes the ground."""
+
+    type: Literal["scrape"] = "scrape"
+    id: str
+    target_id: str
+
+
+class ChargeEvent(BaseModel):
+    """In a moment the boar will run straight to this tile."""
+
+    type: Literal["charge"] = "charge"
+    id: str
+    end: Tile
+
+
+class GoreEvent(BaseModel):
+    """A running boar has hit a player with its tusks and stopped."""
+
+    type: Literal["gore"] = "gore"
+    id: str
+    target_id: str
+    position: Tile
+
+
+class DazeEvent(BaseModel):
+    """A boar has missed. It stands dizzy at the end of its way."""
+
+    type: Literal["daze"] = "daze"
+    id: str
+    position: Tile
+
+
 class HuntEvent(BaseModel):
     """More players are waiting for a cyclops who is still in the sea, so he comes for them too."""
 
@@ -205,6 +245,20 @@ class BlowEvent(BaseModel):
     """A player blows into the seashell."""
 
     type: Literal["blow"] = "blow"
+    id: str
+
+
+class HeaveEvent(BaseModel):
+    """A player tries to lift the heavy stone."""
+
+    type: Literal["heave"] = "heave"
+    id: str
+
+
+class LiftEvent(BaseModel):
+    """A player lifts the heavy stone and takes the gift from under it."""
+
+    type: Literal["lift"] = "lift"
     id: str
 
 

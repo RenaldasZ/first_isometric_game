@@ -82,7 +82,7 @@ class MoveControls:
     def _follow_target(self, player: Unit) -> None:
         if not self.target.is_alive:
             self.reset()
-        elif in_reach(player.kind, player.tile, self.target.tile):
+        elif in_reach(player.stats, player.tile, self.target.tile):
             self._path = []
             self._goal = None
         else:

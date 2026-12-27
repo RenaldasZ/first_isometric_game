@@ -156,6 +156,7 @@ class CharacterCreator(CharacterPanel):
             self.text(name, y + 0.055, 1.1, x=x, font=TITLE_FONT)
             self.text(quote, y + 0.012, 0.9, QUIET_COLOR, x)
             self.text(_bonus_text(keepsake), y - 0.022, 0.9, color.hex(GOLD_COLOR), x)
+        self.text("Rinkis ramiai: vėliau jis nulems dar kai ką.", -0.277, 0.9, QUIET_COLOR)
         self.button("Toliau", (0.23, -0.38), (0.24, 0.07), self._go_on, is_main=True)
 
     def _show_name(self) -> None:

@@ -10,7 +10,7 @@ CYCLOPS = "Ciklopas"
 
 Conversation = tuple[tuple[str, str], ...]
 
-# What Aithra says while the morning's work is not finished: shared/quests.py explains the stages.
+# What Aithra says at every stage of the story: shared/quests.py explains the stages.
 AITHRA_TASK: dict[Stage, Conversation] = {
     "new": (
         (AITHRA, "Vėl nakvojai prie jūros. Lygiai kaip Tesėjas."),
@@ -51,8 +51,37 @@ AITHRA_TASK: dict[Stage, Conversation] = {
         (AITHRA, "Jis jums visiems tas pats. Daugiau pasakys akmuo, ne aš."),
         (HERO, "O jei akmens nepakelsiu?"),
         (AITHRA, "Tada liksi čia, su manimi. Kiekvieną vakarą meldžiu, kad nepakeltum."),
+        (AITHRA, "Jis guli salos vakaruose. Eik, jei jau nusprendei."),
+    ),
+    "told": (
+        (AITHRA, "Akmuo salos vakaruose. Jis niekur nedings. Kaip ir tavo klausimai."),
+    ),
+    "tried": (
+        (HERO, "Akmuo nė nekrustelėjo."),
+        (AITHRA, "Tesėjui irgi. Pirmąkart jis grįžo piktas ir atsigulė be vakarienės."),
+        (HERO, "Tai kaip jis jį pakėlė?"),
+        (AITHRA, "Kovojo. Krito ir vėl kėlėsi. O akmuo laukė."),
+        (AITHRA, "Kai sustiprėsi, pajudės. Tik neskubėk. Man ramiau, kol jis guli."),
+        (AITHRA, "Ir dar. Pietų pievose atsirado šernai. Čia jų niekada nebuvo."),
+        (HERO, "Tai iš kur jie?"),
+        (AITHRA, "Kažkas atsiuntė. Kai šernas kasa koja žemę, trauk į šoną."),
+    ),
+    "lifted": (
+        (HERO, "Akmuo pakilo."),
+        (AITHRA, "(ilgai žiūri į ginklą tavo rankoje)"),
+        (AITHRA, "Tesėjui tėvas paliko kardą. Tau – ką kita. Vadinasi, jis tave pažįsta."),
+        (HERO, "Po akmeniu įrašas. Tesėjas išplaukė į Kretą."),
+        (AITHRA, "Žinau. Kas vakarą ieškau jo burės."),
+        (AITHRA, "Dabar ir tu galėsi išplaukti. Tik ne šiandien. Pirma išmok šitą laikyti."),
     ),
 }
+
+# Carved under the heavy stone.
+UNDER_THE_STONE: Conversation = (
+    ("Įrašas po akmeniu", "„Plaukiu į Kretą. Neikit paskui mane. T.“"),
+    (HERO, "Tesėjau... Tai štai kur tu."),
+    (HERO, "O čia palikta man. Lyg kas būtų žinojęs mano ranką."),
+)
 
 # While a cyclops is on the island.
 AITHRA_AFRAID: Conversation = (
@@ -80,6 +109,11 @@ AITHRA_FOOD: Conversation = (
 
 # When there is no work, she says one of these, in turn.
 AITHRA_LATER: tuple[Conversation, ...] = (
+    (
+        (HERO, "Kas galėjo atsiųsti šernus?"),
+        (AITHRA, "(pažiūri į dangų, ne į jūrą)"),
+        (AITHRA, "Jie bėga tik tiesiai. Trauk į šoną ir smok, kol apsvaigę."),
+    ),
     (
         (HERO, "Kieno ta kriauklė ant kranto?"),
         (AITHRA, "Jūros. Papūsk, ir ji atsilieps. Tik nežinia kuo."),

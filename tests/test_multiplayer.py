@@ -107,7 +107,7 @@ class ServerTest(unittest.TestCase):
 class ClientStateTest(unittest.TestCase):
     def setUp(self):
         self.state = GameState()
-        me = {"kind": "player", "position": [5, 5], "direction": "down", "hp": 100, "is_armed": True}
+        me = {"kind": "player", "position": [5, 5], "direction": "down", "hp": 100, "weapon": "pitchfork"}
         self.state.apply_message({"type": "init", "client_id": "me", "units": {"me": me}, "quest": NEW_QUEST, "xp": 0})
 
     def reply(self, x, y):
@@ -140,7 +140,7 @@ class ClientStateTest(unittest.TestCase):
         self.assertTrue(self.state.quest.can_rake(0))
 
     def test_others_are_seen_raking(self):
-        friend = {"kind": "player", "position": [22, 28], "direction": "up", "hp": 100, "is_armed": False}
+        friend = {"kind": "player", "position": [22, 28], "direction": "up", "hp": 100, "weapon": None}
         self.state.apply_message({"type": "spawn", "id": "friend", **friend})
         self.state.apply_message({"type": "rake", "id": "friend", "pile": 0})
         unit = self.state.units["friend"]
@@ -148,7 +148,7 @@ class ClientStateTest(unittest.TestCase):
 
     def test_others_are_seen_picking_vegetables(self):
         (x, y), _ = VEGETABLES[0]
-        friend = {"kind": "player", "position": [x, y + 1], "direction": "down", "hp": 100, "is_armed": False}
+        friend = {"kind": "player", "position": [x, y + 1], "direction": "down", "hp": 100, "weapon": None}
         self.state.apply_message({"type": "spawn", "id": "friend", **friend})
         self.state.apply_message({"type": "pick", "id": "friend", "vegetable": 0})
         unit = self.state.units["friend"]
@@ -156,7 +156,7 @@ class ClientStateTest(unittest.TestCase):
 
     def test_a_friend_takes_the_pitchfork(self):
         friend = {"kind": "player", "position": [24, 19], "direction": "up", "hp": 100}
-        self.state.apply_message({"type": "spawn", "id": "friend", **friend, "is_armed": False})
+        self.state.apply_message({"type": "spawn", "id": "friend", **friend, "weapon": None})
         self.assertFalse(self.state.units["friend"].is_armed)
         self.state.apply_message({"type": "armed", "id": "friend"})
         self.assertTrue(self.state.units["friend"].is_armed)
@@ -166,7 +166,7 @@ class ClientStateTest(unittest.TestCase):
         self.assertFalse(self.state.player.is_alive)
         self.state.apply_message({
             "type": "spawn", "id": "me", "kind": "player", "position": [5, 5],
-            "direction": "down", "hp": 100, "is_armed": True,
+            "direction": "down", "hp": 100, "weapon": "pitchfork",
         })
         self.assertTrue(self.state.player.is_alive)
 

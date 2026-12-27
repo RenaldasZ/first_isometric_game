@@ -6,17 +6,17 @@ from dataclasses import dataclass, field, replace
 from pydantic import BaseModel
 
 from server.messages import (
-    ArmedEvent, AttackEvent, BlowEvent, HpEvent, HuntEvent, LeaveEvent, LevelEvent, MoveEvent, PickEvent,
-    RakeEvent, RoarEvent, SlamEvent, SpawnEvent, UnitInfo,
+    ArmedEvent, AttackEvent, BlowEvent, ChargeEvent, DazeEvent, GoreEvent, HeaveEvent, HpEvent, HuntEvent,
+    LeaveEvent, LevelEvent, LiftEvent, MoveEvent, PickEvent, RakeEvent, RoarEvent, ScrapeEvent, SlamEvent, SpawnEvent, UnitInfo,
 )
 from shared.levels import PILE_XP, VEGETABLE_XP, level_of
 from shared.profile import Profile
 from shared.quests import (
-    BLOW_TIME, FOOD_HEALING, PICK_TIME, STROKE_TIME, Quest, can_reach_pile, can_reach_shell,
-    can_take_pitchfork, can_talk, picking_place,
+    BLOW_TIME, FOOD_HEALING, HEAVE_TIME, LIFT_TIME, PICK_TIME, STROKE_TIME, Quest, can_reach_pile, can_reach_shell,
+    can_reach_stone, can_take_pitchfork, can_talk, picking_place, weapon_of,
 )
 from shared.units import (
-    RAGE_PAUSE, ROAR_TIME, SLAM_DAMAGE, SLAM_DELAY, SLAM_REACH, Kind, Stats, distance, in_reach,
+    RAGE_PAUSE, ROAR_TIME, SLAM_DAMAGE, SLAM_DELAY, SLAM_REACH, Kind, Stats, Weapon, distance, in_reach,
     is_enraged, stats_of,
 )
 from shared.world import DIRECTION_VECTORS, SPAWN_TILE, Direction, Tile, neighbor
@@ -64,7 +64,7 @@ class Unit:
         self.learn_strength()
 
     def learn_strength(self) -> None:
-        stats = stats_of(self.kind, self.profile, self.level)
+        stats = stats_of(self.kind, self.profile, self.level, self.weapon)
         self.stats = replace(stats, max_hp=stats.max_hp + self.extra_hp)
 
     @property
@@ -74,6 +74,11 @@ class Unit:
     @property
     def is_alive(self) -> bool:
         return self.hp > 0
+
+    @property
+    def weapon(self) -> Weapon | None:
+        """Of a player; everyone else always has the same one."""
+        return weapon_of(self.quest, self.profile) if self.kind == "player" and self.profile else None
 
     @property
     def is_armed(self) -> bool:
@@ -100,7 +105,7 @@ class Unit:
     def info(self) -> UnitInfo:
         return UnitInfo(
             kind=self.kind, position=self.position, direction=self.direction, hp=self.hp,
-            max_hp=self.stats.max_hp, profile=self.profile, is_armed=self.is_armed,
+            max_hp=self.stats.max_hp, profile=self.profile, weapon=self.weapon,
             level=self.level, came_for=self.came_for,
         )
 
@@ -139,13 +144,13 @@ class World:
 
     # --- Actions ---
 
-    def move(self, unit: Unit, direction: Direction) -> bool:
+    def move(self, unit: Unit, direction: Direction, runs: bool = False) -> bool:
         target = neighbor(unit.position, direction)
         if not unit.is_alive or not target:
             return False
         unit.position = target
         unit.direction = direction
-        self.events.append(MoveEvent(id=unit.id, position=target, direction=direction))
+        self.events.append(MoveEvent(id=unit.id, position=target, direction=direction, runs=runs))
         return True
 
     def wade(self, unit: Unit, direction: Direction) -> None:
@@ -165,7 +170,7 @@ class World:
             or not target
             or not target.is_alive
             or target.kind == unit.kind  # players cannot hurt each other yet
-            or not in_reach(unit.kind, unit.position, target.position)
+            or not in_reach(unit.stats, unit.position, target.position)
         ):
             return False
         unit.keep_hands_busy(now, unit.attack_pause)
@@ -182,6 +187,21 @@ class World:
     def roar(self, unit: Unit, now: float) -> None:
         unit.keep_hands_busy(now, ROAR_TIME)
         self.events.append(RoarEvent(id=unit.id))
+
+    # What a boar does; server/boar.py decides when.
+
+    def scrape(self, unit: Unit, target: Unit) -> None:
+        self.events.append(ScrapeEvent(id=unit.id, target_id=target.id))
+
+    def charge(self, unit: Unit, end: Tile) -> None:
+        self.events.append(ChargeEvent(id=unit.id, end=end))
+
+    def gore(self, unit: Unit, target: Unit, now: float) -> None:
+        self.events.append(GoreEvent(id=unit.id, target_id=target.id, position=unit.position))
+        self._wound(target, unit, random.randint(*unit.stats.damage), now)
+
+    def daze(self, unit: Unit) -> None:
+        self.events.append(DazeEvent(id=unit.id, position=unit.position))
 
     def foes_of(self, enemy: Unit) -> list[Unit]:
         """Those he came for, and those who have hit him. Others can work in peace."""
@@ -251,6 +271,26 @@ class World:
         self.events.append(BlowEvent(id=unit.id))
         return True
 
+    def heave(self, unit: Unit, now: float) -> bool:
+        """Try to lift the stone. Whoever is strong enough gets the gift."""
+        if (
+            not unit.is_alive
+            or now < unit.next_attack_at - CLOCK_TOLERANCE
+            or not unit.quest.can_heave
+            or not can_reach_stone(unit.position)
+        ):
+            return False
+        if unit.quest.can_lift(unit.level):
+            unit.keep_hands_busy(now, LIFT_TIME)
+            unit.quest = unit.quest.after_lifting()
+            unit.learn_strength()
+            self.events.append(LiftEvent(id=unit.id))
+        else:
+            unit.keep_hands_busy(now, HEAVE_TIME)
+            unit.quest = unit.quest.after_heaving()
+            self.events.append(HeaveEvent(id=unit.id))
+        return True
+
     def rake(self, unit: Unit, pile: int, now: float) -> bool:
         if (
             not unit.is_alive
@@ -307,7 +347,7 @@ class World:
                     self._wound(target, unit, random.randint(*SLAM_DAMAGE), now)
             return
         target = self.units.get(target_id)
-        if target and target.is_alive and in_reach(unit.kind, unit.position, target.position):
+        if target and target.is_alive and in_reach(unit.stats, unit.position, target.position):
             self._wound(target, unit, random.randint(*unit.stats.damage), now)
 
     def _wound(self, target: Unit, unit: Unit, damage: int, now: float) -> None:

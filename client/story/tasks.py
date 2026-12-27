@@ -1,5 +1,5 @@
 """What the player has to do now, in the words of the game."""
-from shared.quests import Quest
+from shared.quests import LIFT_LEVEL, Quest
 from shared.world import HAY_TILES, VEGETABLES
 
 
@@ -9,13 +9,17 @@ def task_title(quest: Quest, is_hunted: bool) -> str:
             return "Užpuolimas" if is_hunted else "Po darbų"
         case "won":
             return "Po kovos"
-        case "told":
+        case "told" | "tried":
+            return "Sunkus akmuo"
+        case "growing":
             return "Stiprėk"
+        case "lifted" | "gifted":
+            return "Dovana"
         case _:
             return "Ryto darbas"
 
 
-def task_text(quest: Quest, is_attacked: bool, is_hunted: bool) -> str:
+def task_text(quest: Quest, level: int, is_attacked: bool, is_hunted: bool) -> str:
     """One line for the corner of the screen; empty when there is nothing to do.
 
     is_attacked: a living cyclops is here. is_hunted: he came for this player.
@@ -39,11 +43,21 @@ def task_text(quest: Quest, is_attacked: bool, is_hunted: bool) -> str:
             return "Darbai baigti. Pailsėk"
         case "won":
             return "Pasikalbėk su Aitra"
-        case "told" if is_hunted:
+        case _ if quest.can_call_cyclops and is_hunted:
             return "Nugalėk dar vieną ciklopą"
-        case "told" if is_attacked:
+        case _ if quest.can_call_cyclops and is_attacked:
             return "Padėk kitiems nugalėti ciklopą"
         case "told":
-            return "Papūsk į kriauklę ant kranto"
+            return "Pakelk akmenį salos vakaruose"
+        case "tried":
+            return "Grįžk pas Aitrą"
+        case "growing" if level >= LIFT_LEVEL:
+            return "Jėgų užteks. Pakelk akmenį!"
+        case "lifted":
+            return "Parodyk Aitrai, ką radai"
+        case "gifted":
+            return "Išbandyk naują ginklą kovoje"
+        case "growing":
+            return "Medžiok šernus arba papūsk į kriauklę"
         case _:
             return ""

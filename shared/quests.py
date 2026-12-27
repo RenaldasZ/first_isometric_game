@@ -1,12 +1,13 @@
-"""The morning's work (vegetables, then the pitchfork and hay) and the cyclops who comes after it.
+"""The morning's work (vegetables, then the pitchfork and hay), the cyclops who comes after it, and the heavy stone.
 
 Every player has their own progress; the server checks and saves it.
 """
 from dataclasses import dataclass, replace
 from typing import Literal
 
-from shared.units import distance
-from shared.world import AITHRA_TILE, HAY_TILES, PITCHFORK_TILE, SHELL_TILE, VEGETABLES, Tile
+from shared.profile import Profile
+from shared.units import GIFTS, Weapon, distance
+from shared.world import AITHRA_TILE, HAY_TILES, HEAVE_TILE, PITCHFORK_TILE, SHELL_TILE, VEGETABLES, Tile
 
 TALK_DISTANCE = 2.3  # tiles
 RAKE_DISTANCE = 1.5
@@ -16,13 +17,21 @@ STROKES_PER_PILE = 3  # with the pitchfork, until loose hay becomes a neat pile
 STROKE_TIME = 1.2  # seconds
 PICK_TIME = 2.2  # seconds to pull out one vegetable and throw it into the basket
 BLOW_TIME = 2.8  # seconds to take the shell, blow into it and put it back
+HEAVE_TIME = 3.6  # seconds of trying to lift the stone
+LIFT_TIME = 8.2  # seconds to lift it, take the gift and raise it
+LIFT_LEVEL = 4  # nobody weaker can lift it
 FOOD_HEALING = 60  # HP from Aithra's bundle of bread and cheese
 
 # new: has not talked to Aithra yet; picking: gathers vegetables in the garden;
 # picked: has to tell Aithra, who gives food; fetching: she sent the player for the pitchfork;
 # raking: gathers the hay; raked: has to tell Aithra; done: she knows, and a cyclops comes from the sea;
-# won: helped to beat him and has to talk to Aithra; told: she has told a part of the truth.
-Stage = Literal["new", "picking", "picked", "fetching", "raking", "raked", "done", "won", "told"]
+# won: helped to beat him and has to talk to Aithra; told: she has told a part of the truth and about the stone;
+# tried: could not lift the stone and has to tell Aithra; growing: has to become stronger first;
+# lifted: has got the gift from under the stone and has to show it to Aithra; gifted: she has seen it.
+Stage = Literal[
+    "new", "picking", "picked", "fetching", "raking", "raked", "done", "won", "told", "tried", "growing",
+    "lifted", "gifted",
+]
 
 
 @dataclass(frozen=True)
@@ -34,7 +43,7 @@ class Quest:
 
     @property
     def has_pitchfork(self) -> bool:
-        return self.stage in ("raking", "raked", "done", "won", "told")
+        return self.stage in ("raking", "raked", "done") or self.has_won
 
     # --- Vegetables ---
 
@@ -74,9 +83,9 @@ class Quest:
     def gets_more_food(self) -> bool:
         """The first bundle is the reward for the vegetables; later she refills an empty one.
 
-        A player who has news for her ("raked", "won") tells it first and gets food the next time.
+        A player who has news for her ("raked", "won", "tried", "lifted") tells it first and gets food the next time.
         """
-        return not self.has_food and self.stage in ("fetching", "raking", "done", "told")
+        return not self.has_food and self.stage in ("fetching", "raking", "done", "told", "growing", "gifted")
 
     def after_talk(self, is_hunted: bool = False) -> "Quest":
         """What changes when a conversation with Aithra ends.
@@ -94,6 +103,10 @@ class Quest:
                 return replace(self, stage="done")
             case "won":
                 return replace(self, stage="told")
+            case "tried":
+                return replace(self, stage="growing")
+            case "lifted":
+                return replace(self, stage="gifted")
             case _:
                 return self
 
@@ -104,12 +117,51 @@ class Quest:
         return self.stage == "done"
 
     @property
+    def has_won(self) -> bool:
+        return self.stage in ("won", "told", "tried", "growing") or self.has_gift
+
+    @property
     def can_call_cyclops(self) -> bool:
         """The story of the cyclops is over. He does not come by himself any more, only when the shell calls."""
-        return self.stage == "told"
+        return self.has_won and self.stage != "won"
 
     def after_victory(self) -> "Quest":
         return replace(self, stage="won") if self.awaits_cyclops else self
+
+    # --- Growing stronger ---
+
+    @property
+    def meets_boars(self) -> bool:
+        """Aithra has told about the wild boars in the meadows."""
+        return self.stage == "growing" or self.has_gift
+
+    # --- The stone ---
+
+    @property
+    def can_heave(self) -> bool:
+        """Aithra has told about the stone. Everyone may try again and again, until it gives its gift."""
+        return self.stage in ("told", "tried", "growing")
+
+    def can_lift(self, level: int) -> bool:
+        """The first attempt never succeeds, even if the player is already strong."""
+        return self.stage == "growing" and level >= LIFT_LEVEL
+
+    def after_heaving(self) -> "Quest":
+        """The stone did not move."""
+        return replace(self, stage="tried") if self.stage == "told" else self
+
+    def after_lifting(self) -> "Quest":
+        return replace(self, stage="lifted")
+
+    @property
+    def has_gift(self) -> bool:
+        return self.stage in ("lifted", "gifted")
+
+
+def weapon_of(quest: Quest, profile: Profile) -> Weapon | None:
+    if quest.has_gift:
+        return GIFTS[profile.keepsake]
+    return "pitchfork" if quest.has_pitchfork else None
 
 
 def can_talk(tile: Tile) -> bool:
@@ -122,6 +174,10 @@ def can_take_pitchfork(tile: Tile) -> bool:
 
 def can_reach_shell(tile: Tile) -> bool:
     return distance(tile, SHELL_TILE) <= BLOW_DISTANCE
+
+
+def can_reach_stone(tile: Tile) -> bool:
+    return tile == HEAVE_TILE
 
 
 def can_reach_pile(tile: Tile, pile: int) -> bool:

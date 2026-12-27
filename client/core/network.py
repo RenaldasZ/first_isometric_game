@@ -77,6 +77,9 @@ class Network:
     def send_blow(self) -> bool:
         return self._send({"type": "blow"})
 
+    def send_heave(self) -> bool:
+        return self._send({"type": "heave"})
+
     def send_eat(self) -> bool:
         return self._send({"type": "eat"})
 

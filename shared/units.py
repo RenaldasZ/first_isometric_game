@@ -7,7 +7,8 @@ from shared.levels import DAMAGE_PER_LEVEL, HP_PER_LEVEL
 from shared.profile import Keepsake, Profile
 from shared.world import Tile
 
-Kind = Literal["player", "cyclops", "aithra"]
+Kind = Literal["player", "cyclops", "boar", "aithra"]
+Weapon = Literal["pitchfork", "trident"]  # of players
 
 
 @dataclass(frozen=True)
@@ -28,6 +29,10 @@ STATS: dict[Kind, Stats] = {
     "cyclops": Stats(
         max_hp=360, speed=2.4, damage=(16, 24), reach=1.5, attack_pause=1.9, strike_delay=0.65
     ),
+    # A boar has no usual attack: it charges, see server/boar.py.
+    "boar": Stats(
+        max_hp=64, speed=0.9, damage=(14, 20), reach=1.0, attack_pause=1.0, strike_delay=0.5
+    ),
     # She does not fight.
     "aithra": Stats(
         max_hp=100, speed=2.4, damage=(0, 0), reach=1.0, attack_pause=1.0, strike_delay=0.5
@@ -43,6 +48,14 @@ HP_FOR_EACH_HELPER = 300  # he is stronger when he comes for several players at 
 RAGE_BELOW = 0.5  # share of HP
 RAGE_PAUSE = 0.7  # an angry cyclops waits only this part of the usual pause between attacks
 
+# An angry boar scrapes the ground, chooses a straight line, and a moment later runs along it.
+RUN_SPEED = 3.4  # tiles per second, when it comes closer or goes home
+CHARGE_SPEED = 7.0
+SCRAPE_TIME = 0.6  # seconds until it chooses the line
+CHARGE_WARNING = 0.8  # seconds from then until it runs
+CHARGE_HURTS_WITHIN = 0.6  # tiles from the line; one step aside is enough
+DIZZY_TIME = 2.0  # seconds after a miss
+
 # How each thing from the basket changes a player.
 KEEPSAKE_BONUSES: dict[Keepsake, dict[str, float]] = {
     "shell": {"healing": 8},
@@ -50,10 +63,20 @@ KEEPSAKE_BONUSES: dict[Keepsake, dict[str, float]] = {
     "feather": {"speed": 4.5},
 }
 
+# How each weapon changes a player. The numbers in STATS are for the pitchfork.
+WEAPON_BONUSES: dict[Weapon, dict] = {
+    "pitchfork": {},
+    "trident": {"damage": (16, 22), "reach": 2.9},
+}
+# What lies under the heavy stone. Later an axe will wait for the anchor, and two short swords for the feather.
+GIFTS: dict[Keepsake, Weapon] = {"shell": "trident", "anchor": "trident", "feather": "trident"}
 
-def stats_of(kind: Kind, profile: Profile | None, level: int = 1) -> Stats:
+
+def stats_of(
+    kind: Kind, profile: Profile | None, level: int = 1, weapon: Weapon | None = None
+) -> Stats:
     bonus = KEEPSAKE_BONUSES[profile.keepsake] if profile else {}
-    stats = replace(STATS[kind], **bonus)
+    stats = replace(STATS[kind], **bonus, **WEAPON_BONUSES[weapon or "pitchfork"] if kind == "player" else {})
     weakest, strongest = stats.damage
     more = DAMAGE_PER_LEVEL * (level - 1)
     return replace(
@@ -69,5 +92,5 @@ def distance(a: Tile, b: Tile) -> float:
     return hypot(a[0] - b[0], a[1] - b[1])
 
 
-def in_reach(kind: Kind, attacker: Tile, target: Tile) -> bool:
-    return distance(attacker, target) <= STATS[kind].reach
+def in_reach(stats: Stats, attacker: Tile, target: Tile) -> bool:
+    return distance(attacker, target) <= stats.reach

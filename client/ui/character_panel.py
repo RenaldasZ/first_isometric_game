@@ -10,6 +10,7 @@ from client.world.character import Character
 from client.world.cleanup import destroy_all
 from client.world.shapes import to_3d
 from shared.profile import Profile
+from shared.units import Weapon
 from shared.world import SPAWN_TILE
 
 ZOOM = 2.7
@@ -61,7 +62,7 @@ class CharacterPanel(Entity):
             self.preview.remove()
         destroy_all(self)
 
-    def show_preview(self, profile: Profile, is_armed: bool = False) -> None:
+    def show_preview(self, profile: Profile, weapon: Weapon | None = None) -> None:
         if profile == self.shown_profile:
             return
         self.shown_profile = profile
@@ -69,7 +70,7 @@ class CharacterPanel(Entity):
         if self.preview:
             looks_toward = self.preview.unit.looks_toward
             self.preview.remove()
-        unit = Unit(SPAWN_TILE, profile=profile, is_armed=is_armed)
+        unit = Unit(SPAWN_TILE, profile=profile, weapon=weapon)
         unit.looks_toward = looks_toward
         self.preview = Character(unit, LOCAL_PLAYER_COLOR)
         if self.preview.name_tag:  # not needed, the panel shows the name

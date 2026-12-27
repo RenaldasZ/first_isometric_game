@@ -40,10 +40,12 @@ To be another person on the same computer, use another key file: `python -m clie
 - **Left mouse button**: walk to a tile (hold to follow the cursor), or click an enemy to attack it,
   or click Aithra to talk, a ripe vegetable to pick it, the pitchfork to take it, loose hay to rake it,
   or the seashell by the sea to call another cyclops when you have beaten the first one
-- **E**: talk to Aithra, pick a vegetable, take the pitchfork, rake hay or blow into the seashell when you are near
+- **E**: talk to Aithra, pick a vegetable, take the pitchfork, rake hay, blow into the seashell
+  or try to lift the heavy stone when you are near
 - **F**: eat the bread and cheese from Aithra, which heals you once; she gives more
 - **Space** (hold): attack the nearest enemy in reach. Run out of the red circle before the cyclops strikes the ground!
 - **Mouse wheel**: zoom
+- **M**: turn the sounds off or on
 
 ## Tests
 
@@ -68,6 +70,8 @@ server/
 ├── game.py             # connects the world to the network, runs the clock
 ├── world.py            # rules: moving, fighting, dying, healing, coming back
 ├── enemy.py            # how the cyclops thinks
+├── boar.py             # how a boar thinks: graze, scrape the ground, charge
+├── herd.py             # brings the boars and gives the reward for them
 ├── invasion.py         # when he comes from the sea, and who has beaten him
 ├── storage.py          # saves everyone's characters in a file
 ├── messages.py         # message formats
@@ -83,6 +87,7 @@ client/
 │   ├── pace.py             # keeps the time between frames even
 │   ├── state.py            # local copy of the world, move prediction
 │   ├── unit.py             # a player or an enemy and its smooth movement
+│   ├── boar_unit.py        # a boar, which charges along a straight line
 │   └── input.py            # turns keys and clicks into steps
 ├── world/                  # things you see on the map
 │   ├── character.py        # animated 3D body of a player or an enemy
@@ -92,11 +97,13 @@ client/
 │   ├── cleanup.py          # hides and removes things
 │   ├── weapons.py          # pitchfork, club and trident
 │   ├── shell.py            # the seashell
+│   ├── boulder.py          # the shape of the heavy stone
 │   ├── health_bar.py       # HP bars and damage numbers
 │   ├── house.py            # Aithra's house, see-through when the player is behind it
 │   ├── campfire.py         # fire with logs to sit on
 │   ├── garden.py           # vegetable beds and a woven fence
 │   ├── vegetables.py       # single cabbages, onions and turnips, and the basket
+│   ├── boar.py             # the 3D boar: grazing, charging, dizzy
 │   ├── boat.py             # fishing boat on the beach
 │   ├── hay.py              # loose hay that becomes neat stacks
 │   ├── pieces.py           # sticks, boxes, stones and jars to build things from
@@ -106,8 +113,10 @@ client/
 │   ├── plants.py           # bushes, cypresses, flowers, leaves
 │   ├── tree.py             # olive tree in the middle of the map
 │   ├── light.py            # sun and shadows
+│   ├── sounds.py           # plays sounds, quieter from far away
 │   ├── storm.py            # dark light, rain and lightning while a cyclops is here
 │   ├── effects.py          # dust, drops, sparks, rings and a shaking camera
+│   ├── gift_light.py       # the light from under the heavy stone
 │   ├── textures.py         # loads the pictures of grass, sand, stone and wood
 │   ├── noise_map.py        # random pattern for waves and patches of color
 │   ├── meshes.py           # joins many small shapes into one, which is faster to draw
@@ -119,11 +128,14 @@ client/
 ├── scenes/
 │   ├── game_scene.py       # connects everything, camera
 │   ├── aithra.py           # the woman by the olive tree
+│   ├── ambience.py         # waves, gulls, the campfire and the storm
 │   ├── cyclops_attack.py   # his coming from the sea and his last words
 │   ├── cyclops_effects.py  # what shakes, splashes and flies around him
 │   ├── garden_work.py      # which vegetable the player picks, and its way to the basket
 │   ├── pitchfork.py        # the pitchfork by the house
 │   ├── seashell.py         # the seashell on a stone by the sea, which calls a cyclops
+│   ├── heavy_stone.py      # the stone in the west: too heavy at first, later it turns over
+│   ├── inscription.py      # the words of Theseus under the stone
 │   └── hay_work.py         # which hay the player rakes
 └── ui/
     ├── character_panel.py  # what the two windows below have in common
@@ -135,10 +147,13 @@ client/
     └── hud.py              # status, your HP, HP of the cyclops, help
 
 assets/models/hero.glb      # model of the men and the cyclops, made by tools/convert_hero.py
+assets/models/boar.glb      # the wild boar, made by tools/convert_boar.py
 assets/models/heroine.glb   # model of the women, made by tools/convert_heroine.py
 assets/models/aithra.glb    # model of Aithra, made by the same script
 assets/textures/            # surfaces, made by tools/make_textures.py
+assets/sounds/              # made by tools/make_sounds.py, mostly from recordings of bigsoundbank.com (CC0)
 assets/fonts/               # Alegreya for reading, Cinzel for names and titles (free, OFL license)
+tools/make_sounds.py        # cuts the recordings; mixes the roar; makes the seashell, the storm and others from nothing
 tools/convert_hero.py       # Blender script (needs the MPFB extension too): Mixamo FBX -> game model
 tools/new_heads.py          # a head with a real face for the man
 tools/hero_outfit.py        # hair, beards and clothes
@@ -146,6 +161,9 @@ tools/convert_heroine.py    # Blender script: women made with the MPFB extension
 tools/heroine_outfit.py     # her face, hair and clothes
 tools/aithra_outfit.py      # Aithra's long dress and veil
 tools/hero_moves.py         # standing, running, working and fighting, the same for both
+tools/convert_boar.py       # makes the boar from "Bristled Wild Boar" by iRahulRajput (Sketchfab, CC BY 4.0)
+tools/boar_body.py          # its smaller body, tusks and bones
+tools/boar_moves.py         # its walking, running, digging, charging and falling
 tools/hero_death.py         # how everyone falls
 tools/hero_work.py          # raking, picking vegetables and taking the pitchfork, copied from recordings
 tools/hero_poses.py         # bends elbows and knees, keeps hands on the pitchfork
