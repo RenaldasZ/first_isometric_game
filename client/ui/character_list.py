@@ -40,12 +40,16 @@ class CharacterList(CharacterPanel):
         on_play: Callable[[str], None],
         on_new: Callable[[], None],
         on_delete: Callable[[str], None],
+        on_sign_out: Callable[[], None],
+        on_change_password: Callable[[], None],
     ) -> None:
         super().__init__()
         self.characters = characters
         self.on_play = on_play
         self.on_new = on_new
         self.on_delete = on_delete
+        self.on_sign_out = on_sign_out
+        self.on_change_password = on_change_password
         self.show_preview(characters[0].profile, characters[0].weapon)
         self._show_list()
 
@@ -57,6 +61,8 @@ class CharacterList(CharacterPanel):
         if len(self.characters) < MAX_CHARACTERS:
             y = 0.20 - len(self.characters) * (ROW_HEIGHT + 0.02)
             self.option("+ Naujas personažas", (0, y), (0.70, ROW_HEIGHT), False, self.on_new)
+        self.button("Keisti slaptažodį", (-0.17, -0.38), (0.36, 0.07), self.on_change_password)
+        self.button("Atsijungti", (0.23, -0.38), (0.24, 0.07), self.on_sign_out)
 
     def _show_row(self, character: CharacterInfo, y: float) -> None:
         profile = character.profile

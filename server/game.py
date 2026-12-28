@@ -3,18 +3,22 @@ import asyncio
 import logging
 import time
 from collections.abc import AsyncIterator
+from concurrent.futures import ThreadPoolExecutor
 from contextlib import asynccontextmanager
 
 from litestar import Litestar, WebSocket
 from pydantic import BaseModel
 
+from server.attempts import Attempts
 from server.herd import Herd
 from server.invasion import Invasion
 from server.messages import (
-    AttackRequest, BlowRequest, CharacterInfo, CharactersEvent, CreateRequest, DeleteRequest,
-    DriftRequest, EatRequest, HeaveRequest, HelloRequest, InitEvent, MoveEvent, MoveRequest, PickRequest, PlayRequest, ProgressEvent,
-    RakeRequest, RefusedEvent, Request, TakeRequest, TalkRequest,
+    AttackRequest, BlowRequest, ChangePasswordRequest, CharacterInfo, CharactersEvent, CreateRequest, DeleteRequest,
+    DriftRequest, EatRequest, HeaveRequest, HelloRequest, InitEvent, MoveEvent, MoveRequest, PickRequest, PlayRequest,
+    ProgressEvent, RakeRequest, RefusedEvent, RegisterRequest, Request, SignedInEvent, SignedOutEvent, SignInRequest,
+    SignOutRequest, TakeRequest, TalkRequest,
 )
+from server.passwords import hash_password, is_right_password
 from server.storage import NameTaken, SavedCharacter, Storage, TooManyCharacters
 from server.world import Unit, World
 from shared.levels import level_of
@@ -28,8 +32,12 @@ TICK = 0.05  # seconds
 class Connection:
     """Sends messages to one client, in order, without making anyone else wait."""
 
-    def __init__(self, socket: WebSocket, key: str) -> None:
-        self.key = key  # whose characters this client may use
+    def __init__(self, socket: WebSocket, hello: HelloRequest) -> None:
+        self.key = hello.key
+        self.old_key = hello.old_key
+        self.address = socket.client.host if socket.client else ""
+        self.account: str | None = None  # whose characters this client may use; None until signed in
+        self.is_checking = False  # a password
         self.unit: Unit | None = None  # None until a character is chosen
         self._socket = socket
         self._messages: asyncio.Queue[str] = asyncio.Queue()
@@ -60,6 +68,10 @@ class Game:
         self.invasion = Invasion(self.world) if has_enemies else None
         self.herd = Herd(self.world) if has_enemies else None
         self.connections: dict[WebSocket, Connection] = {}
+        self.attempts = Attempts()
+        # Checking a password is slow on purpose. In another thread, the world does not wait for it.
+        self._checkers = ThreadPoolExecutor(max_workers=2)
+        self._checks: set[asyncio.Task] = set()
 
     def leave(self, socket: WebSocket) -> None:
         connection = self.connections.pop(socket, None)
@@ -75,21 +87,103 @@ class Game:
         connection = self.connections.get(socket)
         if not connection:
             if isinstance(request, HelloRequest):
-                self.connections[socket] = connection = Connection(socket, request.key)
-                self._send_characters(connection)
+                self.connections[socket] = connection = Connection(socket, request)
+                self._greet(connection)
         elif connection.unit:
             self._handle_player(connection, connection.unit, request)
-        else:
+        elif connection.is_checking:
+            pass  # one thing at a time
+        elif isinstance(request, ChangePasswordRequest if connection.account else SignInRequest | RegisterRequest):
+            connection.is_checking = True
+            task = asyncio.create_task(self._check(connection, request))
+            self._checks.add(task)  # a task that nobody remembers can disappear before its end
+            task.add_done_callback(self._checks.discard)
+        elif connection.account:
             self._handle_menu(connection, request)
         self._send_events()
+
+    # --- Accounts ---
+
+    def _greet(self, connection: Connection) -> None:
+        """Someone who has signed in before does not need the password."""
+        connection.account = self.storage.account_of(connection.key) if connection.key else None
+        if connection.account:
+            self._send_characters(connection)
+        else:
+            old = self.storage.characters_of_old_key(connection.old_key) if connection.old_key else []
+            connection.send(SignedOutEvent(old_characters=[c.profile.name for c in old]))
+
+    async def _check(
+        self, connection: Connection, request: SignInRequest | RegisterRequest | ChangePasswordRequest
+    ) -> None:
+        try:
+            if not self.attempts.add(connection.address, time.monotonic()):
+                connection.send(RefusedEvent(reason="too_often"))
+            elif isinstance(request, RegisterRequest):
+                await self._register(connection, request)
+            elif isinstance(request, ChangePasswordRequest):
+                await self._change_password(connection, request)
+            else:
+                await self._sign_in(connection, request)
+        except Exception:
+            logger.exception("Could not check an account")
+            connection.send(RefusedEvent(reason="failed"))
+        finally:
+            connection.is_checking = False
+
+    async def _register(self, connection: Connection, request: RegisterRequest) -> None:
+        password = await self._work_aside(hash_password, request.password)
+        try:
+            account = self.storage.add_account(request.name, password, connection.old_key)
+        except NameTaken:
+            connection.send(RefusedEvent(reason="account_taken"))
+        else:
+            logger.info("New account: %s", request.name)
+            self._welcome(connection, account, request.name)
+
+    async def _sign_in(self, connection: Connection, request: SignInRequest) -> None:
+        account = await self._find_account(connection, request.name, request.password)
+        if account:
+            self._welcome(connection, account, request.name)
+
+    async def _change_password(self, connection: Connection, request: ChangePasswordRequest) -> None:
+        account = await self._find_account(connection, request.name, request.old_password)
+        if account and account != connection.account:
+            connection.send(RefusedEvent(reason="wrong_password"))
+        elif account:
+            password = await self._work_aside(hash_password, request.password)
+            self.storage.set_password(request.name, password)
+            self._welcome(connection, account, request.name)
+
+    async def _find_account(self, connection: Connection, name: str, password: str) -> str | None:
+        """Refuses if the password is wrong."""
+        account, saved = self.storage.find_account(name) or (None, None)
+        if await self._work_aside(is_right_password, password, saved):
+            self.attempts.forgive(connection.address)
+            return account
+        connection.send(RefusedEvent(reason="wrong_password"))
+        return None
+
+    async def _work_aside(self, work, *values):
+        return await asyncio.get_running_loop().run_in_executor(self._checkers, work, *values)
+
+    def _welcome(self, connection: Connection, account: str, name: str) -> None:
+        connection.account = account
+        connection.key = self.storage.make_key(account)
+        connection.send(SignedInEvent(name=name, key=connection.key))
+        self._send_characters(connection)
 
     # --- Before the game: choosing a character ---
 
     def _handle_menu(self, connection: Connection, request: Request) -> None:
         match request:
+            case SignOutRequest():
+                self.storage.delete_key(connection.key)
+                connection.key = None
+                self._greet(connection)
             case CreateRequest():
                 try:
-                    character = self.storage.create(connection.key, request.profile)
+                    character = self.storage.create(connection.account, request.profile)
                 except NameTaken:
                     connection.send(RefusedEvent(reason="name_taken"))
                 except TooManyCharacters:
@@ -97,7 +191,7 @@ class Game:
                 else:
                     self._join(connection, character)
             case PlayRequest() | DeleteRequest():
-                own = {c.id: c for c in self.storage.characters_of(connection.key)}
+                own = {c.id: c for c in self.storage.characters_of(connection.account)}
                 character = own.get(request.character_id)
                 if not character:
                     connection.send(RefusedEvent(reason="unknown"))
@@ -106,7 +200,7 @@ class Game:
                 elif isinstance(request, PlayRequest):
                     self._join(connection, character)
                 else:
-                    self.storage.delete(connection.key, character.id)
+                    self.storage.delete(connection.account, character.id)
                     self._send_characters(connection)
 
     def _send_characters(self, connection: Connection) -> None:
@@ -115,7 +209,7 @@ class Game:
                 id=c.id, profile=c.profile, is_playing=c.id in self.world.units,
                 weapon=weapon_of(c.quest, c.profile), level=level_of(c.xp),
             )
-            for c in self.storage.characters_of(connection.key)
+            for c in self.storage.characters_of(connection.account)
         ]))
 
     def _join(self, connection: Connection, character: SavedCharacter) -> None:

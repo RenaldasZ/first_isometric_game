@@ -20,8 +20,9 @@ def create_app(game: Game) -> Litestar:
         async def on_receive(self, socket: WebSocket, data: str) -> None:
             try:
                 request = request_parser.validate_json(data)
-            except ValidationError:
-                logger.warning("Ignored invalid message: %.200s", data)
+            except ValidationError as error:
+                # Without the message itself: it can have somebody's password in it.
+                logger.warning("Ignored an invalid message: %s", sorted({e["type"] for e in error.errors()}))
                 return
             game.handle(socket, request)
 

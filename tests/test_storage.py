@@ -3,24 +3,23 @@ import tempfile
 import unittest
 from pathlib import Path
 
-from server.storage import NameTaken, Storage, TooManyCharacters, _hash
+from server.storage import NameTaken, Storage, TooManyCharacters
 from shared.profile import MAX_CHARACTERS, Profile
 from shared.quests import Quest
 
 
 class StorageTest(unittest.TestCase):
-    def test_characters_survive_a_restart_and_keys_are_not_in_the_file(self):
+    def test_characters_survive_a_restart(self):
         with tempfile.TemporaryDirectory() as folder:
             path = Path(folder) / "data" / "game.db"
             storage = Storage(str(path))
-            jonas = storage.create("my key", Profile("Jonas", cloth="blue", keepsake="anchor"))
-            ona = storage.create("my key", Profile("Ona", gender="female", hair_style="long"))
+            jonas = storage.create("me", Profile("Jonas", cloth="blue", keepsake="anchor"))
+            ona = storage.create("me", Profile("Ona", gender="female", hair_style="long"))
             storage._database.close()
-            self.assertNotIn(b"my key", path.read_bytes())
 
             storage = Storage(str(path))
-            self.assertEqual(storage.characters_of("my key"), [jonas, ona])
-            self.assertEqual(storage.characters_of("another key"), [])
+            self.assertEqual(storage.characters_of("me"), [jonas, ona])
+            self.assertEqual(storage.characters_of("someone else"), [])
             storage._database.close()
 
     def test_names_do_not_repeat_until_deleted(self):
@@ -58,8 +57,8 @@ class StorageTest(unittest.TestCase):
                     " owner TEXT NOT NULL, name TEXT NOT NULL UNIQUE, profile TEXT NOT NULL)"
                 )
                 old.execute(
-                    "INSERT INTO characters (id, owner, name, profile) VALUES ('1', ?, 'jonas', ?)",
-                    (_hash("a"), '{"name": "Jonas"}'),
+                    "INSERT INTO characters (id, owner, name, profile) VALUES ('1', 'a', 'jonas', ?)",
+                    ('{"name": "Jonas"}',),
                 )
             old.close()
 

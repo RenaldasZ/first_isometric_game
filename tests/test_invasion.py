@@ -351,10 +351,10 @@ class InvasionTest(unittest.TestCase):
 class SavedVictoryTest(unittest.TestCase):
     def test_victory_is_saved_and_told_to_the_winner(self):
         game = Game(Storage())
-        key = "the secret key of Jonas"
-        character = game.storage.create(key, Profile("Jonas"))
+        account = "the account of Jonas"
+        character = game.storage.create(account, Profile("Jonas"))
         unit = game.world.add_player(character.profile, character.id, Quest("done"))
-        connection = Mock(spec=Connection, key=key, unit=unit)
+        connection = Mock(spec=Connection, account=account, unit=unit)
         game.connections["socket"] = connection
         now = 100.0
         game.advance(now)
@@ -365,7 +365,7 @@ class SavedVictoryTest(unittest.TestCase):
         game.world.set_hp(cyclops, 0)
         game.advance(now + QUIET_TIME + 0.05)
         connection.send.assert_called_once_with(ProgressEvent(quest=Quest("won"), xp=CYCLOPS_XP))
-        self.assertEqual(game.storage.characters_of(key)[0].quest.stage, "won")
+        self.assertEqual(game.storage.characters_of(account)[0].quest.stage, "won")
 
 
 if __name__ == "__main__":

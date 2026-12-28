@@ -7,6 +7,7 @@ from client.config import (
     ZOOM_MIN, ZOOM_START,
 )
 from client.core.input import MoveControls
+from client.core.key import SignIn
 from client.core.network import Network
 from client.core.state import GameState
 from client.core.unit import Unit
@@ -30,6 +31,7 @@ from client.ui.curtain import Curtain
 from client.ui.hud import Hud
 from client.ui.lettering import load_fonts
 from client.ui.pointer import Pointer
+from client.ui.sign_in import ChangePasswordWindow, PasswordWindow, SignInWindow
 from client.world.bodies import prepare_bodies
 from client.world.boar import Boar, BoarLeader, prepare_boars
 from client.world.boat import Boat
@@ -80,6 +82,10 @@ DRIFT_FOLLOWED = 0.6  # how much of the way in the water the camera goes too
 DRIFT_AGAIN_AFTER = 1.0  # seconds, if the server has not answered
 
 REFUSALS = {
+    "account_taken": "Paskyra tokiu vardu jau yra. Sugalvok kitą vardą.",
+    "wrong_password": "Vardas arba slaptažodis netinka.",
+    "too_often": "Per daug bandymų. Palauk penkias minutes.",
+    "failed": "Serveriui nepavyko. Pabandyk dar kartą.",
     "name_taken": "Toks vardas saloje jau yra. Sugalvok kitą.",
     "too_many": f"Daugiau nei {MAX_CHARACTERS} personažų turėti negalima.",
     "playing": "Šis personažas jau žaidžia kitame lange.",
@@ -100,9 +106,10 @@ class GameScene(Entity):
         self.hands_free_at = 0.0  # when the next attack or stroke may start
         self.seen_xp = 0
 
-        # Before the game, there is a menu instead of the HUD: a list of characters or the creator.
+        # Before the game, there is a menu instead of the HUD.
         self.own_characters: list[CharacterInfo] = []
-        self.menu: CharacterList | CharacterCreator | None = None
+        self.news = ""  # what the list of characters should say when it opens
+        self.menu: PasswordWindow | CharacterList | CharacterCreator | None = None
         self.hud: Hud | None = None
 
         # The isometric view: no perspective, looking down along the map's diagonal.
@@ -161,6 +168,32 @@ class GameScene(Entity):
 
     # --- Before the game ---
 
+    def _show_sign_in(self, old_characters: list[str]) -> None:
+        """The server does not know who we are."""
+        if self.network.character_id:  # for example, the password was changed during the game
+            self.own_characters = []
+            self._leave_game(is_signed_in=False)
+        self._end_arrival()
+        if isinstance(self.menu, SignInWindow):  # it was a new connection; keep what is already typed
+            self.menu.refuse("")
+            return
+        last = self.network.keys.sign_in
+        self._set_menu(SignInWindow(
+            last.name if last else "", is_new=last is None, old_characters=old_characters,
+            on_sign_in=lambda name, password: self._request(self.network.send_sign_in(name, password)),
+            on_register=lambda name, password: self._request(self.network.send_register(name, password)),
+        ))
+
+    def _show_change_password(self) -> None:
+        self._set_menu(ChangePasswordWindow(
+            self.network.keys.sign_in.name,
+            on_change=lambda old, new: self._request(self.network.send_change_password(old, new)),
+            on_leave=self._show_list,
+        ))
+
+    def _sign_out(self) -> None:
+        self._request(self.network.send_sign_out())
+
     def _show_list(self) -> None:
         self._end_arrival()
         self._set_menu(CharacterList(
@@ -168,7 +201,11 @@ class GameScene(Entity):
             on_play=lambda character_id: self._request(self.network.send_play(character_id)),
             on_new=self._show_creator,
             on_delete=lambda character_id: self._request(self.network.send_delete(character_id)),
+            on_sign_out=self._sign_out,
+            on_change_password=self._show_change_password,
         ))
+        self.menu.show_news(self.news)
+        self.news = ""
 
     def _show_creator(self) -> None:
         """The story begins: first the night when the sea brings a basket, and then the window."""
@@ -189,10 +226,11 @@ class GameScene(Entity):
     def _open_creator(self) -> None:
         self._set_menu(CharacterCreator(
             on_finish=lambda profile: self._request(self.network.send_create(profile)),
-            on_leave=self._show_list if self.own_characters else None,
+            on_leave=self._show_list if self.own_characters else self._sign_out,
+            leave_text="Atgal" if self.own_characters else "Atsijungti",
         ))
 
-    def _set_menu(self, menu: CharacterList | CharacterCreator | None) -> None:
+    def _set_menu(self, menu: PasswordWindow | CharacterList | CharacterCreator | None) -> None:
         if self.menu:
             self.menu.remove()
         self.menu = menu
@@ -203,7 +241,7 @@ class GameScene(Entity):
             self._refuse("Nėra ryšio su serveriu. Pabandyk po akimirkos.")
 
     def _refuse(self, reason: str) -> None:
-        if isinstance(self.menu, CharacterCreator):
+        if isinstance(self.menu, PasswordWindow | CharacterCreator):
             self.menu.refuse(reason)
         elif self.menu:
             self.menu.show_error(reason)
@@ -211,6 +249,12 @@ class GameScene(Entity):
     def _receive(self, message: dict) -> None:
         """A message from the server: about the menu, or about the world."""
         match message["type"]:
+            case "signed_out":
+                self._show_sign_in(message["old_characters"])
+            case "signed_in":
+                self.network.keys.save(SignIn(message["name"], message["key"]))
+                if isinstance(self.menu, ChangePasswordWindow):
+                    self.news = "Slaptažodis pakeistas."
             case "characters":
                 self._receive_characters(
                     [CharacterInfo.from_message(info) for info in message["characters"]]
@@ -220,6 +264,8 @@ class GameScene(Entity):
                 invoke(self.network.send_play, self.network.character_id, delay=RETRY_DELAY)
             case "refused" if self.network.character_id:
                 self._leave_game()
+            case "refused" if message["reason"] == "wrong_password" and isinstance(self.menu, ChangePasswordWindow):
+                self._refuse("Dabartinis slaptažodis netinka.")
             case "refused":
                 self._refuse(REFUSALS[message["reason"]])
             case "init":
@@ -237,8 +283,8 @@ class GameScene(Entity):
             return  # already playing, this was only a new connection
         if self.arrival and self.arrival.is_playing:
             return  # the story has begun
-        if isinstance(self.menu, CharacterCreator) and not self.menu.is_waiting:
-            return  # do not disturb someone who is making a character
+        if isinstance(self.menu, CharacterCreator | ChangePasswordWindow) and not self.menu.is_waiting:
+            return  # do not disturb someone who is typing
         if characters:
             self._show_list()
         else:
@@ -257,7 +303,7 @@ class GameScene(Entity):
         self.hud = Hud()
         self.daylight.set(self.state.quest.is_night)  # it came long ago
 
-    def _leave_game(self) -> None:
+    def _leave_game(self, is_signed_in: bool = True) -> None:
         """The server no longer has our character: go back to the menu."""
         self.network.character_id = None
         self._forget_plans()
@@ -289,7 +335,8 @@ class GameScene(Entity):
         if self.hud:
             destroy_all(self.hud)
             self.hud = None
-        self._receive_characters(self.own_characters)
+        if is_signed_in:
+            self._receive_characters(self.own_characters)
 
     # --- The game ---
 

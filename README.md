@@ -24,15 +24,26 @@ While changing the code, start the client with `python -m client.dev` instead. I
 every time you save a file in `client/` or `shared/`. If the code has an error, fix it and save again.
 The server restarts by itself too.
 
-Server settings can be overridden with the environment variables `GAME_HOST`, `GAME_PORT`, `GAME_DEBUG` and
-`GAME_DATABASE`.
+Server settings can be overridden with the environment variables `GAME_HOST`, `GAME_PORT`, `GAME_DEBUG`,
+`GAME_DATABASE`, `GAME_CERTIFICATE` and `GAME_CERTIFICATE_KEY`.
 
 ## Characters
 
 Everyone can have up to 3 characters. The server saves them in `data/game.db`, which is not in git.
-There are no passwords yet: the first start makes a secret key in `.isometric_game/player.key` in your home
-folder, and the server recognizes you by it. Without that file you cannot reach your characters.
-To be another person on the same computer, use another key file: `python -m client.main --key other.key`.
+They belong to an account with a name and a password, which you make the first time you start the client.
+Then the client keeps a secret key in `.isometric_game/player.json` in your home folder, so it does not ask
+for the password again until you sign out. Characters made before there were accounts move to the first
+account made on the same computer.
+
+To be another person on the same computer, use another file: `python -m client.main --key other.json`.
+
+The server saves neither passwords nor keys, only their hashes. If someone forgets a password, the owner of
+the server can set a new one: `python -m server.set_password NAME`. Whoever remembers it can change it
+in the window with the list of characters.
+
+At home the connection is open (`ws://`). Over the internet passwords could be read on the way, so the client
+refuses such an address unless it starts with `wss://`. For that the server needs a certificate for its domain name:
+give the files in `GAME_CERTIFICATE` and `GAME_CERTIFICATE_KEY`.
 
 ## Controls
 
@@ -59,6 +70,7 @@ python -m unittest
 shared/
 ├── world.py            # map size, directions and movement rules used by both sides
 ├── profile.py          # a player's name, looks and keepsake, and what may be chosen
+├── account.py          # what a good password is
 ├── units.py            # strength of players and enemies: HP, speed, damage, keepsake bonuses
 ├── levels.py           # experience: what gives it, and what every level adds
 ├── quests.py           # the tasks: vegetables, the pitchfork, hay, the cyclops, the stone and the leader of the boars
@@ -74,7 +86,10 @@ server/
 ├── boar_leader.py      # what their leader does differently: three charges in a row, calling for help
 ├── herd.py             # brings the boars and their leader, and gives the reward for them
 ├── invasion.py         # when he comes from the sea, and who has beaten him
-├── storage.py          # saves everyone's characters in a file
+├── storage.py          # saves everyone's accounts and characters in a file
+├── passwords.py        # turns passwords into something that can be saved safely
+├── attempts.py         # stops guessing of passwords
+├── set_password.py     # for the owner of the server: a new password for someone who forgot theirs
 ├── messages.py         # message formats
 └── config.py           # settings from environment variables
 
@@ -83,7 +98,7 @@ client/
 ├── dev.py                  # the same client, restarted whenever you save the code
 ├── config.py               # window, zoom, colors
 ├── core/                   # game rules on the client, no graphics
-│   ├── key.py              # the secret key that tells the server who you are
+│   ├── key.py              # remembers on this computer who has signed in
 │   ├── network.py          # WebSocket connection on a background thread
 │   ├── pace.py             # keeps the time between frames even
 │   ├── state.py            # local copy of the world, move prediction
@@ -150,6 +165,8 @@ client/
 │   └── hay_work.py         # which hay the player rakes
 └── ui/
     ├── character_panel.py  # what the two windows below have in common
+    ├── sign_in.py          # sign in, make an account or change the password
+    ├── text_field.py       # a line to type in, also for passwords
     ├── character_list.py   # choose or delete a character
     ├── character_creator.py    # make a new character
     ├── conversation_window.py  # a conversation, line by line

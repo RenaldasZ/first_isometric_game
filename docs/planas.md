@@ -17,8 +17,13 @@ Po kiekvieno žingsnio žaidimas veikia, ir jį galima išbandyti.
       Prieš langą rodoma įžanga: audros naktį banga atneša pintinę, o Aitra su žibintu ją randa ir atidengia kūdikį.
       Naujokas ją mato iš karto prisijungęs, kiti – paspaudę „+ Naujas personažas“. Esc ją praleidžia.
 - [x] **2. Išsaugojimas.** Serveris prisimena iki 3 personažų, paleidus žaidimą renkiesi iš sąrašo.
-      Slaptažodžių dar nėra: žaidėją serveris atpažįsta pagal raktą jo kompiuteryje.
-      Tikrų paskyrų reikės prieš leidžiant žaisti per internetą.
+- [x] **2b. Paskyros.** Vardas ir slaptažodis: savo personažus rasi iš bet kurio kompiuterio.
+      Slaptažodžio reikia tik pirmą kartą, paskui kompiuteris tave prisimena, kol atsijungi.
+      Seni personažai pereina į pirmą paskyrą, sukurtą tame pačiame kompiuteryje.
+      Slaptažodį galima pasikeisti personažų sąrašo lange. Pamirštą pakeičia serverio šeimininkas: `python -m server.set_password VARDAS`.
+      Per internetą žaidimas jungiasi tik šifruotu ryšiu (wss), kad slaptažodžio niekas neperskaitytų pakeliui.
+      Serveris tam jau paruoštas, sertifikatą gausime kartu su vieta internete.
+- [ ] **2c. Susirašinėjimas.** Žinutės virš veikėjo galvos ir lange kampe. Balsą kol kas atstoja „Discord“.
 - [x] **3. Aitra ir pokalbiai.** Ji stovi prie alyvmedžio, su ja galima kalbėtis.
       Tokių pokalbių reikės visiems vėlesniems veikėjams.
 - [x] **4. Kaimelis.** Aitros namelis, laužas, valtis, daržas: matosi, kad čia gyvenama.

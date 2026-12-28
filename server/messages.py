@@ -1,8 +1,9 @@
 """JSON messages exchanged with clients. A unit is a player or an enemy."""
 from typing import Literal
 
-from pydantic import BaseModel, Field, TypeAdapter, field_validator
+from pydantic import BaseModel, Field, TypeAdapter, field_validator, model_validator
 
+from shared.account import is_easy_password, is_good_password
 from shared.profile import Profile, is_good_name
 from shared.quests import Quest
 from shared.units import Kind, Weapon
@@ -12,10 +13,59 @@ from shared.world import HAY_TILES, VEGETABLES, Direction, Tile
 # --- Client -> server ---
 
 class HelloRequest(BaseModel):
-    """The first message of every client. The key is a secret that tells whose characters to show."""
+    """The first message of every client."""
 
     type: Literal["hello"]
-    key: str = Field(min_length=20, max_length=100)
+    key: str | None = Field(None, max_length=100)  # the secret from the last signing in
+    old_key: str | None = Field(None, max_length=100)  # from the time before there were accounts
+
+
+class AccountRequest(BaseModel):
+    name: str
+    password: str
+
+    @field_validator("name")
+    @classmethod
+    def check_name(cls, name: str) -> str:
+        if not is_good_name(name):
+            raise ValueError("bad name")
+        return name
+
+    @field_validator("password")
+    @classmethod
+    def check_password(cls, password: str) -> str:
+        if not is_good_password(password):
+            raise ValueError("bad password")
+        return password
+
+
+class SignInRequest(AccountRequest):
+    type: Literal["sign_in"]
+
+
+class NewPasswordRequest(AccountRequest):
+    @model_validator(mode="after")
+    def check_strength(self) -> "NewPasswordRequest":
+        if is_easy_password(self.password, self.name):
+            raise ValueError("easy password")
+        return self
+
+
+class RegisterRequest(NewPasswordRequest):
+    """Make a new account and sign in. The characters of the old key will belong to it."""
+
+    type: Literal["register"]
+
+
+class ChangePasswordRequest(NewPasswordRequest):
+    """Someone may sit at a computer that is signed in, so the old password is needed too."""
+
+    type: Literal["change_password"]
+    old_password: str = Field(max_length=100)
+
+
+class SignOutRequest(BaseModel):
+    type: Literal["sign_out"]
 
 
 class PlayRequest(BaseModel):
@@ -105,7 +155,8 @@ class RakeRequest(BaseModel):
 
 
 Request = (
-    HelloRequest | CreateRequest | PlayRequest | DeleteRequest
+    HelloRequest | SignInRequest | RegisterRequest | ChangePasswordRequest | SignOutRequest
+    | CreateRequest | PlayRequest | DeleteRequest
     | MoveRequest | AttackRequest | TalkRequest | TakeRequest | RakeRequest | PickRequest | EatRequest
     | BlowRequest | HeaveRequest | DriftRequest
 )
@@ -122,18 +173,35 @@ class CharacterInfo(BaseModel):
     level: int
 
 
+class SignedOutEvent(BaseModel):
+    """The client has to sign in first."""
+
+    type: Literal["signed_out"] = "signed_out"
+    old_characters: list[str]  # names of those that a new account would get
+
+
+class SignedInEvent(BaseModel):
+    """The client keeps the key and says hello with it the next time."""
+
+    type: Literal["signed_in"] = "signed_in"
+    name: str
+    key: str
+
+
 class CharactersEvent(BaseModel):
-    """The reply to a hello or a delete: all characters of this person."""
+    """The reply to signing in, a hello or a delete: all characters of this person."""
 
     type: Literal["characters"] = "characters"
     characters: list[CharacterInfo]
 
 
 class RefusedEvent(BaseModel):
-    """The client could not enter the game or delete a character."""
+    """The client could not sign in, enter the game or delete a character."""
 
     type: Literal["refused"] = "refused"
-    reason: Literal["name_taken", "too_many", "playing", "unknown"]
+    reason: Literal[
+        "account_taken", "wrong_password", "too_often", "failed", "name_taken", "too_many", "playing", "unknown"
+    ]
 
 
 class UnitInfo(BaseModel):
