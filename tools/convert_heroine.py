@@ -18,6 +18,7 @@ from bl_ext.user_default.mpfb.services.targetservice import TargetService
 from mathutils import Matrix, Quaternion, Vector
 
 sys.path.append(str(Path(__file__).parent))
+from aithra_moves import make_lantern_moves  # noqa: E402
 from aithra_outfit import dress_aithra  # noqa: E402
 from export_model import export  # noqa: E402
 from hero_moves import HER_SWORD_RUN, make_moves  # noqa: E402
@@ -211,6 +212,8 @@ for item in imported:
 body.hide_viewport = True
 poser = Poser(armature, scene, HEIGHT / HERO_HEIGHT)
 moves = make_moves(poser, first, rake_gently, HER_SWORD_RUN, FEET_CLOSER)
+if who == "aithra":
+    moves |= make_lantern_moves(poser, walk)
 for item in parts:
     item.hide_viewport = False
 

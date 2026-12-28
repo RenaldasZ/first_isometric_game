@@ -39,6 +39,11 @@ class Storm:
         if before != (self.strength, self.lightning):
             self._light_up()
 
+    def start(self) -> None:
+        """At once, when a scene opens in the middle of it."""
+        self.strength, self.next_lightning_in = 1.0, random.uniform(*LIGHTNING_PAUSE)
+        self._light_up()
+
     def stop(self) -> None:
         """At once, for example when the player leaves the game."""
         self.strength = self.lightning = 0.0

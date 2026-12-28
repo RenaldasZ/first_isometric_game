@@ -12,6 +12,7 @@ from client.core.state import GameState
 from client.core.unit import Unit
 from client.scenes.aithra import Aithra
 from client.scenes.ambience import Ambience
+from client.scenes.arrival import Arrival
 from client.scenes.collar import Collar
 from client.scenes.cyclops_attack import CyclopsAttack
 from client.scenes.cyclops_effects import CyclopsEffects
@@ -42,6 +43,7 @@ from client.world.garden import Garden
 from client.world.health_bar import show_number
 from client.world.house import House
 from client.world.island import Island
+from client.world.lantern import put_out
 from client.world.light import Daylight
 from client.world.looks import AFTER_BLOW
 from client.world.shapes import to_3d
@@ -150,6 +152,8 @@ class GameScene(Entity):
         self.drifts_at: float | None = None  # when to tell the server (again) that the wave took the player
         self.waking = False
         self.wakes_since: float | None = None
+        self.arrival: Arrival | None = None  # the night before the character is made
+        put_out()
         self.hover_marker = Entity(
             model="quad", color=color.rgba(1, 1, 1, 0.22), rotation_x=90, enabled=False
         )
@@ -158,6 +162,7 @@ class GameScene(Entity):
     # --- Before the game ---
 
     def _show_list(self) -> None:
+        self._end_arrival()
         self._set_menu(CharacterList(
             self.own_characters,
             on_play=lambda character_id: self._request(self.network.send_play(character_id)),
@@ -166,6 +171,22 @@ class GameScene(Entity):
         ))
 
     def _show_creator(self) -> None:
+        """The story begins: first the night when the sea brings a basket, and then the window."""
+        if self.arrival and not self.arrival.is_playing:
+            self._open_creator()
+        elif not self.arrival:
+            self.arrival = Arrival(
+                self.island.sea, self.storm, self.shake, self.daylight, self.aithra.character,
+                on_begin=lambda: self._set_menu(None), on_end=self._open_creator,
+            )
+
+    def _end_arrival(self) -> None:
+        if self.arrival:
+            self.arrival.remove()
+            self.arrival = None
+            sounds.stop()
+
+    def _open_creator(self) -> None:
         self._set_menu(CharacterCreator(
             on_finish=lambda profile: self._request(self.network.send_create(profile)),
             on_leave=self._show_list if self.own_characters else None,
@@ -214,6 +235,8 @@ class GameScene(Entity):
         self.own_characters = characters
         if self.network.character_id:
             return  # already playing, this was only a new connection
+        if self.arrival and self.arrival.is_playing:
+            return  # the story has begun
         if isinstance(self.menu, CharacterCreator) and not self.menu.is_waiting:
             return  # do not disturb someone who is making a character
         if characters:
@@ -229,6 +252,7 @@ class GameScene(Entity):
 
     def _start_game(self) -> None:
         self._set_menu(None)
+        self._end_arrival()
         camera.fov = ZOOM_START
         self.hud = Hud()
         self.daylight.set(self.state.quest.is_night)  # it came long ago
@@ -286,6 +310,8 @@ class GameScene(Entity):
         return self.flood.is_carrying or self.waking
 
     def input(self, key: str) -> None:
+        if self.arrival and self.arrival.is_playing:
+            self.arrival.press(key)
         if not self.hud:
             return
         if key == "m":
@@ -389,6 +415,9 @@ class GameScene(Entity):
     def update(self) -> None:
         for message in self.network.poll():
             self._receive(message)
+        if self.arrival:
+            self.arrival.refresh()
+            self._sound_world()
         if not self.hud:
             return
         for unit in self.state.units.values():

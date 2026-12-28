@@ -79,6 +79,12 @@ class Unit:
         self._steps.clear()
         self.move_to(tile)
 
+    def stand_at(self, place: tuple[float, float]) -> None:
+        """Be there at once, without walking."""
+        self._steps.clear()
+        self.tile = self.position = place
+        self.pace = 0.0
+
     def attack(self, target: "Unit") -> None:
         self.look_at(target)
         self.attack_distance = hypot(target.position[0] - self.position[0], target.position[1] - self.position[1])

@@ -14,7 +14,8 @@ Po kiekvieno žingsnio žaidimas veikia, ir jį galima išbandyti.
 - [x] **1. Personažo susikūrimas.** Langas prieš žaidimą: vaikinas ar mergina, vardas, plaukai, spalvos,
       daiktas iš pintinės. Mergina tokia pat stipri kaip vaikinas, skiriasi tik išvaizda.
       Vardai matomi virš galvų, visi žaidėjai mato vienas kito išvaizdą.
-      Naktis, audra ir pintinė dar nenupieštos.
+      Prieš langą rodoma įžanga: audros naktį banga atneša pintinę, o Aitra su žibintu ją randa ir atidengia kūdikį.
+      Naujokas ją mato iš karto prisijungęs, kiti – paspaudę „+ Naujas personažas“. Esc ją praleidžia.
 - [x] **2. Išsaugojimas.** Serveris prisimena iki 3 personažų, paleidus žaidimą renkiesi iš sąrašo.
       Slaptažodžių dar nėra: žaidėją serveris atpažįsta pagal raktą jo kompiuteryje.
       Tikrų paskyrų reikės prieš leidžiant žaisti per internetą.

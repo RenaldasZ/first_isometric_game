@@ -104,6 +104,8 @@ client/
 │   ├── health_bar.py       # HP bars and damage numbers
 │   ├── house.py            # Aithra's house, see-through when the player is behind it
 │   ├── campfire.py         # fire with logs to sit on
+│   ├── cradle.py           # the basket with the child
+│   ├── lantern.py          # the lantern of Aithra and its light
 │   ├── castaway.py         # the body carried by the wave, and getting up on the shore
 │   ├── garden.py           # vegetable beds and a woven fence
 │   ├── vegetables.py       # single cabbages, onions and turnips, and the basket
@@ -135,6 +137,7 @@ client/
 │   ├── game_scene.py       # connects everything, camera
 │   ├── aithra.py           # the woman by the olive tree
 │   ├── ambience.py         # waves, gulls, the campfire and the storm
+│   ├── arrival.py          # the first night: a wave brings a basket, and Aithra finds it
 │   ├── cyclops_attack.py   # his coming from the sea and his last words
 │   ├── cyclops_effects.py  # what shakes, splashes and flies around him
 │   ├── garden_work.py      # which vegetable the player picks, and its way to the basket
@@ -169,6 +172,7 @@ tools/hero_outfit.py        # hair, beards and clothes
 tools/convert_heroine.py    # Blender script: women made with the MPFB extension -> game models
 tools/heroine_outfit.py     # her face, hair and clothes
 tools/aithra_outfit.py      # Aithra's long dress and veil
+tools/aithra_moves.py       # how she walks with the lantern and finds the basket
 tools/hero_moves.py         # standing, running, working and fighting, the same for both
 tools/convert_boar.py       # makes the boar from "Bristled Wild Boar" by iRahulRajput (Sketchfab, CC BY 4.0)
 tools/boar_body.py          # its smaller body, tusks and bones

@@ -126,6 +126,8 @@ uniform float burning;    // 0 = water has put out the campfire, and the lamp in
 uniform float lamps;      // how strongly the campfire and the window of the house shine
 const vec3 FIRE_PLACE = vec3(%(fire_x)s, 0.75, %(fire_z)s);
 const vec3 WINDOW_PLACE = vec3(%(window_x)s, 1.15, %(window_z)s);
+uniform vec3 lantern_place;  // the lantern of Aithra, see lantern.py
+uniform vec3 lantern_light;  // black = there is none
 uniform float storm;      // 0 = sunny, 1 = dark clouds; both numbers come from storm.py
 uniform float lightning;  // 1 = a flash right now
 
@@ -205,6 +207,7 @@ void main() {
         light += lamplight(FIRE_PLACE, vec3(5.2, 2.1, 0.62) * lamps * burning * flicker, 9.0, n);
         light += lamplight(WINDOW_PLACE, vec3(2.4, 1.15, 0.42) * lamps * burning, 5.0, n);
     }
+    if (lantern_light.r > 0.0) light += lamplight(lantern_place, lantern_light, 7.0, n);
     vec3 half_way = normalize(to_light + TO_CAMERA);
     float highlight = pow(max(dot(n, half_way), 0.0), s.sharpness) * s.shine;
     float rim = pow(1.0 - max(dot(n, TO_CAMERA), 0.0), 4.0) * s.shine;

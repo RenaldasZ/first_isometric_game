@@ -69,6 +69,15 @@ def eyelid(sides: int = 20) -> Mesh:
     return lathe([(0.5 * sin(a), 0.5 * cos(a)) for a in reversed(angles)], sides)
 
 
+def flat_square(width: float, height: float) -> Mesh:
+    """Stands upright on its lower edge. Goes from -1 to 1 sideways and from 0 to 1 upward for the fire shader."""
+    x = width / 2
+    return Mesh(
+        vertices=[Vec3(-x, 0, 0), Vec3(x, 0, 0), Vec3(x, height, 0), Vec3(-x, height, 0)],
+        triangles=[0, 1, 2, 0, 2, 3], uvs=[(-1, 0), (1, 0), (1, 1), (-1, 1)],
+    )
+
+
 def ring(inner: float, outer: float, sides: int = 48) -> Mesh:
     """A flat ring lying on the ground."""
     vertices, triangles = [], []

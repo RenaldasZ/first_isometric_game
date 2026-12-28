@@ -171,10 +171,18 @@ def body_radius(tree, center_y, height, angle):
     return 0.6 - hit[3] if hit[0] else 0.0
 
 
-def leg_weights(x, share):
-    """share = how much of the movement comes from the legs instead of the hips."""
+KNEE = 0.47  # height, in map tiles
+
+
+def leg_weights(x, share, shins=0.0):
+    """share: how much of the movement comes from the legs instead of the hips. shins: how much of that from below the knee."""
     left = smooth(-0.09, 0.09, x)
-    return {"Hips": 1 - share, "LeftUpLeg": share * left, "RightUpLeg": share * (1 - left)}
+    weights = {"Hips": 1 - share}
+    for side, part in (("Left", left), ("Right", 1 - left)):
+        weights[f"{side}UpLeg"] = share * part * (1 - shins)
+        if shins:
+            weights[f"{side}Leg"] = share * part * shins
+    return weights
 
 
 def make_skirt(tree, center_y, body, armature, top=WAIST, bottom=HEM, loose=1.0, hips_at=0.22, flare=0.0):
@@ -184,7 +192,8 @@ def make_skirt(tree, center_y, body, armature, top=WAIST, bottom=HEM, loose=1.0,
     flare: how much wider the lower edge is than the hips.
     """
     part = Part("skirt")
-    sides, rows, pleats = 132, 13, 22
+    is_long = bottom < KNEE - 0.2  # then it has to bend together with the knees
+    sides, rows, pleats = 132, 20 if is_long else 13, 22
     hip_heights = [top - 0.04 * (i + 1) for i in range(7)]
     waist = [body_radius(tree, center_y, top, 2 * pi * s / sides) for s in range(sides)]
     hips = [
@@ -208,7 +217,7 @@ def make_skirt(tree, center_y, body, armature, top=WAIST, bottom=HEM, loose=1.0,
             x = cos(angle) * r
             part.add(
                 Vector((x, center_y + sin(angle) * r, z)), (t, fold, CLOTH, 0),
-                leg_weights(x, 0.88 * smooth(0.05, 0.6, t)),
+                leg_weights(x, 0.88 * smooth(0.05, 0.6, t), smooth(KNEE + 0.10, KNEE - 0.12, z) if is_long else 0.0),
             )
     for row in range(rows - 1):
         for s in range(sides):

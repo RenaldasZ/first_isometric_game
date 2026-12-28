@@ -129,6 +129,7 @@ class Character(Entity):
         self.fallen = 0.0 if unit.is_alive else 1.0  # 1 = lies on the ground
         self.fall_amount = self.fallen
         self.castaway = Castaway(self)
+        self.acting: dict[str, float] = {}  # movements that a scene shows instead of the usual ones, and how much of each
         self.dropped: tuple[Vec3, Vec3, float] | None = None  # the weapon: from where, its direction, seconds ago
         if not unit.is_alive:
             self.body.pose("die", self.body.getNumFrames("die") - 1)
@@ -493,6 +494,7 @@ class Character(Entity):
         )
         left = 1.0
         for name, amount in (
+            *self.acting.items(),
             ("swept", self.castaway.swept_amount),
             ("grab", self.castaway.grab_amount),
             ("die", self.fall_amount),

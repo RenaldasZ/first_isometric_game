@@ -9,21 +9,12 @@ from client.world.light import SUN_VIEW
 from client.world.meshes import MeshBuilder
 from client.world.pieces import add_rock, add_stick
 from client.world.shaders import fire_shader, stone_shader, wood_shader
-from client.world.shapes import to_3d
+from client.world.shapes import flat_square, to_3d
 from shared.world import FIRE_TILE, LOGS
 
 FLAME_SIZE = (0.75, 1.05)
 GLOW_SIZE = 3.4
 GOES_OUT_IN = 0.5  # seconds
-
-
-def _flat_square(width: float, height: float) -> Mesh:
-    """Stands upright on its lower edge. Goes from -1 to 1 sideways and from 0 to 1 upward for the shader."""
-    x = width / 2
-    return Mesh(
-        vertices=[Vec3(-x, 0, 0), Vec3(x, 0, 0), Vec3(x, height, 0), Vec3(-x, height, 0)],
-        triangles=[0, 1, 2, 0, 2, 3], uvs=[(-1, 0), (1, 0), (1, 1), (-1, 1)],
-    )
 
 
 class Campfire(Entity):
@@ -47,9 +38,9 @@ class Campfire(Entity):
         wood.set_shader_input("grain_size", 0.3)
 
         self.burning = 1.0  # 0 = water has put it out
-        self.flames = self._add_light(_flat_square(*FLAME_SIZE), glow=0, position=(0, 0.04, 0), rotation_y=camera.rotation_y)
+        self.flames = self._add_light(flat_square(*FLAME_SIZE), glow=0, position=(0, 0.04, 0), rotation_y=camera.rotation_y)
         self.glow = self._add_light(
-            _flat_square(GLOW_SIZE, GLOW_SIZE), glow=1, position=(0, 0.025, -GLOW_SIZE / 2), rotation_x=90
+            flat_square(GLOW_SIZE, GLOW_SIZE), glow=1, position=(0, 0.025, -GLOW_SIZE / 2), rotation_x=90
         )
         for (x, y), is_along_x in LOGS:
             self._add_log(x, y, is_along_x)
