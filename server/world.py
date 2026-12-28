@@ -7,9 +7,10 @@ from pydantic import BaseModel
 
 from server.messages import (
     ArmedEvent, AttackEvent, BlowEvent, CallEvent, ChargeEvent, DazeEvent, GoreEvent, HeaveEvent, HpEvent, HuntEvent,
-    LeaveEvent, LevelEvent, LiftEvent, MoveEvent, PickEvent, RakeEvent, RoarEvent, ScrapeEvent, SlamEvent, SpawnEvent,
-    StrengthEvent, UnitInfo,
+    LeaveEvent, LevelEvent, LiftEvent, MoveEvent, PickEvent, RakeEvent, RoarEvent, ScrapeEvent, SkillEvent, SlamEvent,
+    SpawnEvent, StrengthEvent, UnitInfo,
 )
+from shared.forest import POST_TILE
 from shared.levels import PILE_XP, VEGETABLE_XP, level_of
 from shared.places import ISLAND, Place, other_side
 from shared.profile import Profile
@@ -17,6 +18,7 @@ from shared.quests import (
     FOOD_HEALING, HEAVE_TIME, LIFT_TIME, PICK_TIME, STROKE_TIME, Quest, blow_time, can_reach_pile, can_reach_shell,
     can_reach_stone, can_take_pitchfork, can_talk, picking_place, weapon_of,
 )
+from shared.skills import Skill, Way, skill_of
 from shared.units import (
     RAGE_PAUSE, ROAR_TIME, SLAM_DAMAGE, SLAM_DELAY, SLAM_REACH, Kind, Stats, Weapon, distance, in_reach,
     is_enraged, stats_of,
@@ -40,6 +42,16 @@ class Strike:
 
 
 @dataclass
+class SkillHit:
+    """One hit of a strong blow that has not landed yet."""
+
+    lands_at: float
+    slot: int
+    skill: Skill
+    way: Way
+
+
+@dataclass
 class Unit:
     kind: Kind
     home: Tile
@@ -55,6 +67,8 @@ class Unit:
     direction: Direction = "down"
     hp: int = 0
     strike: Strike | None = None
+    skill_hits: list[SkillHit] = field(default_factory=list)
+    skills_ready_at: list[float] = field(default_factory=lambda: [0.0, 0.0])
     next_attack_at: float = 0.0
     next_heal_at: float = 0.0
     respawn_at: float = 0.0
@@ -99,6 +113,7 @@ class Unit:
         self.direction = "down"
         self.hp = self.stats.max_hp
         self.strike = None
+        self.skill_hits = []
 
     def keep_hands_busy(self, now: float, seconds: float) -> None:
         # Count from the allowed time: arriving early again and again must not make anyone faster.
@@ -119,6 +134,7 @@ class World:
         self.place = place
         self.units: dict[str, Unit] = {}
         self.events: list[BaseModel] = []
+        self.drilled: list[Unit] = []  # players who have just hit the post; server/game.py saves their progress
 
     def take_events(self) -> list[BaseModel]:
         events, self.events = self.events, []
@@ -179,6 +195,23 @@ class World:
         unit.keep_hands_busy(now, unit.attack_pause)
         unit.strike = Strike(now + unit.stats.strike_delay, target_id)
         self.events.append(AttackEvent(id=unit.id, target_id=target_id))
+        return True
+
+    def use_skill(self, unit: Unit, slot: int, way: Way, now: float) -> bool:
+        """A strong blow. It does not need a target: it hurts every enemy who is in its area when it lands."""
+        skill = skill_of(unit.weapon, slot)
+        if (
+            not unit.is_alive
+            or not skill
+            or not unit.quest.knows_skills
+            or now < unit.next_attack_at - CLOCK_TOLERANCE
+            or now < unit.skills_ready_at[slot] - CLOCK_TOLERANCE
+        ):
+            return False
+        unit.keep_hands_busy(now, skill.time)
+        unit.skills_ready_at[slot] = max(now, unit.skills_ready_at[slot]) + skill.pause
+        unit.skill_hits = [SkillHit(now + seconds, slot, skill, way) for seconds in skill.hits_at]
+        self.events.append(SkillEvent(id=unit.id, slot=slot, way=way))
         return True
 
     def slam(self, unit: Unit, now: float) -> None:
@@ -360,6 +393,8 @@ class World:
                 continue
             if unit.strike and now >= unit.strike.lands_at:
                 self._land_strike(unit, now)
+            while unit.skill_hits and now >= unit.skill_hits[0].lands_at:
+                self._land_skill(unit, unit.skill_hits.pop(0), now)
             if unit.hp < unit.stats.max_hp and now >= unit.next_heal_at:
                 unit.next_heal_at = now + HEAL_PAUSE
                 self.set_hp(unit, unit.hp + unit.stats.healing)
@@ -382,6 +417,19 @@ class World:
         if target and target.is_alive and in_reach(unit.stats, unit.position, target.position):
             self._wound(target, unit, random.randint(*unit.stats.damage), now)
 
+    def _land_skill(self, unit: Unit, hit: SkillHit, now: float) -> None:
+        for target in list(self.units.values()):
+            if target.kind == unit.kind or not target.is_alive:  # players cannot hurt each other
+                continue
+            if hit.skill.can_hit(unit.position, hit.way, target.position):
+                self._wound(target, unit, round(random.randint(*unit.stats.damage) * hit.skill.strength), now)
+        # Only the last hit counts, so that one skill is one drill.
+        if not unit.skill_hits and self.place.name == "forest" and hit.skill.can_hit(unit.position, hit.way, POST_TILE):
+            quest = unit.quest.after_drill(hit.slot)
+            if quest != unit.quest:
+                unit.quest = quest
+                self.drilled.append(unit)
+
     def _wound(self, target: Unit, unit: Unit, damage: int, now: float) -> None:
         target.next_heal_at = now + REST_BEFORE_HEALING
         damage = min(damage, target.hp)
@@ -390,6 +438,7 @@ class World:
         self.set_hp(target, target.hp - damage)
         if not target.is_alive:
             target.strike = None
+            target.skill_hits = []
             target.respawn_at = now + target.respawn_time
 
     def _appear(self, unit: Unit) -> None:

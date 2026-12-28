@@ -1,6 +1,6 @@
 """What the hero and the heroine can do: stand, run, pull out vegetables, take the pitchfork,
 rake hay, blow into the seashell, lift a heavy stone, stab, chop with an axe,
-cut with two swords and fall.
+cut with two swords and fall. The strong blows are in hero_skills.py.
 
 Used by convert_hero.py and convert_heroine.py inside Blender. See hero_poses.py for what the numbers mean.
 """
@@ -13,6 +13,7 @@ import hero_work
 from hero_death import die
 from follow_recording import Follower
 from hero_poses import Poser, update
+from hero_skills import make_skills
 from mathutils import Matrix, Vector
 from recordings import Recording
 
@@ -534,4 +535,4 @@ def make_moves(
         "heave": poser.make("heave", for_this_size(STONE_KEYS), hold_stone),
         "lift": poser.make("lift", for_this_size(LIFT_KEYS), lift_stone),
         "die": die(poser),
-    }
+    } | make_skills(poser, GUARD, hold_spear, AXE_GUARD, hold_axe)

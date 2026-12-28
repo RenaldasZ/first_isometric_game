@@ -308,18 +308,19 @@ class Poser:
         update()
 
     def put_hand(self, side: str, place, stick=None, elbow=None, closed: float = 1.0, thumb: int = 0,
-                 palm_way=None) -> None:
+                 palm_way=None, patient: bool = False) -> None:
         """Bring the palm to a place. stick is the direction of the shaft that it holds.
 
         thumb: 1 = it points the same way as the stick, -1 = the opposite way, 0 = whatever is nearer.
         palm_way: where the palm looks. The edge of a blade is always square to it, so this turns the edge.
+        patient: come closer in smaller steps, where the usual ones jump around the place and never reach it.
         """
         if thumb:
             self._thumb_ways[side] = thumb
         hand, palm = self.bone(f"{side}Hand"), f"{side}Grip" if stick else f"{side}HandMiddle1"
         target = Vector(place)
         wrist = target - (self.place(palm) - self.place(f"{side}Hand"))
-        for _ in range(40):  # the palm is some way from the wrist, so come closer step by step
+        for _ in range(160 if patient else 40):  # the palm is some way from the wrist, so come closer step by step
             self._bend(f"{side}Arm", wrist, Vector(elbow) if elbow else ELBOW_WAYS[side])
             hand.matrix_basis = self.standing[hand.name]
             update()
@@ -331,7 +332,7 @@ class Poser:
             step = target - self.place(palm)
             if step.length < 0.002:
                 break
-            wrist += step * 0.5
+            wrist += step * (0.12 if patient else 0.5)
         miss = (target - self.place(palm)).length
         if miss > 0.015:
             print(f"{self.armature.animation_data.action.name}: the {side} hand misses {tuple(target)} by {miss:.3f}")
@@ -458,7 +459,7 @@ class Poser:
             part = (frame - before) / (after - before) if after > before else 0
             part = part * part * (3 - 2 * part)
             values = {k: _mix(keys[before][k], keys[after][k], part) for k in keys[before]}
-            hands = {k: values.pop(k) for k in ("left", "right", "closed", "tilt", "at_lips", "grips", "gift", "arm", "far", "side", "aim", "apart", "lower") if k in values}
+            hands = {k: values.pop(k) for k in ("left", "right", "closed", "tilt", "at_lips", "grips", "gift", "arm", "far", "side", "aim", "apart", "lower", "heading", "rise", "out", "at", "down", "wide") if k in values}
             self.pose(**values)
             hold(hands)
             self.save(frame)

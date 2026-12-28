@@ -159,7 +159,7 @@ class HeraclesTest(unittest.TestCase):
         self.player.position = HERACLES_TILE[0], HERACLES_TILE[1] + 2
         self.assertTrue(self.world.talk(self.player))
         self.assertTrue(self.player.quest.has_met_heracles)
-        self.assertFalse(self.world.talk(self.player))  # nothing new
+        self.assertFalse(self.player.quest.knows_skills)  # that is another conversation
         self.assertFalse(self.player.quest.has_food)  # only Aithra gives it
 
     def test_nobody_walks_through_him(self) -> None:

@@ -25,6 +25,7 @@ BLOW_TIME = 2.8  # seconds to take the shell, blow into it and put it back
 STICKING_TIME = 0.55  # seconds to stick a sword into the ground, or to pull it out
 HEAVE_TIME = 3.6  # seconds of trying to lift the stone
 LIFT_TIME = 8.2  # seconds to lift it, take the gift and raise it
+DRILLS = 3  # how many times each of the two strong blows has to hit the post before Heracles is content
 LIFT_LEVEL = 4  # nobody weaker can lift it
 FOOD_HEALING = 60  # HP from Aithra's bundle of bread and cheese
 
@@ -43,6 +44,11 @@ Stage = Literal[
 ]
 
 
+# What Heracles teaches. practice: the player already knows the strong blows and tries them on the post;
+# learned: he has seen enough.
+Lesson = Literal["none", "practice", "learned"]
+
+
 @dataclass(frozen=True)
 class Quest:
     stage: Stage = "new"
@@ -51,6 +57,8 @@ class Quest:
     has_food: bool = False  # the bundle from Aithra; when it is eaten, she gives a new one
     place: PlaceName = "island"  # where the player is; see places.py
     has_met_heracles: bool = False
+    lesson: Lesson = "none"
+    drills: tuple[int, int] = (0, 0)  # how many times each strong blow has hit the post
 
     @property
     def has_pitchfork(self) -> bool:
@@ -104,7 +112,7 @@ class Quest:
         is_hunted: a cyclops came for this player. Aithra gives no new food until he is gone.
         """
         if self.place == "forest":
-            return replace(self, has_met_heracles=True)
+            return self._after_heracles()
         if self.gets_more_food and not is_hunted:
             return replace(self, has_food=True)
         match self.stage:
@@ -124,6 +132,32 @@ class Quest:
                 return replace(self, stage="warned")
             case _:
                 return self
+
+    # --- The lesson of Heracles ---
+
+    @property
+    def knows_skills(self) -> bool:
+        return self.lesson != "none"
+
+    @property
+    def is_drilled(self) -> bool:
+        return all(count >= DRILLS for count in self.drills)
+
+    def _after_heracles(self) -> "Quest":
+        if not self.has_met_heracles:
+            return replace(self, has_met_heracles=True)
+        if self.lesson == "none":
+            return replace(self, lesson="practice")
+        if self.lesson == "practice" and self.is_drilled:
+            return replace(self, lesson="learned")
+        return self
+
+    def after_drill(self, slot: int) -> "Quest":
+        """A strong blow has hit the post. slot: which one, 0 or 1."""
+        if self.lesson != "practice":
+            return self
+        first, second = (min(count + (i == slot), DRILLS) for i, count in enumerate(self.drills))
+        return replace(self, drills=(first, second))
 
     # --- The cyclops ---
 

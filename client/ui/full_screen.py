@@ -4,6 +4,10 @@ import builtins
 from panda3d.core import WindowProperties
 from ursina import Entity, held_keys, window
 
+# One row of pixels below the screen. When a window covers exactly the whole screen, the graphics card may show it
+# directly, without Windows. Then client/core/pace.py waits for the wrong thing, and the picture tears while it moves.
+EXTRA_HEIGHT = 1
+
 
 class FullScreen(Entity):
     """It is a window without a frame, so other programs can be opened over it as usual (Alt+Tab).
@@ -42,7 +46,7 @@ class FullScreen(Entity):
             (m for m in window.monitors if m.x <= middle_x < m.x + m.width and m.y <= middle_y < m.y + m.height),
             window.main_monitor,
         )
-        return screen.x, screen.y, screen.width, screen.height
+        return screen.x, screen.y, screen.width, screen.height + EXTRA_HEIGHT
 
     @staticmethod
     def _place(x: int, y: int, width: int, height: int, has_frame: bool) -> None:

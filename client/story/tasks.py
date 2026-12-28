@@ -1,5 +1,5 @@
 """What the player has to do now, in the words of the game."""
-from shared.quests import LIFT_LEVEL, Quest
+from shared.quests import DRILLS, LIFT_LEVEL, Quest
 from shared.world import HAY_TILES, VEGETABLES
 
 
@@ -19,6 +19,8 @@ def task_title(quest: Quest, is_hunted: bool) -> str:
             return "Šernų vadas"
         case "warned":
             return "Vakaras"
+        case "returned" if quest.has_met_heracles and quest.lesson != "learned":
+            return "Heraklio pamoka"
         case "returned":
             return "2 skyrius. Miškas"
         case _:
@@ -67,12 +69,19 @@ def task_text(quest: Quest, level: int, is_attacked: bool, is_hunted: bool) -> s
             return "Papasakok Aitrai apie antkaklį"
         case "warned":
             return "Temsta. Būk arčiau laužo"
-        case "returned" if quest.has_met_heracles:
-            return ""  # the story goes on when Heracles begins to teach
-        case "returned" if quest.place == "forest":
-            return "Eik taku ir apsižvalgyk"
-        case "returned":
+        case "returned" if quest.lesson == "learned":
+            return ""  # the story goes on when there are enemies in the forest
+        case "returned" if quest.place != "forest":
             return "Plauk valtimi į mišką"
+        case "returned" if quest.lesson == "practice" and not quest.is_drilled:
+            first, second = quest.drills
+            return f"Smok į stulpą.  Q: {first} / {DRILLS}   R: {second} / {DRILLS}"
+        case "returned" if quest.lesson == "practice":
+            return "Grįžk pas Heraklį"
+        case "returned" if quest.has_met_heracles:
+            return "Paprašyk Heraklio pamokos"
+        case "returned":
+            return "Eik taku ir apsižvalgyk"
         case "growing":
             return "Medžiok šernus arba papūsk į kriauklę"
         case _:

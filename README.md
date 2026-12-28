@@ -55,6 +55,7 @@ give the files in `GAME_CERTIFICATE` and `GAME_CERTIFICATE_KEY`.
   or try to lift the heavy stone when you are near. After the first chapter, also sail by boat to the forest and back
 - **F**: eat the bread and cheese from Aithra, which heals you once; she gives more
 - **Space** (hold): attack the nearest enemy in reach. Run out of the red circle before the cyclops strikes the ground!
+- **Q, R**: the two strong blows of your weapon. Heracles teaches them in the forest
 - **Enter**: write to everyone, on the island and in the forest; Enter again sends it, Esc closes the line
 - **Mouse wheel**: zoom
 - **M**: turn the sounds off or on
@@ -76,6 +77,7 @@ shared/
 ├── profile.py          # a player's name, looks and keepsake, and what may be chosen
 ├── chat.py             # rules for messages between players
 ├── account.py          # what a good password is
+├── skills.py           # the two strong blows of each weapon: strength, area and pauses
 ├── units.py            # strength of players and enemies: HP, speed, damage, keepsake bonuses
 ├── levels.py           # experience: what gives it, and what every level adds
 ├── quests.py           # the tasks: vegetables, the pitchfork, hay, the cyclops, the stone and the leader of the boars
@@ -148,6 +150,8 @@ client/
 │   ├── fireflies.py        # small lights over the grass at night
 │   ├── sounds.py           # plays sounds, quieter from far away
 │   ├── storm.py            # dark light, rain and lightning while a cyclops is here
+│   ├── post.py             # the straw post for practising in the forest
+│   ├── trail.py            # the pale trace of a weapon in the air
 │   ├── effects.py          # dust, drops, sparks, rings and a shaking camera
 │   ├── gift_light.py       # the light from under the heavy stone
 │   ├── textures.py         # loads the pictures of grass, sand, stone and wood
@@ -166,6 +170,7 @@ client/
 │   ├── ambience.py         # waves, gulls, the campfire, the storm, forest birds and the stream
 │   ├── arrival.py          # the first night: a wave brings a basket, and Aithra finds it
 │   ├── cyclops_attack.py   # his coming from the sea and his last words
+│   ├── skill_effects.py    # what the strong blows of players shake and throw around
 │   ├── cyclops_effects.py  # what shakes, splashes and flies around him
 │   ├── garden_work.py      # which vegetable the player picks, and its way to the basket
 │   ├── pitchfork.py        # the pitchfork by the house
@@ -187,6 +192,7 @@ client/
     ├── pointer.py          # golden arrow that shows where to go
     ├── full_screen.py      # Alt+Enter or F11
     ├── curtain.py          # dark screen with a line of the story
+    ├── skill_slots.py      # the two strong blows and how long to wait for them
     └── hud.py              # status, your HP, HP of the cyclops, help
 
 assets/models/hero.glb      # model of the men and the cyclops, made by tools/convert_hero.py
@@ -208,6 +214,7 @@ tools/aithra_outfit.py      # Aithra's long dress and veil
 tools/aithra_moves.py       # how she walks with the lantern and finds the basket
 tools/heracles_outfit.py    # his muscles, beard and the skin of the lion
 tools/heracles_moves.py     # how he stands with his club
+tools/hero_skills.py        # the six strong blows
 tools/hero_moves.py         # standing, running, working and fighting, the same for both
 tools/convert_boar.py       # makes the boar from "Bristled Wild Boar" by iRahulRajput (Sketchfab, CC BY 4.0)
 tools/boar_body.py          # its smaller body, tusks and bones

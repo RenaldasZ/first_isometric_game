@@ -25,6 +25,7 @@ from client.scenes.heracles import Heracles
 from client.scenes.inscription import Inscription
 from client.scenes.pitchfork import Pitchfork
 from client.scenes.seashell import Seashell
+from client.scenes.skill_effects import show_landed
 from client.scenes.speaker import Speaker
 from client.scenes.voyage import Voyage
 from client.story.conversations import CHAPTER_ENDS
@@ -36,6 +37,7 @@ from client.ui.hud import Hud
 from client.ui.lettering import load_fonts
 from client.ui.pointer import Pointer
 from client.ui.sign_in import ChangePasswordWindow, PasswordWindow, SignInWindow
+from client.ui.skill_slots import KEYS
 from client.world.bodies import prepare_bodies
 from client.world.boar import Boar, BoarLeader, prepare_boars
 from client.world.boat import Boat
@@ -53,15 +55,17 @@ from client.world.island import Island
 from client.world.lantern import put_out
 from client.world.light import Daylight
 from client.world.looks import AFTER_BLOW
+from client.world.post import Post
 from client.world.shapes import to_3d
 from client.world.sounds import sounds
 from client.world.storm import Storm
 from client.world.textures import load_textures
 from client.world.tree import OliveTree
-from shared.forest import CLEARING
+from shared.forest import CLEARING, POST_TILE
 from shared.places import PLACES
 from shared.profile import MAX_CHARACTERS
 from shared.quests import HEAVE_TIME, LIFT_LEVEL, LIFT_TIME, PICK_TIME, STROKE_TIME, Quest, blow_time, picking_place
+from shared.skills import SKILLS, Skill, skill_of
 from shared.units import SLAM_REACH, distance, in_reach
 from shared.world import (
     AITHRA_TILE, GRID_HEIGHT, GRID_WIDTH, HAY_TILES, HEAVE_TILE, PITCHFORK_TILE, SPAWN_TILE, TREE_TILE, VEGETABLES,
@@ -88,6 +92,9 @@ FAR_SHORE = (12.0, 12.0)  # tile; the wave comes from there
 DRIFT_FOLLOWED = 0.6  # how much of the way in the water the camera goes too
 DRIFT_AGAIN_AFTER = 1.0  # seconds, if the server has not answered
 CLEARING_SEEN_FROM = 5.0  # tiles
+POST_SEEN_FROM = 2.3  # tiles; nearer than this the player is told the keys of the strong blows
+SKILL_WAITS = 0.5  # seconds: a key pressed a little too early is not forgotten
+AIMS_FARTHER = 1.5  # tiles beyond the reach of a strong blow in which the player still turns to an enemy
 
 REFUSALS = {
     "account_taken": "Paskyra tokiu vardu jau yra. Sugalvok kitą vardą.",
@@ -111,6 +118,8 @@ class GameScene(Entity):
         self.controls = MoveControls()
         self.characters: dict[str, Character | Boar] = {}
         self.stands_until = 0.0  # the player does not walk while a blow is starting
+        self.skills_ready_at = [0.0, 0.0]  # when each of the two strong blows may be used again
+        self.wanted_skill: tuple[int, float] | None = None  # its key was pressed; until when it is worth waiting
         self.hands_free_at = 0.0  # when the next attack or stroke may start
         self.seen_xp = 0
 
@@ -139,6 +148,7 @@ class GameScene(Entity):
         self._build_island()
         self.forest: Forest | None = None  # it takes some seconds to grow, so only when somebody comes there
         self.heracles: Heracles | None = None  # the same
+        self.post: Post | None = None  # the same
         self.forest_things: list[Entity] = []
         self.shown_place: PlaceName = "island"
         self.has_seen_clearing = False
@@ -221,6 +231,7 @@ class GameScene(Entity):
             self.forest.grow()
         elif not self.heracles:
             self.heracles = Heracles(on_talked=self.network.send_talk)
+            self.post = Post()
         new_things = [thing for thing in scene.children if thing not in before]
         for thing in new_things:
             set_shown(thing, False)
@@ -379,6 +390,7 @@ class GameScene(Entity):
         """The server no longer has our character: go back to the menu."""
         self.network.character_id = None
         self._forget_plans()
+        self.skills_ready_at, self.wanted_skill = [0.0, 0.0], None
         self.voyage.stop()
         self.has_seen_clearing = False
         if self.heracles:
@@ -472,6 +484,8 @@ class GameScene(Entity):
             camera.fov = clamp(camera.fov + 1, ZOOM_MIN, self._zoom_max)
         elif key == "left mouse up":
             self.controls.release()
+        elif key in KEYS and player and self.state.quest.knows_skills:
+            self.wanted_skill = KEYS.index(key), time.monotonic() + SKILL_WAITS
         elif key == "f" and player and self._may_eat():
             self.network.send_eat()
         elif key == "e" and player and self.voyage.is_near(player, self.state.place, self.state.quest):
@@ -617,6 +631,7 @@ class GameScene(Entity):
             destroy_all(self.hud)
             self.hud = Hud()
         self.hud.show(self.network.is_connected, self.state, self.shown_quest, self._hint(), self.is_talking)
+        self.hud.skills.show(player.weapon if player and self.state.quest.knows_skills else None, self._skill_wait)
         set_enabled(self.hud, not self.is_helpless)
         if self.is_talking or self.is_helpless:
             self.chat.close(keeps_draft=True)
@@ -702,6 +717,8 @@ class GameScene(Entity):
         if self.voyage.is_near(player, self.state.place, quest) and not self.state.foe:
             return self.voyage.hint(self.state.place)
         if not self.is_on_island:
+            if quest.lesson == "practice" and not quest.is_drilled and distance(player.tile, POST_TILE) <= POST_SEEN_FROM:
+                return "     ".join(f"{k.upper()}: {skill.name.lower()}" for k, skill in zip(KEYS, SKILLS[player.weapon]))
             return f"E: kalbėtis su {self.speaker.name_for(quest)}" if self.speaker.is_near(player) else ""
         if player.is_armed and (hint := self._boar_hint(player)):
             return hint
@@ -757,7 +774,9 @@ class GameScene(Entity):
             if not self.has_seen_clearing:
                 return to_3d(CLEARING[0] - 0.5, CLEARING[1] - 0.5, height=1.5)
             character = self.heracles.character
-            return None if quest.has_met_heracles else character.position + Vec3(0, character.height + 0.5, 0)
+            if quest.lesson == "practice" and not quest.is_drilled:
+                return self.post.position + Vec3(0, 2.3, 0)
+            return None if quest.lesson == "learned" else character.position + Vec3(0, character.height + 0.5, 0)
         if self.state.is_hunted:
             character = next((c for c in self.characters.values() if c.unit is self.state.boss), None)
             if not character or distance(player.tile, character.unit.tile) < SEES_ENEMY_AT:
@@ -766,7 +785,7 @@ class GameScene(Entity):
         if quest.awaits_cyclops:
             return None
         if quest.can_sail:
-            return None if quest.has_met_heracles else to_3d(*self.voyage.middle_of_boat(self.state.place), height=1.5)
+            return None if quest.lesson == "learned" else to_3d(*self.voyage.middle_of_boat(self.state.place), height=1.5)
         if quest.stage == "told" or quest.can_lift(player.level):
             return self.stone.place + Vec3(0, self.stone.HEIGHT + 0.7, 0)
         if self.collar.leader and self._beaten_leader():  # he fell, but the player was not near
@@ -798,6 +817,7 @@ class GameScene(Entity):
     def _control_player(self, player: Unit) -> None:
         if not self.network.is_connected or not player.is_alive or self.is_talking or self.is_helpless:
             self._forget_plans()
+            self.wanted_skill = None
             return
         if self._held_direction() != (0, 0):
             self._forget_plans()
@@ -808,6 +828,10 @@ class GameScene(Entity):
 
         now = time.monotonic()
         if now < self.stands_until:
+            return
+        if self._wants_skill(now):
+            if not player.is_moving:  # otherwise finish the current step first
+                self._use_skill(player, self.wanted_skill[0])
             return
         target_id = self._find_target(player)
         if target_id and now >= self.hands_free_at:
@@ -864,6 +888,44 @@ class GameScene(Entity):
             standstill = player.stats.strike_delay + after_blow if after_blow else ATTACK_STANDSTILL
             self._keep_hands_busy(player.stats.attack_pause, standstill)
             player.attack(self.state.units[target_id])
+
+    def _wants_skill(self, now: float) -> bool:
+        """The key was pressed a moment ago, and the blow is possible now."""
+        if self.wanted_skill and now > self.wanted_skill[1]:
+            self.wanted_skill = None
+        return self.wanted_skill is not None and now >= max(self.hands_free_at, self.skills_ready_at[self.wanted_skill[0]])
+
+    def _use_skill(self, player: Unit, slot: int) -> None:
+        self.wanted_skill = None
+        skill = skill_of(player.weapon, slot)
+        way = self._skill_way(player, skill) if skill else (0, 0)
+        if not skill or not self.network.send_skill(slot, way):
+            return
+        self._keep_hands_busy(skill.time, standstill=skill.time)
+        self.skills_ready_at[slot] = time.monotonic() + skill.pause
+        player.use_skill(slot, way)
+
+    def _skill_way(self, player: Unit, skill: Skill) -> tuple[float, float]:
+        """Toward the enemy under the mouse, or the clicked one, or the nearest one; without enemies toward the mouse."""
+        near = [
+            enemy for enemy in self.state.living_enemies.values()
+            if enemy.tile != player.tile and distance(player.tile, enemy.tile) <= skill.reach + skill.ahead + AIMS_FARTHER
+        ]
+        hovered = self._hovered_enemy()
+        chosen = [enemy for enemy in near if enemy is self.controls.target or (hovered and enemy is hovered.unit)]
+        enemy = min(chosen or near, key=lambda unit: distance(player.tile, unit.tile), default=None)
+        if enemy:
+            goal = enemy.tile
+        elif not self.is_on_island and distance(player.tile, POST_TILE) <= skill.reach + skill.ahead + AIMS_FARTHER:
+            goal = POST_TILE
+        else:
+            goal = self._hovered_tile() or player.tile
+        way = goal[0] - player.tile[0], goal[1] - player.tile[1]
+        return way if way != (0, 0) else player.looks_toward
+
+    def _skill_wait(self, slot: int) -> tuple[float, float]:
+        """Seconds until the strong blow is ready, and how long the whole pause is."""
+        return max(self.skills_ready_at[slot] - time.monotonic(), 0), SKILLS[self.state.player.weapon][slot].pause
 
     def _rake(self, player: Unit, pile: int) -> None:
         if self.network.send_rake(pile):
@@ -989,6 +1051,9 @@ class GameScene(Entity):
             if isinstance(character, BoarLeader) and player and character.takes_stomp():
                 away = distance(player.position, character.unit.position)
                 self.shake.add(STOMP_SHAKE * max(1 - away / STOMP_FELT, 0))
+        for character in self.people.values():
+            if player and character.skill:
+                show_landed(character, player.position, self.shake, None if self.is_on_island else self.post)
         self.shake.apply()
 
     def _sound_world(self) -> None:

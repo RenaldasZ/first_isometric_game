@@ -13,6 +13,7 @@ import bpy
 from mathutils import Vector
 
 sys.path.append(str(Path(__file__).parent))
+import hero_skills  # noqa: E402
 from export_model import export  # noqa: E402
 from hero_moves import HIS_SWORD_RUN, REST, breathe, make_moves  # noqa: E402
 from hero_outfit import dress  # noqa: E402
@@ -80,6 +81,8 @@ for curve in walk.fcurves:
         curve.update()
 
 TOES_OUT = 18  # degrees; his feet were made pointing outward from their bones
+for item in (body, *parts):  # nobody looks at them now, and without them everything is much quicker
+    item.hide_viewport = True
 poser = Poser(armature, scene, toes_out=TOES_OUT)
 poser.shaft_slants, poser.sword_slants = 28, 48  # his hands are big, so bent wrists would be seen
 
@@ -181,7 +184,10 @@ roar = poser.make("roar", {
 of_players = (
     "idle", "idle_armed", "run", "run_armed", "stab", "idle_axe", "run_axe", "chop", "idle_swords", "run_swords",
     "cut_right", "cut_left", "rake", "take", "pick", "grab", "swept", "blow", "blow_swords", "heave", "lift", "lift_swords", "die",
+    *hero_skills.NAMES,
 )
+for item in (body, *parts):
+    item.hide_viewport = False
 order = (walk, idle_club, *(moves[name] for name in of_players), smash, slam, roar)
 export(armature, order, target)
 for part in (body, *parts):

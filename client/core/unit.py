@@ -40,6 +40,8 @@ class Unit:
         self.position: tuple[float, float] = tile
         self.looks_toward: tuple[float, float] = DIRECTION_VECTORS[direction]
         self.attacks_made = 0  # the drawn character plays an attack whenever this grows
+        self.skills_made = 0  # the same for the strong blows, see shared/skills.py
+        self.skill_slot = 0  # which of them was the last one: 0 or 1
         self.attack_distance = 0.0  # tiles to whoever is attacked
         self.strokes_made = 0  # the same, but for peaceful work with the pitchfork
         self.picks_made = 0  # and for pulling out vegetables
@@ -102,6 +104,11 @@ class Unit:
         self.look_at(target)
         self.attack_distance = hypot(target.position[0] - self.position[0], target.position[1] - self.position[1])
         self.attacks_made += 1
+
+    def use_skill(self, slot: int, way: tuple[float, float]) -> None:
+        self.looks_toward = way
+        self.skill_slot = slot
+        self.skills_made += 1
 
     def rake(self, tile: Tile) -> None:
         self._look_toward(tile)

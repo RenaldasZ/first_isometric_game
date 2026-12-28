@@ -16,7 +16,7 @@ from server.messages import (
     AttackRequest, BlowRequest, ChangePasswordRequest, CharacterInfo, CharactersEvent, CreateRequest, DeleteRequest,
     DriftRequest, EatRequest, HeaveRequest, HelloRequest, InitEvent, MoveEvent, MoveRequest, PickRequest, PlayRequest,
     ProgressEvent, RakeRequest, RefusedEvent, RegisterRequest, Request, SaidEvent, SailRequest, SayRequest,
-    SignedInEvent, SignedOutEvent, SignInRequest, SignOutRequest, TakeRequest, TalkRequest,
+    SignedInEvent, SignedOutEvent, SignInRequest, SignOutRequest, SkillRequest, TakeRequest, TalkRequest,
 )
 from server.passwords import hash_password, is_right_password
 from server.storage import NameTaken, SavedCharacter, Storage, TooManyCharacters
@@ -255,6 +255,8 @@ class Game:
                     )
             case AttackRequest():
                 world.attack(unit, request.target_id, time.monotonic())
+            case SkillRequest():
+                world.use_skill(unit, request.slot, request.way, time.monotonic())
             case TalkRequest():
                 if world.talk(unit):
                     self._save_progress(connection, unit)
@@ -310,9 +312,13 @@ class Game:
             world.tick(now)
         winners = self.invasion.think(now) if self.invasion else []
         winners += self.herd.think(now) if self.herd else []
+        changed = list(winners)
+        for world in self.worlds.values():
+            changed += world.drilled
+            world.drilled = []
         self._send_events()
         for connection in self.connections.values():
-            if connection.unit and connection.unit in winners:
+            if connection.unit and any(connection.unit is unit for unit in changed):
                 self._save_progress(connection, connection.unit)
 
     async def _run_clock(self) -> None:

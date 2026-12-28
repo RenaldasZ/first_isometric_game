@@ -19,6 +19,7 @@ from bl_ext.user_default.mpfb.services.targetservice import TargetService
 from mathutils import Matrix, Quaternion, Vector
 
 sys.path.append(str(Path(__file__).parent))
+import hero_skills  # noqa: E402
 from aithra_moves import make_lantern_moves  # noqa: E402
 from aithra_outfit import dress_aithra  # noqa: E402
 from export_model import export  # noqa: E402
@@ -232,6 +233,8 @@ if who == "aithra":
     moves |= make_lantern_moves(poser, walk)
 if who == "heracles":
     moves |= make_club_moves(poser)
+if who != "heroine":  # only players fight
+    moves = {name: move for name, move in moves.items() if name not in hero_skills.NAMES}
 for item in parts:
     item.hide_viewport = False
 

@@ -2,7 +2,9 @@ from collections.abc import Callable
 
 from client.core.unit import Unit
 from client.scenes.speaker import Speaker
-from client.story.conversations import HERACLES, HERACLES_LATER, HERACLES_MEETS, Conversation
+from client.story.conversations import (
+    HERACLES, HERACLES_LATER, HERACLES_MEETS, HERACLES_PRAISES, HERACLES_TEACHES, HERACLES_WAITS, Conversation,
+)
 from shared.quests import Quest
 
 LOOKS_AT_CLEARING = (0.3, 1)
@@ -18,7 +20,15 @@ class Heracles(Speaker):
         return "Herakliu" if quest.has_met_heracles else "nepažįstamuoju"
 
     def choose_words(self, player: Unit, quest: Quest, is_hunted: bool) -> Conversation:
-        return self.chat(HERACLES_LATER) if quest.has_met_heracles else HERACLES_MEETS
+        if not quest.has_met_heracles:
+            return HERACLES_MEETS
+        match quest.lesson:
+            case "none":
+                return HERACLES_TEACHES[player.weapon]
+            case "practice":
+                return HERACLES_PRAISES if quest.is_drilled else HERACLES_WAITS
+            case _:
+                return self.chat(HERACLES_LATER)
 
     def refresh(self, player: Unit | None, quest: Quest, is_hunted: bool) -> None:
         self.character.has_no_signs = not quest.has_met_heracles  # nobody knows his name yet

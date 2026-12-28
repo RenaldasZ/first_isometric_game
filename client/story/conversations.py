@@ -3,6 +3,7 @@
 Every line is (who, words). HERO is the player.
 """
 from shared.quests import Stage
+from shared.units import Weapon
 
 HERO = "HERO"
 AITHRA = "Aitra"
@@ -195,14 +196,51 @@ HERACLES_MEETS: Conversation = (
     (HERACLES, "(ilgai žiūri) Kaip šakes."),
     (HERO, "Iki šiol ir buvo šakės."),
     (HERACLES, "Nieko. Tesėjas pirmą dieną užsimetė kardą sau ant kojos."),
-    (HERACLES, "Pailsėk po kelionės. Paskui išmokysiu smogti taip, kad girdėtų visas miškas."),
+    (HERACLES, "Kai būsi pasiruošęs, ateik. Išmokysiu smogti taip, kad girdėtų visas miškas."),
+)
+
+# The lesson. Every weapon has its own two blows, see shared/skills.py.
+HERACLES_TEACHES: dict[Weapon, Conversation] = {
+    "trident": (
+        (HERO, "Išmokyk mane."),
+        (HERACLES, "Trišakis. Ilgas ginklas, o tu juo baksnoji lyg į šieną."),
+        (HERACLES, "Pirmas smūgis: žengi iš visos kojos, ir dantys pasiekia tą, kuris jaučiasi saugus. Klavišas Q."),
+        (HERACLES, "Antras: suki kotą plačiai, nuo dešinės iki kairės. Kas stovi priešais, tas atsigula. Klavišas R."),
+        (HERO, "Kaip dalgiu."),
+        (HERACLES, "Kaip dalgiu. Matai stulpą? Po tris kartus kiekvienu."),
+    ),
+    "axe": (
+        (HERO, "Išmokyk mane."),
+        (HERACLES, "Geras kirvis. O tu juo skaldai malkas."),
+        (HERACLES, "Pirmas smūgis: kirsk ne žemyn, o aplink save. Vienas mostas, keli priešai. Klavišas Q."),
+        (HERACLES, "Antras: užsimok iš už nugaros ir trenk į žemę visu svoriu. Klavišas R."),
+        (HERO, "O jei nepataikysiu?"),
+        (HERACLES, "Žemė didelė. Matai stulpą? Po tris kartus kiekvienu."),
+    ),
+    "swords": (
+        (HERO, "Išmokyk mane."),
+        (HERACLES, "Du kalavijai, o kerti vis vienu. Kam tada nešiojiesi antrą?"),
+        (HERACLES, "Pirmas smūgis: abu iš karto, kryžmai, ir tuoj pat atgal. Klavišas Q."),
+        (HERACLES, "Antras: ištiesk rankas ir apsisuk ant vienos kojos. Klavišas R."),
+        (HERO, "Man susisuks galva."),
+        (HERACLES, "Priešams labiau. Matai stulpą? Po tris kartus kiekvienu."),
+    ),
+}
+HERACLES_WAITS: Conversation = (
+    (HERACLES, "Stulpas dar stovi. Q ir R, po tris kartus. Tarp smūgių atsikvėpk."),
+)
+HERACLES_PRAISES: Conversation = (
+    (HERO, "Po tris kartus."),
+    (HERACLES, "(apžiūri stulpą) Šitas matė Tesėją. Dabar turi ir tavo randų."),
+    (HERO, "Vadinasi, moku?"),
+    (HERACLES, "Moki smogti. Kada smogti, išmokys tie, kurie smogia atgal."),
 )
 
 # When the player already knows him, he says one of these, in turn.
 HERACLES_LATER: tuple[Conversation, ...] = (
     (
-        (HERO, "Kada pradėsim?"),
-        (HERACLES, "Kai nustosi klausinėti, kada pradėsim."),
+        (HERO, "Ar yra trečias smūgis?"),
+        (HERACLES, "Yra. Vadinasi bėgti. Kartais jis geriausias."),
     ),
     (
         (HERO, "Koks buvo Tesėjas?"),

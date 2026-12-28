@@ -88,13 +88,15 @@ Po kiekvieno žingsnio žaidimas veikia, ir jį galima išbandyti.
       Baigę salą, valtimi (klavišas E arba pelė) plaukia į mišką ir atgal.
 - [x] **1a. Miško garsai.** Tikri miško paukščiai ir upelis. Kuo arčiau vandens, tuo upelis garsesnis, o jūra girdėti tik prie kranto.
 - [x] **2. Heraklis.** Didelis vyras su liūto kailiu ir vėzdu stovi laukymėje. Pirmame pokalbyje paaiškėja, kas jis
-      ir kad čia pat mokė Tesėją. Vardas virš galvos atsiranda tik tada, kai žaidėjas jį sužino. Kautis dar nemoko.
-- [ ] **3. Tikri smūgiai** (Q ir W), kurių jis išmoko.
-- [ ] **4. Miško priešai.**
+      ir kad čia pat mokė Tesėją. Vardas virš galvos atsiranda tik tada, kai žaidėjas jį sužino.
+- [x] **3. Tikri smūgiai** (klavišai **Q** ir **R**; W netiko, nes juo einama). Kiekvienas ginklas turi po du:
+      trišakis – „Gilus dūris“ ir „Šienapjūtė“, kirvis – „Platus kirtis“ ir „Žemės skėlimas“,
+      kalavijai – „Žirklės“ ir „Viesulas“. Jie kerta visus priešus savo plote, o po to reikia palaukti kelias sekundes.
+      Heraklis jų išmoko antrame pokalbyje: po tris kartus į šiaudinį stulpą. Skaičiai derinami faile `shared/skills.py`.
+- [ ] **4. Miško priešai: Likaono vilkai.** Apsupa ir puola paeiliui, paskutinis išeina pats Likaonas.
 - [ ] **5. Ikaras.**
 - [ ] **6. Polifemas.**
 
 ## Ką dar reikia sutarti
 
-- **Treniruotės.** Žaidėjas dar tik kaimietis, todėl kirviu kerta kaip malkas. Vėliau kas nors jį išmokys tikrų smūgių.
 - **Šernai.** Juos siunčia Arėjas, bet žaidėjas tai sužino tik vėliau. Aitra sako tik tiek: „Kažkas atsiuntė.“

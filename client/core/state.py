@@ -142,6 +142,8 @@ class GameState:
                 target = self.units.get(message["target_id"])
                 if target:
                     unit.attack(target)
+            case "skill" if unit and unit is not self.player:
+                unit.use_skill(message["slot"], tuple(message["way"]))
             case "slam" if unit:
                 unit.slams_made += 1
             case "hunt" if unit:
@@ -182,6 +184,7 @@ class GameState:
         return Quest(
             info["stage"], tuple(info["strokes"]), tuple(info["picked"]), info["has_food"],
             info.get("place", "island"), info.get("has_met_heracles", False),
+            info.get("lesson", "none"), tuple(info.get("drills", (0, 0))),
         )
 
     @staticmethod

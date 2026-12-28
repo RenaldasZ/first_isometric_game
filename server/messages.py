@@ -1,7 +1,8 @@
 """JSON messages exchanged with clients. A unit is a player or an enemy."""
+from math import hypot
 from typing import Literal
 
-from pydantic import BaseModel, Field, TypeAdapter, field_validator, model_validator
+from pydantic import BaseModel, Field, FiniteFloat, TypeAdapter, field_validator, model_validator
 
 from shared.account import is_easy_password, is_good_password
 from shared.chat import MESSAGE_LENGTH, clean_message
@@ -105,6 +106,21 @@ class AttackRequest(BaseModel):
     target_id: str
 
 
+class SkillRequest(BaseModel):
+    """One of the two strong blows, see shared/skills.py. way: where the player looks."""
+
+    type: Literal["skill"]
+    slot: Literal[0, 1]
+    way: tuple[FiniteFloat, FiniteFloat]
+
+    @field_validator("way")
+    @classmethod
+    def check_way(cls, way: tuple[float, float]) -> tuple[float, float]:
+        if not 0.01 < hypot(*way) < 1000:
+            raise ValueError("not a direction")
+        return way
+
+
 class TalkRequest(BaseModel):
     """A conversation has ended: with Aithra on the island, or with Heracles in the forest."""
 
@@ -179,7 +195,7 @@ class RakeRequest(BaseModel):
 Request = (
     HelloRequest | SignInRequest | RegisterRequest | ChangePasswordRequest | SignOutRequest
     | CreateRequest | PlayRequest | DeleteRequest
-    | MoveRequest | AttackRequest | TalkRequest | TakeRequest | RakeRequest | PickRequest | EatRequest
+    | MoveRequest | AttackRequest | SkillRequest | TalkRequest | TakeRequest | RakeRequest | PickRequest | EatRequest
     | SayRequest | BlowRequest | HeaveRequest | DriftRequest | SailRequest
 )
 request_parser: TypeAdapter[Request] = TypeAdapter(Request)
@@ -285,6 +301,15 @@ class AttackEvent(BaseModel):
     type: Literal["attack"] = "attack"
     id: str
     target_id: str
+
+
+class SkillEvent(BaseModel):
+    """A player started a strong blow."""
+
+    type: Literal["skill"] = "skill"
+    id: str
+    slot: int
+    way: tuple[float, float]
 
 
 class SlamEvent(BaseModel):

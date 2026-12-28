@@ -6,6 +6,7 @@ from client.core.unit import Unit
 from client.story.conversations import BOAR_LEADER, CYCLOPS
 from client.story.tasks import task_text, task_title
 from client.ui.lettering import TITLE_FONT, shrink_to_fit
+from client.ui.skill_slots import SkillSlots
 from client.world.cleanup import set_enabled
 from shared.levels import DAMAGE_PER_LEVEL, HP_PER_LEVEL, level_progress
 from shared.quests import Quest
@@ -59,6 +60,7 @@ class Hud(Entity):
             parent=self._life, origin=(0, 0), position=(0, left.y, -1), scale=0.9, font=TITLE_FONT
         )
         self._make_level(left)
+        self.skills = SkillSlots(self._life, Vec3(left.x - 0.175, left.y, 0))
         self._boss = self._make_boss_bar(Vec3(0, 0.435, 0))
         self._food = self._make_food(Vec3(HP_BAR_SIZE[0] / 2 + 0.03, left.y, 0))
         self._hint = Text(parent=self, origin=(0, 0), position=(0, -0.30, -1), scale=1.2)

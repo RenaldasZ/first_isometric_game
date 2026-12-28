@@ -3,13 +3,23 @@ from collections.abc import Callable
 from dataclasses import dataclass, replace
 from pathlib import Path
 
-from ursina import Entity
+from ursina import Entity, Vec3
 
 from client.config import AITHRA_MODEL, HERACLES_MODEL, HERO_MODEL, HEROINE_MODEL
 from client.world.swords import Swords
 from client.world.weapons import make_axe, make_club, make_long_club, make_pitchfork, make_trident
 from shared.profile import Cloth, Gender, HairColor, HairStyle, Profile, Skin
 from shared.units import Kind, Weapon
+
+
+@dataclass(frozen=True)
+class SkillLook:
+    """How a strong blow from shared/skills.py is shown. The movement is made to hit exactly when the server says so."""
+
+    animation: str  # see tools/hero_skills.py
+    trail: tuple[Vec3, Vec3]  # two points of the weapon that leave a trace in the air
+    whirls: tuple[float, float] | None = None  # seconds: from when until when the whole body turns around once
+    is_flat: bool = False  # an axe that goes sideways: its blades lie flat
 
 
 @dataclass(frozen=True)
@@ -34,6 +44,7 @@ class Look:
     blow: str = "blow"  # into the seashell
     has_two: bool = False  # swords, see swords.py
     second_attack: str | None = None  # every other time, with the other hand
+    skills: tuple[SkillLook, ...] = ()
     is_held_firmly: bool = False  # a club: it moves as one with the hand
     has_club: bool = False  # the blows that only a cyclops knows
     falls_in: float = 1.5  # seconds; someone big falls slower
@@ -85,15 +96,29 @@ CLOTH_COLORS: dict[Cloth, Color] = {
 # How a player with each weapon looks different from LOOKS.
 WEAPON_LOOKS: dict[Weapon, dict] = {
     "pitchfork": {},
-    "trident": {"make_weapon": make_trident},
+    "trident": {
+        "make_weapon": make_trident,
+        "skills": (
+            SkillLook("thrust", (Vec3(-0.13, 1.15, 0), Vec3(0.13, 1.15, 0))),
+            SkillLook("sweep", (Vec3(0, 0.85, 0), Vec3(0, 1.30, 0))),
+        ),
+    },
     "axe": {
         "make_weapon": make_axe, "attack": "chop", "attack_hits_at": 15.6 / 24,
         "whoosh_pitch": 0.72, "has_blades": True, "armed_idle": "idle_axe", "armed_run": "run_axe",
+        "skills": (
+            SkillLook("axe_swing", (Vec3(0, 0.25, 0), Vec3(0, 0.66, 0)), is_flat=True),
+            SkillLook("axe_split", (Vec3(0, 0.25, 0), Vec3(0, 0.66, 0))),
+        ),
     },
     "swords": {
         "make_weapon": Swords, "attack": "cut_right", "second_attack": "cut_left", "attack_hits_at": 10 / 24,
         "lunges_from": 1.6, "whoosh_pitch": 1.35, "has_two": True, "armed_idle": "idle_swords",
         "armed_run": "run_swords", "lift": "lift_swords", "blow": "blow_swords",
+        "skills": (
+            SkillLook("scissors", (Vec3(0, 0.22, 0), Vec3(0, 0.62, 0))),
+            SkillLook("whirl", (Vec3(0, 0.22, 0), Vec3(0, 0.62, 0)), whirls=(7 / 24, 21 / 24)),
+        ),
     },
 }
 

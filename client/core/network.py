@@ -95,6 +95,9 @@ class Network:
     def send_attack(self, target_id: str) -> bool:
         return self._send({"type": "attack", "target_id": target_id})
 
+    def send_skill(self, slot: int, way: tuple[float, float]) -> bool:
+        return self._send({"type": "skill", "slot": slot, "way": way})
+
     def send_talk(self) -> bool:
         return self._send({"type": "talk"})
 

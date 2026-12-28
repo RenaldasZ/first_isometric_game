@@ -1,8 +1,9 @@
 # Žaidimo istorija
 
-Antras juodraštis. Viską galima keisti.
+Trečias juodraštis. Viską galima keisti.
 
-Ženklai: **[mitas]** – taip pasakoja senovės graikų mitai, **[mūsų]** – sugalvota žaidimui.
+Ženklai: **[mitas]** – taip pasakoja senovės graikų mitai, **[mūsų]** – sugalvota žaidimui,
+**[dar nėra]** – sugalvota, bet žaidime dar nepadaryta.
 
 ## Trumpai
 
@@ -24,6 +25,7 @@ Kai salą randa ciklopas, slėptis nebėra kur. Tu imi šakes ir išeini Tesėjo
 | **Tesėjas** | Vyresnis brolis. Pirmas pakėlė akmenį ir išplaukė | [mitas], kad yra kitų vaikų brolis saloje – [mūsų] |
 | **Poseidonas** | Tėvas, jūrų dievas. Duoda galių, bet ne už dyką | [mitas] |
 | **Heraklis** | Mokytojas. Tesėjas nuo vaikystės žavėjosi jo žygiais | [mitas], kad moko – [mūsų] |
+| **Likaonas** | Karalius, kurį Dzeusas pavertė vilku. Miško gaujos vadas | [mitas], kad gyvena šiame miške – [mūsų] |
 | **Ikaras** | Smalsus draugas. Jo tėvas Dedalas pastatė labirintą | [mitas], kad draugas – [mūsų] |
 | **Arėjas** | Karo dievas, pagrindinis priešas | [mitas], kad kursto pabaisas – [mūsų] |
 
@@ -41,7 +43,7 @@ Kai salą randa ciklopas, slėptis nebėra kur. Tu imi šakes ir išeini Tesėjo
 
 ## 1 skyrius. Sala
 
-*Šį skyrių kuriame pirmą. Sala, alyvmedis, ciklopas ir šakės jau yra žaidime.*
+*Visas šis skyrius jau yra žaidime.*
 
 **0. Naktis, kai tave atnešė banga.** *Čia žaidėjas susikuria personažą.*
 Tamsu, audra rimsta. Aitra su žibintu randa ant kranto pintinę.
@@ -213,27 +215,87 @@ Po šių žodžių ateina antra banga, didesnė už pirmą. Ji užgesina laužą
 
 Rytą pabundi ant tolimo miško kranto. Prie jo stovi valtis: ja galima grįžti į salą ir vėl plaukti į mišką.
 
+*Grįžus į salą:*
+
 > **Aitra:** Tu čia! Visą naktį ieškojau krante.
 >
-> **Tu:** Banga mane pasiėmė. Ir grąžino.
+> **Tu:** Banga mane nunešė. Bet aš grįžau.
 >
-> **Aitra:** Vadinasi, dar ne laikas.
+> **Aitra:** Matau valtį. Vadinasi, dar išplauksi.
+
+> **Tu:** Girdėjau balsą iš bangų.
+>
+> **Aitra:** *(ilgai tyli)* Tesėjas jį irgi girdėjo. Naktį prieš išplaukdamas.
 
 ## 2 skyrius. Miškas
 
-- **Heraklis** moko kautis: čia atsiranda pirmieji sugebėjimai (Q, W). Jis pasakoja, kad mokė ir Tesėją.
-  Žaidėjas iš pradžių jo nepažįsta ir atspėja iš Nemėjos liūto kailio **[mitas]**.
+*Jau žaidime: miškas, Heraklis ir jo pamoka.*
 
-  > **Heraklis:** Parodyk, kaip laikai ginklą. *(ilgai žiūri)* Kaip šakes.
-  >
-  > **Tu:** Iki šiol ir buvo šakės.
+**1. Nepažįstamasis.** Takas nuo kranto veda per tiltą į laukymę. Ten stovi didelis vyras su vėzdu.
+Kas jis, žaidėjas atspėja iš Nemėjos liūto kailio. **[mitas]**
 
-  Naktimis miške vaikšto „kažkas didelis“: tai užuomina apie Polifemą.
-- **Ikaras** kuria sparnus ir pasakoja apie labirintą, kurį pastatė jo tėvas.
-- **Bosas: Polifemas**, ciklopų vyriausiasis. Mituose jis yra Poseidono ir nimfos Tosos sūnus. **[mitas]**
-- **Posūkis:** Polifemas pasako, kad jų tėvas tas pats. Kovojai su savo broliu. **[mūsų]**
+> **Nepažįstamasis:** Girdžiu tave nuo pat tilto. Šernai vaikšto tyliau.
+>
+> **Tu:** Tas kailis... Čia juk liūtas?
+>
+> **Nepažįstamasis:** Nemėjos. Strėlės nuo jo atšokdavo, tai teko plikomis rankomis.
+>
+> **Tu:** Tu Heraklis!
+>
+> **Heraklis:** Taip mane vadina. O tu iš salos, kur guli tas akmuo.
 
-  > **Polifemas:** Jus jis paslėpė. O manęs – ne.
+Heraklis pažįsta ginklą: Tesėjas irgi atėjo pas jį su tuo, ką rado po akmeniu, ir mokėsi kautis šioje laukymėje. **[mūsų]**
+
+> **Tu:** Jis išplaukė į Kretą. Noriu jį surasti.
+>
+> **Heraklis:** Kretoje vien noro neužteks. Parodyk, kaip laikai ginklą. *(ilgai žiūri)* Kaip šakes.
+>
+> **Tu:** Iki šiol ir buvo šakės.
+
+**2. Pamoka.** Heraklis išmoko po du stiprius smūgius kiekvienam ginklui. Žaidėjas juos išbando į šiaudinį stulpą:
+
+| Ginklas | Pirmas smūgis | Antras smūgis |
+|---|---|---|
+| **Trišakis** | Gilus dūris | Šienapjūtė |
+| **Dviašmenis kirvis** | Platus kirtis | Žemės skėlimas |
+| **Du trumpi kalavijai** | Žirklės | Viesulas |
+
+> **Heraklis:** *(apžiūri stulpą)* Šitas matė Tesėją. Dabar turi ir tavo randų.
+>
+> **Tu:** Vadinasi, moku?
+>
+> **Heraklis:** Moki smogti. Kada smogti, išmokys tie, kurie smogia atgal.
+
+*Vėliau Heraklis užsimena, kad naktimis miške vaikšto „kažkas didelis“. Tai užuomina apie Polifemą.*
+
+**3. Vilkai. [dar nėra]** Karalius Likaonas įžeidė Dzeusą, ir šis pavertė jį vilku. **[mitas]**
+Dabar jis su gauja gyvena miško gilumoje. **[mūsų]**
+
+> **Tu:** Kas ten kaukia?
+>
+> **Heraklis:** Likaono gauja. Kadaise jis buvo karalius.
+>
+> **Tu:** O dabar?
+>
+> **Heraklis:** Dabar alkanas. Vienas vilkas tavęs bijo. Keturi – ne. Neleisk jiems tavęs apsupti.
+
+*Vilkai apsupa ir puola paeiliui. Čia pirmą kartą iš tikrųjų prireikia Heraklio smūgių.*
+
+Paskutinis išeina pats Likaonas: didžiausias, žilas, žmogaus akimis. Nugalėtas jis nepuola, tik pažiūri į miško gilumą.
+
+> **Tu:** Jie ne medžiojo. Jie bėgo.
+>
+> **Heraklis:** Nuo to, kas vaikšto naktimis.
+
+*Taip vilkai nuveda prie Polifemo: jis išvijo juos iš jų urvų.* **[mūsų]**
+
+**4. Ikaras. [dar nėra]** Kuria sparnus ir pasakoja apie labirintą, kurį Kretoje pastatė jo tėvas.
+
+**5. Bosas: Polifemas. [dar nėra]** Ciklopų vyriausiasis. Mituose jis yra Poseidono ir nimfos Tosos sūnus. **[mitas]**
+
+**Posūkis:** Polifemas pasako, kad jų tėvas tas pats. Kovojai su savo broliu. **[mūsų]**
+
+> **Polifemas:** Jus jis paslėpė. O manęs – ne.
 
 ## 3 skyrius. Labirintas
 
@@ -279,3 +341,5 @@ Sprendimas: Poseidono **sūkuriai** nuneša ne tik į kitą vietą, bet ir į ki
 2. Kas yra tikroji žaidėjo motina? Tai gali būti paslaptis, kuri paaiškėja vėliau.
 3. Kokias galias ir kada duoda Poseidonas?
 4. Kas yra 9 skyriuje?
+5. Kas nutinka nugalėtam Likaonui: jis miršta, pabėga ar vėl tampa žmogumi?
+6. Kaip po Polifemo žaidėjas patenka į Kretą: valtimi, su Ikaru ar jį vėl nuneša banga?
