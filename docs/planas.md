@@ -53,11 +53,17 @@ Po kiekvieno žingsnio žaidimas veikia, ir jį galima išbandyti.
 - [x] **7b. Šernai.** Pietų pievose ganosi penki. Patys nepuola. Sužeistas šernas kasa koja žemę ir bėga tiesiai: žingtelėk į šoną, ir jis apsvaigs. Po 30 patirties už kiekvieną.
 - [x] **8. Akmuo pakyla.** Nuo 4 lygio. Iš po jo kyla šviesa ir trišakis: stipresnis už šakes ir siekia toliau (beveik 3 langelius).
       Perskaitęs Tesėjo įrašą, žaidėjas dovaną parodo Aitrai. Akmuo nukrenta atgal, nes kiekvienas jį pakelia pats.
-- [ ] **8a. Kiti du ginklai.** Dovana priklauso nuo daikto iš pintinės: kriauklei – trišakis, inkarui – dviašmenis kirvis,
-      plunksnai – du trumpi kalavijai. Kol jų nėra, trišakį gauna visi.
-- [ ] **8b. Šernų vadas.** Didelis šernas, su kuriuo išbandomas naujas ginklas.
+- [x] **8a. Kiti du ginklai.** Kirvis lėtas, bet stiprus. Kalavijai silpnesni, bet labai greiti, ir su jais reikia prieiti arti. Dovana priklauso nuo daikto iš pintinės: kriauklei – trišakis, inkarui – dviašmenis kirvis,
+      plunksnai – du trumpi kalavijai.
+- [x] **8b. Šernų vadas.** Didelis senas šernas su randais ir bronziniu antkakliu, su kuriuo išbandomas naujas ginklas.
+      Ateina iš pietų, kai Aitra pamato dovaną. Pats nepuola. Kiti šernai laikosi nuo jo atokiau.
+      Puola tris kartus iš eilės ir tik tada apsvaigsta. Netekęs pusės gyvybių pasišaukia du šernus; jam kritus jie pabėga.
+      Kai prie kovos prisideda dar vienas žaidėjas, vadas iškart sustiprėja. Patirtis (250) dalijama kaip už ciklopą.
+      Kai jis krinta, žaidėjas ant jo kaklo randa bronzinį antkaklį su iškalta ietimi: kamera trumpam priartėja.
+      Aitra ženklą atpažįsta, bet vardo nesako, ir liepia šiąnakt nemiegoti prie jūros. Tai veda į 9 žingsnį.
 - [ ] **9. Naktis ir banga.** Skyriaus pabaiga.
 
 ## Ką dar reikia sutarti
 
+- **Treniruotės.** Žaidėjas dar tik kaimietis, todėl kirviu kerta kaip malkas. Vėliau kas nors jį išmokys tikrų smūgių.
 - **Šernai.** Juos siunčia Arėjas, bet žaidėjas tai sužino tik vėliau. Aitra sako tik tiek: „Kažkas atsiuntė.“

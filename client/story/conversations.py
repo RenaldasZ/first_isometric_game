@@ -10,6 +10,12 @@ CYCLOPS = "Ciklopas"
 
 Conversation = tuple[tuple[str, str], ...]
 
+# The end of what she says about the gift.
+_NEWS_FROM_SOUTH: Conversation = (
+    (AITHRA, "Ir saugokis pietų. Ten atklydo senas šernas. Jo bijo net kiti šernai."),
+    (HERO, "Vadinasi, ten ir išmoksiu."),
+)
+
 # What Aithra says at every stage of the story: shared/quests.py explains the stages.
 AITHRA_TASK: dict[Stage, Conversation] = {
     "new": (
@@ -73,8 +79,42 @@ AITHRA_TASK: dict[Stage, Conversation] = {
         (HERO, "Po akmeniu įrašas. Tesėjas išplaukė į Kretą."),
         (AITHRA, "Žinau. Kas vakarą ieškau jo burės."),
         (AITHRA, "Dabar ir tu galėsi išplaukti. Tik ne šiandien. Pirma išmok šitą laikyti."),
+        *_NEWS_FROM_SOUTH,
+    ),
+    "gifted": (
+        (AITHRA, "Pietuose tylu. Šernai traukiasi nuo to senojo."),
+        (AITHRA, "Jis puls ne kartą, o tris iš eilės. Smok tada, kai susvyruos."),
+        (HERO, "O jei jam teks blogai?"),
+        (AITHRA, "Sužviegs, ir atbėgs kiti. Laikyk akis atmerktas."),
+    ),
+    "proved": (
+        (HERO, "Senasis šernas krito. Ant kaklo jis turėjo antkaklį."),
+        (AITHRA, "Antkaklį? Laukinis šernas?"),
+        (HERO, "Bronzinį. O ant jo – ieties ženklas."),
+        (AITHRA, "(išbąla ir pažiūri į dangų)"),
+        (HERO, "Tu žinai, kieno jis."),
+        (AITHRA, "Žinau. Bet vardo nesakysiu. Kas jį ištaria, tą jis išgirsta."),
+        (AITHRA, "Šiąnakt nemiegok prie jūros. Būk arčiau namų."),
     ),
 }
+
+# The same as "lifted", for someone who got two swords: Theseus also got a sword, so that is not "something else".
+AITHRA_SEES_SWORDS: Conversation = (
+    (HERO, "Akmuo pakilo."),
+    (AITHRA, "(ilgai žiūri į kardus tavo rankose)"),
+    (AITHRA, "Tesėjui tėvas paliko vieną kardą. Tau – du. Vadinasi, jis tave pažįsta."),
+    (HERO, "Po akmeniu įrašas. Tesėjas išplaukė į Kretą."),
+    (AITHRA, "Žinau. Kas vakarą ieškau jo burės."),
+    (AITHRA, "Dabar ir tu galėsi išplaukti. Tik ne šiandien. Pirma išmok juos laikyti."),
+    *_NEWS_FROM_SOUTH,
+)
+
+BOAR_LEADER = "Šernų vadas"  # over his HP
+COLLAR_FOUND: Conversation = (
+    ("Antkaklis", "(sena bronza, giliai įsirėžusi į kailį. Ant jos iškalta ietis)"),
+    (HERO, "Grandinė nutraukta. Kažkas jį laikė pririštą."),
+    (HERO, "Ir paleido būtent čia. Reikia pasakyti Aitrai."),
+)
 
 # Carved under the heavy stone.
 UNDER_THE_STONE: Conversation = (

@@ -321,18 +321,69 @@ def die(part: float) -> Pose:
     return pose
 
 
-def make_moves(armature, body) -> list:
+# --- The leader of the herd: heavy, slow and proud ---
+
+def heavy_walk(part: float) -> Pose:
+    """The low head swings from side to side, and the shoulders roll over every step."""
+    pose = walk(part)
+    pose.up -= 0.008
+    pose.side *= 1.5
+    return add(pose, neck=(5, 0, 4 * wave(part)), head=(4, 3 * wave(part, 0.1), 3 * wave(part, 0.1)), chest=(0, -2.5 * wave(part, 0.25), 0),
+               hips=(0, 1.5 * wave(part), 0), left_blade=(4 * wave(part, 0.35), 0, 0), right_blade=(4 * wave(part, 0.85), 0, 0))
+
+
+def threaten(part: float) -> Pose:
+    """Stands and stares from under its forehead. Deep breaths lift the whole chest."""
+    breath = wave(2 * part)
+    shift = wave(part)  # the weight goes from one side to the other
+    flick = max(0, wave(12 * part)) * (0.55 < part < 0.70)
+    return Pose(up=-0.012 + 0.007 * breath, side=0.012 * shift, turns={
+        "hips": (0, 1.2 * shift, 0), "chest": (-1.4 * breath, 0.8 * shift, 0), "neck": (13 + 1.6 * breath, 0, 5 * wave(part, 0.1)),
+        "head": (1 + 1.5 * breath, 0, 6 * wave(part, 0.15)), "tail": (0, 0, 12 * wave(3 * part)), "tail_end": (0, 0, 14 * wave(3 * part, 0.1)),
+        **ears(10, 24 * flick),
+    })
+
+
+def call(part: float) -> Pose:
+    """Stands up on its back legs, squeals for help and drops with both front hooves."""
+    crouch = soft(part / 0.16) - soft((part - 0.18) / 0.12)
+    rise = soft((part - 0.20) / 0.18) - soft((part - 0.58) / 0.10) ** 1.6
+    land = soft((part - 0.66) / 0.05) - soft((part - 0.73) / 0.27)
+    shake = wave(9 * part) * rise
+    pose = Pose(up=-0.045 * crouch - 0.05 * land - 0.02 * rise, forward=-0.03 * crouch + 0.03 * land)
+    for leg, late in (("left_front", 0.0), ("right_front", 0.4)):
+        paw = wave(2.5 * part, 0.1 * late) * rise
+        pose.feet[leg] = Foot(forward=0.10 * rise + 0.03 * paw, up=(0.60 + 0.04 * paw) * rise, fold=62 * rise + 10 * paw, curl=34 * rise)
+    return add(pose, hips=(4 * crouch - 25 * rise + 3 * land, 0, 0), spine=(3 * crouch - 5 * rise, 0, 0), chest=(4 * crouch - 3 * rise + 4 * land, 0, 0),
+               neck=(12 * crouch - 6 * rise + 16 * land, 0, 4 * shake), head=(8 * crouch - 14 * rise + 8 * land, 0, 7 * shake),
+               left_ear=(0, 0, 22), right_ear=(0, 0, -22), tail=(40 * rise, 0, 0))
+
+
+def heavy_die(part: float) -> Pose:
+    """It does not give up at once: staggers, tries to stand, and only then falls."""
+    if part >= 0.40:
+        return die((part - 0.40) / 0.60)
+    done = part / 0.40
+    sway, fade = sin(2 * pi * done), sin(pi * done)
+    pose = Pose(up=-0.05 * fade, side=0.05 * sway)
+    return add(pose, hips=(3 * fade, 4 * sway, 0), chest=(3 * fade, 2 * sway, 0), neck=(16 * fade, 0, 8 * sway), head=(10 * fade, 8 * sway, 0),
+               left_ear=(0, 0, 20 * done * fade), right_ear=(0, 0, -20 * done * fade))
+
+
+def make_moves(armature, body, is_leader: bool = False) -> list:
     mover = Mover(armature)
     print(f"Feet do not slide at {WALK_LENGTH / WALK_STANDS / WALK_TIME:.2f} and {RUN_LENGTH / RUN_STANDS / RUN_TIME:.2f} tiles per second")
+    own = [mover.make("call", 1.9, call)] if is_leader else []
     return [
-        mover.make("idle", 4.0, idle),
+        *own,
+        mover.make("idle", 4.0, threaten if is_leader else idle),
         mover.make("root", 3.0, root_up),
-        mover.make("walk", WALK_TIME, walk),
+        mover.make("walk", WALK_TIME, heavy_walk if is_leader else walk),
         mover.make("run", RUN_TIME, gallop),
         mover.make("charge", RUN_TIME, lambda part: gallop(part, head=1.0)),
         mover.make("scrape", 1.2, scrape),
         mover.make("gore", 0.7, gore),
         mover.make("dizzy", 2.0, dizzy),
         mover.make("hurt", 0.4, hurt),
-        mover.make("die", 1.4, die, falling=body),
+        mover.make("die", 2.4, heavy_die, falling=body) if is_leader else mover.make("die", 1.4, die, falling=body),
     ]

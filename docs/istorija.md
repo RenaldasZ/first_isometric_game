@@ -153,10 +153,6 @@ Poseidono sūnus. **[mitas]** Žaidėjas dar nežino, kodėl jūra klauso ir jo.
 
 **6. Dovana.** Akmuo pakyla. Tesėjas po juo rado kardą, o tu randi dovaną, skirtą būtent tau.
 Šalia akmenyje išraižyta: *„Plaukiu į Kretą. Neikit paskui mane. T.“*
-Tą naktį jūra pakyla ir nuneša tave į tolimą mišką.
-
-> **Balsas iš bangų:** Dar vienas.
-
 *Kiekvienas žaidėjas akmenį pakelia pats, o ginklas priklauso nuo daikto iš pintinės:*
 
 | Daiktas | Ginklas | Kodėl jis |
@@ -169,10 +165,40 @@ Tą naktį jūra pakyla ir nuneša tave į tolimą mišką.
 >
 > **Aitra:** *(ilgai žiūri į ginklą)* Tesėjui tėvas paliko kardą. Tau – ką kita. Vadinasi, jis tave pažįsta.
 >
+> *(Kas gavo du kardus, išgirsta:)* Tesėjui tėvas paliko vieną kardą. Tau – du.
+>
 > **Tu:** Po akmeniu įrašas. Tesėjas išplaukė į Kretą.
 >
 > **Aitra:** Žinau. Kas vakarą ieškau jo burės.
 > Dabar ir tu galėsi išplaukti. Tik ne šiandien. Pirma išmok šitą laikyti.
+> Ir saugokis pietų. Ten atklydo senas šernas. Jo bijo net kiti šernai.
+>
+> **Tu:** Vadinasi, ten ir išmoksiu.
+
+**7. Šernų vadas.** Didelis, randuotas šernas su bronziniu antkakliu ir nutraukta grandine.
+Mituose tokių būta: Erimanto šernas, Kalidono šernas, Kromiono kiaulė, kurią įveikė Tesėjas. **[mitas]**
+Antkaklis su iškalta ietimi – **[mūsų]**.
+
+> **Tu:** Grandinė nutraukta. Kažkas jį laikė pririštą. Ir paleido būtent čia.
+
+> **Tu:** Senasis šernas krito. Ant kaklo jis turėjo antkaklį.
+>
+> **Aitra:** Antkaklį? Laukinis šernas?
+>
+> **Tu:** Bronzinį. O ant jo – ieties ženklas.
+>
+> **Aitra:** *(išbąla ir pažiūri į dangų)*
+>
+> **Tu:** Tu žinai, kieno jis.
+>
+> **Aitra:** Žinau. Bet vardo nesakysiu. Kas jį ištaria, tą jis išgirsta.
+> Šiąnakt nemiegok prie jūros. Būk arčiau namų.
+
+*Ietis yra Arėjo ženklas. Žaidėjas tai sužino tik vėliau.*
+
+**8. Banga.** Tą naktį jūra pakyla ir nuneša tave į tolimą mišką.
+
+> **Balsas iš bangų:** Dar vienas.
 
 ## 2 skyrius. Miškas
 

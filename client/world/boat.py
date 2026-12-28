@@ -23,7 +23,7 @@ class Boat(Entity):
     def __init__(self) -> None:
         x, y, width, height = BOAT
         super().__init__(
-            position=(x + width / 2, -0.07, -(y + height / 2) + 0.35), rotation=(0, 172, 11)
+            position=(x + width / 2, -0.02, -(y + height / 2) + 0.35), rotation=(0, 172, 11)
         )
         wood = MeshBuilder()
         for is_inside in (False, True):

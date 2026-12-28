@@ -6,7 +6,8 @@ from pathlib import Path
 from ursina import Entity
 
 from client.config import AITHRA_MODEL, HERO_MODEL, HEROINE_MODEL
-from client.world.weapons import make_club, make_pitchfork, make_trident
+from client.world.swords import Swords
+from client.world.weapons import make_axe, make_club, make_pitchfork, make_trident
 from shared.profile import Cloth, Gender, HairColor, HairStyle, Profile, Skin
 from shared.units import Kind, Weapon
 
@@ -24,6 +25,15 @@ class Look:
     attack: str  # name of the animation in the model
     attack_hits_at: float  # seconds into that animation
     wears: tuple[str, ...]  # which parts of the model, see tools/hero_outfit.py
+    lunges_from: float = 1.9  # tiles; for a farther enemy the body goes forward together with the weapon
+    whoosh_pitch: float = 1.0  # the sound of the weapon in the air; a heavy one is lower
+    has_blades: bool = False  # an axe: it is carried on the shoulder, and a blade must go first
+    armed_idle: str = "idle_armed"  # names of the animations while holding the weapon
+    armed_run: str = "run_armed"
+    lift: str = "lift"  # while the weapon comes from under the stone
+    blow: str = "blow"  # into the seashell
+    has_two: bool = False  # swords, see swords.py
+    second_attack: str | None = None  # every other time, with the other hand
     has_club: bool = False  # a weapon for one hand, and the blows that only a cyclops knows
     falls_in: float = 1.5  # seconds; someone big falls slower
     angry_skin: tuple[float, float, float] | None = None
@@ -70,7 +80,23 @@ CLOTH_COLORS: dict[Cloth, Color] = {
     "ochre": (0.42, 0.23, 0.05),
 }
 
-WEAPONS: dict[Weapon, Callable[[Entity], Entity]] = {"pitchfork": make_pitchfork, "trident": make_trident}
+# How a player with each weapon looks different from LOOKS.
+WEAPON_LOOKS: dict[Weapon, dict] = {
+    "pitchfork": {},
+    "trident": {"make_weapon": make_trident},
+    "axe": {
+        "make_weapon": make_axe, "attack": "chop", "attack_hits_at": 15.6 / 24,
+        "whoosh_pitch": 0.72, "has_blades": True, "armed_idle": "idle_axe", "armed_run": "run_axe",
+    },
+    "swords": {
+        "make_weapon": Swords, "attack": "cut_right", "second_attack": "cut_left", "attack_hits_at": 10 / 24,
+        "lunges_from": 1.6, "whoosh_pitch": 1.35, "has_two": True, "armed_idle": "idle_swords",
+        "armed_run": "run_swords", "lift": "lift_swords", "blow": "blow_swords",
+    },
+}
+
+# Seconds after a blow lands until the legs may run again. The others wait for ATTACK_STANDSTILL in game_scene.py.
+AFTER_BLOW: dict[Weapon, float] = {"axe": 0.3, "swords": 0.1}
 
 LOOKS: dict[Kind, Look] = {
     "player": Look(
@@ -83,7 +109,7 @@ LOOKS: dict[Kind, Look] = {
         scale=1.6, skin=(0.30, 0.29, 0.17), cloth=(0.10, 0.05, 0.025), trim=(0.20, 0.13, 0.06),
         hair=(0.10, 0.07, 0.05), wears=("plain_head", "skirt", "belt"),
         make_weapon=make_club, attack="smash", attack_hits_at=18 / 24,
-        has_club=True, falls_in=2.6,
+        has_club=True, armed_idle="idle_club", whoosh_pitch=0.6, falls_in=2.6,
         angry_skin=(0.42, 0.15, 0.085), has_one_eye=True,
     ),
     "aithra": Look(
@@ -103,8 +129,8 @@ POSEIDON_LOOK = Look(
 )
 
 
-def look_of(kind: Kind, profile: Profile | None) -> Look:
-    look = LOOKS[kind]
+def look_of(kind: Kind, profile: Profile | None, weapon: Weapon | None = None) -> Look:
+    look = replace(LOOKS[kind], **WEAPON_LOOKS[weapon or "pitchfork"]) if kind == "player" else LOOKS[kind]
     if not profile:
         return look
     model, height = MODELS[profile.gender]

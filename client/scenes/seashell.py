@@ -43,7 +43,7 @@ class Seashell(Entity):
         """Someone may hold the shell right now."""
         characters = list(characters)
         set_enabled(self.shell, not any(character.has_shell for character in characters))
-        blowing = {c for c in characters if c.has_shell and c.blow_time >= SHELL_SOUNDS}
+        blowing = {c for c in characters if c.has_shell and c.shell_time >= SHELL_SOUNDS}
         for character in blowing - self._heard:
             self._sound(character)
         self._heard = blowing

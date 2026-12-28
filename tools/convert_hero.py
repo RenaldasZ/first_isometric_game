@@ -14,7 +14,7 @@ from mathutils import Vector
 
 sys.path.append(str(Path(__file__).parent))
 from export_model import export  # noqa: E402
-from hero_moves import REST, breathe, make_moves  # noqa: E402
+from hero_moves import HIS_SWORD_RUN, REST, breathe, make_moves  # noqa: E402
 from hero_outfit import dress  # noqa: E402
 from hero_poses import Poser  # noqa: E402
 from hero_work import rake_strongly  # noqa: E402
@@ -81,8 +81,9 @@ for curve in walk.fcurves:
 
 TOES_OUT = 18  # degrees; his feet were made pointing outward from their bones
 poser = Poser(armature, scene, toes_out=TOES_OUT)
+poser.shaft_slants, poser.sword_slants = 28, 48  # his hands are big, so bent wrists would be seen
 
-moves = make_moves(poser, first, rake_strongly)
+moves = make_moves(poser, first, rake_strongly, HIS_SWORD_RUN)
 
 
 # --- With a club: it hangs from the right hand ---
@@ -177,10 +178,11 @@ roar = poser.make("roar", {
 }, hold_both)
 
 # --- Export all animations ---
-order = (
-    walk, moves["idle"], moves["idle_armed"], idle_club, moves["run"], moves["run_armed"], moves["stab"], smash,
-    moves["rake"], moves["take"], moves["pick"], moves["blow"], moves["heave"], moves["lift"], moves["die"], slam, roar,
+of_players = (
+    "idle", "idle_armed", "run", "run_armed", "stab", "idle_axe", "run_axe", "chop", "idle_swords", "run_swords",
+    "cut_right", "cut_left", "rake", "take", "pick", "blow", "blow_swords", "heave", "lift", "lift_swords", "die",
 )
+order = (walk, idle_club, *(moves[name] for name in of_players), smash, slam, roar)
 export(armature, order, target)
 for part in (body, *parts):
     print("Triangles:", part.name, sum(len(p.vertices) - 2 for p in part.data.polygons))

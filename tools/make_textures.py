@@ -223,15 +223,67 @@ def make_sand() -> None:
     photograph("sand")
 
 
+def make_chips(across: int, tilt: float):
+    """Broken faces of a rock, so many side by side. They repeat after 1.
+
+    Returns a function (x, y) -> (height, how far the nearest edge between two faces is).
+    """
+    places = {
+        (i, j): (rng.random(), rng.random(), rng.uniform(-tilt, tilt), rng.uniform(-tilt, tilt), rng.uniform(-1, 1))
+        for i in range(across) for j in range(across)
+    }
+
+    def chips(x, y):
+        x, y = x * across, y * across
+        near = []
+        for i in range(int(x // 1) - 1, int(x // 1) + 2):
+            for j in range(int(y // 1) - 1, int(y // 1) + 2):
+                px, py, lean_x, lean_y, up = places[i % across, j % across]
+                dx, dy = x - i - px, y - j - py
+                near.append(((dx * dx + dy * dy) ** 0.5, dx * lean_x + dy * lean_y + up * tilt * 0.4))
+        (first, height), (second, other) = sorted(near)[:2]
+        edge = second - first
+        part = min(edge / 0.22, 1) * 0.5 + 0.5  # the faces flow into each other
+        return (height * part + other * (1 - part)) / across, edge
+
+    return chips
+
+
 def make_stone() -> None:
+    """Old limestone: broken faces of different sizes, thin cracks, a few holes and a fine grain."""
     reset(1.0)
-    hills, fine = make_hills(0.035, 50, 4, 16), make_hills(0.05, 110, 20, 80)
+    broad, bend = make_hills(0.030, 14, 1, 4), make_hills(0.030, 40, 6, 30)
+    middle, grain = make_hills(0.011, 60, 8, 40), make_hills(0.0085, 160, 40, 170)
+    spots, clean = make_hills(1.0, 24, 2, 9), make_hills(1.0, 10, 1, 3)
+    big, small = make_chips(4, 0.30), make_chips(11, 0.26)
+    holes = [(rng.random(), rng.random(), rng.uniform(0.004, 0.013)) for _ in range(130)]
+    near_holes: dict[tuple[int, int], list] = {}
+    for x, y, size in holes:
+        for px, py in repeated(x, y, 0.1):
+            for i in (-1, 0, 1):
+                for j in (-1, 0, 1):
+                    near_holes.setdefault((int(px * 20 // 1) + i, int(py * 20 // 1) + j), []).append((px, py, size))
+    dark: dict[tuple[float, float], float] = {}
 
     def height(x, y):
-        z = hills(x, y)
-        return z - 0.5 * abs(z) + fine(x, y)  # sharper valleys than tops
+        wx, wy = x + bend(x, y), y + bend(y, x)  # so that no edge is a straight line
+        z1, edge = big(wx, wy)
+        z2, small_edge = small(wx, wy)
+        crack = max(1 - edge / 0.030, 0) * min(max(clean(x, y) * 2 - 0.2, 0), 1)  # only in some places
+        hole = 0.0
+        for px, py, size in near_holes.get((int(x * 20 // 1), int(y * 20 // 1)), ()):
+            away = ((x - px) ** 2 + (y - py) ** 2) ** 0.5 / size
+            hole = max(hole, 1 - away * away)
+        dark[x, y] = 0.55 * crack + 0.35 * hole + 0.07 * max(1 - small_edge / 0.12, 0)
+        return broad(x, y) + z1 + z2 + middle(x, y) + grain(x, y) - 0.007 * crack - 0.006 * hole
 
-    add_sheet(height, lambda x, y, z: mix((0.44, 0.41, 0.36), (0.72, 0.68, 0.61), 0.7 + z * 4), 700)
+    def tint(x, y, z):
+        light = 0.62 + 0.14 * clean(x, y) + 22 * (middle(x, y) + grain(x, y))
+        stone = mix((0.44, 0.41, 0.36), (0.74, 0.70, 0.63), light)
+        stone = mix(stone, (0.60, 0.50, 0.36), 0.35 * spots(x, y))  # rusty places
+        return mix(stone, (0.20, 0.18, 0.15), dark[x, y])
+
+    add_sheet(height, tint, 900)
     photograph("stone")
 
 

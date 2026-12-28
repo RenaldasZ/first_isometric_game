@@ -3,7 +3,7 @@ from dataclasses import replace
 from math import hypot
 
 from client.core.unit import Unit
-from shared.units import CHARGE_HURTS_WITHIN, CHARGE_SPEED, CHARGE_WARNING, RUN_SPEED, STATS, distance
+from shared.units import CHARGE_SPEED, CHARGE_WARNING, CHARGING, RUN_SPEED, STATS, distance
 from shared.world import Tile
 
 Place = tuple[float, float]
@@ -16,6 +16,9 @@ class BoarUnit(Unit):
         self.scrapes_made = 0  # the drawn boar plays a movement whenever one of these grows
         self.gores_made = 0
         self.dazes_made = 0
+        self.calls_made = 0  # only the leader calls the others
+        self.added_hp = 0  # HP that came or went without a wound, see change_strength
+        self.charging = CHARGING[self.kind]
         self.runs = False
         self.line: tuple[Place, Tile] | None = None  # where it charges: from, to
         self.starts_in = 0.0  # seconds until it runs along the line
@@ -31,12 +34,21 @@ class BoarUnit(Unit):
 
     def walk_to(self, tile: Tile, runs: bool) -> None:
         self.runs = runs
-        self.stats = replace(self.stats, speed=RUN_SPEED if runs else STATS["boar"].speed)
+        self.stats = replace(self.stats, speed=RUN_SPEED if runs else STATS[self.kind].speed)
         self.move_to(tile)
 
     def scrape(self, target: Unit) -> None:
         self.look_at(target)
         self.scrapes_made += 1
+
+    def call(self) -> None:
+        self.calls_made += 1
+
+    def change_strength(self, hp: int, max_hp: int) -> None:
+        """More or fewer players fight with the leader now."""
+        self.added_hp += hp - self.hp
+        self.hp = hp
+        self.stats = replace(self.stats, max_hp=max_hp)
 
     def charge(self, end: Tile) -> None:
         self._steps.clear()
@@ -69,7 +81,8 @@ class BoarUnit(Unit):
             return False
         along = ((tile[0] - x) * dx + (tile[1] - y) * dy) / length
         aside = abs((tile[0] - x) * dy - (tile[1] - y) * dx) / length
-        return -0.3 < along < length + CHARGE_HURTS_WITHIN and aside <= CHARGE_HURTS_WITHIN
+        half_width = self.charging.half_width
+        return -0.3 < along < length + half_width and aside <= half_width
 
     def update(self, delta_time: float) -> None:
         if not self.is_alive:

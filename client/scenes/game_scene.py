@@ -12,6 +12,7 @@ from client.core.state import GameState
 from client.core.unit import Unit
 from client.scenes.aithra import Aithra
 from client.scenes.ambience import Ambience
+from client.scenes.collar import Collar
 from client.scenes.cyclops_attack import CyclopsAttack
 from client.scenes.cyclops_effects import CyclopsEffects
 from client.scenes.garden_work import GardenWork
@@ -27,7 +28,7 @@ from client.ui.hud import Hud
 from client.ui.lettering import load_fonts
 from client.ui.pointer import Pointer
 from client.world.bodies import prepare_bodies
-from client.world.boar import Boar, prepare_boars
+from client.world.boar import Boar, BoarLeader, prepare_boars
 from client.world.boat import Boat
 from client.world.campfire import Campfire
 from client.world.character import Character
@@ -38,27 +39,32 @@ from client.world.health_bar import show_number
 from client.world.house import House
 from client.world.island import Island
 from client.world.light import add_sun
+from client.world.looks import AFTER_BLOW
 from client.world.shapes import to_3d
 from client.world.sounds import sounds
 from client.world.storm import Storm
 from client.world.textures import load_textures
 from client.world.tree import OliveTree
 from shared.profile import MAX_CHARACTERS
-from shared.quests import BLOW_TIME, HEAVE_TIME, LIFT_LEVEL, LIFT_TIME, PICK_TIME, STROKE_TIME, Quest, picking_place
+from shared.quests import HEAVE_TIME, LIFT_LEVEL, LIFT_TIME, PICK_TIME, STROKE_TIME, Quest, blow_time, picking_place
 from shared.units import SLAM_REACH, distance, in_reach
 from shared.world import (
     AITHRA_TILE, GRID_HEIGHT, GRID_WIDTH, HAY_TILES, HEAVE_TILE, PITCHFORK_TILE, SPAWN_TILE, TREE_TILE, VEGETABLES,
     Tile, in_bounds, neighbor,
 )
 
-ATTACK_STANDSTILL = 0.4  # seconds the player stands still after starting an attack
+ATTACK_STANDSTILL = 0.4  # seconds the player stands still after starting an attack, if AFTER_BLOW does not say otherwise
 CAMERA_DISTANCE = 60  # tiles from the player
 VIEW_DEPTH = 200  # tiles from the camera
 RETRY_DELAY = 2.0  # seconds
 HERD_SIZE = 5  # boars that are usually on the island
 SEES_ENEMY_AT = 5.0  # tiles; no arrow is needed any more
 FIGHT_VIEW = 0.5  # 0 = the camera looks at the player, 1 = at the enemy
-GLANCE_TIME = 1.2  # seconds for the camera to reach the cyclops in the sea
+FIGURES = {"boar": Boar, "boar_leader": BoarLeader}  # everyone else is a Character
+STOMP_SHAKE = 0.14  # tiles
+STOMP_FELT = 14.0  # tiles
+GLANCE_TIME = 1.2  # seconds for the camera to reach the cyclops in the sea, or the collar
+COLLAR_VIEW = 1.8  # map tiles from top to bottom, when the camera is close to the collar
 
 REFUSALS = {
     "name_taken": "Toks vardas saloje jau yra. Sugalvok kitą.",
@@ -118,7 +124,10 @@ class GameScene(Entity):
         self.seashell = Seashell()
         self.stone = HeavyStone(self.shake)
         self.inscription = Inscription()
-        self.shown_quest = Quest()  # while the player lifts the stone, the screen does not tell how it ends
+        self.collar = Collar()
+        self.usual_view = ZOOM_START  # what the camera showed before it came close to the collar
+        self.closeness = 0.0  # 1: it is there
+        self.shown_quest = Quest()  # the screen does not tell what the player is going to find
         self.garden_work = GardenWork()
         self.hay = HayWork()
         self.pointer = Pointer()
@@ -212,6 +221,9 @@ class GameScene(Entity):
         self.aithra.stop_talking()
         self.inscription.stop_talking()
         self.inscription = Inscription()
+        self.collar.stop_talking()
+        self.collar = Collar()
+        self.closeness = 0.0
         self.attack.stop_talking()
         self.attack = CyclopsAttack()
         self.state = GameState()
@@ -234,7 +246,7 @@ class GameScene(Entity):
 
     @property
     def is_talking(self) -> bool:
-        return self.aithra.is_talking or self.attack.is_talking or self.inscription.is_talking
+        return self.aithra.is_talking or self.attack.is_talking or self.inscription.is_talking or self.collar.is_talking
 
     def input(self, key: str) -> None:
         if not self.hud:
@@ -247,6 +259,9 @@ class GameScene(Entity):
             return
         if self.inscription.is_talking:
             self.inscription.window.press(key)
+            return
+        if self.collar.is_talking:
+            self.collar.window.press(key)
             return
         if self.attack.is_talking:
             self.attack.press(key)
@@ -342,17 +357,19 @@ class GameScene(Entity):
 
         self._match_characters_to_units()
         self.aithra.refresh(player, self.state.quest, self.state.is_hunted)
-        self.attack.refresh(self.state, is_busy=self.aithra.is_talking or self.inscription.is_talking)
-        self.inscription.refresh(player, is_busy=self.aithra.is_talking or self.attack.is_talking)
+        self.attack.refresh(self.state, is_busy=self.is_talking)
+        self.inscription.refresh(player, is_busy=self.is_talking)
+        self.collar.refresh(self.state, is_busy=self.is_talking)
         self.pitchfork.refresh(self.state.quest)
         self.hay.refresh(self.state.quest)
         hovered_enemy = self._hovered_enemy()
         for character in self.characters.values():
             character.is_highlighted = character is hovered_enemy
+            character.has_no_signs = self.closeness > 0
             character.refresh()
         self.seashell.refresh(self.people.values())
         self.stone.refresh(self.people.values(), player.position if player else HEAVE_TILE)
-        if not self.stone.is_being_lifted:
+        if not self.stone.is_being_lifted and not self.collar.is_waiting:
             self.shown_quest = self.state.quest
         self.garden_work.refresh(self.state.quest, self.characters.get(self.state.client_id))
         if player:
@@ -427,7 +444,7 @@ class GameScene(Entity):
     def _task_place(self) -> Vec3 | None:
         """Where the player has to go now: a point above that place."""
         player, quest = self.state.player, self.state.quest
-        if not player or not player.is_alive or self.is_talking or self.stone.is_being_lifted:
+        if not player or not player.is_alive or self.is_talking or self.stone.is_being_lifted or self.collar.is_waiting:
             return None
         if self.state.is_hunted:
             character = next((c for c in self.characters.values() if c.unit is self.state.boss), None)
@@ -438,14 +455,21 @@ class GameScene(Entity):
             return None
         if quest.stage == "told" or quest.can_lift(player.level):
             return self.stone.place + Vec3(0, self.stone.HEIGHT + 0.7, 0)
-        if quest.stage in ("growing", "gifted"):
+        if self.collar.leader and self._beaten_leader():  # he fell, but the player was not near
+            return self._beaten_leader().position + Vec3(0, 2, 0)
+        if quest.awaits_leader:
+            leader = self.state.boar_leader
+            if not leader or distance(leader.tile, player.tile) < SEES_ENEMY_AT:
+                return None
+            return to_3d(*leader.position, height=2.6)
+        if quest.stage == "growing":
             boar = min(self.state.living_boars, key=lambda u: distance(u.tile, player.tile), default=None)
             if not boar or distance(boar.tile, player.tile) < SEES_ENEMY_AT:
                 return None
             return to_3d(*boar.position, height=1.9)
         if self.hay.is_ready_to_rake(player) or self.garden_work.is_ready_to_pick(player):
             return None  # already working
-        if quest.stage in ("new", "picked", "raked", "won", "tried", "lifted"):
+        if quest.stage in ("new", "picked", "raked", "won", "tried", "lifted", "proved"):
             return to_3d(*AITHRA_TILE, height=2.5)
         if quest.stage == "picking":
             chosen = self.garden_work.chosen
@@ -522,7 +546,9 @@ class GameScene(Entity):
 
     def _attack(self, player: Unit, target_id: str) -> None:
         if self.network.send_attack(target_id):
-            self._keep_hands_busy(player.stats.attack_pause)
+            after_blow = AFTER_BLOW.get(player.weapon)
+            standstill = player.stats.strike_delay + after_blow if after_blow else ATTACK_STANDSTILL
+            self._keep_hands_busy(player.stats.attack_pause, standstill)
             player.attack(self.state.units[target_id])
 
     def _rake(self, player: Unit, pile: int) -> None:
@@ -538,7 +564,8 @@ class GameScene(Entity):
     def _blow(self, player: Unit) -> None:
         self.seashell.is_awaited = False
         if self._may_blow() and self.network.send_blow():
-            self._keep_hands_busy(BLOW_TIME, standstill=BLOW_TIME)
+            seconds = blow_time(player.weapon)
+            self._keep_hands_busy(seconds, standstill=seconds)
             self.seashell.blown_at = time.monotonic()
             player.blow()
 
@@ -635,6 +662,10 @@ class GameScene(Entity):
         player = self.state.player
         for effects in self.effects.values():
             effects.refresh(self.glanced_at if self.attack.shows_sea or not player else player.position)
+        for character in self.characters.values():
+            if isinstance(character, BoarLeader) and player and character.takes_stomp():
+                away = distance(player.position, character.unit.position)
+                self.shake.add(STOMP_SHAKE * max(1 - away / STOMP_FELT, 0))
         self.shake.apply()
 
     def _sound_world(self) -> None:
@@ -653,8 +684,7 @@ class GameScene(Entity):
                 del self.characters[unit_id]
         for unit_id, unit in self.state.units.items():
             if unit_id not in self.characters:
-                make = Boar if unit.kind == "boar" else Character
-                self.characters[unit_id] = character = make(unit, self._ring_color(unit))
+                self.characters[unit_id] = character = FIGURES.get(unit.kind, Character)(unit, self._ring_color(unit))
                 if unit.kind == "cyclops":
                     self.effects[unit_id] = CyclopsEffects(character, self.storm, self.shake)
 
@@ -669,11 +699,29 @@ class GameScene(Entity):
         if self.attack.shows_sea and enemy:
             x, y = enemy.position
             self.glanced_at = (x + 1.3, y + 1.3)  # a little nearer, so the conversation does not cover him
+        beaten = self._beaten_leader() if self.collar.is_talking else None
+        if beaten:
+            place = beaten.neck_place
+            self.glanced_at = (place.x - 0.3, -place.z - 0.3)  # the sign stays above the words
         change = time.dt / GLANCE_TIME
-        self.glance = clamp(self.glance + (change if self.attack.shows_sea else -change), 0, 1)
+        self.glance = clamp(self.glance + (change if self.attack.shows_sea or beaten else -change), 0, 1)
         part = self.glance ** 2 * (3 - 2 * self.glance)  # starts and stops gently
+        self._come_close(bool(beaten), change)
         (x, y), (far_x, far_y) = self._between_fighters(player, enemy), self.glanced_at
         self._look_at((x + (far_x - x) * part, y + (far_y - y) * part))
+
+    def _beaten_leader(self) -> BoarLeader | None:
+        return next((c for c in self.characters.values() if c.unit is self.collar.leader), None)
+
+    def _come_close(self, is_wanted: bool, change: float) -> None:
+        """Show the sign on the collar big, and then the whole island again as before."""
+        if self.closeness == 0:
+            self.usual_view = camera.fov
+            if not is_wanted:
+                return
+        self.closeness = clamp(self.closeness + (change if is_wanted else -change), 0, 1)
+        part = self.closeness ** 2 * (3 - 2 * self.closeness)
+        camera.fov = self.usual_view + (min(COLLAR_VIEW, self.usual_view) - self.usual_view) * part
 
     def _between_fighters(self, player: Unit, enemy: Unit | None) -> tuple[float, float]:
         """In a fight the camera moves toward the enemy, so all of him fits in the picture."""

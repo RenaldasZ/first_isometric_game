@@ -1,3 +1,5 @@
+import time
+
 from panda3d.core import NodePath
 from ursina import Entity, Text, Vec3, camera, color, destroy, scene
 
@@ -6,6 +8,10 @@ from client.world.cleanup import set_enabled
 
 WIDTH, HEIGHT = 0.9, 0.09
 NUMBER_TIME = 0.9  # seconds a number stays visible
+NUMBER_WIDTH = 0.65
+FREE_AFTER = 0.4  # seconds until a number rises so high that a new one fits under it
+
+_new_numbers: list[tuple[float, Vec3]] = []  # when and where the latest numbers appeared
 
 
 def keep_on_top(node: NodePath, order: int) -> None:
@@ -47,6 +53,12 @@ class HealthBar:
 def show_number(position: Vec3, text: str, hex_color: str, side: float, size: float = 11) -> None:
     """Let a number rise from a unit that lost or got HP. side moves it right (or left, if negative)."""
     position = position + camera.right * side
+    # When two players hit together, the second number stands beside the first one.
+    now = time.monotonic()
+    _new_numbers[:] = [(shown, place) for shown, place in _new_numbers if now - shown < FREE_AFTER]
+    while any((place - position).length() < NUMBER_WIDTH * 0.9 for _, place in _new_numbers):
+        position += camera.right * (NUMBER_WIDTH if side >= 0 else -NUMBER_WIDTH)
+    _new_numbers.append((now, position))
     number = Text(
         text=text, parent=scene, position=position, rotation=camera.rotation,
         origin=(0, 0), scale=size, color=color.hex(hex_color), font=TITLE_FONT,

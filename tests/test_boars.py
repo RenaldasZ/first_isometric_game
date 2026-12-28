@@ -12,7 +12,7 @@ from shared.levels import BOAR_XP
 from shared.pathfinding import find_path
 from shared.profile import Profile
 from shared.quests import Quest
-from shared.units import CHARGE_HURTS_WITHIN, CHARGE_WARNING, RUN_SPEED, STATS, distance
+from shared.units import CHARGE_WARNING, CHARGING, RUN_SPEED, STATS, distance
 from shared.world import AITHRA_TILE, FREE_TILES, HAY_TILES, SPAWN_TILE
 
 HOME = (11, 32)
@@ -91,10 +91,13 @@ class BoarTest(unittest.TestCase):
                 end = charge_end(start, target)
                 if not end or not 1 <= distance(start, target) <= 6:
                     continue
-                self.assertLess(distance_to_line(target, start, end), CHARGE_HURTS_WITHIN, target)
+                off = distance_to_line(target, start, end)
                 aside = [(target[0] + x, target[1] + y) for x in (-1, 0, 1) for y in (-1, 0, 1)]
-                safe = [tile for tile in aside if distance_to_line(tile, start, end) > CHARGE_HURTS_WITHIN]
-                self.assertGreaterEqual(len(safe), 4, target)
+                for kind, places in (("boar", 4), ("boar_leader", 2)):
+                    half_width = CHARGING[kind].half_width
+                    self.assertLess(off, half_width, target)
+                    safe = [tile for tile in aside if distance_to_line(tile, start, end) > half_width]
+                    self.assertGreaterEqual(len(safe), places, (kind, target))
 
     def test_others_are_safe(self) -> None:
         other = self.add_player("Ona", (HOME[0] + 2, HOME[1]))  # right behind the one who fights

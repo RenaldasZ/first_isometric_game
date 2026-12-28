@@ -208,6 +208,21 @@ uniform vec3 mantle_color;  // cape and veil
 uniform vec3 trim_color;
 uniform float trim_shine;  // gold shines, leather does not
 uniform float flash;  // 1 right after being hit
+uniform float rough_skin;  // 0 = of a human, 1 = of a cyclops
+
+// How far the skin of a cyclops stands out here: r = wrinkles and warts, from 0 to 1, g = big spots.
+vec2 hide(vec2 p) {
+    float warts = smoothstep(0.80, 0.97, noise(p * 21.0 + 7.0));
+    return vec2(0.30 * noise(p * 48.0) + 0.70 * noise(p * vec2(11.0, 24.0)) + 0.9 * warts, clouds(p * 3.2));
+}
+
+// Lean the surface as if it had these heights. No picture is needed: neighbor pixels tell the slope.
+vec3 bumped(vec3 n, float height) {
+    vec3 across = dFdx(world_position), up = dFdy(world_position);
+    vec3 a = cross(up, n), b = cross(n, across);
+    float size = dot(across, a);
+    return normalize(abs(size) * n - sign(size) * (dFdx(height) * a + dFdy(height) * b));
+}
 
 Surface surface() {
     float along = vertex_color.r;
@@ -227,6 +242,16 @@ Surface surface() {
         color = mix(color, skin_color * vec3(0.92, 0.45, 0.42), 1.0 - vertex_color.a);  // lips and cheeks
         color = mix(color, skin_color * 0.35 + hair_color * 0.35, 0.34 * min(vertex_color.b * 20.0, 1.0));  // stubble
         shine = 0.10;
+        if (rough_skin > 0.0) {
+            vec3 share = pow(abs(normalize(local_normal)), vec3(4.0));
+            share /= share.x + share.y + share.z;
+            vec3 p = local_position;
+            vec2 skin = hide(p.zy) * share.x + hide(p.xz) * share.y + hide(p.xy) * share.z;
+            color *= mix(1.0, 0.80 + 0.36 * skin.r, rough_skin);
+            color = mix(color, color * vec3(0.80, 0.66, 0.58), rough_skin * smoothstep(0.42, 0.85, skin.g));
+            n = bumped(n, skin.r * 0.0065 * rough_skin);
+            shine = 0.16;
+        }
     } else if (material > 6.5) {  // eyes: the white, the iris, a reflection and the black middle
         vec3 iris = mix(vec3(0.030, 0.014, 0.006), vec3(0.24, 0.115, 0.042), smoothstep(0.0, 0.45, vertex_color.g));
         color = along < 0.25 ? vec3(0.46, 0.43, 0.40) : along < 0.75 ? iris : along < 0.95 ? vec3(0.85) : vec3(0.008);

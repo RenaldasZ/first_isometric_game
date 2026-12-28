@@ -20,7 +20,7 @@ from mathutils import Matrix, Quaternion, Vector
 sys.path.append(str(Path(__file__).parent))
 from aithra_outfit import dress_aithra  # noqa: E402
 from export_model import export  # noqa: E402
-from hero_moves import make_moves  # noqa: E402
+from hero_moves import HER_SWORD_RUN, make_moves  # noqa: E402
 from hero_poses import Poser  # noqa: E402
 from hero_work import rake_gently  # noqa: E402
 from heroine_outfit import dress  # noqa: E402
@@ -210,7 +210,7 @@ for item in imported:
 # --- Everything else she does the same way as the hero, only in her own size ---
 body.hide_viewport = True
 poser = Poser(armature, scene, HEIGHT / HERO_HEIGHT)
-moves = make_moves(poser, first, rake_gently, FEET_CLOSER)
+moves = make_moves(poser, first, rake_gently, HER_SWORD_RUN, FEET_CLOSER)
 for item in parts:
     item.hide_viewport = False
 

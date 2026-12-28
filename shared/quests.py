@@ -1,4 +1,5 @@
-"""The morning's work (vegetables, then the pitchfork and hay), the cyclops who comes after it, and the heavy stone.
+"""The morning's work (vegetables, then the pitchfork and hay), the cyclops who comes after it, the heavy stone,
+and the leader of the boars.
 
 Every player has their own progress; the server checks and saves it.
 """
@@ -17,6 +18,7 @@ STROKES_PER_PILE = 3  # with the pitchfork, until loose hay becomes a neat pile
 STROKE_TIME = 1.2  # seconds
 PICK_TIME = 2.2  # seconds to pull out one vegetable and throw it into the basket
 BLOW_TIME = 2.8  # seconds to take the shell, blow into it and put it back
+STICKING_TIME = 0.55  # seconds to stick a sword into the ground, or to pull it out
 HEAVE_TIME = 3.6  # seconds of trying to lift the stone
 LIFT_TIME = 8.2  # seconds to lift it, take the gift and raise it
 LIFT_LEVEL = 4  # nobody weaker can lift it
@@ -27,10 +29,12 @@ FOOD_HEALING = 60  # HP from Aithra's bundle of bread and cheese
 # raking: gathers the hay; raked: has to tell Aithra; done: she knows, and a cyclops comes from the sea;
 # won: helped to beat him and has to talk to Aithra; told: she has told a part of the truth and about the stone;
 # tried: could not lift the stone and has to tell Aithra; growing: has to become stronger first;
-# lifted: has got the gift from under the stone and has to show it to Aithra; gifted: she has seen it.
+# lifted: has got the gift from under the stone and has to show it to Aithra; gifted: she has seen it,
+# and the leader of the boars comes; proved: has beaten him with the new weapon and has to tell Aithra about his collar;
+# warned: she has recognized the sign on it.
 Stage = Literal[
     "new", "picking", "picked", "fetching", "raking", "raked", "done", "won", "told", "tried", "growing",
-    "lifted", "gifted",
+    "lifted", "gifted", "proved", "warned",
 ]
 
 
@@ -83,9 +87,9 @@ class Quest:
     def gets_more_food(self) -> bool:
         """The first bundle is the reward for the vegetables; later she refills an empty one.
 
-        A player who has news for her ("raked", "won", "tried", "lifted") tells it first and gets food the next time.
+        A player who has news for her ("raked", "won", "tried", "lifted", "proved") tells it first and gets food the next time.
         """
-        return not self.has_food and self.stage in ("fetching", "raking", "done", "told", "growing", "gifted")
+        return not self.has_food and self.stage in ("fetching", "raking", "done", "told", "growing", "gifted", "warned")
 
     def after_talk(self, is_hunted: bool = False) -> "Quest":
         """What changes when a conversation with Aithra ends.
@@ -107,6 +111,8 @@ class Quest:
                 return replace(self, stage="growing")
             case "lifted":
                 return replace(self, stage="gifted")
+            case "proved":
+                return replace(self, stage="warned")
             case _:
                 return self
 
@@ -155,7 +161,16 @@ class Quest:
 
     @property
     def has_gift(self) -> bool:
-        return self.stage in ("lifted", "gifted")
+        return self.stage in ("lifted", "gifted", "proved", "warned")
+
+    # --- The leader of the boars ---
+
+    @property
+    def awaits_leader(self) -> bool:
+        return self.stage == "gifted"
+
+    def after_beating_leader(self) -> "Quest":
+        return replace(self, stage="proved") if self.awaits_leader else self
 
 
 def weapon_of(quest: Quest, profile: Profile) -> Weapon | None:
@@ -170,6 +185,11 @@ def can_talk(tile: Tile) -> bool:
 
 def can_take_pitchfork(tile: Tile) -> bool:
     return distance(tile, PITCHFORK_TILE) <= TAKE_DISTANCE
+
+
+def blow_time(weapon: Weapon | None) -> float:
+    """Whoever has a sword in each hand must first put one of them away, and then take it again."""
+    return BLOW_TIME + (2 * STICKING_TIME if weapon == "swords" else 0)
 
 
 def can_reach_shell(tile: Tile) -> bool:

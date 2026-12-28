@@ -1,11 +1,13 @@
 """What the hero and the heroine can do: stand, run, pull out vegetables, take the pitchfork,
-rake hay, blow into the seashell, lift a heavy stone, fight and fall.
+rake hay, blow into the seashell, lift a heavy stone, stab, chop with an axe,
+cut with two swords and fall.
 
 Used by convert_hero.py and convert_heroine.py inside Blender. See hero_poses.py for what the numbers mean.
 """
 from collections.abc import Callable
-from math import cos, pi
+from math import cos, pi, radians, sin, tan
 from pathlib import Path
+from typing import NamedTuple
 
 import hero_work
 from hero_death import die
@@ -45,6 +47,61 @@ STAB_HIT = dict(
     right=(-0.16, 1.06, 0.30), left=(-0.07, 1.10, 0.69),
 )
 
+# A heavy blow with a long axe, as when somebody splits wood: up over the head, then down to the front.
+# The middle between the hands goes around the shoulders: arm is its direction, 0 = up, 90 = forward, 180 = down;
+# far = how far it is, side = to the left. tilt is the same kind of angle for the axe, aim = how much its head
+# points to the left. apart = tiles between the hands: on the way down the right one slides to the left one.
+# There is no key in the middle of the blow, because a movement slows down at every key.
+AXE_GUARD = {
+    "hips": (0, -0.05, 0), "yaw": -16, "lean": 3, "twist": -4, "nod": 4,
+    "left_foot": (0.02, 0, 0.16), "right_foot": (-0.05, 0, -0.18), "left_heel": 0, "right_heel": 8,
+    "left_out": 0, "right_out": 30,
+    "arm": 112, "far": 0.42, "side": -0.17, "tilt": -58, "aim": -0.10, "apart": 0.12,
+}
+AXE_READY = dict(
+    AXE_GUARD, hips=(0, -0.06, -0.08), yaw=-10, lean=-10, twist=-4, nod=-4, left_foot=(0.02, 0, 0.20),
+    right_heel=0, arm=8, far=0.47, side=-0.07, tilt=-82, aim=-0.14, apart=0.26,
+)
+AXE_DOWN = dict(
+    AXE_GUARD, hips=(0, -0.20, 0.20), yaw=6, lean=38, twist=10, nod=16, left_foot=(0.04, 0, 0.46), right_heel=38,
+    arm=130, far=0.45, side=-0.03, tilt=112, aim=0.0, apart=0.12,
+)
+AXE_KEYS = {
+    1: AXE_GUARD, 8: AXE_READY, 10: dict(AXE_READY, tilt=-92, lean=-13), 18: AXE_DOWN, 22: AXE_DOWN, 34: AXE_GUARD,
+}
+
+# The axe is heavy, so it is carried on the right shoulder. The hand holds its end in front of the chest.
+# Both places are seen from the joint of the shoulder.
+ON_SHOULDER = Vector((0.035, 0.088, -0.01))
+AXE_HAND = Vector((0.02, -0.16, 0.37))
+
+# A cut with one of two short swords, slanting from over the shoulder down to the other hip. The strength comes from
+# the chest, which turns with the blow, and the arm is straight when it hits. The feet stay in their places, because
+# the blows follow each other quickly. All this is for the right hand, mirrored() makes the left one.
+SWORD_GUARD = {
+    "hips": (0, -0.07, 0), "yaw": -4, "lean": 6, "twist": -4, "nod": 6,
+    "left_foot": (0.03, 0, 0.27), "right_foot": (-0.05, 0, -0.17), "left_heel": 0, "right_heel": 10,
+    "left_out": 0, "right_out": 28, "arm": 0.0,
+}
+SWORD_READY = dict(SWORD_GUARD, hips=(0, -0.07, -0.05), yaw=-14, lean=0, twist=-30, nod=4, arm=1.0)
+SWORD_CUT = dict(SWORD_GUARD, hips=(0, -0.14, 0.12), yaw=14, lean=15, twist=34, nod=10, right_heel=26, arm=3.0)
+SWORD_BACK = dict(SWORD_GUARD, arm=4.0)
+CUT_KEYS = {1: SWORD_GUARD, 6: SWORD_READY, 7: SWORD_READY, 15: SWORD_CUT, 17: SWORD_CUT, 27: SWORD_BACK, 32: SWORD_BACK}
+# The way of the hand, seen from its shoulder, and of the blade: outward, up, forward. "arm" above says how far along
+# this way the hand is: 0 = guard, 1 = raised, 2 = hits, 3 = beside the other hip, 4 = guard again.
+SWORD_WAY = (
+    (Vector((0.07, -0.27, 0.22)), Vector((-0.05, 0.50, 0.85))),
+    (Vector((0.22, 0.24, -0.10)), Vector((0.10, 0.60, -0.80))),
+    (Vector((-0.04, -0.08, 0.52)), Vector((0.02, 0.18, 1.00))),
+    (Vector((-0.36, -0.36, 0.18)), Vector((-0.80, -0.45, 0.25))),
+    (Vector((0.07, -0.27, 0.22)), Vector((-0.05, 0.50, 0.85))),
+)
+
+# With empty work for both hands the swords hang beside the legs and look forward and down.
+SWORD_HANGS, HANGING_WAY = Vector((0.08, -0.55, 0.05)), Vector((0.08, -0.62, 0.78))
+# Where the palms look (outward, up, forward). See also palm_in_cut.
+PALM_IN = Vector((-1, 0, 0))
+
 # The shaft of the pitchfork that leans on the house.
 TOUCH = (-0.13, 1.00, 0.59)
 
@@ -53,7 +110,7 @@ LIPS = Vector((0, 0.075, 0.135))  # from the lower end of the head bone
 FROM_LIPS = Vector((0.075, -0.035, 0.175))  # to the hand that holds the shell
 WITH_SHELL = dict(REST, left=(0.10, 0.98, 0.66), closed=0, at_lips=0)
 del WITH_SHELL["right"]
-REACH_SHELL = dict(WITH_SHELL, hips=(0, -0.07, 0.15), lean=27, nod=18, left_foot=(0, 0, 0.30), right_heel=18)
+REACH_SHELL = dict(WITH_SHELL, left=(0.10, 0.97, 0.86), hips=(0, -0.10, 0.24), lean=46, nod=26, twist=-18, left_foot=(0, 0, 0.30), right_heel=18)
 HOLD_SHELL = dict(REACH_SHELL, closed=0.6)
 BLOW_SHELL = dict(WITH_SHELL, lean=-7, nod=-10, hips=(0, -0.02, 0.10), left_foot=(0, 0, 0.30), right_heel=8, closed=0.6, at_lips=1)
 SHELL_KEYS = {
@@ -100,6 +157,97 @@ LIFT_KEYS = LIFTING | {
     54: dict(LIFTING[40], lean=60), 72: RISE, 86: STAND_UP, 97: PUSH_OVER, 101: PUSH_OVER, 114: AMAZED, 134: AMAZED,
     146: REACH_GIFT, 150: TAKE_GIFT, 166: RAISE_GIFT, 180: RAISE_GIFT, 197: dict(LIFTING[1], gift=1),
 }
+
+# Two swords come out of the ground, one for each hand.
+GIFT_PLACE_LEFT = (0.24, 1.12, 0.56)
+REACH_BOTH = dict(REACH_GIFT, left=GIFT_PLACE_LEFT, lean=13, hips=(0, -0.04, 0.09))
+TAKE_BOTH = dict(REACH_BOTH, gift=1)
+RAISE_BOTH = dict(TAKE_BOTH, right=(-0.34, 1.62, 0.20), left=(0.34, 1.62, 0.20), hips=(0, 0, 0), lean=-6, nod=-20, right_heel=0)
+HANGING_BOTH = dict(LIFTING[1], gift=1, right=(-0.31, 0.88, 0.08), left=(0.31, 0.88, 0.08))
+LIFT_FOR_SWORDS_KEYS = {
+    frame: dict(key, lower=0) for frame, key in (LIFT_KEYS | {
+        146: REACH_BOTH, 150: TAKE_BOTH, 166: RAISE_BOTH, 180: RAISE_BOTH, 197: HANGING_BOTH,
+    }).items()
+}
+LIFT_FOR_SWORDS_KEYS[197]["lower"] = 1
+
+
+def mirrored(keys: dict[int, dict]) -> dict[int, dict]:
+    """The chest turns to the other side, but the feet stay where they are."""
+    return {frame: dict(key, yaw=-key["yaw"], twist=-key["twist"]) for frame, key in keys.items()}
+
+
+# With two swords: the left hand sticks its one into the ground, takes the shell, and afterwards pulls the sword out.
+# grips: 1 = the hand turns as the sword wants, tilt = how many degrees down the sword points.
+SWORD_STANDS = (0.35, 0.48, 0.42)  # the hand on it; the point is a little under the ground
+SWORD_IN_HAND = dict(WITH_SHELL, left=(0.32, 0.87, 0.08), closed=1, grips=1, tilt=38)
+STICK_SWORD = dict(
+    SWORD_IN_HAND, left=SWORD_STANDS, tilt=62, hips=(0, -0.38, 0.08), lean=60, nod=36, twist=-28, left_foot=(0, 0, 0.30), right_heel=26,
+)
+LEAVE_SWORD = dict(STICK_SWORD, closed=0)
+SHELL_WITH_SWORDS_KEYS = {
+    1: SWORD_IN_HAND, 11: STICK_SWORD, 13: STICK_SWORD, 15: LEAVE_SWORD,
+    **{frame + 13: dict(SHELL_KEYS[frame], grips=0, tilt=62) for frame in (10, 12, 23, 34, 45, 56, 58)},
+    80: LEAVE_SWORD, 82: STICK_SWORD, 84: STICK_SWORD, 95: SWORD_IN_HAND,
+}
+
+
+class SwordRun(NamedTuple):
+    """How the arms swing while running with two swords. In map tiles, measured from the shoulder."""
+    middle: float  # where the hands are on the average; more = more in front
+    swing: float  # how far they go from there, forward and back
+    reach: float  # from the shoulder to the hand; less = the elbow is more bent
+    aside: float  # how far the hands are from the body
+    elbow: tuple[float, float, float]  # where the elbows point: (away from the body, up, forward)
+    blades_up: float  # degrees; how much the blades are raised on the average
+    blades_swing: float  # and how much this changes
+    blades_out: float  # degrees; less than 0 = the points come closer to each other in front
+
+
+HIS_SWORD_RUN = SwordRun(
+    middle=0.11, swing=0.14, reach=0.45, aside=0.12, elbow=(0.6, -0.7, -0.6),
+    blades_up=34, blades_swing=9, blades_out=-12,
+)
+HER_SWORD_RUN = SwordRun(
+    middle=0.02, swing=0.18, reach=0.44, aside=0.07, elbow=(0.25, -0.2, -1),
+    blades_up=9, blades_swing=11, blades_out=2.86,
+)
+
+
+def with_firm_grip(poser: Poser, make) -> object:
+    """Whoever rakes holds the shaft square to the palm."""
+    slants, poser.shaft_slants = poser.shaft_slants, 0
+    action = make(poser)
+    poser.shaft_slants = slants
+    return action
+
+
+def along_sword_way(where: float) -> tuple[Vector, Vector]:
+    """A smooth curve through all places of SWORD_WAY: where the hand is, and where the blade points."""
+    i = min(int(where), len(SWORD_WAY) - 2)
+    part = where - i
+    before, start, end, after = (SWORD_WAY[min(max(i + j, 0), len(SWORD_WAY) - 1)] for j in (-1, 0, 1, 2))
+    place, way = (
+        0.5 * (2 * b + (c - a) * part + (2 * a - 5 * b + 4 * c - d) * part ** 2 + (3 * b - a - 3 * c + d) * part ** 3)
+        for a, b, c, d in zip(before, start, end, after)
+    )
+    return place, way.normalized()
+
+
+def palm_in_cut(where: float) -> Vector:
+    """The edge of the blade goes first only if the palm looks square to the way of the blade."""
+    cuts = min(max(where, 1.3), 2.9)
+    (hand1, way1), (hand2, way2) = along_sword_way(cuts - 0.1), along_sword_way(cuts + 0.1)
+    moves = hand2 + way2 * 0.4 - hand1 - way1 * 0.4
+    palm = (way1 + way2).cross(moves).normalized()
+    if palm.dot(PALM_IN) < 0:
+        palm = -palm
+    part = min(max(where / 1.3 if where < 1.3 else (4 - where) / 1.1, 0), 1)  # calm in the guard
+    return PALM_IN.lerp(palm, part).normalized()
+
+
+def outward(way: Vector, side: str) -> Vector:
+    return Vector((way.x if side == "Left" else -way.x, way.y, way.z))
 
 
 def breathe(poser: Poser, name: str, hold) -> object:
@@ -175,7 +323,7 @@ def learn_to_stand(poser: Poser, walk_start: int, feet_closer: float) -> None:
 
 
 def make_moves(
-    poser: Poser, walk_start: int, rake: Callable[[Poser], object], feet_closer: float = 0.0
+    poser: Poser, walk_start: int, rake: Callable[[Poser], object], sword_run: SwordRun, feet_closer: float = 0.0
 ) -> dict[str, object]:
     """walk_start: the first frame of the walk; its hands are reused while standing.
 
@@ -196,11 +344,75 @@ def make_moves(
             "Right", shoulder + Vector((-0.10, -0.40, 0.16 - 0.04 * swing)), (0, 0.45, 0.9), elbow=(-0.5, 0, -1)
         )
 
+    def shoulder_axe():
+        """The shaft always lies on the shoulder, however the shoulder moves."""
+        joint = poser.place("RightArm")
+        hand = joint + AXE_HAND * poser.share
+        way = joint + ON_SHOULDER * poser.share - hand
+        poser.put_hand("Right", hand, tuple(way), elbow=(-0.5, -0.9, 0), thumb=1)
+
+    def hang_swords():
+        for side in ("Left", "Right"):
+            place = poser.place(f"{side}Arm") + outward(SWORD_HANGS, side) * poser.share
+            poser.put_hand(side, place, tuple(outward(HANGING_WAY, side)), outward(Vector((0.2, 0, -1)), side), thumb=1, palm_way=outward(PALM_IN, side))
+
+    def run_with_swords(phase):
+        """The arms swing beside the body, each one together with the other leg. The blades are a little raised."""
+        for side, peak in (("Left", 0.86), ("Right", 0.36)):  # when the hand is in front, as in the recording
+            shoulder = poser.place(f"{side}Arm")
+            forward = sword_run.middle + sword_run.swing * cos(2 * pi * (phase - peak))
+            far = sword_run.reach - 0.16 * max(forward, 0)  # the elbow bends a little more in front
+            place = Vector((sword_run.aside, -(far ** 2 - forward ** 2) ** 0.5, forward))
+            place = shoulder + outward(place, side) * poser.share
+            elbow, palm = outward(Vector(sword_run.elbow), side), outward(PALM_IN, side)
+            up = radians(sword_run.blades_up + sword_run.blades_swing * cos(2 * pi * (phase - peak)))
+            way = outward(Vector((tan(radians(sword_run.blades_out)), sin(up), cos(up))), side)
+            poser.put_hand(side, place, tuple(way), elbow, thumb=1, palm_way=palm)
+
+    def cut_with(side):
+        other = "Left" if side == "Right" else "Right"
+
+        def hold(hands):
+            place, way = along_sword_way(hands["arm"])
+            for hand, place, way, palm in (
+                (side, place, way, palm_in_cut(hands["arm"])),
+                (other, *SWORD_WAY[0], PALM_IN),
+            ):
+                place = poser.place(f"{hand}Arm") + outward(place, hand) * poser.share
+                elbow = outward(Vector((0.5, -0.7, -0.4)), hand)
+                poser.put_hand(hand, place, tuple(outward(way, hand)), elbow, thumb=1, palm_way=outward(palm, hand))
+
+        return hold
+
+    def lift_for_swords(hands):
+        """As lift_stone, but both hands take something, and at the end lower it."""
+        gift, lower = hands.pop("gift"), hands.pop("lower")
+        hold_stone(hands)
+        if gift > 0:
+            for side in ("Left", "Right"):
+                place, elbow = hands[side.lower()], outward(Vector((0.5, -0.6, -0.6)), side)
+                poser.put_hand(side, place, elbow=elbow)
+                wanted = Vector(UPRIGHT).lerp(outward(HANGING_WAY, side), lower)
+                way = poser.thumb_way(side).lerp(wanted, gift)
+                palm = poser.palm_way(side).lerp(outward(PALM_IN, side), gift)
+                poser.put_hand(side, place, tuple(way), elbow, gift, thumb=1, palm_way=palm)
+
     def hold_spear(hands):
         """Both thumbs point at the prongs."""
         way = Vector(hands["left"]) - Vector(hands["right"])
         poser.put_hand("Right", hands["right"], tuple(way), elbow=(-0.7, 0.1, -0.8), thumb=1)
         poser.put_hand("Left", hands["left"], tuple(way), elbow=(0.5, -0.9, 0), thumb=1)
+
+    def hold_axe(hands):
+        """The right hand is nearer to the head of the axe. Both thumbs point at it."""
+        arm, tilt = radians(hands["arm"]), radians(hands["tilt"])
+        shoulders = (poser.place("LeftArm") + poser.place("RightArm")) / 2
+        far = hands["far"] * poser.share
+        middle = shoulders + Vector((hands["side"] * poser.share, far * cos(arm), far * sin(arm)))
+        way = Vector((hands["aim"], cos(tilt), sin(tilt))).normalized()
+        aside = way * hands["apart"] * poser.share / 2
+        poser.put_hand("Right", middle + aside, tuple(way), elbow=(-0.8, -0.4, 0.1), thumb=1)
+        poser.put_hand("Left", middle - aside, tuple(way), elbow=(0.8, -0.4, 0.1), thumb=1)
 
     def hold_shell(hands):
         """The thumb points at the lips, as when someone drinks from a bottle. The other hand has the pitchfork."""
@@ -211,6 +423,23 @@ def make_moves(
         poser.put_hand("Left", place, elbow=elbow)
         way = poser.thumb_way("Left").lerp((lips - place).normalized(), min(hands["closed"] / 0.6, 1))
         poser.put_hand("Left", place, tuple(way), elbow, hands["closed"], thumb=1)
+
+    def hold_shell_and_swords(hands):
+        """The left hand as in hold_shell, but for a while it also has a sword. The right one keeps its own."""
+        place = poser.place("RightArm") + outward(Vector((0.10, -0.46, 0.02)), "Right") * poser.share
+        elbow = outward(Vector((0.3, 0, -1)), "Right")
+        way = outward(Vector((0.35, -0.35, 0.87)), "Right")
+        poser.put_hand("Right", place, tuple(way), elbow, thumb=1, palm_way=outward(PALM_IN, "Right"))
+
+        lips = poser.place("Head") + LIPS * poser.share
+        place = Vector(hands["left"]).lerp(lips + FROM_LIPS * poser.share, hands["at_lips"])
+        grips, elbow = hands["grips"], Vector((0.9, -0.6, 0.1)).lerp(Vector((0.4, 0, -1)), hands["grips"])
+        poser.put_hand("Left", place, elbow=elbow)
+        way = poser.thumb_way("Left").lerp((lips - place).normalized(), min(hands["closed"] / 0.6, 1))
+        palm = poser.palm_way("Left").lerp(PALM_IN, grips)
+        tilt = radians(hands["tilt"])
+        way = way.normalized().lerp(Vector((0.06, -sin(tilt), cos(tilt))), grips)
+        poser.put_hand("Left", place, tuple(way), elbow, hands["closed"], thumb=1, palm_way=palm)
 
     def hold_stone(hands):
         """The fingers go under its edge, the palms look up."""
@@ -233,7 +462,7 @@ def make_moves(
     # What does not belong to the body stands in the same place for everyone, whatever their size.
     touch = tuple(value / poser.share for value in TOUCH)
     fixed = {
-        AT_FORK, GIFT_PLACE, *UNDER_STONE.values(), *UP_STONE.values(), *HIGH_STONE.values(), *OVER_STONE.values(),
+        AT_FORK, GIFT_PLACE, GIFT_PLACE_LEFT, SWORD_STANDS, *UNDER_STONE.values(), *UP_STONE.values(), *HIGH_STONE.values(), *OVER_STONE.values(),
     }
 
     def for_this_size(keys):
@@ -245,13 +474,22 @@ def make_moves(
     return {
         "idle": stand_like_recorded(poser, "idle", lambda phase: None),
         "idle_armed": stand_like_recorded(poser, "idle_armed", lambda phase: hold_staff()),
+        "idle_axe": stand_like_recorded(poser, "idle_axe", lambda phase: shoulder_axe()),
+        "run_axe": run_like_recorded(poser, "run_axe", lambda phase: shoulder_axe()),
+        "idle_swords": stand_like_recorded(poser, "idle_swords", lambda phase: hang_swords()),
+        "run_swords": run_like_recorded(poser, "run_swords", run_with_swords),
+        "cut_right": poser.make("cut_right", CUT_KEYS, cut_with("Right")),
+        "cut_left": poser.make("cut_left", mirrored(CUT_KEYS), cut_with("Left")),
+        "lift_swords": poser.make("lift_swords", for_this_size(LIFT_FOR_SWORDS_KEYS), lift_for_swords),
         "run": run_like_recorded(poser, "run", lambda phase: None),  # players are too fast for a walk
         "run_armed": run_like_recorded(poser, "run_armed", carry),
-        "rake": rake(poser),
+        "rake": with_firm_grip(poser, rake),
         "stab": poser.make("stab", {1: GUARD, 5: STAB_READY, 9: STAB_HIT, 12: STAB_HIT, 20: GUARD}, hold_spear),
+        "chop": poser.make("chop", AXE_KEYS, hold_axe),
         "take": hero_work.take(poser, touch, STAFF_HAND, LEFT_HANGS),
         "pick": hero_work.pick(poser),
         "blow": poser.make("blow", SHELL_KEYS, hold_shell),
+        "blow_swords": poser.make("blow_swords", for_this_size(SHELL_WITH_SWORDS_KEYS), hold_shell_and_swords),
         "heave": poser.make("heave", for_this_size(STONE_KEYS), hold_stone),
         "lift": poser.make("lift", for_this_size(LIFT_KEYS), lift_stone),
         "die": die(poser),

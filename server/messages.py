@@ -233,6 +233,22 @@ class DazeEvent(BaseModel):
     position: Tile
 
 
+class CallEvent(BaseModel):
+    """The leader of the boars rears up and calls others to help."""
+
+    type: Literal["call"] = "call"
+    id: str
+
+
+class StrengthEvent(BaseModel):
+    """The leader of the boars became stronger, because more players fight with him, or weaker after the fight."""
+
+    type: Literal["strength"] = "strength"
+    id: str
+    hp: int
+    max_hp: int
+
+
 class HuntEvent(BaseModel):
     """More players are waiting for a cyclops who is still in the sea, so he comes for them too."""
 
