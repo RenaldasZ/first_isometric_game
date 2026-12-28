@@ -6,7 +6,7 @@ Every player has their own progress; the server checks and saves it.
 from dataclasses import dataclass, replace
 from typing import Literal
 
-from shared.forest import HERACLES_TILE, ICARUS_TILE
+from shared.forest import FEATHERS, HERACLES_TILE, ICARUS_TILE
 from shared.profile import Profile
 from shared.units import GIFTS, Weapon, distance
 from shared.world import (
@@ -27,6 +27,7 @@ PICK_TIME = 2.2  # seconds to pull out one vegetable and throw it into the baske
 BLOW_TIME = 2.8  # seconds to take the shell, blow into it and put it back
 STICKING_TIME = 0.55  # seconds to stick a sword into the ground, or to pull it out
 HEAVE_TIME = 3.6  # seconds of trying to lift the stone
+GATHER_TIME = 2.05  # seconds to take a feather from the ground and put it behind the belt
 LIFT_TIME = 8.2  # seconds to lift it, take the gift and raise it
 DRILLS = 3  # how many times each of the two strong blows has to hit the post before Heracles is content
 LIFT_LEVEL = 4  # nobody weaker can lift it
@@ -59,8 +60,8 @@ WolfHunt = Literal["none", "hunting", "beaten", "told"]
 # beaten: the player has to tell Heracles; told: he knows.
 LycaonHunt = Literal["none", "met", "beaten", "told"]
 
-# met: he has told who he is and what his wings need.
-IcarusTask = Literal["none", "met"]
+# met: he has told who he is and waits for feathers; feathered: he has got them.
+IcarusTask = Literal["none", "met", "feathered"]
 
 
 @dataclass(frozen=True)
@@ -77,6 +78,7 @@ class Quest:
     wolves_beaten: int = 0
     lycaon: LycaonHunt = "none"
     icarus: IcarusTask = "none"
+    feathers: tuple[bool, ...] = (False,) * len(FEATHERS)  # which ones the player has found
 
     @property
     def has_pitchfork(self) -> bool:
@@ -130,7 +132,7 @@ class Quest:
         is_hunted: a cyclops came for this player. Aithra gives no new food until he is gone.
         """
         if speaker == "icarus":
-            return replace(self, icarus="met") if self.seeks_icarus else self
+            return self._after_icarus()
         if self.place == "forest":
             return self._after_heracles()
         if self.gets_more_food and not is_hunted:
@@ -225,6 +227,26 @@ class Quest:
     @property
     def seeks_icarus(self) -> bool:
         return self.knows_third_path and not self.has_met_icarus
+
+    @property
+    def gathers_feathers(self) -> bool:
+        return self.icarus == "met" and not all(self.feathers)
+
+    @property
+    def has_all_feathers(self) -> bool:
+        """And Icarus does not know it yet."""
+        return self.icarus == "met" and all(self.feathers)
+
+    def can_gather(self, feather: int) -> bool:
+        return self.gathers_feathers and not self.feathers[feather]
+
+    def after_gathering(self, feather: int) -> "Quest":
+        return replace(self, feathers=tuple(was or i == feather for i, was in enumerate(self.feathers)))
+
+    def _after_icarus(self) -> "Quest":
+        if self.seeks_icarus:
+            return replace(self, icarus="met")
+        return replace(self, icarus="feathered") if self.has_all_feathers else self
 
     # --- The cyclops ---
 
@@ -324,6 +346,11 @@ def can_take_pitchfork(tile: Tile) -> bool:
 def blow_time(weapon: Weapon | None) -> float:
     """Whoever has a sword in each hand must first put one of them away, and then take it again."""
     return BLOW_TIME + (2 * STICKING_TIME if weapon == "swords" else 0)
+
+
+def gather_time(weapon: Weapon | None) -> float:
+    """The same is true for a feather."""
+    return GATHER_TIME + (1.3 if weapon == "swords" else 0)
 
 
 def can_reach_shell(tile: Tile) -> bool:

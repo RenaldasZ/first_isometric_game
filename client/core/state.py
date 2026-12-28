@@ -4,6 +4,7 @@ from dataclasses import dataclass, field
 
 from client.core.beast_unit import BeastUnit
 from client.core.unit import Unit
+from shared.forest import FEATHERS
 from shared.places import PLACES, Place
 from shared.profile import Profile
 from shared.quests import Quest
@@ -176,6 +177,8 @@ class GameState:
                 unit.lift()
             case "pick" if unit and unit is not self.player:
                 unit.pick(VEGETABLES[message["vegetable"]][0])
+            case "gather" if unit and unit is not self.player:
+                unit.gather()
             case "hp" if unit:
                 unit.hp = message["hp"]
 
@@ -197,6 +200,7 @@ class GameState:
             info.get("lesson", "none"), tuple(info.get("drills", (0, 0))),
             info.get("wolf_hunt", "none"), info.get("wolves_beaten", 0),
             info.get("lycaon", "none"), info.get("icarus", "none"),
+            tuple(info.get("feathers", (False,) * len(FEATHERS))),
         )
 
     @staticmethod

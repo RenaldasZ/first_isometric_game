@@ -4,7 +4,7 @@ from ursina import Vec3, time
 
 from client.core.unit import Unit
 from client.scenes.speaker import Speaker
-from client.story.conversations import ICARUS, ICARUS_LATER, ICARUS_MEETS, Conversation
+from client.story.conversations import ICARUS, ICARUS_GETS_FEATHERS, ICARUS_LATER, ICARUS_MEETS, ICARUS_WAITS, Conversation
 from client.world.bodies import loop
 from client.world.cleanup import set_enabled
 from client.world.effects import STEP_DUST, Flying
@@ -38,7 +38,11 @@ class Icarus(Speaker):
         return "Ikaru" if quest.has_met_icarus else "nepažįstamuoju"
 
     def choose_words(self, player: Unit, quest: Quest, is_hunted: bool) -> Conversation:
-        return self.chat(ICARUS_LATER) if quest.has_met_icarus else ICARUS_MEETS
+        if not quest.has_met_icarus:
+            return ICARUS_MEETS
+        if quest.gathers_feathers:
+            return ICARUS_WAITS
+        return ICARUS_GETS_FEATHERS if quest.has_all_feathers else self.chat(ICARUS_LATER)
 
     def is_near(self, player: Unit) -> bool:
         return self.has_landed and super().is_near(player)

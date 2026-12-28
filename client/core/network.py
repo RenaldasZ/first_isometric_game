@@ -107,6 +107,9 @@ class Network:
     def send_rake(self, pile: int) -> bool:
         return self._send({"type": "rake", "pile": pile})
 
+    def send_gather(self, feather: int) -> bool:
+        return self._send({"type": "gather", "feather": feather})
+
     def send_pick(self, vegetable: int) -> bool:
         return self._send({"type": "pick", "vegetable": vegetable})
 

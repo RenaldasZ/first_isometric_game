@@ -7,6 +7,7 @@ from pydantic import BaseModel, Field, FiniteFloat, TypeAdapter, field_validator
 from shared.account import is_easy_password, is_good_password
 from shared.chat import MESSAGE_LENGTH, clean_message
 from shared.profile import Profile, is_good_name
+from shared.forest import FEATHERS
 from shared.quests import Quest
 from shared.units import Gait, Kind, Weapon
 from shared.world import HAY_TILES, VEGETABLES, Direction, Tile
@@ -140,6 +141,13 @@ class PickRequest(BaseModel):
     vegetable: int = Field(ge=0, lt=len(VEGETABLES))
 
 
+class GatherRequest(BaseModel):
+    """Take one of the feathers by the stream."""
+
+    type: Literal["gather"]
+    feather: int = Field(ge=0, lt=len(FEATHERS))
+
+
 class EatRequest(BaseModel):
     """Eat the food from Aithra."""
 
@@ -196,6 +204,7 @@ Request = (
     HelloRequest | SignInRequest | RegisterRequest | ChangePasswordRequest | SignOutRequest
     | CreateRequest | PlayRequest | DeleteRequest
     | MoveRequest | AttackRequest | SkillRequest | TalkRequest | TakeRequest | RakeRequest | PickRequest | EatRequest
+    | GatherRequest
     | SayRequest | BlowRequest | HeaveRequest | DriftRequest | SailRequest
 )
 request_parser: TypeAdapter[Request] = TypeAdapter(Request)
@@ -424,6 +433,14 @@ class RakeEvent(BaseModel):
     type: Literal["rake"] = "rake"
     id: str
     pile: int
+
+
+class GatherEvent(BaseModel):
+    """A player takes a feather from the ground. Everyone has their own feathers."""
+
+    type: Literal["gather"] = "gather"
+    id: str
+    feather: int
 
 
 class PickEvent(BaseModel):

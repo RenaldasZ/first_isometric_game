@@ -45,6 +45,7 @@ class Unit:
         self.attack_distance = 0.0  # tiles to whoever is attacked
         self.strokes_made = 0  # the same, but for peaceful work with the pitchfork
         self.picks_made = 0  # and for pulling out vegetables
+        self.gathers_made = 0  # and for feathers
         self.blows_made = 0  # and for blowing into the seashell
         self.heaves_made = 0  # and for trying to lift the stone
         self.lifts_made = 0  # and for really lifting it
@@ -117,6 +118,11 @@ class Unit:
     def pick(self, tile: Tile) -> None:
         self._look_toward(tile)
         self.picks_made += 1
+
+    def gather(self) -> None:
+        """The feather is always on the right side of the tile."""
+        self.looks_toward = (1, 0)
+        self.gathers_made += 1
 
     def blow(self) -> None:
         self._look_toward(SHELL_TILE)

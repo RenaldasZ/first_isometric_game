@@ -14,7 +14,7 @@ from server.herd import Herd
 from server.invasion import Invasion
 from server.messages import (
     AttackRequest, BlowRequest, ChangePasswordRequest, CharacterInfo, CharactersEvent, CreateRequest, DeleteRequest,
-    DriftRequest, EatRequest, HeaveRequest, HelloRequest, InitEvent, MoveEvent, MoveRequest, PickRequest, PlayRequest,
+    DriftRequest, EatRequest, GatherRequest, HeaveRequest, HelloRequest, InitEvent, MoveEvent, MoveRequest, PickRequest, PlayRequest,
     ProgressEvent, RakeRequest, RefusedEvent, RegisterRequest, Request, SaidEvent, SailRequest, SayRequest,
     SignedInEvent, SignedOutEvent, SignInRequest, SignOutRequest, SkillRequest, TakeRequest, TalkRequest,
 )
@@ -267,6 +267,9 @@ class Game:
                     self._save_progress(connection, unit)
             case PickRequest():
                 if world.pick(unit, request.vegetable, time.monotonic()):
+                    self._save_progress(connection, unit)
+            case GatherRequest():
+                if world.gather(unit, request.feather, time.monotonic()):
                     self._save_progress(connection, unit)
             case EatRequest():
                 if world.eat(unit):

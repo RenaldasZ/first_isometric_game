@@ -306,10 +306,20 @@ ICARUS_MEETS: Conversation = (
     (ICARUS, "Tada jis jau viduje."),
     (HERO, "O iš viršaus pamatytum, kas čia vaikšto naktimis?"),
     (ICARUS, "Pamatyčiau. Kaip manai, kodėl miegu medyje? Tik reikia plunksnų ir vaško."),
+    (ICARUS, "Plunksnų rasi prie upelio, ten ilsisi gervės."),
+)
+
+ICARUS_WAITS: Conversation = ((ICARUS, "Plunksnų rasi prie upelio, ten ilsisi gervės."),)
+
+ICARUS_GETS_FEATHERS: Conversation = (
+    (HERO, "Penkios. Daugiau nebuvo."),
+    (ICARUS, "(pasuka plunksną prieš saulę) Gervės. Jos perskrenda jūrą."),
+    (HERO, "Tai jau skrisi?"),
+    (ICARUS, "Dar reikia vaško. Be jo čia tik pagalvė."),
 )
 
 ICARUS_LATER: tuple[Conversation, ...] = (
-    ((ICARUS, "Plunksnų ir vaško. Tik tiek ir trūksta."),),
+    ((ICARUS, "Vaško. Tik tiek ir trūksta."),),
     (
         (HERO, "Ar skaudėjo?"),
         (ICARUS, "Skristi? Nė kiek."),

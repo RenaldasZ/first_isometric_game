@@ -96,7 +96,8 @@ Po kiekvieno žingsnio žaidimas veikia, ir jį galima išbandyti.
 - [x] **4. Miško priešai: Likaono vilkai.** Heraklis parodo kelią, vilkai apsupa ir puola paeiliui, paskutinis išeina pats Likaonas.
       Po kovos žaidėjas grįžta pas Heraklį, ir paaiškėja, kad vilkai bėgo nuo kažko didelio.
 - [ ] **5. Ikaras.** Tekstas parašytas (`docs/istorija.md`), išvaizda ir susitikimas miške padaryti:
-      Ikaras iškrenta iš medžio, sėdi po juo ir pasakoja apie tėvą. Dar ne: plunksnos ir bitės, skrydis.
+      Ikaras iškrenta iš medžio, sėdi po juo ir pasakoja apie tėvą. Penkios plunksnos prie upelio irgi jau renkamos.
+      Dar ne: vaškas ir bitės, skrydis.
 - [ ] **6. Polifemas.**
 
 ## Ką dar reikia sutarti

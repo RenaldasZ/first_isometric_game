@@ -147,7 +147,7 @@ client/
 │   ├── forest_ground.py    # how high, grassy and dark its land is
 │   ├── forest_trees.py     # tall oaks and pines
 │   ├── undergrowth.py      # ferns, dry leaves, mushrooms and mossy stones
-│   ├── feathers.py         # feathers on the third path, and leaves that fall from the tree of Icarus
+│   ├── feathers.py         # feathers on the third path, and by the stream, and leaves that fall from the tree of Icarus
 │   ├── sea.py              # the water around the island, also in a flood
 │   ├── terrain.py          # how high and how grassy the land is at every place
 │   ├── grass.py            # blades of grass
@@ -175,6 +175,7 @@ client/
 │   ├── aithra.py           # the woman by the olive tree
 │   ├── heracles.py         # the man with a lion skin in the forest
 │   ├── icarus.py           # the young man with wings: falls out of a tree, then sits under it
+│   ├── feather_work.py     # the feathers of cranes by the stream, which Icarus needs
 │   ├── ambience.py         # waves, gulls, the campfire, the storm, forest birds and the stream
 │   ├── arrival.py          # the first night: a wave brings a basket, and Aithra finds it
 │   ├── cyclops_attack.py   # his coming from the sea and his last words

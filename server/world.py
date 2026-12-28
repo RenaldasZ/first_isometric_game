@@ -7,16 +7,16 @@ from pydantic import BaseModel
 
 from server.messages import (
     ArmedEvent, AttackEvent, BlowEvent, CallEvent, ChargeEvent, DazeEvent, GoreEvent, HeaveEvent, HpEvent, HuntEvent,
-    LeaveEvent, LevelEvent, LiftEvent, MoveEvent, PickEvent, RakeEvent, RoarEvent, ScrapeEvent, SkillEvent, SlamEvent,
+    GatherEvent, LeaveEvent, LevelEvent, LiftEvent, MoveEvent, PickEvent, RakeEvent, RoarEvent, ScrapeEvent, SkillEvent, SlamEvent,
     SpawnEvent, StrengthEvent, UnitInfo,
 )
-from shared.forest import POST_TILE
-from shared.levels import PILE_XP, VEGETABLE_XP, level_of, xp_for_fight
+from shared.forest import FEATHERS, POST_TILE
+from shared.levels import FEATHER_XP, PILE_XP, VEGETABLE_XP, level_of, xp_for_fight
 from shared.places import ISLAND, Place, other_side
 from shared.profile import Profile
 from shared.quests import (
     FOOD_HEALING, HEAVE_TIME, LIFT_TIME, PICK_TIME, STROKE_TIME, Quest, blow_time, can_reach_pile, can_reach_shell,
-    can_reach_stone, can_take_pitchfork, picking_place, weapon_of, who_listens,
+    can_reach_stone, can_take_pitchfork, gather_time, picking_place, weapon_of, who_listens,
 )
 from shared.skills import Skill, Way, skill_of
 from shared.units import (
@@ -290,6 +290,22 @@ class World:
         unit.quest = unit.quest.after_picking(vegetable)
         self.events.append(PickEvent(id=unit.id, vegetable=vegetable))
         self.give_xp(unit, VEGETABLE_XP)
+        return True
+
+    def gather(self, unit: Unit, feather: int, now: float) -> bool:
+        """Take one of the feathers by the stream."""
+        if (
+            not unit.is_alive
+            or now < unit.next_attack_at - CLOCK_TOLERANCE
+            or unit.quest.place != "forest"
+            or not unit.quest.can_gather(feather)
+            or unit.position != FEATHERS[feather]
+        ):
+            return False
+        unit.keep_hands_busy(now, gather_time(unit.weapon))
+        unit.quest = unit.quest.after_gathering(feather)
+        self.events.append(GatherEvent(id=unit.id, feather=feather))
+        self.give_xp(unit, FEATHER_XP)
         return True
 
     def eat(self, unit: Unit) -> bool:

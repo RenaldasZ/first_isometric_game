@@ -14,10 +14,29 @@ from shared.forest import ICARUS_TILE, PATHS
 WHITE, GREY = (0.90, 0.88, 0.82), (0.34, 0.32, 0.31)
 # Along a feather: how far from its root, how wide it is, and its color.
 SHAPE = ((0.0, 0.004, WHITE), (0.22, 0.008, WHITE), (0.30, 0.034, WHITE), (0.68, 0.042, WHITE), (0.88, 0.030, GREY), (1.0, 0.002, GREY))
+TRIANGLES = [i + corner for i in range(0, 2 * len(SHAPE) - 2, 2) for corner in (0, 1, 2, 1, 3, 2)]
 ON_PATH, AROUND_HIM = 24, 9  # how many
 LEAVES, LEAVES_FALL_FROM = 46, (2.2, 4.6)  # how many, and how high (tiles)
 LEAF_SPEED = (0.8, 1.5)  # tiles per second
 GREENS = ((0.36, 0.49, 0.19), (0.43, 0.53, 0.20), (0.50, 0.46, 0.18))
+
+
+STANDING_FEATHER = Vec3(-0.25, 1, -0.15).normalized()  # where a feather that sticks out of the ground points
+CRANE_FEATHER = 0.44  # tiles
+
+
+def make_feather(parent: Entity) -> Entity:
+    """A long one of a crane, from its place in the hand to its end. It points up."""
+    mesh = MeshBuilder()
+    for turn in (0, 1):  # two crossed planes, so it is seen from every side
+        side = Vec3(1 - turn, 0, turn)
+        vertices, colors = [], []
+        for part, wide, tint in SHAPE:
+            for way in (-1, 1):
+                vertices.append(Vec3(0, (part - 0.16) * CRANE_FEATHER, 0.05 * part * part) + side * way * wide * (1.3 if turn == 0 else 0.45))
+                colors.append(color.rgba(*tint, 0))
+        mesh.add(vertices, [Vec3(0, 1, 0)] * len(vertices), colors, TRIANGLES)
+    return leaf_entity(parent, mesh)
 
 
 def _add_feather(mesh: MeshBuilder, rng: random.Random, place: Vec3) -> None:
@@ -30,8 +49,7 @@ def _add_feather(mesh: MeshBuilder, rng: random.Random, place: Vec3) -> None:
         for way in (-1, 1):
             vertices.append(middle + side * way * wide + Vec3(0, way * wide * tilt, 0))
             colors.append(color.rgba(*tint, 0))
-    triangles = [i + corner for i in range(0, 2 * len(SHAPE) - 2, 2) for corner in (0, 1, 2, 1, 3, 2)]
-    mesh.add(vertices, [Vec3(0, 1, 0)] * len(vertices), colors, triangles)
+    mesh.add(vertices, [Vec3(0, 1, 0)] * len(vertices), colors, TRIANGLES)
 
 
 class PathFeathers(Entity):

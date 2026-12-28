@@ -31,6 +31,8 @@ FALLEN_TREE: Area = (28, 20, 1, 4)  # lies at the edge of the clearing
 HERACLES_TILE: Tile = (26, 22)  # he stands where he can see the whole clearing
 POST_TILE: Tile = (23, 25)  # a wooden post wrapped in straw, for learning to fight
 ICARUS_TILE: Tile = (39, 14)  # he sits under a tree by the third path
+# Feathers of cranes by the stream. The player stands on this tile, and the feather is at its right edge.
+FEATHERS: tuple[Tile, ...] = ((33, 6), (25, 8), (22, 10), (21, 12), (18, 20))
 WOLF_DEN: Tile = (34, 34)  # by the path, deep in the forest; the wolves live around it
 BOULDERS: tuple[Tile, ...] = ((11, 10), (14, 17), (22, 29), (33, 24), (23, 13), (10, 28), (36, 28))
 

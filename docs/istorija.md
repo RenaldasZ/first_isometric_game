@@ -321,7 +321,7 @@ Paskutinis išeina pats Likaonas: didžiausias, žilas, žmogaus akimis. Nugalė
 
 *Taip vilkai nuveda prie Polifemo: jis išvijo juos iš jų urvų.* **[mūsų]**
 
-**4. Ikaras.** *Susitikimas jau yra žaidime; plunksnų, bičių ir skrydžio dar nėra.* Trečias takas prasideda už nuvirtusio medžio. Ant jo mėtosi plunksnos.
+**4. Ikaras.** *Susitikimas ir plunksnos jau yra žaidime; vaško, bičių ir skrydžio dar nėra.* Trečias takas prasideda už nuvirtusio medžio. Ant jo mėtosi plunksnos.
 Traška šakos, krinta lapai, o po medžiu sėdi plunksnomis aplipęs vaikinas.
 
 > **Nepažįstamasis:** Matei? Sakyk, kad matei!
@@ -350,13 +350,25 @@ Traška šakos, krinta lapai, o po medžiu sėdi plunksnomis aplipęs vaikinas.
 >
 > **Ikaras:** Pamatyčiau. Kaip manai, kodėl miegu medyje? Tik reikia plunksnų ir vaško.
 >
-> **Ikaras:** Plunksnų rasi prie upelio, ten ilsisi gervės. Vaškas – drevėje, prie vilkų tako.
+> **Ikaras:** Plunksnų rasi prie upelio, ten ilsisi gervės.
+
+*Žaidėjas surenka penkias plunksnas ir grįžta.*
+
+> **Tu:** Penkios. Daugiau nebuvo.
+>
+> **Ikaras:** *(pasuka plunksną prieš saulę)* Gervės. Jos perskrenda jūrą.
+>
+> **Tu:** Tai jau skrisi?
+>
+> **Ikaras:** Dar reikia vaško. Be jo čia tik pagalvė.
+>
+> **Ikaras:** Vaškas – drevėje, prie vilkų tako.
 >
 > **Tu:** O bitės?
 >
 > **Ikaras:** Bitės irgi ten. Bėk prie upelio, vandens jos nemėgsta.
 
-*Žaidėjas surenka penkias plunksnas ir paima vaško. Bitės gelia, kol jis pasiekia upelį:
+*Žaidėjas paima vaško. Bitės gelia, kol jis pasiekia upelį:
 čia pravers trečias Heraklio smūgis, bėgti.*
 
 > **Ikaras:** Tėvas sakė: per žemai neskrisk, sušlapsi. Per aukštai neskrisk, saulė ištirpdys vašką. **[mitas]**
