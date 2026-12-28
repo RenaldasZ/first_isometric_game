@@ -209,6 +209,7 @@ assets/models/lycaon.glb    # Lycaon, the leader of the pack, made by the same t
 assets/models/heroine.glb   # model of the women, made by tools/convert_heroine.py
 assets/models/aithra.glb    # model of Aithra, made by the same script
 assets/models/heracles.glb  # and of Heracles
+assets/models/icarus.glb    # and of Icarus with his wings; he is not in the game yet
 assets/textures/            # surfaces, made by tools/make_textures.py
 assets/sounds/              # made by tools/make_sounds.py, mostly from recordings of bigsoundbank.com (CC0)
 assets/fonts/               # Alegreya for reading, Cinzel for names and titles (free, OFL license)
@@ -224,6 +225,7 @@ tools/aithra_outfit.py      # Aithra's long dress and veil
 tools/aithra_moves.py       # how she walks with the lantern and finds the basket
 tools/heracles_outfit.py    # his muscles, beard and the skin of the lion
 tools/heracles_moves.py     # how he stands with his club
+tools/icarus_outfit.py      # curls, a tunic over one shoulder and unfinished wings
 tools/hero_skills.py        # the six strong blows
 tools/hero_moves.py         # standing, running, working and fighting, the same for both
 tools/convert_boar.py       # makes the boar from "Bristled Wild Boar" by iRahulRajput (Sketchfab, CC BY 4.0)

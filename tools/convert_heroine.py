@@ -1,4 +1,4 @@
-"""Make the models of the heroine, Aithra and Heracles. They are made with MPFB and walk like the hero.
+"""Make the models of the heroine, Aithra, Heracles and Icarus. They are made with MPFB and walk like the hero.
 
 MPFB is a free Blender add-on, its people may be used in any game (CC0):
 https://extensions.blender.org/add-ons/mpfb/
@@ -7,6 +7,7 @@ Run from the project root (Blender 4.2 with MPFB):
     blender -b --python tools/convert_heroine.py -- Walking.fbx assets/models/heroine.glb heroine
     blender -b --python tools/convert_heroine.py -- Walking.fbx assets/models/aithra.glb aithra
     blender -b --python tools/convert_heroine.py -- Walking.fbx assets/models/heracles.glb heracles
+    blender -b --python tools/convert_heroine.py -- Walking.fbx assets/models/icarus.glb icarus
 """
 import sys
 from math import radians
@@ -29,6 +30,7 @@ from hero_work import rake_gently  # noqa: E402
 from heracles_moves import make_club_moves  # noqa: E402
 from heracles_outfit import dress_heracles  # noqa: E402
 from heroine_outfit import dress  # noqa: E402
+from icarus_outfit import dress_icarus  # noqa: E402
 
 HERO_HEIGHT = 1.75  # in map tiles
 FEET_CLOSER = 0.075  # MPFB makes people with their legs apart
@@ -75,10 +77,18 @@ HERACLES_DETAILS = {
     "arms/l-lowerarm-muscle-incr": 0.8, "arms/r-lowerarm-muscle-incr": 0.8,
     "legs/l-lowerleg-muscle-incr": 0.5, "legs/r-lowerleg-muscle-incr": 0.5,
 }
+ICARUS_SHAPE = dict(HER_SHAPE, gender=1.0, age=0.42, muscle=0.52, weight=0.28, cupsize=0.5, firmness=0.5)
+ICARUS_DETAILS = {
+    "eyes/l-eye-scale-incr": 0.45, "eyes/r-eye-scale-incr": 0.45, "eyes/l-eye-bag-decr": 0.6, "eyes/r-eye-bag-decr": 0.6,
+    "nose/nose-scale-horiz-decr": 0.25, "nose/nose-greek-incr": 0.2, "nose/nose-point-width-decr": 0.3, "nose/nose-point-up": 0.2,
+    "mouth/mouth-angles-up": 0.9, "mouth/mouth-lowerlip-volume-incr": 0.25, "head/head-oval": 0.35, "head/head-age-decr": 0.35,
+    "cheek/l-cheek-bones-incr": 0.3, "cheek/r-cheek-bones-incr": 0.3, "chin/chin-bones-incr": 0.2, "stomach/stomach-tone-incr": 0.4,
+}
 PEOPLE = {  # shape, details, clothes, height in map tiles, and how high MPFB makes this shape
     "heroine": (HER_SHAPE, HER_DETAILS, dress, 1.65, 1.61),
     "aithra": (AITHRA_SHAPE, AITHRA_DETAILS, dress_aithra, 1.65, 1.61),
     "heracles": (HERACLES_SHAPE, HERACLES_DETAILS, dress_heracles, 1.75, 1.736),
+    "icarus": (ICARUS_SHAPE, ICARUS_DETAILS, dress_icarus, 1.72, 1.66),
 }
 shape, details, put_on_clothes, HEIGHT, made_height = PEOPLE[who]
 human = HumanService.create_human(macro_detail_dict=shape, scale=0.1 * HEIGHT / made_height)

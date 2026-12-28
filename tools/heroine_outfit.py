@@ -428,12 +428,15 @@ def add_front_locks(part, head):
 
 # --- Tunic ---
 
-def make_top(woman):
-    """The upper half of the tunic. Like the hero's, its edges are cut out by the shader."""
+def make_top(woman, inside=inside_top, waist=WAIST):
+    """The upper half of the tunic. Like the hero's, its edges are cut out by the shader.
+
+    inside: how far inside its edges a point is.
+    """
     part = Part("tunic")
     faces = [
         f for f in woman.faces_of("helper-tights")
-        if max(inside_top(woman.points[i]) for i in f) > -0.03 and abs(woman.points[f[0]].x) < 0.22
+        if max(inside(woman.points[i]) for i in f) > -0.03 and abs(woman.points[f[0]].x) < 0.22
     ]
     # Every square is divided into 9, so there is enough cloth for folds.
     positions = {i: woman.points[i].copy() for f in faces for i in f}
@@ -459,13 +462,13 @@ def make_top(woman):
         outward = Vector((p.x, p.y - spine_y, 0)).normalized()
         on_shoulder = smooth(1.21, 1.31, p.z)
         angle = atan2(p.y - spine_y, p.x)
-        full = smooth(WAIST + 0.015, WAIST + 0.08, p.z) * (1 - on_shoulder)
+        full = smooth(waist + 0.015, waist + 0.08, p.z) * (1 - on_shoulder)
         fold = sin(angle * 24 + 1.2 * sin(angle * 3)) * 0.5 + 0.5
         loose = p + outward * (0.005 + 0.007 * full + 0.007 * fold * full)
         if (loose - spot).dot(normal) < 0.007:
             loose += normal * (0.007 - (loose - spot).dot(normal))
         place = loose.lerp(spot + normal * 0.009, on_shoulder)
-        edge = min(max(0.5 + inside_top(p) * 6, 0), 1)
+        edge = min(max(0.5 + inside(p) * 6, 0), 1)
         made[key] = part.add(place, (edge, 1 - 0.6 * full * (1 - fold), TUNIC, 0), woman.bones_near(p))
         return made[key]
 

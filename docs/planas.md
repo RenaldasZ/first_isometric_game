@@ -95,7 +95,7 @@ Po kiekvieno žingsnio žaidimas veikia, ir jį galima išbandyti.
       Heraklis jų išmoko antrame pokalbyje: po tris kartus į šiaudinį stulpą. Skaičiai derinami faile `shared/skills.py`.
 - [x] **4. Miško priešai: Likaono vilkai.** Heraklis parodo kelią, vilkai apsupa ir puola paeiliui, paskutinis išeina pats Likaonas.
       Po kovos žaidėjas grįžta pas Heraklį, ir paaiškėja, kad vilkai bėgo nuo kažko didelio.
-- [ ] **5. Ikaras.**
+- [ ] **5. Ikaras.** Tekstas parašytas (`docs/istorija.md`), išvaizda padaryta. Dar ne: susitikimas miške, plunksnos ir bitės, skrydis.
 - [ ] **6. Polifemas.**
 
 ## Ką dar reikia sutarti

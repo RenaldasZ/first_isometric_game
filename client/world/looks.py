@@ -5,7 +5,7 @@ from pathlib import Path
 
 from ursina import Entity, Vec3
 
-from client.config import AITHRA_MODEL, HERACLES_MODEL, HERO_MODEL, HEROINE_MODEL
+from client.config import AITHRA_MODEL, HERACLES_MODEL, HERO_MODEL, HEROINE_MODEL, ICARUS_MODEL
 from client.world.swords import Swords
 from client.world.weapons import make_axe, make_club, make_long_club, make_pitchfork, make_trident
 from shared.profile import Cloth, Gender, HairColor, HairStyle, Profile, Skin
@@ -159,6 +159,13 @@ POSEIDON_LOOK = Look(
     scale=1.15, skin=(0.56, 0.27, 0.145), cloth=(0.018, 0.13, 0.22), trim=(0.75, 0.46, 0.10),
     hair=(0.42, 0.37, 0.31), wears=("plain_head", "hair", "beard", "skirt", "belt", "cape", "pins"), trim_shine=0.5,
     make_weapon=make_trident, attack="stab", attack_hits_at=8 / 24,
+)
+
+# He makes wings in the forest. He is not in the game yet either.
+ICARUS_LOOK = Look(
+    scale=1.0, model=ICARUS_MODEL, height=1.72, skin=(0.56, 0.29, 0.165), cloth=(0.31, 0.27, 0.19), trim=(0.12, 0.066, 0.034),
+    hair=(0.150, 0.088, 0.044), wears=("face", "short_hair", "tunic", "wings", "skirt", "belt"),
+    make_weapon=None, attack="stab", attack_hits_at=8 / 24,
 )
 
 

@@ -321,7 +321,64 @@ Paskutinis išeina pats Likaonas: didžiausias, žilas, žmogaus akimis. Nugalė
 
 *Taip vilkai nuveda prie Polifemo: jis išvijo juos iš jų urvų.* **[mūsų]**
 
-**4. Ikaras. [dar nėra]** Kuria sparnus ir pasakoja apie labirintą, kurį Kretoje pastatė jo tėvas.
+**4. Ikaras. [dar nėra]** Trečias takas prasideda už nuvirtusio medžio. Ant jo mėtosi plunksnos.
+Traška šakos, krinta lapai, o po medžiu sėdi plunksnomis aplipęs vaikinas.
+
+> **Nepažįstamasis:** Matei? Sakyk, kad matei!
+>
+> **Tu:** Kaip nukritai?
+>
+> **Nepažįstamasis:** Kaip skridau! *(pagalvoja)* Nukritau tik gale.
+>
+> **Tu:** Kas tu?
+>
+> **Ikaras:** Ikaras. O čia sparnai. Buvo.
+>
+> **Tu:** Kam tau sparnai?
+>
+> **Ikaras:** Kretoje liko mano tėvas. Karalius Minas jo neišleidžia, nes jis pastatė labirintą. **[mitas]**
+>
+> **Tu:** Į Kretą išplaukė ir mano brolis. Tesėjas.
+>
+> **Ikaras:** *(nustoja šypsotis)* Ar jis atsargus?
+>
+> **Tu:** Užsispyręs.
+>
+> **Ikaras:** Tada jis jau viduje.
+>
+> **Tu:** O iš viršaus pamatytum, kas čia vaikšto naktimis?
+>
+> **Ikaras:** Pamatyčiau. Kaip manai, kodėl miegu medyje? Tik reikia plunksnų ir vaško.
+>
+> **Ikaras:** Plunksnų rasi prie upelio, ten ilsisi gervės. Vaškas – drevėje, prie vilkų tako.
+>
+> **Tu:** O bitės?
+>
+> **Ikaras:** Bitės irgi ten. Bėk prie upelio, vandens jos nemėgsta.
+
+*Žaidėjas surenka penkias plunksnas ir paima vaško. Bitės gelia, kol jis pasiekia upelį:
+čia pravers trečias Heraklio smūgis, bėgti.*
+
+> **Ikaras:** Tėvas sakė: per žemai neskrisk, sušlapsi. Per aukštai neskrisk, saulė ištirpdys vašką. **[mitas]**
+>
+> **Tu:** O tu?
+>
+> **Ikaras:** O aš tik pažiūrėsiu.
+
+*Įsibėga, pakyla virš medžių, dingsta ir po kelių akimirkų nukrinta į krūmą.*
+
+> **Ikaras:** Mačiau! Jūrą! Visą!
+>
+> **Tu:** Ikarai. O mišką?
+>
+> **Ikaras:** Ai, taip. Tako gale yra ola. Prie jos ganosi avys, kiekviena kaip jautis.
+>
+> **Tu:** Kas jas gano?
+>
+> **Ikaras:** Nemačiau. Bet olos durys – akmuo, didesnis už laivą. Ir kažkas jį nustumia.
+
+*Mite sparnus padaro Dedalas, ir abu išskrenda kartu. Čia Ikaras miške vienas ir kuria juos pats,
+kad išvaduotų tėvą.* **[mūsų]**
 
 **5. Bosas: Polifemas. [dar nėra]** Ciklopų vyriausiasis. Mituose jis yra Poseidono ir nimfos Tosos sūnus. **[mitas]**
 
@@ -374,4 +431,5 @@ Sprendimas: Poseidono **sūkuriai** nuneša ne tik į kitą vietą, bet ir į ki
 3. Kokias galias ir kada duoda Poseidonas?
 4. Kas yra 9 skyriuje?
 5. Kas nutinka nugalėtam Likaonui: jis miršta, pabėga ar vėl tampa žmogumi?
-6. Kaip po Polifemo žaidėjas patenka į Kretą: valtimi, su Ikaru ar jį vėl nuneša banga?
+6. Ar Ikaras, kaip ir mite, vieną dieną pakils per aukštai?
+7. Kaip po Polifemo žaidėjas patenka į Kretą: valtimi, su Ikaru ar jį vėl nuneša banga?
