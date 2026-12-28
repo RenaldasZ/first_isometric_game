@@ -16,7 +16,7 @@ from shared.places import ISLAND, Place, other_side
 from shared.profile import Profile
 from shared.quests import (
     FOOD_HEALING, HEAVE_TIME, LIFT_TIME, PICK_TIME, STROKE_TIME, Quest, blow_time, can_reach_pile, can_reach_shell,
-    can_reach_stone, can_take_pitchfork, can_talk, picking_place, weapon_of,
+    can_reach_stone, can_take_pitchfork, picking_place, weapon_of, who_listens,
 )
 from shared.skills import Skill, Way, skill_of
 from shared.units import (
@@ -269,8 +269,11 @@ class World:
 
     def talk(self, unit: Unit) -> bool:
         """Returns True if this changed the player's task or gave food."""
-        quest = unit.quest.after_talk(self.is_hunted(unit))
-        if not unit.is_alive or not can_talk(unit.position, quest.place) or quest == unit.quest:
+        speaker = who_listens(unit.position, unit.quest.place)
+        if not unit.is_alive or not speaker:
+            return False
+        quest = unit.quest.after_talk(self.is_hunted(unit), speaker)
+        if quest == unit.quest:
             return False
         unit.quest = quest
         return True

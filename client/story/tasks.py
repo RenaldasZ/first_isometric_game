@@ -71,10 +71,12 @@ def task_text(quest: Quest, level: int, is_attacked: bool, is_hunted: bool) -> s
             return "Papasakok Aitrai apie antkaklį"
         case "warned":
             return "Temsta. Būk arčiau laužo"
-        case "returned" if quest.lycaon == "told":
+        case "returned" if quest.has_met_icarus:
             return ""  # the next part of the story is not made yet
         case "returned" if quest.place != "forest":
             return "Plauk valtimi į mišką"
+        case "returned" if quest.seeks_icarus:
+            return "Apžiūrėk taką už nuvirtusio medžio"
         case "returned" if quest.lycaon == "beaten":
             return "Grįžk pas Heraklį"
         case "returned" if quest.lycaon == "met":

@@ -313,6 +313,28 @@ def make_heavy_stone() -> Sound:
     return fade(add_echo(result, ((0.13, 0.25), (0.29, 0.15)), 2.4), 0.05, 0.5)
 
 
+def make_crack() -> Sound:
+    """Icarus falls out of a tree: branches crack one after another, leaves rustle, and he lands on the grass.
+
+    All of it is from recordings: burning wood, a pulled out plant, hay and a fall.
+    """
+    result = [0.0] * int(3.0 * RATE)
+
+    def add(file: str, start: float, length: float, times: float, at: float, loudness: float, filters: str = "highpass=80") -> None:
+        piece = as_loud_as(fade(slower(to_mono(read(RECORDED / file, filters, start, length)), times), 0.002, length * times * 0.6), loudness)
+        for i, value in enumerate(piece, int(at * RATE)):
+            result[i] += value
+
+    for at, start, loudness in ((0.0, 7.12, 0.45), (0.20, 5.20, 0.35), (0.42, 10.35, 0.8), (0.55, 4.05, 0.7), (0.78, 6.90, 0.6), (0.95, 9.11, 0.5)):
+        add("0988.ogg", start, 0.10, 2.4, at, loudness)  # slower: thicker wood
+    for at, start, loudness in ((0.0, 7.45, 0.25), (0.40, 8.53, 0.6), (0.74, 3.30, 0.45), (0.98, 11.83, 0.4)):
+        add("0990.ogg", start, 0.30, 1.4, at, loudness)
+    for at, start, loudness in ((0.30, 2.75, 0.25), (0.75, 5.35, 0.35), (1.20, 6.05, 0.28), (1.70, 7.40, 0.14)):
+        add("0497.ogg", start, 0.60, 1.5, at, loudness, "highpass=150")
+    add("2452.ogg", 0.05, 0.65, 1.1, 1.33, 0.7, "lowpass=2500")
+    return result
+
+
 def make_wading(splash: Sound) -> list[Sound]:
     """A giant leg pushes through the sea: a splash slowed down in different ways, twice at once."""
     results = []
@@ -439,6 +461,7 @@ def main() -> None:
             save(f"{name}_{number}", as_loud_as(make_boar_voice(*voice, flutter=24 if name == "grunt" else 31)))
     make_wolf_voices()
     save("shell", as_loud_as(make_shell()))
+    save("crack", as_loud_as(make_crack()))
     save("boom", as_loud_as(make_boom(), 0.9))
     save("stone", as_loud_as(make_heavy_stone()))
     save("level_up", *make_level_up(LEVEL_UP))

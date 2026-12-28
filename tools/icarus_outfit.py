@@ -7,8 +7,9 @@ Used by convert_heroine.py, runs inside Blender. x = to his left, y = backward, 
 The wings are painted like the lion skin of Heracles: red = tone from black over brown and golden to white.
 """
 import random
-from math import cos, exp, pi, sin
+from math import cos, pi, sin
 
+import bpy
 from heracles_outfit import FUR, bent_line
 from hero_outfit import GOLD, HAIR, Part, make_skirt, smooth
 from heroine_outfit import Head, Woman, add_lock, make_body, make_face, make_top
@@ -17,6 +18,7 @@ from mathutils import Vector
 WAIST, HEM = 1.03, 0.62
 ONLY_HEAD, ON_BACK = {"Head": 1}, {"Spine2": 1}
 WOOD, WAX, TIP, GREY, WHITE = 0.44, 0.70, 0.0, 0.84, 0.98  # tones
+WING_BONES = {1: "LeftWing", -1: "RightWing"}
 rng = random.Random(12)
 
 
@@ -79,13 +81,18 @@ class Wings:
 
     def __init__(self, person):
         self.person, self.part = person, Part("wings")
+        self.moves_with = ON_BACK  # what is added now
         self.back = max(self.behind(x, z) for x in (-0.09, 0.01, 0.09) for z in (1.25, 1.33, 1.40))
+
+    def root(self, side):
+        """Where a wing is tied to the plate on his back, and turns."""
+        return Vector((side * 0.065, self.back + 0.045, 1.33))
 
     def behind(self, x, z):
         """Where his back is at this place."""
         return self.person.skin_tree.ray_cast(Vector((x, 1, z)), Vector((0, -1, 0)))[0].y
 
-    def rod(self, path, thick, tone, weights=ON_BACK, material=FUR, flat=1.0, sides=8):
+    def rod(self, path, thick, tone, weights=None, material=FUR, flat=1.0, sides=8):
         """A stick, a cord or a strap. flat: how thick it is, compared with its width. weights: for all of it, or for every point."""
         rows, count = [], len(path)
         for k, center in enumerate(path):
@@ -94,7 +101,7 @@ class Wings:
             high = (high - along * high.dot(along)).normalized()
             side = along.cross(high)
             knot = 1 + (0.12 * sin(k * 2.3) if material == FUR else 0)
-            on = weights[k] if isinstance(weights, list) else weights
+            on = weights[k] if isinstance(weights, list) else weights or self.moves_with
             rows.append([
                 self.part.add(center + (side * cos(a) + high * sin(a) * flat) * thick * knot, (tone, 0.5, material, 0), on)
                 for a in (2 * pi * s / sides for s in range(sides))
@@ -113,7 +120,7 @@ class Wings:
             rows.append([
                 self.part.add(
                     center + Vector((sin(up) * cos(a), sin(up) * sin(a), cos(up) * 1.25)) * size * rng.uniform(0.85, 1.12),
-                    (tone + rng.uniform(-0.03, 0.05), 0.6, FUR, 0), ON_BACK,
+                    (tone + rng.uniform(-0.03, 0.05), 0.6, FUR, 0), self.moves_with,
                 ) for a in (2 * pi * s / sides for s in range(sides))
             ])
         for one, two in zip(rows, rows[1:]):
@@ -133,8 +140,9 @@ class Wings:
         ]
         self.rod(path, 0.0032, 0.90, sides=5)
 
-    def feather(self, root, way, face, long, wide, tone, tip=TIP, weights=ON_BACK, bend=0.0):
+    def feather(self, root, way, face, long, wide, tone, tip=TIP, weights=None, bend=0.0):
         """One feather: a pale shaft and a vane with a few gaps. face: which way its flat side looks."""
+        weights = weights or self.moves_with
         way = way.normalized()
         face = (face - way * face.dot(way)).normalized()
         side, shade = way.cross(face), rng.random()
@@ -175,7 +183,8 @@ class Wings:
     def add_wing(self, side, missing_long, missing_short, is_broken=False):
         """side: 1 = left. Both rods meet above the shoulder, and the long feathers hang from the outer one."""
         y = self.back
-        root, bend = Vector((side * 0.065, y + 0.045, 1.33)), Vector((side * 0.265, y + 0.105, 1.575))
+        self.moves_with = {WING_BONES[side]: 1}
+        root, bend = self.root(side), Vector((side * 0.265, y + 0.105, 1.575))
         end = Vector((side * 0.315, y + 0.135, 0.93))
         inner = bent_line([root, root.lerp(bend, 0.5) + Vector((side * 0.012, 0.004, -0.012)), bend], 6)
         outer = bent_line([bend, bend.lerp(end, 0.4) + Vector((side * 0.030, 0.012, 0)), end], 8)
@@ -270,13 +279,27 @@ class Wings:
             self.feather(spot + normal * 0.026, Vector(way), normal, 0.075, 0.011, WHITE, tip=GREY, weights=self.person.bones_near(spot))
 
 
-def make_wings(person):
+def make_wings(person, armature):
     wings = Wings(person)
     wings.add_harness()
+    wings.add_stuck_feathers(Head(person))
     wings.add_wing(1, missing_long={4, 9, 10}, missing_short={5, 9})
     wings.add_wing(-1, missing_long={2, 3, 6, 9, 10, 11}, missing_short={3, 6, 7, 11, 12}, is_broken=True)
-    wings.add_stuck_feathers(Head(person))
+    add_wing_bones(armature, wings)
     return wings.part
+
+
+def add_wing_bones(armature, wings):
+    to_armature = armature.matrix_world.inverted()
+    bpy.context.view_layer.objects.active = armature
+    bpy.ops.object.mode_set(mode="EDIT")
+    bones = armature.data.edit_bones
+    for side, name in WING_BONES.items():
+        bone = bones.new(f"mixamorig:{name}")
+        bone.head, bone.tail = to_armature @ wings.root(side), to_armature @ (wings.root(side) + Vector((0, 0, 0.1)))
+        bone.parent = bones["mixamorig:Spine2"]
+    bpy.ops.object.mode_set(mode="OBJECT")
+    bpy.context.view_layer.update()
 
 
 def dress_icarus(human, armature):
@@ -288,7 +311,32 @@ def dress_icarus(human, armature):
     parts = [
         make_body(person, joints, HEM, WAIST, inside_tunic),
         make_face(person, brow_hairs=280, brow_width=0.0026, brow_arch=1.0, brow_height=0.0215, brow_drop=0.0010),
-        make_curls(person), make_top(person, inside_tunic, WAIST), make_wings(person),
+        make_curls(person), make_top(person, inside_tunic, WAIST), make_wings(person, armature),
     ]
     finished = [part.finish(human, armature) for part in parts]
-    return finished + list(make_skirt(person.trunk_tree, center_y, human, armature, WAIST, HEM, loose=0.75))
+    skirt, belt = make_skirt(person.trunk_tree, center_y, human, armature, WAIST, HEM, loose=0.75)
+    free_the_lap(armature, skirt, center_y)
+    return [*finished, skirt, belt]
+
+
+def free_the_lap(armature, skirt, center_y):
+    """The cloth between the thighs gets its own bone: when he sits, it lies there and does not stand up."""
+    points = [skirt.matrix_world @ v.co for v in skirt.data.vertices]
+    front = min(point.y for point in points if point.z > WAIST - 0.03)
+    to_armature = armature.matrix_world.inverted()
+    bpy.context.view_layer.objects.active = armature
+    bpy.ops.object.mode_set(mode="EDIT")
+    bones = armature.data.edit_bones
+    bone = bones.new("mixamorig:Lap")
+    bone.head = to_armature @ Vector((0, front, WAIST - 0.03))
+    bone.tail = to_armature @ Vector((0, front, WAIST - 0.13))
+    bone.parent = bones["mixamorig:Hips"]
+    bpy.ops.object.mode_set(mode="OBJECT")
+    lap = skirt.vertex_groups.new(name="mixamorig:Lap")
+    for i, point in enumerate(points):
+        if point.y > center_y:
+            continue
+        share = smooth(0.11, 0.03, abs(point.x)) * smooth(WAIST - 0.03, WAIST - 0.10, point.z)
+        for group in list(skirt.data.vertices[i].groups):
+            skirt.vertex_groups[group.group].add([i], group.weight * (1 - share), "REPLACE")
+        lap.add([i], share, "REPLACE")

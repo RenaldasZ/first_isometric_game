@@ -15,7 +15,7 @@ class Aithra(Speaker):
     """The woman by the olive tree."""
 
     def __init__(self, on_talked: Callable[[], object]) -> None:
-        super().__init__("island", "aithra", AITHRA, LOOKS_AT_SEA, on_talked)
+        super().__init__("aithra", AITHRA, LOOKS_AT_SEA, on_talked)
 
     def name_for(self, quest: Quest) -> str:
         return "Aitra"

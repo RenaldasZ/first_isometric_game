@@ -1,12 +1,12 @@
 """The morning's work (vegetables, then the pitchfork and hay), the cyclops who comes after it, the heavy stone,
-the leader of the boars, and in the forest the lesson of Heracles, the wolves and Lycaon.
+the leader of the boars, and in the forest the lesson of Heracles, the wolves, Lycaon and the meeting with Icarus.
 
 Every player has their own progress; the server checks and saves it.
 """
 from dataclasses import dataclass, replace
 from typing import Literal
 
-from shared.forest import HERACLES_TILE
+from shared.forest import HERACLES_TILE, ICARUS_TILE
 from shared.profile import Profile
 from shared.units import GIFTS, Weapon, distance
 from shared.world import (
@@ -14,7 +14,10 @@ from shared.world import (
 )
 
 TALK_DISTANCE = 2.3  # tiles
-SPEAKERS: dict[PlaceName, Tile] = {"island": AITHRA_TILE, "forest": HERACLES_TILE}  # who stands there and talks
+SpeakerName = Literal["aithra", "heracles", "icarus"]
+SPEAKERS: dict[SpeakerName, tuple[PlaceName, Tile]] = {  # who talks, and where they are
+    "aithra": ("island", AITHRA_TILE), "heracles": ("forest", HERACLES_TILE), "icarus": ("forest", ICARUS_TILE),
+}
 RAKE_DISTANCE = 1.5
 TAKE_DISTANCE = 1.5
 BLOW_DISTANCE = 1.0  # not from a corner
@@ -56,6 +59,9 @@ WolfHunt = Literal["none", "hunting", "beaten", "told"]
 # beaten: the player has to tell Heracles; told: he knows.
 LycaonHunt = Literal["none", "met", "beaten", "told"]
 
+# met: he has told who he is and what his wings need.
+IcarusTask = Literal["none", "met"]
+
 
 @dataclass(frozen=True)
 class Quest:
@@ -70,6 +76,7 @@ class Quest:
     wolf_hunt: WolfHunt = "none"
     wolves_beaten: int = 0
     lycaon: LycaonHunt = "none"
+    icarus: IcarusTask = "none"
 
     @property
     def has_pitchfork(self) -> bool:
@@ -117,11 +124,13 @@ class Quest:
         """
         return not self.has_food and self.stage in ("fetching", "raking", "done", "told", "growing", "gifted", "warned", "returned")
 
-    def after_talk(self, is_hunted: bool = False) -> "Quest":
-        """What changes when a conversation ends: with Aithra on the island, with Heracles in the forest.
+    def after_talk(self, is_hunted: bool = False, speaker: SpeakerName | None = None) -> "Quest":
+        """What changes when a conversation ends. speaker: with whom; None = with Aithra or Heracles, whoever is in this place.
 
         is_hunted: a cyclops came for this player. Aithra gives no new food until he is gone.
         """
+        if speaker == "icarus":
+            return replace(self, icarus="met") if self.seeks_icarus else self
         if self.place == "forest":
             return self._after_heracles()
         if self.gets_more_food and not is_hunted:
@@ -201,6 +210,21 @@ class Quest:
 
     def after_beating_lycaon(self) -> "Quest":
         return replace(self, lycaon="beaten") if self.awaits_lycaon else self
+
+    # --- Icarus ---
+
+    @property
+    def knows_third_path(self) -> bool:
+        """The story of Lycaon is over. Before that, nobody sees Icarus or his feathers."""
+        return self.lycaon == "told"
+
+    @property
+    def has_met_icarus(self) -> bool:
+        return self.icarus != "none"
+
+    @property
+    def seeks_icarus(self) -> bool:
+        return self.knows_third_path and not self.has_met_icarus
 
     # --- The cyclops ---
 
@@ -283,8 +307,14 @@ def weapon_of(quest: Quest, profile: Profile) -> Weapon | None:
     return "pitchfork" if quest.has_pitchfork else None
 
 
-def can_talk(tile: Tile, place: PlaceName) -> bool:
-    return distance(tile, SPEAKERS[place]) <= TALK_DISTANCE
+def can_talk(tile: Tile, speaker: SpeakerName) -> bool:
+    """The player has to be in the same place too."""
+    return distance(tile, SPEAKERS[speaker][1]) <= TALK_DISTANCE
+
+
+def who_listens(tile: Tile, place: PlaceName) -> SpeakerName | None:
+    """With whom somebody on this tile talks."""
+    return next((name for name, (where, _) in SPEAKERS.items() if where == place and can_talk(tile, name)), None)
 
 
 def can_take_pitchfork(tile: Tile) -> bool:

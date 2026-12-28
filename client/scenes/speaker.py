@@ -7,20 +7,20 @@ from client.story.conversations import Conversation
 from client.ui.conversation_window import ConversationWindow
 from client.world.character import Character
 from client.world.cleanup import destroy_all
-from shared.quests import SPEAKERS, Quest, can_talk
-from shared.units import Kind
-from shared.world import PlaceName
+from shared.quests import SPEAKERS, Quest, SpeakerName, can_talk
 
 
 class Speaker:
+    turns_to_player = True
+
     def __init__(
-        self, place: PlaceName, kind: Kind, name: str, looks_toward: tuple[float, float], on_talked: Callable[[], object]
+        self, who: SpeakerName, name: str, looks_toward: tuple[float, float], on_talked: Callable[[], object]
     ) -> None:
         """looks_toward: while nobody talks. on_talked is called when a conversation ends."""
-        self.place = place
+        self.who = who
         self.looks_toward = looks_toward
         self.on_talked = on_talked
-        self.unit = Unit(SPEAKERS[place], kind=kind)
+        self.unit = Unit(SPEAKERS[who][1], kind=who)
         self.unit.looks_toward = looks_toward
         self.character = Character(self.unit, FRIEND_COLOR, name=name)
         self.character.refresh()
@@ -42,7 +42,7 @@ class Speaker:
         return self.window is not None
 
     def is_near(self, player: Unit) -> bool:
-        return player.is_alive and can_talk(player.tile, self.place)
+        return player.is_alive and can_talk(player.tile, self.who)
 
     def refresh(self, player: Unit | None, quest: Quest, is_hunted: bool) -> None:
         """is_hunted means that a cyclops came for this player."""
@@ -57,7 +57,8 @@ class Speaker:
     def talk(self, player: Unit, quest: Quest, is_hunted: bool) -> None:
         self.is_awaited = False
         conversation = self.choose_words(player, quest, is_hunted)
-        self.unit.look_at(player)
+        if self.turns_to_player:
+            self.unit.look_at(player)
         player.look_at(self.unit)
         self.window = ConversationWindow(conversation, player.profile.name, self._finish)
 

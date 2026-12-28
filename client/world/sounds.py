@@ -38,6 +38,7 @@ INFOS = {
     "whoosh": SoundInfo(0.50, 16),
     "hit": SoundInfo(0.95, 18),
     "fall": SoundInfo(0.50, 18),
+    "crack": SoundInfo(0.65, 22),
     "wade": SoundInfo(0.95, 90, versions=4),
     "dread": SoundInfo(0.85, 1000),
     "boom": SoundInfo(0.90, 40),

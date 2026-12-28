@@ -159,7 +159,7 @@ class LycaonTest(unittest.TestCase):
         self.assertTrue(self.world.talk(self.player))
         self.assertEqual(self.player.quest.lycaon, "told")
         self.assertFalse(self.player.quest.awaits_lycaon)
-        self.assertEqual(task_text(self.player.quest, 5, False, False), "")
+        self.assertEqual(task_text(self.player.quest, 5, False, False), "Apžiūrėk taką už nuvirtusio medžio")
         self.assertFalse(self.world.talk(self.player))
 
     def test_he_waits_for_whoever_ran_away_or_fell(self) -> None:

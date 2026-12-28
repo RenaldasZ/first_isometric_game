@@ -15,7 +15,7 @@ class Heracles(Speaker):
     """The big man with a lion skin in the clearing of the forest."""
 
     def __init__(self, on_talked: Callable[[], object]) -> None:
-        super().__init__("forest", "heracles", HERACLES, LOOKS_AT_CLEARING, on_talked)
+        super().__init__("heracles", HERACLES, LOOKS_AT_CLEARING, on_talked)
 
     def name_for(self, quest: Quest) -> str:
         return "Herakliu" if quest.has_met_heracles else "nepažįstamuoju"

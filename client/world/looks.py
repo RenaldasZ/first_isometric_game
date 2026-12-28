@@ -54,6 +54,7 @@ class Look:
     has_one_eye: bool = False
     model: Path = HERO_MODEL
     height: float = 1.75  # of the model, in map tiles, before it is scaled
+    seen_height: float | None = None  # of someone who sits
     # Degrees. While raking, the pitchfork points a little to the side, so turn to have the hay in front of it.
     rake_turn: float = 0
     rake_slide: float = 0.30  # tiles; how much farther than FORK_LENGTH the right hand is from the prongs
@@ -152,6 +153,12 @@ LOOKS: dict[Kind, Look] = {
         hair=(0.055, 0.036, 0.025), wears=("face", "short_hair", "beard", "lion", "skirt", "belt"),
         make_weapon=make_long_club, attack="stab", attack_hits_at=8 / 24, is_held_firmly=True, armed_idle="idle_heracles",
     ),
+    "icarus": Look(
+        # He makes wings in the forest. There he always sits, see icarus.py.
+        scale=1.0, model=ICARUS_MODEL, skin=(0.56, 0.29, 0.165), cloth=(0.31, 0.27, 0.19), trim=(0.12, 0.066, 0.034),
+        hair=(0.150, 0.088, 0.044), wears=("face", "short_hair", "tunic", "wings", "skirt", "belt"), height=1.72, seen_height=1.0,
+        make_weapon=None, attack="stab", attack_hits_at=8 / 24,
+    ),
 }
 
 # The hero's father. He is not in the game yet: his look waits here for his part of the story.
@@ -159,13 +166,6 @@ POSEIDON_LOOK = Look(
     scale=1.15, skin=(0.56, 0.27, 0.145), cloth=(0.018, 0.13, 0.22), trim=(0.75, 0.46, 0.10),
     hair=(0.42, 0.37, 0.31), wears=("plain_head", "hair", "beard", "skirt", "belt", "cape", "pins"), trim_shine=0.5,
     make_weapon=make_trident, attack="stab", attack_hits_at=8 / 24,
-)
-
-# He makes wings in the forest. He is not in the game yet either.
-ICARUS_LOOK = Look(
-    scale=1.0, model=ICARUS_MODEL, height=1.72, skin=(0.56, 0.29, 0.165), cloth=(0.31, 0.27, 0.19), trim=(0.12, 0.066, 0.034),
-    hair=(0.150, 0.088, 0.044), wears=("face", "short_hair", "tunic", "wings", "skirt", "belt"),
-    make_weapon=None, attack="stab", attack_hits_at=8 / 24,
 )
 
 

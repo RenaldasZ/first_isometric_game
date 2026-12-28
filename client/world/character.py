@@ -205,7 +205,7 @@ class Character(Entity):
 
     @property
     def height(self) -> float:
-        return self.look.height * self.look.scale
+        return (self.look.seen_height or self.look.height) * self.look.scale
 
     @property
     def half_width(self) -> float:

@@ -196,7 +196,7 @@ class GameState:
             info.get("place", "island"), info.get("has_met_heracles", False),
             info.get("lesson", "none"), tuple(info.get("drills", (0, 0))),
             info.get("wolf_hunt", "none"), info.get("wolves_beaten", 0),
-            info.get("lycaon", "none"),
+            info.get("lycaon", "none"), info.get("icarus", "none"),
         )
 
     @staticmethod

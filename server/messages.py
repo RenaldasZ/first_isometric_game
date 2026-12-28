@@ -122,7 +122,7 @@ class SkillRequest(BaseModel):
 
 
 class TalkRequest(BaseModel):
-    """A conversation has ended: with Aithra on the island, or with Heracles in the forest."""
+    """A conversation has ended: with whoever is near, see who_listens in shared/quests.py."""
 
     type: Literal["talk"]
 

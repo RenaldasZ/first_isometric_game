@@ -9,7 +9,8 @@ HERO = "HERO"
 AITHRA = "Aitra"
 CYCLOPS = "Ciklopas"
 HERACLES = "Heraklis"
-STRANGER = "Nepažįstamasis"  # Heracles, until the player understands who he is
+ICARUS = "Ikaras"
+STRANGER = "Nepažįstamasis"  # Heracles or Icarus, until they say who they are
 
 Conversation = tuple[tuple[str, str], ...]
 
@@ -288,6 +289,30 @@ HERACLES_LATER: tuple[Conversation, ...] = (
         (HERO, "Ką veiki šitame miške?"),
         (HERACLES, "(įsiklauso)"),
         (HERACLES, "Naktimis čia vaikšto kažkas didelis. Laukiu, kol prieis arčiau."),
+    ),
+)
+
+ICARUS_MEETS: Conversation = (
+    (STRANGER, "Matei? Sakyk, kad matei!"),
+    (HERO, "Kaip nukritai?"),
+    (STRANGER, "Kaip skridau! (pagalvoja) Nukritau tik gale."),
+    (HERO, "Kas tu?"),
+    (ICARUS, "Ikaras. O čia sparnai. Buvo."),
+    (HERO, "Kam tau sparnai?"),
+    (ICARUS, "Kretoje liko mano tėvas. Karalius Minas jo neišleidžia, nes jis pastatė labirintą."),
+    (HERO, "Į Kretą išplaukė ir mano brolis. Tesėjas."),
+    (ICARUS, "(nustoja šypsotis) Ar jis atsargus?"),
+    (HERO, "Užsispyręs."),
+    (ICARUS, "Tada jis jau viduje."),
+    (HERO, "O iš viršaus pamatytum, kas čia vaikšto naktimis?"),
+    (ICARUS, "Pamatyčiau. Kaip manai, kodėl miegu medyje? Tik reikia plunksnų ir vaško."),
+)
+
+ICARUS_LATER: tuple[Conversation, ...] = (
+    ((ICARUS, "Plunksnų ir vaško. Tik tiek ir trūksta."),),
+    (
+        (HERO, "Ar skaudėjo?"),
+        (ICARUS, "Skristi? Nė kiek."),
     ),
 )
 
