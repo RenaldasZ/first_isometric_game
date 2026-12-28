@@ -5,7 +5,13 @@ bumps and shine in a small `surface` function.
 """
 from panda3d.core import Shader, ShaderAttrib
 
-from shared.world import FIRE_TILE, HOUSE
+from client.world.terrain import WATER_LEVEL
+from shared.world import FIRE_TILE, GRID_HEIGHT, GRID_WIDTH, HOUSE
+
+# The shape of a wave, see sea.py.
+WAVE_STEEP = 0.9  # tiles from the dry land to the top of the wave
+WAVE_OVER_LAND = 0.42  # how much the water rises at once to cover the land
+WAVE_DEEPER = 0.38  # and how much more farther behind the front
 
 _VERTEX = """#version 150
 uniform mat4 p3d_ModelViewProjectionMatrix;
@@ -416,8 +422,40 @@ Surface surface() {
 }
 """
 
-# Water vertex color: red = depth, 0 at the shore and 1 in the open sea.
-_WATER = """
+# The shape of the water, the same as in sea.py. In both, `along` is the way of the wave: from the corner (0, 0).
+_SEA = """
+uniform vec4 tide;  // ebb, front, sea_front, ring; see Tide in sea.py
+uniform vec2 wave;  // crest, swell
+
+float curve(float across) { return 1.5 * sin(across * 0.35 + 1.0) + 0.8 * sin(across * 0.9) + 0.3 * sin(across * 2.1 + 2.0); }
+
+float inland(vec2 p) { return min(min(p.x, %(width)s.0 - p.x), min(-p.y, %(height)s.0 + p.y)); }  // negative outside the map
+
+// How far behind the front of the wave this place is: x = the one from the far corner, y = the one from other shores.
+vec2 behind_front(vec2 p) {
+    float along = (p.x - p.y) * 0.7071, across = (p.x + p.y) * 0.7071;
+    return vec2(tide.y + curve(across) - along, min(tide.z + curve(across) - along, tide.w + 0.5 * curve(across) - inland(p)));
+}
+
+float rise(float behind, float crest) {
+    if (behind <= 0.0) return 0.0;
+    float body = wave.y * (%(over_land)s + %(deeper)s * min(behind / 9.0, 1.0));
+    return smoothstep(0.0, %(steep)s, behind) * (body + crest * exp(-behind / 2.6));
+}
+
+float sea_height(vec2 p) {
+    vec2 behind = behind_front(p);
+    float on_land = smoothstep(-7.0, -1.0, inland(p));
+    float rises = max(rise(behind.x, wave.x) * on_land, rise(behind.y, wave.x * mix(1.0, 0.4, on_land)));
+    return %(level)s - tide.x * (1.0 - smoothstep(0.0, %(steep)s, max(behind.x, behind.y))) + rises;
+}
+""" % {
+    "width": GRID_WIDTH, "height": GRID_HEIGHT, "level": WATER_LEVEL,
+    "steep": WAVE_STEEP, "over_land": WAVE_OVER_LAND, "deeper": WAVE_DEEPER,
+}
+
+# Water vertex color: red = height of the ground under it, green = 1 in the open sea.
+_WATER = _SEA + """
 float waves(vec2 p) {
     float t = osg_FrameTime;
     return noise(p * 0.8 + vec2(t * 0.35, t * 0.20)) * 0.6
@@ -427,19 +465,47 @@ float waves(vec2 p) {
 
 Surface surface() {
     vec2 p = world_position.xz;
-    float depth = vertex_color.r;
+    float over_ground = world_position.y - vertex_color.r;
+    if (over_ground <= 0.0) discard;
+    float depth = max(clamp(over_ground / 1.6, 0.0, 1.0), vertex_color.g * smoothstep(0.0, 0.3, over_ground));
     float e = 0.06;
     float here = waves(p);
     vec2 slope = vec2(waves(p + vec2(e, 0)) - here, waves(p + vec2(0, e)) - here) / e;
     vec3 normal = vec3(-slope.x * 0.30, 1.0, -slope.y * 0.30);
 
+    // In a flood the water is not flat, and its front is white.
+    float broken = 0.0, steep = 0.0;
+    if (wave.y > 0.0) {
+        float level = sea_height(p);
+        normal.xz -= vec2(sea_height(p + vec2(0.2, 0.0)) - level, sea_height(p + vec2(0.0, 0.2)) - level) / 0.2;
+        vec2 behind = behind_front(p);
+        float near = max(behind.x - 30.0 * smoothstep(-1.0, -7.0, inland(p)), behind.y);
+        bool is_ahead = near <= 0.0;  // the wave has not come here yet
+        near = max(near, 0.0);
+        float edge = 0.45 * noise(p * 4.0 + osg_FrameTime * 0.6);
+        if (!is_ahead && near < edge && over_ground < 0.35 && vertex_color.r > -0.3) discard;  // its lower edge is torn
+        // Behind it foam lies on the water like a net that slowly tears.
+        vec2 q = p + 0.35 * vec2(noise(p * 1.3 + osg_FrameTime * 0.3), noise(p.yx * 1.3 - osg_FrameTime * 0.3));
+        float net = max(1.0 - 7.0 * abs(noise(q * 1.6) - 0.5), 0.7 - 7.0 * abs(noise(q * 3.7 + 5.0) - 0.5));
+        net = clamp(net, 0.0, 1.0) * smoothstep(0.25, 0.65, clouds(p * 0.9 + 3.0) + 0.5 * exp(-near / 4.0)) * exp(-near / 12.0);
+        // On its steep side the water falls down in stripes.
+        float across = (p.x + p.y) * 0.7071;
+        float stripes = noise(vec2(across * 2.6, over_ground * 0.9 + osg_FrameTime * 1.5)) * 0.6 + noise(vec2(across * 8.0, over_ground * 1.8 + osg_FrameTime * 2.4)) * 0.4;
+        steep = is_ahead ? 0.0 : smoothstep(1.1, 0.7, near);
+        float top = exp(-pow((near - 1.3) / 0.55, 2.0)), foot = exp(-over_ground / 0.18);
+        float white = smoothstep(0.50, 0.85, stripes + 0.50 * top + 0.45 * foot) * smoothstep(3.2, 1.2, near);
+        broken = is_ahead ? 0.0 : max(net * 0.8, white) * wave.y;
+        normal = mix(normal, vec3((stripes - 0.5) * 2.5 - 0.3, 1.0, (stripes - 0.5) * 2.5), 0.75 * steep);  // rough, not like a wall
+    }
+
     vec3 color = mix(vec3(0.05, 0.36, 0.36), vec3(0.008, 0.10, 0.17), smoothstep(0.0, 0.8, depth));
     color *= 0.8 + 0.4 * here;
+    if (wave.y > 0.0) color += vec3(0.02, 0.10, 0.10) * max(smoothstep(0.5, 2.0, over_ground) * (1.0 - vertex_color.g), steep);  // light shines through a high wave
     color *= mix(0.25, 1.0, smoothstep(0.25, 0.9, sky_tint.g));  // the sea mirrors the sky, and that is dark at night
 
     float surf = sin(depth * 34.0 + osg_FrameTime * 1.1 + here * 5.0) * 0.5 + 0.5;
     float foam = smoothstep(0.24, 0.0, depth) * smoothstep(0.45, 0.85, surf * 0.6 + clouds(p * 3.0) * 0.6);
-    foam = max(foam, smoothstep(0.035, 0.0, depth));
+    foam = max(max(foam, smoothstep(0.035, 0.0, depth)), broken);
     color = mix(color, vec3(0.85, 0.90, 0.90), foam);
 
     float opacity = mix(0.45, 0.97, smoothstep(0.0, 0.45, depth));
@@ -619,7 +685,7 @@ plain_shader = _make(_PLAIN)
 stone_shader = _make(_STONE)
 loose_stone_shader = _make(_LOOSE_STONE)
 terrain_shader = _make(_TERRAIN)
-water_shader = _make(_WATER)
+water_shader = _make(_WATER, inputs=_SEA, change="position.y = sea_height(position.xz);")
 wood_shader = _make(_WOOD)
 blade_shader = _make(_BLADE, _GROW_INPUTS, _GROW + _SWAY)
 leaf_shader = _make(_LEAF, change=_SWAY)

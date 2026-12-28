@@ -15,6 +15,7 @@ from client.scenes.ambience import Ambience
 from client.scenes.collar import Collar
 from client.scenes.cyclops_attack import CyclopsAttack
 from client.scenes.cyclops_effects import CyclopsEffects
+from client.scenes.flood import Flood
 from client.scenes.garden_work import GardenWork
 from client.scenes.hay_work import HayWork
 from client.scenes.heavy_stone import HeavyStone
@@ -66,6 +67,9 @@ STOMP_SHAKE = 0.14  # tiles
 STOMP_FELT = 14.0  # tiles
 GLANCE_TIME = 1.2  # seconds for the camera to reach the cyclops in the sea, or the collar
 COLLAR_VIEW = 1.8  # map tiles from top to bottom, when the camera is close to the collar
+FLOOD_VIEW = 25.0  # the same, when it shows the wave
+FLOOD_GLANCE_TIME = 3.5  # seconds
+FAR_SHORE = (12.0, 12.0)  # tile; the wave comes from there
 
 REFUSALS = {
     "name_taken": "Toks vardas saloje jau yra. Sugalvok kitą.",
@@ -111,7 +115,7 @@ class GameScene(Entity):
         self.house = House()
         Campfire()
         Garden()
-        Boat()
+        self.boat = Boat()
         self.aithra = Aithra(on_talked=network.send_talk)
         self.storm = Storm()
         self.shake = CameraShake()
@@ -126,14 +130,16 @@ class GameScene(Entity):
         self.stone = HeavyStone(self.shake)
         self.inscription = Inscription()
         self.collar = Collar()
-        self.usual_view = ZOOM_START  # what the camera showed before it came close to the collar
+        self.usual_view = ZOOM_START  # what the camera showed before it came close to the collar, or went far to show the wave
         self.closeness = 0.0  # 1: it is there
+        self.special_view = COLLAR_VIEW
         self.shown_quest = Quest()  # the screen does not tell what the player is going to find
         self.garden_work = GardenWork()
         self.hay = HayWork()
         self.pointer = Pointer()
         self.daylight = Daylight()
         self.fireflies = Fireflies()
+        self.flood = Flood(self.island.sea, self.shake)
         self.hover_marker = Entity(
             model="quad", color=color.rgba(1, 1, 1, 0.22), rotation_x=90, enabled=False
         )
@@ -234,6 +240,8 @@ class GameScene(Entity):
         self.storm.stop()
         self.daylight.set(False)
         self.fireflies.refresh(0)
+        self.flood.stop()
+        self.flood = Flood(self.island.sea, self.shake)
         sounds.stop()
         self.pointer.show(None)
         self.hover_marker.enabled = False
@@ -251,7 +259,9 @@ class GameScene(Entity):
 
     @property
     def is_talking(self) -> bool:
-        return self.aithra.is_talking or self.attack.is_talking or self.inscription.is_talking or self.collar.is_talking
+        return any(
+            part.is_talking for part in (self.aithra, self.attack, self.inscription, self.collar, self.flood)
+        )
 
     def input(self, key: str) -> None:
         if not self.hud:
@@ -270,6 +280,9 @@ class GameScene(Entity):
             return
         if self.attack.is_talking:
             self.attack.press(key)
+            return
+        if self.flood.is_talking:
+            self.flood.press(key)
             return
         player = self.state.player
         if key == "scroll up":
@@ -365,12 +378,14 @@ class GameScene(Entity):
         self.attack.refresh(self.state, is_busy=self.is_talking)
         self.inscription.refresh(player, is_busy=self.is_talking)
         self.collar.refresh(self.state, is_busy=self.is_talking)
+        self.flood.refresh(self.state, is_dark=self.daylight.night == 1, is_busy=self.is_talking)
+        self.boat.refresh(self.island.sea.height_at(self.boat.x, self.boat.z))
         self.pitchfork.refresh(self.state.quest)
         self.hay.refresh(self.state.quest)
         hovered_enemy = self._hovered_enemy()
         for character in self.characters.values():
             character.is_highlighted = character is hovered_enemy
-            character.has_no_signs = self.closeness > 0
+            character.has_no_signs = self.closeness > 0 and self.special_view < self.usual_view
             character.refresh()
         self.seashell.refresh(self.people.values())
         self.stone.refresh(self.people.values(), player.position if player else HEAVE_TILE)
@@ -383,7 +398,7 @@ class GameScene(Entity):
         self._show_effects()
         self._sound_world()
         self.daylight.refresh(self.state.quest.is_night)
-        self.fireflies.refresh(self.daylight.lamps * (1 - self.storm.strength))
+        self.fireflies.refresh(self.daylight.lamps * (1 - self.storm.strength) * (1 - self.flood.hush))
         self.tree.refresh(player.position if player else None)
         self.house.refresh(player.position if player else None, self.daylight.lamps)
 
@@ -678,7 +693,7 @@ class GameScene(Entity):
     def _sound_world(self) -> None:
         """Everything is as loud as if the listener stood in the middle of the picture."""
         middle = camera.position + camera.forward * CAMERA_DISTANCE
-        self.ambience.refresh(middle, self.storm.strength, self.daylight.night)
+        self.ambience.refresh(middle, self.storm.strength, self.daylight.night, self.flood.hush)
         sounds.refresh(middle)
 
     def _match_characters_to_units(self) -> None:
@@ -701,7 +716,7 @@ class GameScene(Entity):
         return LOCAL_PLAYER_COLOR if unit is self.state.player else OTHER_PLAYER_COLOR
 
     def _follow(self, player: Unit) -> None:
-        """Keep the player in the middle of the screen, or glance at the cyclops who comes from the sea."""
+        """Keep the player in the middle of the screen, or glance at what comes from the sea."""
         enemy = self.state.boss
         if self.attack.shows_sea and enemy:
             x, y = enemy.position
@@ -710,25 +725,31 @@ class GameScene(Entity):
         if beaten:
             place = beaten.neck_place
             self.glanced_at = (place.x - 0.3, -place.z - 0.3)  # the sign stays above the words
-        change = time.dt / GLANCE_TIME
-        self.glance = clamp(self.glance + (change if self.attack.shows_sea or beaten else -change), 0, 1)
+        if self.flood.is_watched:  # the player and the shore are both seen
+            x, y = player.position
+            self.glanced_at = ((x + FAR_SHORE[0]) / 2, (y + FAR_SHORE[1]) / 2)
+        change = time.dt / (FLOOD_GLANCE_TIME if self.flood.is_undisturbed else GLANCE_TIME)
+        looks_away = self.attack.shows_sea or beaten or self.flood.is_watched
+        self.glance = clamp(self.glance + (change if looks_away else -change), 0, 1)
         part = self.glance ** 2 * (3 - 2 * self.glance)  # starts and stops gently
-        self._come_close(bool(beaten), change)
+        if beaten or self.flood.is_watched:
+            self.special_view = min(COLLAR_VIEW, self.usual_view) if beaten else max(FLOOD_VIEW, self.usual_view)
+        self._change_view(bool(beaten) or self.flood.is_watched, change)
         (x, y), (far_x, far_y) = self._between_fighters(player, enemy), self.glanced_at
         self._look_at((x + (far_x - x) * part, y + (far_y - y) * part))
 
     def _beaten_leader(self) -> BoarLeader | None:
         return next((c for c in self.characters.values() if c.unit is self.collar.leader), None)
 
-    def _come_close(self, is_wanted: bool, change: float) -> None:
-        """Show the sign on the collar big, and then the whole island again as before."""
+    def _change_view(self, is_wanted: bool, change: float) -> None:
+        """Show the sign on the collar big, or a wide view of the wave, and then the island again as before."""
         if self.closeness == 0:
             self.usual_view = camera.fov
             if not is_wanted:
                 return
         self.closeness = clamp(self.closeness + (change if is_wanted else -change), 0, 1)
         part = self.closeness ** 2 * (3 - 2 * self.closeness)
-        camera.fov = self.usual_view + (min(COLLAR_VIEW, self.usual_view) - self.usual_view) * part
+        camera.fov = self.usual_view + (self.special_view - self.usual_view) * part
 
     def _between_fighters(self, player: Unit, enemy: Unit | None) -> tuple[float, float]:
         """In a fight the camera moves toward the enemy, so all of him fits in the picture."""

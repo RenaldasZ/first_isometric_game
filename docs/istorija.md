@@ -202,7 +202,8 @@ Antkaklis su iškalta ietimi – **[mūsų]**.
 >
 > **Aitra:** Klausausi jūros. Šiąnakt ji per tyli.
 
-**8. Banga.** Tą naktį jūra pakyla ir nuneša tave į tolimą mišką.
+**8. Banga.** Viskas nutyla, jūra atsitraukia nuo kranto. Tada ateina banga ir sustoja prie pat laužo.
+Tą naktį jūra pakyla ir nuneša tave į tolimą mišką.
 
 > **Balsas iš bangų:** Dar vienas.
 

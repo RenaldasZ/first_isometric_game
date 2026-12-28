@@ -36,3 +36,25 @@ def smooth_normals(vertices: list[Vec3], triangles: list[int]) -> list[Vec3]:
         for index in (a, b, c):
             totals[index] += normal
     return [n.normalized() if n.length() else Vec3(0, 1, 0) for n in totals]
+
+
+def surface_mesh(xs: list[float], zs: list[float], point, is_hidden=lambda corners: False) -> Mesh:
+    """Build a sheet of triangles; point(x, z) returns the height, normal and color there.
+
+    is_hidden(colors of four corners) says which squares to leave out.
+    """
+    vertices, normals, colors, triangles = [], [], [], []
+    for z in zs:
+        for x in xs:
+            height, normal, tint = point(x, z)
+            vertices.append(Vec3(x, height, z))
+            normals.append(normal)
+            colors.append(tint)
+    row = len(xs)
+    for i in range(len(zs) - 1):
+        for j in range(row - 1):
+            a = i * row + j
+            if is_hidden([colors[a], colors[a + 1], colors[a + row], colors[a + row + 1]]):
+                continue
+            triangles += [a, a + row, a + 1, a + 1, a + row, a + row + 1]
+    return Mesh(vertices=vertices, triangles=triangles, normals=normals, colors=colors)

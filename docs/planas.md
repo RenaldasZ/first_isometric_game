@@ -65,7 +65,9 @@ Po kiekvieno žingsnio žaidimas veikia, ir jį galima išbandyti.
       - [x] **Vakaras ir naktis.** Po pokalbio apie antkaklį per 45 sekundes nusileidžia saulė ir pateka mėnulis.
             Šviečia laužas ir namelio langas, skraido jonvabaliai, girdėti tikri lauko svirpliai ir apuokėlis.
             Naktį mato tik tas žaidėjas, kuris iki jos priėjo: kitiems tuo metu tebėra diena.
-      - [ ] **Banga.** Jūra atsitraukia, pakyla ir užlieja krantą.
+      - [x] **Banga.** Kai kurį laiką tamsu ir ramu, viskas nutyla, jūra atsitraukia, o tada banga užlieja krantą
+            beveik iki laužo. Balsas iš bangų: „Dar vienas.“ Tada vanduo pamažu atslūgsta.
+            Kol nėra skyriaus pabaigos, banga pasikartoja kaskart prisijungus.
       - [ ] **Skyriaus pabaiga.** Banga nuneša žaidėją.
 
 ## Ką dar reikia sutarti

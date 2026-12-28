@@ -141,6 +141,9 @@ CYCLOPS_FALLS: Conversation = (
     (CYCLOPS, "(nebeatsako)"),
 )
 
+# The wave stops by the campfire. Nobody is there, only the water.
+SEA_SPEAKS: Conversation = (("Balsas iš bangų", "Dar vienas."),)
+
 # When the player comes back without food.
 AITHRA_FOOD: Conversation = (
     (AITHRA, "Tuščiomis keliauji? Imk duonos ir sūrio."),

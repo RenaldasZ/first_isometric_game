@@ -1,15 +1,15 @@
 import random
 from math import cos, radians, sin
 
-from panda3d.core import TransparencyAttrib
-from ursina import Entity, Mesh, Vec3, color
+from ursina import Entity, Vec3, color
 
 from client.world.grass import Grass
 from client.world.light import SUN_VIEW
-from client.world.meshes import MeshBuilder
+from client.world.meshes import MeshBuilder, surface_mesh
 from client.world.pieces import add_rock
 from client.world.plants import Plants
-from client.world.shaders import stone_shader, terrain_shader, water_shader
+from client.world.sea import Sea
+from client.world.shaders import stone_shader, terrain_shader
 from client.world.shapes import lathe
 from client.world.terrain import (
     BEACH, WATER_LEVEL, distance_outside_map, grassiness, ground_height,
@@ -17,28 +17,6 @@ from client.world.terrain import (
 from shared.world import GRID_HEIGHT, GRID_WIDTH
 
 DETAIL = 0.5  # distance between ground points, in tiles
-
-
-def _surface_mesh(xs: list[float], zs: list[float], point, is_hidden=lambda corners: False) -> Mesh:
-    """Build a sheet of triangles; point(x, z) returns the height, normal and color there.
-
-    is_hidden(colors of four corners) says which squares to leave out.
-    """
-    vertices, normals, colors, triangles = [], [], [], []
-    for z in zs:
-        for x in xs:
-            height, normal, tint = point(x, z)
-            vertices.append(Vec3(x, height, z))
-            normals.append(normal)
-            colors.append(tint)
-    row = len(xs)
-    for i in range(len(zs) - 1):
-        for j in range(row - 1):
-            a = i * row + j
-            if is_hidden([colors[a], colors[a + 1], colors[a + row], colors[a + row + 1]]):
-                continue
-            triangles += [a, a + row, a + 1, a + 1, a + row, a + row + 1]
-    return Mesh(vertices=vertices, triangles=triangles, normals=normals, colors=colors)
 
 
 def _axis(length: int, step: float) -> list[float]:
@@ -53,7 +31,7 @@ class Island(Entity):
         super().__init__()
         self.random = random.Random(7)  # the same island for every player
         self._add_ground()
-        self._add_sea()
+        self.sea = Sea(self, _axis(GRID_WIDTH, DETAIL), [-z for z in _axis(GRID_HEIGHT, DETAIL)])
         Grass(self)
         Plants(self)
         self._add_rocks()
@@ -72,32 +50,11 @@ class Island(Entity):
 
         ground = Entity(
             parent=self, shader=terrain_shader,
-            model=_surface_mesh(
+            model=surface_mesh(
                 _axis(GRID_WIDTH, DETAIL), [-z for z in _axis(GRID_HEIGHT, DETAIL)], point
             ),
         )
         ground.hide(SUN_VIEW)  # shadows fall on it, but it has none of its own
-
-    def _add_sea(self) -> None:
-        def point(x: float, z: float):
-            depth = min(max((WATER_LEVEL - ground_height(x, z)) / 1.6, 0), 1)
-            open_sea = min(max((distance_outside_map(x, z) - 5) / (BEACH - 5), 0), 1)
-            depth = max(depth, open_sea)
-            return WATER_LEVEL, Vec3(0, 1, 0), color.rgba(depth, 0, 0, 1)
-
-        def reach_horizon(axis: list[float]) -> list[float]:
-            return [-150, *axis, axis[-1] + 150]
-
-        sea = Entity(
-            parent=self, shader=water_shader,
-            model=_surface_mesh(
-                reach_horizon(_axis(GRID_WIDTH, DETAIL)),
-                [-z for z in reach_horizon(_axis(GRID_HEIGHT, DETAIL))], point,
-                is_hidden=lambda corners: all(tint.r == 0 for tint in corners),  # under the land
-            ),
-        )
-        sea.setTransparency(TransparencyAttrib.MAlpha)
-        sea.hide(SUN_VIEW)
 
     def _beach_spot(self, nearest: float, farthest: float) -> tuple[float, float]:
         """A random place on the coast, outside the area where players walk."""

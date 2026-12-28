@@ -111,6 +111,7 @@ client/
 │   ├── hay.py              # loose hay that becomes neat stacks
 │   ├── pieces.py           # sticks, boxes, stones and jars to build things from
 │   ├── island.py           # ground, sea, rocks and ruins
+│   ├── sea.py              # the water around the island, also in a flood
 │   ├── terrain.py          # how high and how grassy the land is at every place
 │   ├── grass.py            # blades of grass
 │   ├── plants.py           # bushes, cypresses, flowers, leaves
@@ -141,6 +142,7 @@ client/
 │   ├── heavy_stone.py      # the stone in the west: too heavy at first, later it turns over
 │   ├── inscription.py      # the words of Theseus under the stone
 │   ├── collar.py           # what the player finds on the beaten leader of the boars
+│   ├── flood.py            # the sea goes silent, and a wave comes at the end of the story
 │   └── hay_work.py         # which hay the player rakes
 └── ui/
     ├── character_panel.py  # what the two windows below have in common

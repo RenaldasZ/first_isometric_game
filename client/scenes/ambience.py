@@ -20,19 +20,22 @@ class Ambience:
     def __init__(self) -> None:
         self.next_bird_in = 5.0
 
-    def refresh(self, place: Vec3, storm: float, night: float) -> None:
-        """place: what the camera looks at. storm: its strength, night: how dark it is, both from 0 to 1."""
+    def refresh(self, place: Vec3, storm: float, night: float, hush: float) -> None:
+        """place: what the camera looks at. storm: its strength, night: how dark it is, hush: before the big wave.
+
+        The last three go from 0 to 1.
+        """
         x, y = place.x, -place.z
         from_shore = max(min(x, GRID_WIDTH - x, y, GRID_HEIGHT - y), 0) / (min(GRID_WIDTH, GRID_HEIGHT) / 2)
-        sounds.keep_playing("waves", INLAND_WAVES + (1 - INLAND_WAVES) * (1 - from_shore) ** 2)
+        sounds.keep_playing("waves", (INLAND_WAVES + (1 - INLAND_WAVES) * (1 - from_shore) ** 2) * (1 - hush))
         fire = to_3d(*FIRE_TILE)
         sounds.keep_playing("fire", max(1 - distance((place.x, place.z), (fire.x, fire.z)) / FIRE_HEARD, 0) ** 1.5)
         sounds.keep_playing("storm", storm)
-        sounds.keep_playing("night", max(night * 2 - 1, 0) * (1 - storm) * from_shore ** 0.5)  # they sit in the grass
+        sounds.keep_playing("night", max(night * 2 - 1, 0) * (1 - storm) * (1 - hush) * from_shore ** 0.5)  # they sit in the grass
 
         self.next_bird_in -= time.dt
         if self.next_bird_in <= 0:
             self.next_bird_in = random.uniform(*(OWL_PAUSE if night > GULLS_SLEEP else GULLS_PAUSE))
             bird = "gulls" if night < GULLS_SLEEP else "owl" if night > OWL_WAKES else None
-            if bird and storm < BIRDS_HIDE:
+            if bird and storm < BIRDS_HIDE and not hush:
                 sounds.play(bird, loudness=random.uniform(0.4, 1.0))
