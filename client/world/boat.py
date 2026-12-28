@@ -1,6 +1,6 @@
 from math import cos, pi, sin
 
-from ursina import Entity, Vec3
+from ursina import Entity, Vec3, clamp, time
 
 from client.world.meshes import MeshBuilder
 from client.world.pieces import RgbColor, add_box, add_sheet, add_stick
@@ -9,6 +9,9 @@ from client.world.shapes import ball, lit_shape
 from shared.world import BOAT
 
 LENGTH, WIDTH, DEPTH = 3.6, 1.25, 0.55
+LIES_AT = -0.02  # height
+DRAFT = 0.12  # tiles of the boat that are under water when it floats
+FLOAT_SPEED = 1.6  # tiles per second up or down
 OLD_WOOD = (0.62, 0.54, 0.45)
 PAINT = (0.26, 0.46, 0.60)
 
@@ -23,7 +26,7 @@ class Boat(Entity):
     def __init__(self) -> None:
         x, y, width, height = BOAT
         super().__init__(
-            position=(x + width / 2, -0.07, -(y + height / 2) + 0.35), rotation=(0, 172, 11)
+            position=(x + width / 2, LIES_AT, -(y + height / 2) + 0.35), rotation=(0, 172, 11)
         )
         wood = MeshBuilder()
         for is_inside in (False, True):
@@ -50,6 +53,15 @@ class Boat(Entity):
             spot = self._hull(0.86, side)
             eye = lit_shape(hull, ball(), "#efe8d8", spot, (0.05, 0.17, 0.12))
             lit_shape(eye, ball(), "#18242e", (0.32 if spot.x > 0 else -0.32, 0.05, 0), (0.6, 0.45, 0.55))
+
+    def refresh(self, water: float) -> None:
+        """water: its height here. A flood lifts the boat and rocks it."""
+        change = time.dt * FLOAT_SPEED
+        self.y += clamp(max(water - DRAFT, LIES_AT) - self.y, -change, change)
+        lifted = min((self.y - LIES_AT) * 4, 1)
+        now = time.monotonic()
+        self.rotation_z = 11 * (1 - lifted) + 5 * lifted * sin(now * 1.3)
+        self.rotation_x = 4 * lifted * sin(now * 0.9 + 1)
 
     @staticmethod
     def _hull(t: float, around: float, shrink: float = 0.0) -> Vec3:

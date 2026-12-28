@@ -30,6 +30,7 @@ class CharacterPanel(Entity):
         self.page: Entity | None = None
         self.preview: Character | None = None
         self.shown_profile: Profile | None = None
+        self.turns = 0  # how many times the player turned the preview by a quarter
 
         Entity(parent=self, model="quad", color=PANEL_COLOR, scale=PANEL_SIZE, z=1)
         self.error = Text(
@@ -66,12 +67,14 @@ class CharacterPanel(Entity):
         if profile == self.shown_profile:
             return
         self.shown_profile = profile
-        looks_toward = (1, 1)  # at the camera
         if self.preview:
-            looks_toward = self.preview.unit.looks_toward
             self.preview.remove()
         unit = Unit(SPAWN_TILE, profile=profile, weapon=weapon)
-        unit.looks_toward = looks_toward
+        # At the camera, but a little aside with blades, which cannot be seen from the front.
+        x, y = (1, 0.1) if weapon in ("axe", "swords") else (1, 1)
+        for _ in range(self.turns):
+            x, y = -y, x
+        unit.looks_toward = (x, y)
         self.preview = Character(unit, LOCAL_PLAYER_COLOR)
         if self.preview.name_tag:  # not needed, the panel shows the name
             self.preview.name_tag.remove()
@@ -82,6 +85,7 @@ class CharacterPanel(Entity):
         self.error.text = text
 
     def _turn(self) -> None:
+        self.turns += 1
         x, y = self.preview.unit.looks_toward
         self.preview.unit.looks_toward = (-y, x)  # a quarter of a circle
 

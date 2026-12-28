@@ -1,8 +1,10 @@
 import random
 from math import floor, pi, sin
 
-from ursina import Entity, Vec3, clamp, time
+from ursina import Entity, Vec3, clamp, color, time
 
+from client.world.cleanup import set_enabled
+from client.world.light import SUN_VIEW
 from client.world.meshes import MeshBuilder
 from client.world.pieces import CLAY, RgbColor, add_box, add_jar, add_rock, add_sheet, add_stick
 from client.world.shaders import stone_shader, wood_shader
@@ -19,6 +21,7 @@ WIDTH, DEPTH = 3.4, 3.0
 WALL = 2.0  # height
 RIDGE = 2.95  # height of the roof's top
 OVERHANG = 0.24
+WINDOW = (0.90, 1.22)  # its middle: to the right and up
 TILE_WIDTH, TILE_ROWS = 0.17, 10
 
 
@@ -43,9 +46,14 @@ class House(Entity):
             Entity(parent=self, model=wood.build(), shader=wood_shader, double_sided=True),
         ]
         self.parts[1].set_shader_input("grain_size", 0.6)
+        x, y = WINDOW
+        self.window = Entity(  # the light of a lamp inside
+            parent=self, model="quad", position=(x, y, -DEPTH / 2 - 0.068), scale=(0.41, 0.47), enabled=False,
+        )
+        self.window.hide(SUN_VIEW)
 
-    def refresh(self, player_position: tuple[float, float] | None) -> None:
-        """Turn see-through when the house would hide the local player."""
+    def refresh(self, player_position: tuple[float, float] | None, lamps: float) -> None:
+        """Turn see-through when the house would hide the local player. lamps: how bright the window is."""
         hides_player = player_position is not None and is_hidden_behind(
             self.middle_tile, player_position, half_width=3.2, nearest=0.8, farthest=8.0
         )
@@ -55,6 +63,9 @@ class House(Entity):
             self.opacity += clamp(wanted - self.opacity, -change, change)
             for part in self.parts:
                 part.alpha = self.opacity
+        set_enabled(self.window, lamps > 0)
+        if self.window.enabled:
+            self.window.color = color.rgba(1.0, 0.68, 0.28, lamps * self.opacity)
 
     def _add_walls(self, mesh: MeshBuilder) -> None:
         def tint(u: float, v: float) -> RgbColor:
@@ -139,7 +150,7 @@ class House(Entity):
         add_box(mesh, Vec3(-0.45, 1.74, front - 0.01), Vec3(1.10, 0.13, 0.15), dark)
 
         # The window: a dark opening between two open shutters.
-        add_box(mesh, Vec3(0.90, 1.22, front + 0.01), Vec3(0.42, 0.48, 0.05), (0.13, 0.10, 0.08))
+        add_box(mesh, Vec3(*WINDOW, front + 0.01), Vec3(0.42, 0.48, 0.05), (0.13, 0.10, 0.08))
         for x in (0.57, 1.23):
             add_box(mesh, Vec3(x, 1.22, front - 0.02), Vec3(0.22, 0.52, 0.04), (0.36, 0.52, 0.58))
         for y in (0.94, 1.50):

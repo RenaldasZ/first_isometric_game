@@ -45,6 +45,17 @@ def prepare_bodies() -> None:
         put_away(take_body(look), look)
 
 
+def show_moment(body: Actor, animation: str, seconds: float) -> None:
+    """Move the body to this moment of an animation, at its normal speed.
+
+    An animation that plays by itself goes on a little when it is drawn. In a quick blow that is enough
+    for the weapon to fly behind the hands.
+    """
+    control = body.getAnimControl(animation)
+    control.pose(min(seconds * control.getFrameRate(), control.getNumFrames() - 1))
+    body.update(force=True)
+
+
 def put_away(body: Actor, look: Look) -> None:
     body.stop()
     for animation in body.getAnimNames():

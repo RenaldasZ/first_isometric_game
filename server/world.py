@@ -6,13 +6,14 @@ from dataclasses import dataclass, field, replace
 from pydantic import BaseModel
 
 from server.messages import (
-    ArmedEvent, AttackEvent, BlowEvent, ChargeEvent, DazeEvent, GoreEvent, HeaveEvent, HpEvent, HuntEvent,
-    LeaveEvent, LevelEvent, LiftEvent, MoveEvent, PickEvent, RakeEvent, RoarEvent, ScrapeEvent, SlamEvent, SpawnEvent, UnitInfo,
+    ArmedEvent, AttackEvent, BlowEvent, CallEvent, ChargeEvent, DazeEvent, GoreEvent, HeaveEvent, HpEvent, HuntEvent,
+    LeaveEvent, LevelEvent, LiftEvent, MoveEvent, PickEvent, RakeEvent, RoarEvent, ScrapeEvent, SlamEvent, SpawnEvent,
+    StrengthEvent, UnitInfo,
 )
 from shared.levels import PILE_XP, VEGETABLE_XP, level_of
 from shared.profile import Profile
 from shared.quests import (
-    BLOW_TIME, FOOD_HEALING, HEAVE_TIME, LIFT_TIME, PICK_TIME, STROKE_TIME, Quest, can_reach_pile, can_reach_shell,
+    FOOD_HEALING, HEAVE_TIME, LIFT_TIME, PICK_TIME, STROKE_TIME, Quest, blow_time, can_reach_pile, can_reach_shell,
     can_reach_stone, can_take_pitchfork, can_talk, picking_place, weapon_of,
 )
 from shared.units import (
@@ -203,6 +204,17 @@ class World:
     def daze(self, unit: Unit) -> None:
         self.events.append(DazeEvent(id=unit.id, position=unit.position))
 
+    def call(self, unit: Unit) -> None:
+        self.events.append(CallEvent(id=unit.id))
+
+    def strengthen(self, unit: Unit, extra_hp: int) -> None:
+        """The same part of its HP is left as before."""
+        part = unit.hp / unit.stats.max_hp
+        unit.extra_hp = extra_hp
+        unit.learn_strength()
+        unit.hp = max(1, round(unit.stats.max_hp * part))
+        self.events.append(StrengthEvent(id=unit.id, hp=unit.hp, max_hp=unit.stats.max_hp))
+
     def foes_of(self, enemy: Unit) -> list[Unit]:
         """Those he came for, and those who have hit him. Others can work in peace."""
         return [
@@ -267,7 +279,7 @@ class World:
             or not can_reach_shell(unit.position)
         ):
             return False
-        unit.keep_hands_busy(now, BLOW_TIME)
+        unit.keep_hands_busy(now, blow_time(unit.weapon))
         self.events.append(BlowEvent(id=unit.id))
         return True
 
@@ -289,6 +301,15 @@ class World:
             unit.keep_hands_busy(now, HEAVE_TIME)
             unit.quest = unit.quest.after_heaving()
             self.events.append(HeaveEvent(id=unit.id))
+        return True
+
+    def drift(self, unit: Unit) -> bool:
+        """The wave of the last night carries the player away and leaves them on the shore, healthy."""
+        quest = unit.quest.after_the_wave()
+        if quest == unit.quest:
+            return False
+        unit.quest = quest
+        self._appear(unit)
         return True
 
     def rake(self, unit: Unit, pile: int, now: float) -> bool:

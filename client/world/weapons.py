@@ -1,9 +1,11 @@
 """Weapons. Each one stands upright, with the place where the hand holds it at height 0."""
+from math import pi, sin
+
 from ursina import Entity, Vec3, color
 
 from client.config import GOLD_COLOR
 from client.world.meshes import MeshBuilder
-from client.world.pieces import add_stick
+from client.world.pieces import add_sheet, add_stick
 from client.world.shaders import plain_shader, wood_shader
 from client.world.shapes import lathe, lit_shape
 
@@ -22,6 +24,81 @@ def make_trident(parent: Entity) -> Entity:
     trident.set_shader_input("shine", 0.5)
     trident.double_sided = True
     return trident
+
+
+AXE_HEAD, BLADE_LENGTH = 0.50, 0.20  # tiles: from the hand to the middle of the blades, and from the shaft to an edge
+BRONZE, SHARP = (0.86, 0.60, 0.27), (1.0, 0.88, 0.62)
+
+
+def make_axe(parent: Entity) -> Entity:
+    """A long axe with two blades, as on the walls of the palace in Crete.
+
+    Its first child turns around the shaft, so that a blade goes first: see _turn_blades in character.py.
+    """
+    axe = Entity(parent=parent)
+    turning = Entity(parent=axe)
+
+    shaft = MeshBuilder()
+    wood = (0.50, 0.36, 0.25)
+    add_stick(shaft, [Vec3(0, -0.80, 0), Vec3(0, 0, 0), Vec3(0, AXE_HEAD + 0.10, 0)], [0.020, 0.019, 0.017], wood)
+    handle = Entity(parent=turning, model=shaft.build(), shader=wood_shader, double_sided=True)
+    handle.set_shader_input("grain_size", 0.25)
+
+    metal = MeshBuilder()
+    for way in (-1, 1):
+        for side in (-1, 1):
+            add_sheet(
+                metal, lambda u, v, way=way, side=side: _blade_point(u, v * 2 - 1, way, side), 14, 14, Vec3(side, 0, 0),
+                lambda u, v: SHARP if u > 0.86 else BRONZE,
+            )
+    for bottom, top, radius in ((-0.075, 0.075, 0.030), (-0.090, -0.070, 0.036), (0.070, 0.090, 0.036)):
+        add_stick(
+            metal, [Vec3(0, AXE_HEAD + bottom, 0), Vec3(0, AXE_HEAD + top, 0)], [radius, radius], BRONZE, sides=14
+        )
+    for height in (-0.80, -0.44, -0.10):  # rings, so the wood does not split
+        add_stick(metal, [Vec3(0, height, 0), Vec3(0, height + 0.025, 0)], [0.023, 0.023], BRONZE, sides=12)
+    head = Entity(parent=turning, model=metal.build(), shader=plain_shader, color=color.white, double_sided=True)
+    head.set_shader_input("shine", 0.55)
+    return axe
+
+
+SWORD_GUARD, SWORD_LENGTH = 0.062, 0.56  # tiles: from the hand to the blade, and of the blade
+
+
+def make_sword(parent: Entity) -> Entity:
+    """A short bronze sword. Its blade is wider near the end, like a leaf or a feather."""
+    metal = MeshBuilder()
+    for side in (-1, 1):
+        add_sheet(
+            metal, lambda u, v, side=side: _leaf_point(u, v * 2 - 1, side), 18, 8, Vec3(side, 0, 0),
+            lambda u, v: SHARP if abs(v * 2 - 1) > 0.7 else BRONZE,
+        )
+    add_stick(metal, [Vec3(0, SWORD_GUARD, -0.062), Vec3(0, SWORD_GUARD, 0.062)], [0.013, 0.013], BRONZE, sides=10)
+    add_stick(metal, [Vec3(0, -0.085, 0), Vec3(0, -0.058, 0)], [0.022, 0.024], BRONZE, sides=12)
+    leather = (0.24, 0.14, 0.08)
+    add_stick(metal, [Vec3(0, -0.06, 0), Vec3(0, 0, 0), Vec3(0, SWORD_GUARD, 0)], [0.015, 0.018, 0.015], leather, sides=10)
+    sword = Entity(parent=parent, model=metal.build(), shader=plain_shader, color=color.white, double_sided=True)
+    sword.set_shader_input("shine", 0.55)
+    return sword
+
+
+def _leaf_point(along: float, across: float, side: int) -> Vec3:
+    """along: 0 = at the guard, 1 = the point. across: from one edge, -1, to the other one, 1."""
+    along = min(max(along, 0.0), 1.0)
+    half_width = 0.027 + 0.012 * sin(pi * min(along / 0.62, 1) - pi / 2) if along < 0.62 else 0.039 * (
+        1 - ((along - 0.62) / 0.38) ** 2.2
+    )
+    thickness = 0.009 * (1 - across * across) * (1 - along ** 4) + 0.0005
+    return Vec3(side * thickness, SWORD_GUARD + SWORD_LENGTH * along, across * half_width)
+
+
+def _blade_point(along: float, up: float, way: int, side: int) -> Vec3:
+    """along: 0 = at the shaft, 1 = the edge. up: -1 = the lower corner, 1 = the upper one."""
+    along = min(max(along, 0.0), 1.0)
+    half_height = 0.050 + 0.115 * along ** 2.2
+    length = BLADE_LENGTH * along * (1 - 0.22 * up * up * along)  # the edge is round
+    thickness = 0.020 * (1 - along) ** 0.7 + 0.001
+    return Vec3(side * thickness * (1 - 0.3 * up * up), AXE_HEAD + up * half_height, way * (0.015 + length))
 
 
 def make_pitchfork(parent: Entity) -> Entity:

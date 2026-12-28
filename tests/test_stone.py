@@ -8,10 +8,15 @@ from server.messages import HeaveEvent, LiftEvent
 from server.world import World
 from shared.profile import Profile
 from shared.levels import xp_for
-from shared.quests import HEAVE_TIME, LIFT_LEVEL, LIFT_TIME, Quest
-from shared.units import GIFTS, WEAPON_BONUSES, stats_of
+from shared.quests import HEAVE_TIME, LIFT_LEVEL, LIFT_TIME, Quest, blow_time
+from shared.units import GIFTS, WEAPON_BONUSES, Stats, stats_of
 from shared.world import AITHRA_TILE, BLOCKED_TILES, FREE_TILES, HEAVE_TILE, SPAWN_TILE, STONE, tiles_of
 from shared.pathfinding import find_path
+
+
+def per_second(stats: Stats) -> float:
+    """Damage, when every blow hits."""
+    return sum(stats.damage) / 2 / stats.attack_pause
 
 
 class StoneTest(unittest.TestCase):
@@ -96,9 +101,37 @@ class StoneTest(unittest.TestCase):
         for keepsake, weapon in GIFTS.items():
             self.assertIn(weapon, WEAPON_BONUSES)
             profile = Profile("Ona", keepsake=keepsake)
-            self.assertGreater(
-                stats_of("player", profile, 4, weapon).damage, stats_of("player", profile, 4, "pitchfork").damage
-            )
+            gift, fork = (stats_of("player", profile, 4, w) for w in (weapon, "pitchfork"))
+            self.assertGreater(per_second(gift), per_second(fork) * 1.1)
+        self.assertEqual(len(set(GIFTS.values())), 3)  # everyone gets something else
+
+    def test_the_axe_is_slow_but_strong(self) -> None:
+        profile = Profile("Jonas", keepsake="anchor")
+        axe, trident = (stats_of("player", profile, 4, weapon) for weapon in ("axe", "trident"))
+        self.assertEqual((axe.damage, axe.attack_pause, axe.reach), ((46, 62), 1.5, 2.0))
+        self.assertGreater(axe.damage[0], trident.damage[1] * 1.5)
+        self.assertGreater(axe.attack_pause, trident.attack_pause * 1.5)
+
+    def test_the_swords_are_quick_but_short(self) -> None:
+        profile = Profile("Ona", keepsake="feather")
+        swords, trident = (stats_of("player", profile, 4, weapon) for weapon in ("swords", "trident"))
+        self.assertEqual((swords.damage, swords.attack_pause, swords.reach), ((14, 20), 0.45, 1.5))
+        self.assertLess(swords.reach, trident.reach)
+
+    def test_blowing_takes_longer_with_a_sword_in_each_hand(self) -> None:
+        self.assertEqual(blow_time("trident"), blow_time(None))
+        self.assertGreater(blow_time("swords"), blow_time("trident") + 1)
+
+    def test_nobody_chooses_a_much_worse_keepsake(self) -> None:
+        strengths = [per_second(stats_of("player", Profile("Ona", keepsake=k), 4, w)) for k, w in GIFTS.items()]
+        self.assertLess(max(strengths) / min(strengths), 1.25)
+
+    def test_the_anchor_gives_the_axe(self) -> None:
+        self.player.profile = Profile("Jonas", keepsake="anchor")
+        self.grow()
+        self.world.heave(self.player, 100)
+        self.assertEqual(self.player.weapon, "axe")
+        self.assertEqual(self.player.stats.attack_pause, 1.5)
 
     def test_others_see_the_new_weapon(self) -> None:
         state = GameState()
@@ -111,13 +144,13 @@ class StoneTest(unittest.TestCase):
         self.assertEqual(unit.stats.damage, (24, 30))
 
     def test_the_shell_and_the_pitchfork_are_not_lost(self) -> None:
-        for stage in ("told", "tried", "growing", "lifted", "gifted"):
+        for stage in ("told", "tried", "growing", "lifted", "gifted", "proved", "warned", "returned"):
             self.assertTrue(Quest(stage).can_call_cyclops and Quest(stage).has_pitchfork, stage)
 
     def test_every_stage_has_words(self) -> None:
-        for stage in ("told", "tried", "lifted"):
+        for stage in ("told", "tried", "lifted", "gifted", "proved"):
             self.assertIn(stage, AITHRA_TASK)
-        for stage in ("told", "tried", "growing", "lifted", "gifted"):
+        for stage in ("told", "tried", "growing", "lifted", "gifted", "proved", "warned", "returned"):
             self.assertTrue(task_text(Quest(stage), 3, False, False) and task_title(Quest(stage), False))
             self.assertIn("ciklopą", task_text(Quest(stage), 3, True, True))
 

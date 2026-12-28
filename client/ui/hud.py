@@ -3,7 +3,7 @@ from ursina import Entity, Text, Vec3, camera, color, time, window
 from client.config import ENEMY_COLOR, GOLD_COLOR, HP_COLOR
 from client.core.state import GameState
 from client.core.unit import Unit
-from client.story.conversations import CYCLOPS
+from client.story.conversations import BOAR_LEADER, CYCLOPS
 from client.story.tasks import task_text, task_title
 from client.ui.lettering import TITLE_FONT, shrink_to_fit
 from client.world.cleanup import set_enabled
@@ -15,6 +15,7 @@ XP_BAR_HEIGHT = 0.009
 LEVEL_MESSAGE_TIME = 4.0  # seconds
 TASK_SIZE = (0.50, 0.085)
 BOSS_BAR_SIZE = (0.62, 0.022)
+BOSS_NAMES = {"cyclops": CYCLOPS, "boar_leader": BOAR_LEADER}
 WOUND_SPEED = 0.3  # how fast the pale part of that bar follows the red one, screen heights per second
 HELP = (
     "WASD: eiti     Pelė: eiti, pulti, kalbėtis     Tarpas: pulti     "
@@ -70,7 +71,7 @@ class Hud(Entity):
         self._set(self._hint, hint, self._hint_back)
         set_enabled(self._life, not is_talking)  # the conversation needs this place
         set_enabled(self._food, state.quest.has_food and not is_talking)
-        self._show_boss(None if is_talking else state.foe)
+        self._show_boss(None if is_talking else state.strong_foe)
         task = task_text(quest, state.player.level if state.player else 1, state.boss is not None, state.is_hunted)
         self._set(self._task_title, task_title(quest, state.is_hunted))
         self._set(self._task, task)
@@ -138,12 +139,13 @@ class Hud(Entity):
                           position=(-width / 2, 0, z), scale=BOSS_BAR_SIZE)
 
         self._boss_wound, self._boss_fill = fill("#f0d9b0", 0), fill(ENEMY_COLOR, -0.1)
-        Text(CYCLOPS, parent=boss, origin=(0, 0), position=(0, 0.034, -0.2), scale=1.25, font=TITLE_FONT)
+        self._boss_name = Text("", parent=boss, origin=(0, 0), position=(0, 0.034, -0.2), scale=1.25, font=TITLE_FONT)
         return boss
 
     def _show_boss(self, unit: Unit | None) -> None:
         set_enabled(self._boss, unit is not None)
         if unit:
+            self._set(self._boss_name, BOSS_NAMES[unit.kind])
             width = BOSS_BAR_SIZE[0] * unit.hp / unit.stats.max_hp
             self._boss_fill.scale_x = width
             slower = self._boss_wound.scale_x - WOUND_SPEED * time.dt

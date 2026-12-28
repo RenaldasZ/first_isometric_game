@@ -12,7 +12,7 @@ from server.herd import Herd
 from server.invasion import Invasion
 from server.messages import (
     AttackRequest, BlowRequest, CharacterInfo, CharactersEvent, CreateRequest, DeleteRequest,
-    EatRequest, HeaveRequest, HelloRequest, InitEvent, MoveEvent, MoveRequest, PickRequest, PlayRequest, ProgressEvent,
+    DriftRequest, EatRequest, HeaveRequest, HelloRequest, InitEvent, MoveEvent, MoveRequest, PickRequest, PlayRequest, ProgressEvent,
     RakeRequest, RefusedEvent, Request, TakeRequest, TalkRequest,
 )
 from server.storage import NameTaken, SavedCharacter, Storage, TooManyCharacters
@@ -158,6 +158,9 @@ class Game:
                     self._save_progress(connection, unit)
             case HeaveRequest():
                 if self.world.heave(unit, time.monotonic()):
+                    self._save_progress(connection, unit)
+            case DriftRequest():
+                if self.world.drift(unit):
                     self._save_progress(connection, unit)
             case BlowRequest():
                 if self.invasion:

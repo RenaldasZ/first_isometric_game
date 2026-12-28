@@ -93,6 +93,8 @@ def add_sheet(
             vertices.append(point(u, v))
             slope_u, slope_v = point(u + e, v) - point(u - e, v), point(u, v + e) - point(u, v - e)
             normal = slope_u.cross(slope_v).normalized()
+            if not normal.length():  # at a sharp point there is no surface to measure
+                normal = outward
             normals.append(normal if normal.dot(outward) >= 0 else -normal)
             colors.append(color.rgba(*tint(u, v), 1))
     width = columns + 1

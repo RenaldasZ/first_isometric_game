@@ -61,6 +61,8 @@ class Poser:
         self.fists: dict[str, Quaternion] = {}  # the fingers around a shaft
         self._last_turns: dict[str, Quaternion] = {}
         self._thumb_ways: dict[str, int] = {}
+        # A handle may lie across the palm at a slant, and then the wrist does not have to bend so much. In degrees.
+        self.shaft_slants = self.sword_slants = 0.0
         self._add_grips()
 
     def bone(self, name: str):
@@ -129,8 +131,11 @@ class Poser:
         start = f"mixamorig:{side}Hand"
         return [b for b in self.bones if b.name.startswith(start) and b.name[-1].isdigit()]
 
-    def _close_hand(self, side: str, shaft: Vector, amount: float = 1.0) -> None:
-        """Bend the fingers around a shaft in the palm. amount: 0 = relaxed, 1 = they touch it."""
+    def _close_hand(self, side: str, shaft: Vector, amount: float = 1.0, slanting: bool = False) -> None:
+        """Bend the fingers around a shaft in the palm. amount: 0 = relaxed, 1 = they touch it.
+
+        slanting: the shaft was moved by _press_into_palm, so it is behind some of the fingers.
+        """
         for b in self._finger_bones(side):
             b.matrix_basis = Matrix.Identity(4)
         update()
@@ -144,6 +149,8 @@ class Poser:
                 # The place on the shaft that is in front of this finger.
                 to_center = grip + shaft * ((start - grip).dot(thumb) / shaft.dot(thumb)) - start
                 x, y = to_center.dot(along), to_center.dot(palm)
+                if slanting and i == 1:
+                    x = max(x, 0)  # the first joint of a finger bends 90 degrees at most
                 # Go past the shaft on its far side, as close to it as possible.
                 angle = asin(min(1.0, radius / to_center.length))
                 x, y = x * cos(angle) + y * sin(angle), y * cos(angle) - x * sin(angle)
@@ -300,10 +307,12 @@ class Poser:
         foot.matrix = Matrix.Translation(foot.head) @ turned.to_4x4()
         update()
 
-    def put_hand(self, side: str, place, stick=None, elbow=None, closed: float = 1.0, thumb: int = 0) -> None:
+    def put_hand(self, side: str, place, stick=None, elbow=None, closed: float = 1.0, thumb: int = 0,
+                 palm_way=None) -> None:
         """Bring the palm to a place. stick is the direction of the shaft that it holds.
 
         thumb: 1 = it points the same way as the stick, -1 = the opposite way, 0 = whatever is nearer.
+        palm_way: where the palm looks. The edge of a blade is always square to it, so this turns the edge.
         """
         if thumb:
             self._thumb_ways[side] = thumb
@@ -315,7 +324,10 @@ class Poser:
             hand.matrix_basis = self.standing[hand.name]
             update()
             if stick:
-                self._turn_wrist(side, Vector(stick).normalized())
+                if palm_way:
+                    self._turn_palm(side, Vector(stick).normalized(), Vector(palm_way))
+                else:
+                    self._turn_wrist(side, Vector(stick).normalized())
             step = target - self.place(palm)
             if step.length < 0.002:
                 break
@@ -324,7 +336,8 @@ class Poser:
         if miss > 0.015:
             print(f"{self.armature.animation_data.action.name}: the {side} hand misses {tuple(target)} by {miss:.3f}")
         if stick:
-            self._close_hand(side, Vector(stick).normalized(), closed)
+            slanting = bool(palm_way and self.sword_slants)
+            self._close_hand(side, Vector(stick).normalized(), closed, slanting)
             self._point_grip(side, Vector(stick).normalized())
 
     def _point_grip(self, side: str, stick: Vector) -> None:
@@ -338,6 +351,9 @@ class Poser:
     def thumb_way(self, side: str) -> Vector:
         """Where a shaft in this hand would point if the wrist did not turn at all."""
         return self._hand_axes(side)[2]
+
+    def palm_way(self, side: str) -> Vector:
+        return self._hand_axes(side)[1]
 
     def _turn_wrist(self, side: str, stick: Vector) -> None:
         """Turn the forearm and bend the wrist, so that the shaft lies across the palm."""
@@ -353,20 +369,55 @@ class Poser:
         self.turn(f"{side}ForeArm", twist * 0.6, arm)
         self.turn(f"{side}Hand", twist * 0.4, arm)
 
+        self._bend_wrist(side, 2, stick, self.shaft_slants)
+
+    def _turn_palm(self, side: str, stick: Vector, palm_way: Vector) -> None:
+        """As _turn_wrist, but the palm looks where it is told, and the shaft may lie across it at a slant."""
+        wanted = (palm_way - stick * palm_way.dot(stick)).normalized()
+        arm = (self.bone(f"{side}Hand").head - self.bone(f"{side}ForeArm").head).normalized()
+        _, palm, _ = self._hand_axes(side)
+        across = (wanted - arm * wanted.dot(arm)).normalized()
+        flat = (palm - arm * palm.dot(arm)).normalized()
+        twist = flat.angle(across) * (1 if flat.cross(across).dot(arm) > 0 else -1) * 180 / pi
+        self.turn(f"{side}ForeArm", twist * 0.6, arm)
+        self.turn(f"{side}Hand", twist * 0.4, arm)
+        self._bend_wrist(side, 1, wanted)  # the palm first, then the thumb along the shaft
+        self._bend_wrist(side, 2, stick, self.sword_slants)
+        if self.sword_slants:
+            self._press_into_palm(side, stick)
+
+    def _press_into_palm(self, side: str, stick: Vector) -> None:
+        """A slanting handle goes away from the first finger. Move it back, so that this finger can bend around it."""
+        grip = self.bone(f"{side}Grip")
+        grip.matrix_basis = self.standing[grip.name]
+        update()
         _, _, thumb = self._hand_axes(side)
-        bend = min(thumb.angle(stick), radians(WRIST_BENDS))
-        axis = thumb.cross(stick)
-        if axis.length > 0.001:
-            self._rotate(f"{side}Hand", Matrix.Rotation(bend, 3, axis.normalized()))
+        reach = (self.bone(f"{side}HandIndex1").head - grip.head).dot(thumb)
+        gap = (stick / stick.dot(thumb) - thumb) * reach
+        grip.matrix = Matrix.Translation(-gap) @ grip.matrix
+        update()
+
+    def _bend_wrist(self, side: str, axis: int, way: Vector, spared: float = 0.0) -> None:
+        """Turn one of _hand_axes toward this way. spared: degrees that the wrist does not have to bend."""
+        now = self._hand_axes(side)[axis]
+        bend = min(max(now.angle(way) - radians(spared), 0), radians(WRIST_BENDS))
+        around = now.cross(way)
+        if bend > 0 and around.length > 0.001:
+            self._rotate(f"{side}Hand", Matrix.Rotation(bend, 3, around.normalized()))
 
     # --- Whole poses ---
 
     def pose(self, hips=(0, 0, 0), yaw=0.0, lean=0.0, twist=0.0, nod=0.0, left_foot=(0, 0, 0),
-             right_foot=(0, 0, 0), left_heel=0.0, right_heel=0.0, left_out=0.0, right_out=0.0) -> None:
-        """The body without the arms. lean bends the back forward, twist turns the chest to the left."""
+             right_foot=(0, 0, 0), left_heel=0.0, right_heel=0.0, left_out=0.0, right_out=0.0, pitch=0.0) -> None:
+        """The body without the arms. lean bends the back forward, twist turns the chest to the left.
+
+        pitch tips the hips forward, and the whole trunk with them.
+        """
         self.stand()
         self.shift_hips(hips)
         self.turn("Hips", yaw, Y)
+        if pitch:
+            self.turn("Hips", pitch, X)
         self.put_foot("Left", left_foot, left_heel, left_out)
         self.put_foot("Right", right_foot, right_heel, right_out)
         for name, share in (("Spine", 0.4), ("Spine1", 0.35), ("Spine2", 0.25)):
@@ -407,7 +458,7 @@ class Poser:
             part = (frame - before) / (after - before) if after > before else 0
             part = part * part * (3 - 2 * part)
             values = {k: _mix(keys[before][k], keys[after][k], part) for k in keys[before]}
-            hands = {k: values.pop(k) for k in ("left", "right", "closed", "tilt", "at_lips", "grips", "gift") if k in values}
+            hands = {k: values.pop(k) for k in ("left", "right", "closed", "tilt", "at_lips", "grips", "gift", "arm", "far", "side", "aim", "apart", "lower") if k in values}
             self.pose(**values)
             hold(hands)
             self.save(frame)

@@ -25,6 +25,7 @@ class Burst:
     life: float  # seconds
     grows: float = 0.0  # how many times bigger a piece gets in a second
     drag: float = 0.0  # how quickly the air stops it
+    glows: bool = False  # is as bright at night as in the day
 
 
 DUST = Burst(80, (0.70, 0.60, 0.44, 0.42), 0.34, (2.0, 7.5), (0.2, 2.2), 0.8, 1.3, grows=1.6, drag=2.2)
@@ -32,8 +33,10 @@ STONES = Burst(40, (0.36, 0.29, 0.20, 1), 0.05, (0.8, 3.6), (3.0, 7.0), 14, 1.0)
 STEP_DUST = Burst(14, (0.70, 0.60, 0.44, 0.30), 0.18, (0.3, 1.2), (0.1, 0.6), 0.4, 0.8, grows=1.5, drag=1.5)
 DRY_DIRT = Burst(16, (0.30, 0.23, 0.15, 1), 0.030, (0.5, 1.8), (0.8, 2.4), 9, 0.6)
 SPLASH = Burst(90, (0.88, 0.96, 1.0, 0.75), 0.035, (0.4, 1.9), (1.6, 4.4), 9, 0.9)
-GLORY = Burst(70, (1.0, 0.80, 0.30, 0.9), 0.030, (0.15, 0.7), (1.0, 3.2), 0.6, 1.5, drag=0.8)
-SPARKS = Burst(22, (1.0, 0.84, 0.45, 1), 0.032, (1.0, 3.4), (0.4, 3.0), 7, 0.45)
+GLORY = Burst(70, (1.0, 0.80, 0.30, 0.9), 0.030, (0.15, 0.7), (1.0, 3.2), 0.6, 1.5, drag=0.8, glows=True)
+SPRAY = Burst(60, (0.88, 0.96, 1.0, 0.45), 0.075, (0.5, 2.6), (1.5, 5.5), 8, 1.1)  # in front of the big wave
+STEAM = Burst(16, (0.80, 0.85, 0.92, 0.10), 0.16, (0.2, 0.9), (0.8, 3.0), -0.3, 1.5, grows=1.8, drag=1.0)
+SPARKS = Burst(22, (1.0, 0.84, 0.45, 1), 0.032, (1.0, 3.4), (0.4, 3.0), 7, 0.45, glows=True)
 
 
 @cache
@@ -66,6 +69,7 @@ class Flying(Entity):
         self.setBin("fixed", 6)
         self.hide(SUN_VIEW)
         self.setShaderInput("piece_color", burst.color)
+        self.setShaderInput("glows", float(burst.glows))
         self.setShaderInput("flight", (burst.gravity, burst.life, burst.grows, burst.drag))
         self.setShaderInput("to_right", camera.right)
         self.setShaderInput("to_up", camera.up)

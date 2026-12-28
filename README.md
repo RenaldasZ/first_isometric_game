@@ -61,7 +61,7 @@ shared/
 ├── profile.py          # a player's name, looks and keepsake, and what may be chosen
 ├── units.py            # strength of players and enemies: HP, speed, damage, keepsake bonuses
 ├── levels.py           # experience: what gives it, and what every level adds
-├── quests.py           # the tasks: vegetables, the pitchfork, hay and the cyclops
+├── quests.py           # the tasks: vegetables, the pitchfork, hay, the cyclops, the stone and the leader of the boars
 └── pathfinding.py      # A* search
 
 server/
@@ -71,7 +71,8 @@ server/
 ├── world.py            # rules: moving, fighting, dying, healing, coming back
 ├── enemy.py            # how the cyclops thinks
 ├── boar.py             # how a boar thinks: graze, scrape the ground, charge
-├── herd.py             # brings the boars and gives the reward for them
+├── boar_leader.py      # what their leader does differently: three charges in a row, calling for help
+├── herd.py             # brings the boars and their leader, and gives the reward for them
 ├── invasion.py         # when he comes from the sea, and who has beaten him
 ├── storage.py          # saves everyone's characters in a file
 ├── messages.py         # message formats
@@ -95,12 +96,15 @@ client/
 │   ├── looks.py            # colors, clothes and sizes of everyone
 │   ├── name_tag.py         # a player's name above the head
 │   ├── cleanup.py          # hides and removes things
-│   ├── weapons.py          # pitchfork, club and trident
+│   ├── weapons.py          # pitchfork, club, trident, axe and one sword
+│   ├── swords.py           # two swords, one for each hand
+│   ├── directions.py       # turning a shaft or a blade toward something
 │   ├── shell.py            # the seashell
 │   ├── boulder.py          # the shape of the heavy stone
 │   ├── health_bar.py       # HP bars and damage numbers
 │   ├── house.py            # Aithra's house, see-through when the player is behind it
 │   ├── campfire.py         # fire with logs to sit on
+│   ├── castaway.py         # the body carried by the wave, and getting up on the shore
 │   ├── garden.py           # vegetable beds and a woven fence
 │   ├── vegetables.py       # single cabbages, onions and turnips, and the basket
 │   ├── boar.py             # the 3D boar: grazing, charging, dizzy
@@ -108,11 +112,13 @@ client/
 │   ├── hay.py              # loose hay that becomes neat stacks
 │   ├── pieces.py           # sticks, boxes, stones and jars to build things from
 │   ├── island.py           # ground, sea, rocks and ruins
+│   ├── sea.py              # the water around the island, also in a flood
 │   ├── terrain.py          # how high and how grassy the land is at every place
 │   ├── grass.py            # blades of grass
 │   ├── plants.py           # bushes, cypresses, flowers, leaves
 │   ├── tree.py             # olive tree in the middle of the map
-│   ├── light.py            # sun and shadows
+│   ├── light.py            # sun, evening, moon and shadows
+│   ├── fireflies.py        # small lights over the grass at night
 │   ├── sounds.py           # plays sounds, quieter from far away
 │   ├── storm.py            # dark light, rain and lightning while a cyclops is here
 │   ├── effects.py          # dust, drops, sparks, rings and a shaking camera
@@ -136,6 +142,8 @@ client/
 │   ├── seashell.py         # the seashell on a stone by the sea, which calls a cyclops
 │   ├── heavy_stone.py      # the stone in the west: too heavy at first, later it turns over
 │   ├── inscription.py      # the words of Theseus under the stone
+│   ├── collar.py           # what the player finds on the beaten leader of the boars
+│   ├── flood.py            # the sea goes silent, and a wave comes at the end of the story
 │   └── hay_work.py         # which hay the player rakes
 └── ui/
     ├── character_panel.py  # what the two windows below have in common
@@ -148,12 +156,13 @@ client/
 
 assets/models/hero.glb      # model of the men and the cyclops, made by tools/convert_hero.py
 assets/models/boar.glb      # the wild boar, made by tools/convert_boar.py
+assets/models/boar_leader.glb  # the leader of the herd, made by the same tool
 assets/models/heroine.glb   # model of the women, made by tools/convert_heroine.py
 assets/models/aithra.glb    # model of Aithra, made by the same script
 assets/textures/            # surfaces, made by tools/make_textures.py
 assets/sounds/              # made by tools/make_sounds.py, mostly from recordings of bigsoundbank.com (CC0)
 assets/fonts/               # Alegreya for reading, Cinzel for names and titles (free, OFL license)
-tools/make_sounds.py        # cuts the recordings; mixes the roar; makes the seashell, the storm and others from nothing
+tools/make_sounds.py        # cuts the recordings; mixes the roar; makes the seashell, the storm, the owl and others from nothing
 tools/convert_hero.py       # Blender script (needs the MPFB extension too): Mixamo FBX -> game model
 tools/new_heads.py          # a head with a real face for the man
 tools/hero_outfit.py        # hair, beards and clothes
@@ -163,6 +172,7 @@ tools/aithra_outfit.py      # Aithra's long dress and veil
 tools/hero_moves.py         # standing, running, working and fighting, the same for both
 tools/convert_boar.py       # makes the boar from "Bristled Wild Boar" by iRahulRajput (Sketchfab, CC BY 4.0)
 tools/boar_body.py          # its smaller body, tusks and bones
+tools/boar_leader.py        # what the leader has: mane, scars, long tusks and a bronze collar
 tools/boar_moves.py         # its walking, running, digging, charging and falling
 tools/hero_death.py         # how everyone falls
 tools/hero_work.py          # raking, picking vegetables and taking the pitchfork, copied from recordings

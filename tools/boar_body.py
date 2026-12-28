@@ -125,19 +125,23 @@ def _draw_fur(fine, body) -> None:
     bpy.data.objects.remove(fine)
 
 
-def add_tusks(body):
-    """Two curved teeth that come out of the lower jaw. The fur picture does not have them."""
+def add_tusks(left: float = 1.0, right: float = 1.0, broken_at: float = 1.0):
+    """Two curved teeth that come out of the lower jaw. The fur picture does not have them.
+
+    left, right: how long they are. broken_at: which part of the right one is left.
+    """
     around, along = 8, 9
     points, faces = [], []
     for side in (1, -1):
         first = len(points)
         root = Vector((0.045 * side, -0.70, -0.01 - FEET)) * SIZE
+        size, end = (left, 1.0) if side == 1 else (right, broken_at)
         for i in range(along):
-            part = i / (along - 1)
+            part = i / (along - 1) * end
             turn = part * 1.9
             # Out of the mouth to the side, then up and a little back.
-            middle = root + Vector((side * (0.018 + 0.075 * sin(turn * 0.8)), -0.02 - 0.03 * sin(turn), 0.115 * part ** 1.3))
-            thick = 0.0155 * (1 - part) ** 0.6 + 0.0008
+            middle = root + size * Vector((side * (0.018 + 0.075 * sin(turn * 0.8)), -0.02 - 0.03 * sin(turn), 0.115 * part ** 1.3))
+            thick = (0.0155 * (1 - part) ** 0.6 + 0.0008) * size
             for k in range(around):
                 angle = 2 * pi * k / around
                 points.append(middle + Vector((cos(angle), sin(angle), 0)) * thick)
@@ -145,6 +149,7 @@ def add_tusks(body):
             for k in range(around):
                 a, b = first + i * around + k, first + i * around + (k + 1) % around
                 faces.append((a, b, b + around, a + around))
+        faces.append(tuple(range(len(points) - around, len(points))))
     mesh = bpy.data.meshes.new("tusks")
     mesh.from_pydata(points, [], faces)
     tusks = bpy.data.objects.new("tusks", mesh)
@@ -159,7 +164,8 @@ def add_tusks(body):
     return tusks
 
 
-def add_bones(body, tusks):
+def add_bones(body, *worn):
+    """worn: the tusks and other things that already know their bone."""
     data = bpy.data.armatures.new("bones")
     armature = bpy.data.objects.new("bones", data)
     bpy.context.collection.objects.link(armature)
@@ -172,7 +178,7 @@ def add_bones(body, tusks):
             bone.parent = data.edit_bones[parent]
     bpy.ops.object.mode_set(mode="OBJECT")
     _give_to_bones(body)
-    for item in (body, tusks):
+    for item in (body, *worn):
         item.parent = armature
         item.modifiers.new("Bones", "ARMATURE").object = armature
     return armature

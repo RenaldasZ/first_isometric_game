@@ -38,6 +38,7 @@ RECORDINGS = {
 LOOPS = {
     "waves": ("1446.mp3", 60.0, 40.0, "", 0.10),
     "fire": ("0988.ogg", 4.0, 26.0, "highpass=80,volume=20dB,alimiter=limit=0.7", 0.07),
+    "night": ("1880.ogg", 248.75, 40.0, "highpass=200,lowpass=6500", 0.06),  # field crickets
 }
 # The voices of the roar: file, start, how many times slower, how loud.
 ROAR_VOICES = (
@@ -372,6 +373,33 @@ def make_storm() -> list[Sound]:
     return [make_loop(channel) for channel in channels]
 
 
+def make_big_water(length: float, layers: tuple, loudness: tuple[tuple[float, float], ...]) -> list[Sound]:
+    """The usual waves, played slower: then they sound big and heavy.
+
+    layers: where in the recording, how many times slower, how loud, and higher than which pitch it is softened.
+    loudness: (second, how loud) of the whole.
+    """
+    channels = [[0.0] * int(length * RATE) for _ in range(2)]
+    for start, times, part, pitch in layers:
+        for channel, piece in zip(channels, read(RECORDED / LOOPS["waves"][0], "", start, length / times + 0.1)):
+            for i, value in enumerate(soften(slower(as_loud_as(piece), times), pitch)[:len(channel)]):
+                channel[i] += value * part
+    return [
+        fade([value * between(loudness, i / RATE) for i, value in enumerate(channel)], 0.3, 2.0) for channel in channels
+    ]
+
+
+def make_owl() -> list[Sound]:
+    """A scops owl, the little owl of Greek nights: one soft whistle that goes down at its end."""
+    length, whistle, turn = 2.6, 0.30, 0.0
+    sound = [0.0] * int(length * RATE)
+    for i in range(int(whistle * RATE)):
+        t = i / RATE / whistle
+        turn += 2 * pi * between(((0.0, 1180.0), (0.25, 1290.0), (1.0, 1130.0)), t) / RATE
+        sound[i] = (sin(turn) + 0.08 * sin(2 * turn)) * sin(pi * t) ** 1.2
+    return [fade(channel, 0.01, 0.8) for channel in add_hall(sound, 0.8)]
+
+
 def main() -> None:
     OUT.mkdir(parents=True, exist_ok=True)
     for name, (file, starts, length, filters) in RECORDINGS.items():
@@ -396,6 +424,15 @@ def main() -> None:
     save("level_up", *make_level_up(LEVEL_UP))
     save("gift", *make_level_up(GIFT))
     save_loop("storm", make_storm(), 0.12)
+    # The wave rises in the sea, reaches the shore after 3 seconds, and stops after 12.
+    flood = make_big_water(
+        22.0, ((62.0, 3.2, 1.0, 700), (75.0, 1.9, 0.8, 2500), (88.0, 1.0, 0.45, 6000)),
+        ((0.0, 0.0), (2.0, 0.35), (4.0, 1.0), (7.0, 0.9), (12.0, 0.45), (16.0, 0.2), (22.0, 0.0)),
+    )
+    save("flood", *map(as_loud_as, flood))
+    voice = make_big_water(6.0, ((70.0, 4.5, 1.0, 420), (90.0, 2.6, 0.35, 1100)), ((0.0, 0.0), (1.6, 1.0), (2.6, 0.7), (6.0, 0.0)))
+    save("sea_voice", *map(as_loud_as, voice))
+    save("owl", *(as_loud_as(channel, 0.6) for channel in make_owl()))
 
 
 def save_loop(name: str, channels: list[Sound], loudness: float) -> None:

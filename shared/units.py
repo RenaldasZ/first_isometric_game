@@ -7,8 +7,8 @@ from shared.levels import DAMAGE_PER_LEVEL, HP_PER_LEVEL
 from shared.profile import Keepsake, Profile
 from shared.world import Tile
 
-Kind = Literal["player", "cyclops", "boar", "aithra"]
-Weapon = Literal["pitchfork", "trident"]  # of players
+Kind = Literal["player", "cyclops", "boar", "boar_leader", "aithra"]
+Weapon = Literal["pitchfork", "trident", "axe", "swords"]  # of players
 
 
 @dataclass(frozen=True)
@@ -33,6 +33,10 @@ STATS: dict[Kind, Stats] = {
     "boar": Stats(
         max_hp=64, speed=0.9, damage=(14, 20), reach=1.0, attack_pause=1.0, strike_delay=0.5
     ),
+    # The old one that leads the others, see server/boar_leader.py.
+    "boar_leader": Stats(
+        max_hp=700, speed=0.9, damage=(22, 30), reach=1.5, attack_pause=1.0, strike_delay=0.5
+    ),
     # She does not fight.
     "aithra": Stats(
         max_hp=100, speed=2.4, damage=(0, 0), reach=1.0, attack_pause=1.0, strike_delay=0.5
@@ -53,8 +57,24 @@ RUN_SPEED = 3.4  # tiles per second, when it comes closer or goes home
 CHARGE_SPEED = 7.0
 SCRAPE_TIME = 0.6  # seconds until it chooses the line
 CHARGE_WARNING = 0.8  # seconds from then until it runs
-CHARGE_HURTS_WITHIN = 0.6  # tiles from the line; one step aside is enough
-DIZZY_TIME = 2.0  # seconds after a miss
+
+
+@dataclass(frozen=True)
+class Charging:
+    half_width: float  # tiles from the line in which a charge hurts; one step straight aside is enough
+    in_a_row: int  # after this many charges it is dizzy, if the last one was a miss
+    dizzy_time: float  # seconds
+
+
+CHARGING: dict[Kind, Charging] = {
+    "boar": Charging(half_width=0.6, in_a_row=1, dizzy_time=2.0),
+    "boar_leader": Charging(half_width=0.85, in_a_row=3, dizzy_time=3.2),
+}
+
+# What only the leader does.
+CALLS_BELOW = 0.5  # share of HP; then he calls other boars to help
+CALL_TIME = 1.9  # seconds
+LEADER_HP_FOR_EACH_HELPER = 400  # he becomes stronger at once when one more player attacks him
 
 # How each thing from the basket changes a player.
 KEEPSAKE_BONUSES: dict[Keepsake, dict[str, float]] = {
@@ -67,9 +87,13 @@ KEEPSAKE_BONUSES: dict[Keepsake, dict[str, float]] = {
 WEAPON_BONUSES: dict[Weapon, dict] = {
     "pitchfork": {},
     "trident": {"damage": (16, 22), "reach": 2.9},
+    # Slow, but every blow is heavy. It is a long way from over the shoulder, so there is time to step aside.
+    "axe": {"damage": (40, 56), "attack_pause": 1.5, "strike_delay": 0.55},
+    # Weak blows, but there are many of them. One has to come close.
+    "swords": {"damage": (8, 14), "reach": 1.5, "attack_pause": 0.45, "strike_delay": 0.2},
 }
-# What lies under the heavy stone. Later an axe will wait for the anchor, and two short swords for the feather.
-GIFTS: dict[Keepsake, Weapon] = {"shell": "trident", "anchor": "trident", "feather": "trident"}
+# What lies under the heavy stone.
+GIFTS: dict[Keepsake, Weapon] = {"shell": "trident", "anchor": "axe", "feather": "swords"}
 
 
 def stats_of(

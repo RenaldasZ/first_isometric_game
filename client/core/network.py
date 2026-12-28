@@ -80,6 +80,9 @@ class Network:
     def send_heave(self) -> bool:
         return self._send({"type": "heave"})
 
+    def send_drift(self) -> bool:
+        return self._send({"type": "drift"})
+
     def send_eat(self) -> bool:
         return self._send({"type": "eat"})
 
