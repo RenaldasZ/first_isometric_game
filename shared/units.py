@@ -7,7 +7,7 @@ from shared.levels import DAMAGE_PER_LEVEL, HP_PER_LEVEL
 from shared.profile import Keepsake, Profile
 from shared.world import Tile
 
-Kind = Literal["player", "cyclops", "boar", "boar_leader", "aithra"]
+Kind = Literal["player", "cyclops", "boar", "boar_leader", "aithra", "heracles"]
 Weapon = Literal["pitchfork", "trident", "axe", "swords"]  # of players
 
 
@@ -40,6 +40,10 @@ STATS: dict[Kind, Stats] = {
     # She does not fight.
     "aithra": Stats(
         max_hp=100, speed=2.4, damage=(0, 0), reach=1.0, attack_pause=1.0, strike_delay=0.5
+    ),
+    # He teaches, but nobody fights with him.
+    "heracles": Stats(
+        max_hp=1000, speed=2.4, damage=(0, 0), reach=1.0, attack_pause=1.0, strike_delay=0.5
     ),
 }
 

@@ -6,6 +6,7 @@ Every player has their own progress; the server checks and saves it.
 from dataclasses import dataclass, replace
 from typing import Literal
 
+from shared.forest import HERACLES_TILE
 from shared.profile import Profile
 from shared.units import GIFTS, Weapon, distance
 from shared.world import (
@@ -13,6 +14,7 @@ from shared.world import (
 )
 
 TALK_DISTANCE = 2.3  # tiles
+SPEAKERS: dict[PlaceName, Tile] = {"island": AITHRA_TILE, "forest": HERACLES_TILE}  # who stands there and talks
 RAKE_DISTANCE = 1.5
 TAKE_DISTANCE = 1.5
 BLOW_DISTANCE = 1.0  # not from a corner
@@ -48,6 +50,7 @@ class Quest:
     picked: tuple[bool, ...] = (False,) * len(VEGETABLES)  # which vegetables are in the basket
     has_food: bool = False  # the bundle from Aithra; when it is eaten, she gives a new one
     place: PlaceName = "island"  # where the player is; see places.py
+    has_met_heracles: bool = False
 
     @property
     def has_pitchfork(self) -> bool:
@@ -85,7 +88,7 @@ class Quest:
     def after_taking_pitchfork(self) -> "Quest":
         return replace(self, stage="raking") if self.stage == "fetching" else self
 
-    # --- Aithra ---
+    # --- Conversations ---
 
     @property
     def gets_more_food(self) -> bool:
@@ -96,10 +99,12 @@ class Quest:
         return not self.has_food and self.stage in ("fetching", "raking", "done", "told", "growing", "gifted", "warned", "returned")
 
     def after_talk(self, is_hunted: bool = False) -> "Quest":
-        """What changes when a conversation with Aithra ends.
+        """What changes when a conversation ends: with Aithra on the island, with Heracles in the forest.
 
-        is_hunted: a cyclops came for this player. She gives no new food until he is gone.
+        is_hunted: a cyclops came for this player. Aithra gives no new food until he is gone.
         """
+        if self.place == "forest":
+            return replace(self, has_met_heracles=True)
         if self.gets_more_food and not is_hunted:
             return replace(self, has_food=True)
         match self.stage:
@@ -201,8 +206,8 @@ def weapon_of(quest: Quest, profile: Profile) -> Weapon | None:
     return "pitchfork" if quest.has_pitchfork else None
 
 
-def can_talk(tile: Tile) -> bool:
-    return distance(tile, AITHRA_TILE) <= TALK_DISTANCE
+def can_talk(tile: Tile, place: PlaceName) -> bool:
+    return distance(tile, SPEAKERS[place]) <= TALK_DISTANCE
 
 
 def can_take_pitchfork(tile: Tile) -> bool:

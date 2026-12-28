@@ -237,7 +237,7 @@ class World:
     def talk(self, unit: Unit) -> bool:
         """Returns True if this changed the player's task or gave food."""
         quest = unit.quest.after_talk(self.is_hunted(unit))
-        if not unit.is_alive or not can_talk(unit.position) or quest == unit.quest:
+        if not unit.is_alive or not can_talk(unit.position, quest.place) or quest == unit.quest:
             return False
         unit.quest = quest
         return True

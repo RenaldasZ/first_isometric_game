@@ -7,6 +7,8 @@ from shared.quests import Stage
 HERO = "HERO"
 AITHRA = "Aitra"
 CYCLOPS = "Ciklopas"
+HERACLES = "Heraklis"
+STRANGER = "Nepažįstamasis"  # Heracles, until the player understands who he is
 
 Conversation = tuple[tuple[str, str], ...]
 
@@ -175,6 +177,45 @@ AITHRA_RETURNED: tuple[Conversation, ...] = (
         (HERO, "Girdėjau balsą iš bangų."),
         (AITHRA, "(ilgai tyli)"),
         (AITHRA, "Tesėjas jį irgi girdėjo. Naktį prieš išplaukdamas."),
+    ),
+)
+
+# In the clearing of the forest.
+HERACLES_MEETS: Conversation = (
+    (STRANGER, "Girdžiu tave nuo pat tilto. Šernai vaikšto tyliau."),
+    (HERO, "Tas kailis... Čia juk liūtas?"),
+    (STRANGER, "Nemėjos. Strėlės nuo jo atšokdavo, tai teko plikomis rankomis."),
+    (HERO, "Tu Heraklis!"),
+    (HERACLES, "(atsiremia į vėzdą) Taip mane vadina. O tu iš salos, kur guli tas akmuo."),
+    (HERO, "Iš kur žinai?"),
+    (HERACLES, "Iš ginklo. Tesėjas irgi atėjo pas mane su tuo, ką rado po juo."),
+    (HERACLES, "Kautis jį mokiau čia pat, šitoje laukymėje."),
+    (HERO, "Jis išplaukė į Kretą. Noriu jį surasti."),
+    (HERACLES, "Kretoje vien noro neužteks. Parodyk, kaip laikai ginklą."),
+    (HERACLES, "(ilgai žiūri) Kaip šakes."),
+    (HERO, "Iki šiol ir buvo šakės."),
+    (HERACLES, "Nieko. Tesėjas pirmą dieną užsimetė kardą sau ant kojos."),
+    (HERACLES, "Pailsėk po kelionės. Paskui išmokysiu smogti taip, kad girdėtų visas miškas."),
+)
+
+# When the player already knows him, he says one of these, in turn.
+HERACLES_LATER: tuple[Conversation, ...] = (
+    (
+        (HERO, "Kada pradėsim?"),
+        (HERACLES, "Kai nustosi klausinėti, kada pradėsim."),
+    ),
+    (
+        (HERO, "Koks buvo Tesėjas?"),
+        (HERACLES, "Užsispyręs. Krisdavo ir keldavosi, kol pavargdavau aš."),
+    ),
+    (
+        (HERO, "Ar tas kailis nesunkus?"),
+        (HERACLES, "Sunkus. Užtat niekas nesiginčija."),
+    ),
+    (
+        (HERO, "Ką veiki šitame miške?"),
+        (HERACLES, "(įsiklauso)"),
+        (HERACLES, "Naktimis čia vaikšto kažkas didelis. Laukiu, kol prieis arčiau."),
     ),
 )
 

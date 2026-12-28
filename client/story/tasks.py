@@ -67,6 +67,8 @@ def task_text(quest: Quest, level: int, is_attacked: bool, is_hunted: bool) -> s
             return "Papasakok Aitrai apie antkaklį"
         case "warned":
             return "Temsta. Būk arčiau laužo"
+        case "returned" if quest.has_met_heracles:
+            return ""  # the story goes on when Heracles begins to teach
         case "returned" if quest.place == "forest":
             return "Eik taku ir apsižvalgyk"
         case "returned":

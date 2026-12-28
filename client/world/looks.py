@@ -5,9 +5,9 @@ from pathlib import Path
 
 from ursina import Entity
 
-from client.config import AITHRA_MODEL, HERO_MODEL, HEROINE_MODEL
+from client.config import AITHRA_MODEL, HERACLES_MODEL, HERO_MODEL, HEROINE_MODEL
 from client.world.swords import Swords
-from client.world.weapons import make_axe, make_club, make_pitchfork, make_trident
+from client.world.weapons import make_axe, make_club, make_long_club, make_pitchfork, make_trident
 from shared.profile import Cloth, Gender, HairColor, HairStyle, Profile, Skin
 from shared.units import Kind, Weapon
 
@@ -34,7 +34,8 @@ class Look:
     blow: str = "blow"  # into the seashell
     has_two: bool = False  # swords, see swords.py
     second_attack: str | None = None  # every other time, with the other hand
-    has_club: bool = False  # a weapon for one hand, and the blows that only a cyclops knows
+    is_held_firmly: bool = False  # a club: it moves as one with the hand
+    has_club: bool = False  # the blows that only a cyclops knows
     falls_in: float = 1.5  # seconds; someone big falls slower
     angry_skin: tuple[float, float, float] | None = None
     trim_shine: float = 0.04
@@ -50,6 +51,7 @@ class Look:
 # Heads, clothes and hair. A model does not need to have all of them.
 ALL_PARTS = {
     "plain_head", "head", "face", "hair", "short_hair", "beard", "tunic", "skirt", "belt", "cape", "pins", "veil",
+    "lion",
 }
 
 Color = tuple[float, float, float]
@@ -109,7 +111,7 @@ LOOKS: dict[Kind, Look] = {
         scale=1.6, skin=(0.30, 0.29, 0.17), cloth=(0.10, 0.05, 0.025), trim=(0.20, 0.13, 0.06),
         hair=(0.10, 0.07, 0.05), wears=("plain_head", "skirt", "belt"),
         make_weapon=make_club, attack="smash", attack_hits_at=18 / 24,
-        has_club=True, armed_idle="idle_club", whoosh_pitch=0.6, falls_in=2.6,
+        is_held_firmly=True, has_club=True, armed_idle="idle_club", whoosh_pitch=0.6, falls_in=2.6,
         angry_skin=(0.42, 0.15, 0.085), has_one_eye=True,
     ),
     "aithra": Look(
@@ -118,6 +120,12 @@ LOOKS: dict[Kind, Look] = {
         trim=(0.36, 0.20, 0.05), hair=(0.12, 0.062, 0.035), mantle=(0.20, 0.045, 0.045),
         wears=("face", "hair", "tunic", "skirt", "belt", "veil"),
         make_weapon=None, attack="stab", attack_hits_at=8 / 24,
+    ),
+    "heracles": Look(
+        # The strongest of all people: a leather skirt, a club of olive wood and the skin of the Nemean lion.
+        scale=1.28, model=HERACLES_MODEL, skin=(0.50, 0.235, 0.125), cloth=(0.10, 0.045, 0.020), trim=(0.22, 0.12, 0.045),
+        hair=(0.055, 0.036, 0.025), wears=("face", "short_hair", "beard", "lion", "skirt", "belt"),
+        make_weapon=make_long_club, attack="stab", attack_hits_at=8 / 24, is_held_firmly=True, armed_idle="idle_heracles",
     ),
 }
 

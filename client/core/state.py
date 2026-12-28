@@ -181,7 +181,7 @@ class GameState:
     def _read_quest(info: dict) -> Quest:
         return Quest(
             info["stage"], tuple(info["strokes"]), tuple(info["picked"]), info["has_food"],
-            info.get("place", "island"),
+            info.get("place", "island"), info.get("has_met_heracles", False),
         )
 
     @staticmethod

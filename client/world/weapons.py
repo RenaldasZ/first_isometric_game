@@ -133,3 +133,10 @@ def make_club(parent: Entity) -> Entity:
     club.set_shader_input("grain_size", 0.3)
     club.double_sided = True
     return club
+
+
+def make_long_club(parent: Entity) -> Entity:
+    """For Heracles: it reaches the ground from his hand, so he can lean on it."""
+    club = make_club(parent)
+    club.scale_y = 1.08
+    return club

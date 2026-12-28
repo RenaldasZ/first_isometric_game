@@ -222,6 +222,13 @@ Rytą pabundi ant tolimo miško kranto. Prie jo stovi valtis: ja galima grįžti
 ## 2 skyrius. Miškas
 
 - **Heraklis** moko kautis: čia atsiranda pirmieji sugebėjimai (Q, W). Jis pasakoja, kad mokė ir Tesėją.
+  Žaidėjas iš pradžių jo nepažįsta ir atspėja iš Nemėjos liūto kailio **[mitas]**.
+
+  > **Heraklis:** Parodyk, kaip laikai ginklą. *(ilgai žiūri)* Kaip šakes.
+  >
+  > **Tu:** Iki šiol ir buvo šakės.
+
+  Naktimis miške vaikšto „kažkas didelis“: tai užuomina apie Polifemą.
 - **Ikaras** kuria sparnus ir pasakoja apie labirintą, kurį pastatė jo tėvas.
 - **Bosas: Polifemas**, ciklopų vyriausiasis. Mituose jis yra Poseidono ir nimfos Tosos sūnus. **[mitas]**
 - **Posūkis:** Polifemas pasako, kad jų tėvas tas pats. Kovojai su savo broliu. **[mūsų]**

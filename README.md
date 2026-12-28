@@ -160,7 +160,9 @@ client/
 │   └── tasks.py            # what the player has to do now
 ├── scenes/
 │   ├── game_scene.py       # connects everything, camera
+│   ├── speaker.py          # someone who stands in one place and talks with the players
 │   ├── aithra.py           # the woman by the olive tree
+│   ├── heracles.py         # the man with a lion skin in the forest
 │   ├── ambience.py         # waves, gulls, the campfire, the storm, forest birds and the stream
 │   ├── arrival.py          # the first night: a wave brings a basket, and Aithra finds it
 │   ├── cyclops_attack.py   # his coming from the sea and his last words
@@ -192,6 +194,7 @@ assets/models/boar.glb      # the wild boar, made by tools/convert_boar.py
 assets/models/boar_leader.glb  # the leader of the herd, made by the same tool
 assets/models/heroine.glb   # model of the women, made by tools/convert_heroine.py
 assets/models/aithra.glb    # model of Aithra, made by the same script
+assets/models/heracles.glb  # and of Heracles
 assets/textures/            # surfaces, made by tools/make_textures.py
 assets/sounds/              # made by tools/make_sounds.py, mostly from recordings of bigsoundbank.com (CC0)
 assets/fonts/               # Alegreya for reading, Cinzel for names and titles (free, OFL license)
@@ -199,10 +202,12 @@ tools/make_sounds.py        # cuts the recordings; mixes the roar; makes the sea
 tools/convert_hero.py       # Blender script (needs the MPFB extension too): Mixamo FBX -> game model
 tools/new_heads.py          # a head with a real face for the man
 tools/hero_outfit.py        # hair, beards and clothes
-tools/convert_heroine.py    # Blender script: women made with the MPFB extension -> game models
+tools/convert_heroine.py    # Blender script: people made with the MPFB extension -> game models
 tools/heroine_outfit.py     # her face, hair and clothes
 tools/aithra_outfit.py      # Aithra's long dress and veil
 tools/aithra_moves.py       # how she walks with the lantern and finds the basket
+tools/heracles_outfit.py    # his muscles, beard and the skin of the lion
+tools/heracles_moves.py     # how he stands with his club
 tools/hero_moves.py         # standing, running, working and fighting, the same for both
 tools/convert_boar.py       # makes the boar from "Bristled Wild Boar" by iRahulRajput (Sketchfab, CC BY 4.0)
 tools/boar_body.py          # its smaller body, tusks and bones

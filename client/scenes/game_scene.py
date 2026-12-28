@@ -21,9 +21,11 @@ from client.scenes.flood import Flood
 from client.scenes.garden_work import GardenWork
 from client.scenes.hay_work import HayWork
 from client.scenes.heavy_stone import HeavyStone
+from client.scenes.heracles import Heracles
 from client.scenes.inscription import Inscription
 from client.scenes.pitchfork import Pitchfork
 from client.scenes.seashell import Seashell
+from client.scenes.speaker import Speaker
 from client.scenes.voyage import Voyage
 from client.story.conversations import CHAPTER_ENDS
 from client.ui.character_creator import CharacterCreator
@@ -136,6 +138,8 @@ class GameScene(Entity):
         self.shake = CameraShake()
         self._build_island()
         self.forest: Forest | None = None  # it takes some seconds to grow, so only when somebody comes there
+        self.heracles: Heracles | None = None  # the same
+        self.forest_things: list[Entity] = []
         self.shown_place: PlaceName = "island"
         self.has_seen_clearing = False
         self.voyage = Voyage(on_sail=network.send_sail, prepare=self._prepare_place)
@@ -198,7 +202,8 @@ class GameScene(Entity):
             pass  # the player has entered the game right here, so there is nothing else to show
         for thing in self.island_things:
             set_shown(thing, self.is_on_island)
-        set_shown(self.forest, not self.is_on_island)
+        for thing in self.forest_things:
+            set_shown(thing, not self.is_on_island)
         self.controls.blocked = PLACES[name].blocked
         self.daylight.go_to(name)
         self.storm.stop()
@@ -209,12 +214,23 @@ class GameScene(Entity):
         """Is it ready to be shown? If not, make one more part of it."""
         if name == "island":
             return True
+        before = list(scene.children)
         if not self.forest:
             self.forest = Forest()
-            set_shown(self.forest, False)
         elif not self.forest.is_grown:
             self.forest.grow()
-        return self.forest.is_grown
+        elif not self.heracles:
+            self.heracles = Heracles(on_talked=self.network.send_talk)
+        new_things = [thing for thing in scene.children if thing not in before]
+        for thing in new_things:
+            set_shown(thing, False)
+        self.forest_things += new_things
+        return self.heracles is not None
+
+    @property
+    def speaker(self) -> Speaker:
+        """Who can be talked to in this place."""
+        return self.aithra if self.is_on_island else self.heracles
 
     @property
     def _zoom_max(self) -> int:
@@ -365,8 +381,11 @@ class GameScene(Entity):
         self._forget_plans()
         self.voyage.stop()
         self.has_seen_clearing = False
+        if self.heracles:
+            self.heracles.stop_talking()
+            self.heracles.times_chatted = 0
         self._show_place("island")
-        self.aithra.stop_talking()
+        self.speaker.stop_talking()
         self.inscription.stop_talking()
         self.inscription = Inscription()
         self.collar.stop_talking()
@@ -408,7 +427,7 @@ class GameScene(Entity):
     @property
     def is_talking(self) -> bool:
         return any(
-            part.is_talking for part in (self.aithra, self.attack, self.inscription, self.collar, self.flood)
+            part.is_talking for part in (self.speaker, self.attack, self.inscription, self.collar, self.flood)
         )
 
     @property
@@ -427,8 +446,8 @@ class GameScene(Entity):
         if key == "m":
             sounds.switch()
             return
-        if self.aithra.is_talking:
-            self.aithra.window.press(key)
+        if self.speaker.is_talking:
+            self.speaker.window.press(key)
             return
         if self.inscription.is_talking:
             self.inscription.window.press(key)
@@ -458,11 +477,11 @@ class GameScene(Entity):
         elif key == "e" and player and self.voyage.is_near(player, self.state.place, self.state.quest):
             self._forget_plans()
             self.voyage.is_awaited = True
+        elif key == "e" and player and self.speaker.is_near(player):
+            self._forget_plans()
+            self.speaker.is_awaited = True  # until the player stops
         elif key == "e" and not self.is_on_island:
             pass  # nothing else to do in the forest yet
-        elif key == "e" and player and self.aithra.is_near(player):
-            self._forget_plans()
-            self.aithra.is_awaited = True  # she waits until the player stops
         elif key == "e" and player and self._may_take_pitchfork() and self.pitchfork.is_near(player):
             self._forget_plans()
             self.pitchfork.is_awaited = True
@@ -479,6 +498,10 @@ class GameScene(Entity):
             self._forget_plans()
             self.voyage.is_awaited = True
             self.controls.go_to(self.voyage.middle_of_boat(self.state.place), player)
+        elif key == "left mouse down" and player and not self.chat.is_under_mouse and self._is_over_speaker():
+            self._forget_plans()
+            self.speaker.is_awaited = True
+            self.controls.go_to(self.speaker.unit.tile, player)
         elif key == "left mouse down" and player and not self.chat.is_under_mouse and not self.is_on_island:
             self._forget_plans()
             self.controls.press(self._hovered_tile(), player)
@@ -489,9 +512,6 @@ class GameScene(Entity):
             self._forget_plans()
             if enemy:
                 self.controls.press_enemy(enemy.unit)
-            elif self._is_under_mouse(self.aithra.character):
-                self.aithra.is_awaited = True
-                self.controls.go_to(self.aithra.unit.tile, player)
             elif self._may_take_pitchfork() and self._is_near_mouse(
                 self.pitchfork.position, self.pitchfork.HEIGHT
             ):
@@ -531,6 +551,8 @@ class GameScene(Entity):
         self.controls.reset()
         self.voyage.is_awaited = False
         self.aithra.is_awaited = False
+        if self.heracles:
+            self.heracles.is_awaited = False
         self.pitchfork.is_awaited = False
         self.seashell.is_awaited = False
         self.stone.is_awaited = False
@@ -556,7 +578,7 @@ class GameScene(Entity):
         self.voyage.refresh(player, self.state.place, self.state.quest)
         if self.is_on_island:
             self._cover(self.aithra.character)
-            self.aithra.refresh(player, self.state.quest, self.state.is_hunted)
+        self.speaker.refresh(player, self.state.quest, self.state.is_hunted)
         self.attack.refresh(self.state, is_busy=self.is_talking)
         self.inscription.refresh(player, is_busy=self.is_talking)
         self.collar.refresh(self.state, is_busy=self.is_talking)
@@ -583,9 +605,9 @@ class GameScene(Entity):
         self._sound_world()
         self.daylight.refresh(self.state.quest.is_night)
 
-        is_over_aithra = self.is_on_island and not hovered_enemy and self._is_under_mouse(self.aithra.character)
-        self.aithra.character.is_highlighted = is_over_aithra and not self.is_talking
-        nothing_to_mark = hovered_enemy or is_over_aithra or self.is_talking or self.is_helpless
+        is_over_speaker = self._is_over_speaker()
+        self.speaker.character.is_highlighted = is_over_speaker and not self.is_talking
+        nothing_to_mark = hovered_enemy or is_over_speaker or self.is_talking or self.is_helpless
         hovered = None if nothing_to_mark else self._hovered_tile()
         self.hover_marker.enabled = hovered is not None
         if hovered:
@@ -680,7 +702,7 @@ class GameScene(Entity):
         if self.voyage.is_near(player, self.state.place, quest) and not self.state.foe:
             return self.voyage.hint(self.state.place)
         if not self.is_on_island:
-            return ""
+            return f"E: kalbėtis su {self.speaker.name_for(quest)}" if self.speaker.is_near(player) else ""
         if player.is_armed and (hint := self._boar_hint(player)):
             return hint
         if self.state.foe and player.is_armed:
@@ -695,7 +717,7 @@ class GameScene(Entity):
             if near:
                 return "Tarpas: pulti"
         if self.aithra.is_near(player):
-            return "E: kalbėtis su Aitra"
+            return f"E: kalbėtis su {self.aithra.name_for(quest)}"
         if self.pitchfork.is_near(player):
             if quest.stage == "new":
                 return "Pirma pasikalbėk su Aitra"
@@ -732,7 +754,10 @@ class GameScene(Entity):
         if self.is_helpless:
             return None
         if not self.is_on_island:
-            return None if self.has_seen_clearing else to_3d(CLEARING[0] - 0.5, CLEARING[1] - 0.5, height=1.5)
+            if not self.has_seen_clearing:
+                return to_3d(CLEARING[0] - 0.5, CLEARING[1] - 0.5, height=1.5)
+            character = self.heracles.character
+            return None if quest.has_met_heracles else character.position + Vec3(0, character.height + 0.5, 0)
         if self.state.is_hunted:
             character = next((c for c in self.characters.values() if c.unit is self.state.boss), None)
             if not character or distance(player.tile, character.unit.tile) < SEES_ENEMY_AT:
@@ -741,7 +766,7 @@ class GameScene(Entity):
         if quest.awaits_cyclops:
             return None
         if quest.can_sail:
-            return to_3d(*self.voyage.middle_of_boat(self.state.place), height=1.5)
+            return None if quest.has_met_heracles else to_3d(*self.voyage.middle_of_boat(self.state.place), height=1.5)
         if quest.stage == "told" or quest.can_lift(player.level):
             return self.stone.place + Vec3(0, self.stone.HEIGHT + 0.7, 0)
         if self.collar.leader and self._beaten_leader():  # he fell, but the player was not near
@@ -916,6 +941,9 @@ class GameScene(Entity):
         """And may the player sail?"""
         tile = self._hovered_tile()
         return self.state.quest.can_sail and tile is not None and tile in tiles_of(self.state.place.boat)
+
+    def _is_over_speaker(self) -> bool:
+        return not self._hovered_enemy() and self._is_under_mouse(self.speaker.character)
 
     def _is_under_mouse(self, character: Character | Boar) -> bool:
         return self._is_near_mouse(character.position, character.height, character.half_width)

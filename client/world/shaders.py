@@ -292,6 +292,12 @@ Surface surface() {
             n = bumped(n, skin.r * 0.0065 * rough_skin);
             shine = 0.16;
         }
+    } else if (material > 7.5) {  // the skin of a lion: from black over brown and golden to white
+        color = mix(vec3(0.012, 0.009, 0.008), vec3(0.066, 0.036, 0.018), smoothstep(0.0, 0.24, along));
+        color = mix(color, vec3(0.37, 0.20, 0.07), smoothstep(0.24, 0.62, along));
+        color = mix(color, vec3(0.58, 0.42, 0.24), smoothstep(0.62, 0.86, along));
+        color = mix(color, vec3(0.80, 0.74, 0.60), smoothstep(0.86, 1.0, along));
+        color *= (0.70 + 0.60 * vertex_color.g) * (0.80 + 0.40 * noise(local_position.xy * vec2(90.0, 30.0)));
     } else if (material > 6.5) {  // eyes: the white, the iris, a reflection and the black middle
         vec3 iris = mix(vec3(0.030, 0.014, 0.006), vec3(0.24, 0.115, 0.042), smoothstep(0.0, 0.45, vertex_color.g));
         color = along < 0.25 ? vec3(0.46, 0.43, 0.40) : along < 0.75 ? iris : along < 0.95 ? vec3(0.85) : vec3(0.008);

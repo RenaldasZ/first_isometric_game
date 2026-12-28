@@ -25,6 +25,10 @@ class Woman:
         self.groups = [{self.names[g.group]: g.weight for g in v.groups} for v in human.data.vertices]
         self.faces = [tuple(p.vertices) for p in human.data.polygons]
         self.skin = self.faces_of("body")
+        self.look_again()
+
+    def look_again(self):
+        """Learn everything that depends on where the points are."""
         self.normals = [Vector() for _ in self.points]
         for face in self.faces:
             a, b, c = (self.points[i] for i in face[:3])
@@ -81,7 +85,8 @@ def inside_top(p):
     return min(neckline - p.z, armhole - x, p.z - WAIST + 0.04)
 
 
-def make_body(woman, joints, hem):
+def make_body(woman, joints, hem, waist=WAIST, inside=inside_top):
+    """inside: how far under the clothes a point above the waist is."""
     part = Part("body")
     top = max(woman.points[i].z for i in woman.of("body"))
     nose = min(
@@ -99,7 +104,7 @@ def make_body(woman, joints, hem):
         p = woman.points[i]
         if woman.arm(i) > 0.2:
             return False
-        return hem + 0.08 < p.z < WAIST or (p.z >= WAIST and inside_top(p) > 0.025)
+        return hem + 0.08 < p.z < waist or (p.z >= waist and inside(p) > 0.025)
 
     copies = {}
     for face in woman.skin:

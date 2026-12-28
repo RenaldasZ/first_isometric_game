@@ -106,7 +106,7 @@ class AttackRequest(BaseModel):
 
 
 class TalkRequest(BaseModel):
-    """A conversation with Aithra has ended."""
+    """A conversation has ended: with Aithra on the island, or with Heracles in the forest."""
 
     type: Literal["talk"]
 

@@ -30,8 +30,8 @@ from shared.quests import Quest, weapon_of
 logger = logging.getLogger(__name__)
 
 TICK = 0.05  # seconds
-# What there is only on the island: Aithra, the pitchfork, vegetables, hay, the stone and the seashell.
-IslandRequest = TalkRequest | TakeRequest | PickRequest | RakeRequest | HeaveRequest | BlowRequest
+# What there is only on the island: the pitchfork, vegetables, hay, the stone and the seashell.
+IslandRequest = TakeRequest | PickRequest | RakeRequest | HeaveRequest | BlowRequest
 
 
 class Connection:

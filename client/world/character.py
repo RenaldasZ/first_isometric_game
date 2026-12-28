@@ -595,7 +595,7 @@ class Character(Entity):
             self.weapon.fall(has_fallen=self.fallen == 1)
         elif self.fallen >= KNEES_LAND * 0.8:
             self._drop_weapon()
-        elif self.look.has_club:
+        elif self.look.is_held_firmly:
             self.weapon.position = self._place_of(self.hand)
             self.weapon.setQuat(self.hand.getQuat(self.figure))  # it moves as one with the hand
         elif self.look.has_blades:

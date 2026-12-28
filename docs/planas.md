@@ -87,7 +87,8 @@ Po kiekvieno žingsnio žaidimas veikia, ir jį galima išbandyti.
       Serveris laiko dvi vietas vienu metu: matai tik tuos, kas yra ten pat, bet žinutės pasiekia visus.
       Baigę salą, valtimi (klavišas E arba pelė) plaukia į mišką ir atgal.
 - [x] **1a. Miško garsai.** Tikri miško paukščiai ir upelis. Kuo arčiau vandens, tuo upelis garsesnis, o jūra girdėti tik prie kranto.
-- [ ] **2. Heraklis.**
+- [x] **2. Heraklis.** Didelis vyras su liūto kailiu ir vėzdu stovi laukymėje. Pirmame pokalbyje paaiškėja, kas jis
+      ir kad čia pat mokė Tesėją. Vardas virš galvos atsiranda tik tada, kai žaidėjas jį sužino. Kautis dar nemoko.
 - [ ] **3. Tikri smūgiai** (Q ir W), kurių jis išmoko.
 - [ ] **4. Miško priešai.**
 - [ ] **5. Ikaras.**
