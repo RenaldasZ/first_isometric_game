@@ -229,7 +229,7 @@ Rytą pabundi ant tolimo miško kranto. Prie jo stovi valtis: ja galima grįžti
 
 ## 2 skyrius. Miškas
 
-*Jau žaidime: miškas, Heraklis ir jo pamoka.*
+*Jau žaidime: miškas, Heraklis, jo pamoka, vilkai ir Likaonas.*
 
 **1. Nepažįstamasis.** Takas nuo kranto veda per tiltą į laukymę. Ten stovi didelis vyras su vėzdu.
 Kas jis, žaidėjas atspėja iš Nemėjos liūto kailio. **[mitas]**
@@ -295,11 +295,29 @@ Dabar jis su gauja gyvena miško gilumoje. **[mūsų]**
 
 Paskutinis išeina pats Likaonas: didžiausias, žilas, žmogaus akimis. Nugalėtas jis nepuola, tik pažiūri į miško gilumą.
 
-**[dar nėra]** Pokalbis po šios kovos:
-
-> **Tu:** Jie ne medžiojo. Jie bėgo.
+> **Tu:** Buvo ir žilas.
 >
-> **Heraklis:** Nuo to, kas vaikšto naktimis.
+> **Heraklis:** *(apžiūri tave nuo galvos iki kojų)* Likaonas. O tu stovi ant savo kojų. Gerai.
+>
+> **Tu:** Jo akys žmogaus.
+>
+> **Heraklis:** Karaliaus. Dzeusas jas paliko, kad matytų, kuo tapo. **[mūsų]**
+>
+> **Tu:** Kai atsigulė, į mane nė nepažiūrėjo. Žiūrėjo į miško gilumą.
+>
+> **Heraklis:** Piktai?
+>
+> **Tu:** Ne. Kaip tas, kuris bijo grįžti namo. Jie ne medžiojo. Jie bėgo.
+>
+> **Heraklis:** *(ilgai tyli)* Nuo to, kas vaikšto naktimis.
+>
+> **Tu:** Tu jį matei?
+>
+> **Heraklis:** Tik pėdą. Atsiguliau į ją, ir dar liko vietos.
+>
+> **Tu:** Tai kaip jį rasti?
+>
+> **Heraklis:** Ne iš čia. Pro tokius medžius nieko nematyti. Reikia akių aukščiau.
 
 *Taip vilkai nuveda prie Polifemo: jis išvijo juos iš jų urvų.* **[mūsų]**
 

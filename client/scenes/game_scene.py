@@ -802,7 +802,7 @@ class GameScene(Entity):
                 lycaon = self.state.lycaon
                 goal = lycaon.position if lycaon else WOLF_DEN
                 return None if distance(goal, player.position) < SEES_ENEMY_AT else to_3d(*goal, height=2.4)
-            return None if quest.lycaon == "beaten" else character.position + Vec3(0, character.height + 0.5, 0)
+            return None if quest.lycaon == "told" else character.position + Vec3(0, character.height + 0.5, 0)
         if self.state.is_hunted:
             character = next((c for c in self.characters.values() if c.unit is self.state.boss), None)
             if not character or distance(player.tile, character.unit.tile) < SEES_ENEMY_AT:
@@ -811,7 +811,7 @@ class GameScene(Entity):
         if quest.awaits_cyclops:
             return None
         if quest.can_sail:
-            return None if quest.lycaon == "beaten" else to_3d(*self.voyage.middle_of_boat(self.state.place), height=1.5)
+            return None if quest.lycaon == "told" else to_3d(*self.voyage.middle_of_boat(self.state.place), height=1.5)
         if quest.stage == "told" or quest.can_lift(player.level):
             return self.stone.place + Vec3(0, self.stone.HEIGHT + 0.7, 0)
         if self.collar.leader and self._beaten_leader():  # he fell, but the player was not near

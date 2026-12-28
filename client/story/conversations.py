@@ -254,6 +254,21 @@ HERACLES_AFTER_HUNT: Conversation = (
     (HERO, "Nebuvo."),
     (HERACLES, "(ilgai žiūri į miško gilumą) Tada pailsėk. Ir ginklo toli nedėk."),
 )
+HERACLES_AFTER_LYCAON: Conversation = (
+    (HERO, "Buvo ir žilas."),
+    (HERACLES, "(apžiūri tave nuo galvos iki kojų) Likaonas. O tu stovi ant savo kojų. Gerai."),
+    (HERO, "Jo akys žmogaus."),
+    (HERACLES, "Karaliaus. Dzeusas jas paliko, kad matytų, kuo tapo."),
+    (HERO, "Kai atsigulė, į mane nė nepažiūrėjo. Žiūrėjo į miško gilumą."),
+    (HERACLES, "Piktai?"),
+    (HERO, "Ne. Kaip tas, kuris bijo grįžti namo."),
+    (HERO, "Jie ne medžiojo. Jie bėgo."),
+    (HERACLES, "(ilgai tyli) Nuo to, kas vaikšto naktimis."),
+    (HERO, "Tu jį matei?"),
+    (HERACLES, "Tik pėdą. Atsiguliau į ją, ir dar liko vietos."),
+    (HERO, "Tai kaip jį rasti?"),
+    (HERACLES, "Ne iš čia. Pro tokius medžius nieko nematyti. Reikia akių aukščiau."),
+)
 
 # When the player already knows him, he says one of these, in turn.
 HERACLES_LATER: tuple[Conversation, ...] = (

@@ -52,8 +52,9 @@ Lesson = Literal["none", "practice", "learned"]
 # After the lesson. hunting: Heracles has shown the way to the wolves; beaten: the player has to tell him; told: he knows.
 WolfHunt = Literal["none", "hunting", "beaten", "told"]
 
-# The leader of the wolves. met: he has come for this player and has to be beaten.
-LycaonHunt = Literal["none", "met", "beaten"]
+# The leader of the wolves. met: he has come for this player and has to be beaten;
+# beaten: the player has to tell Heracles; told: he knows.
+LycaonHunt = Literal["none", "met", "beaten", "told"]
 
 
 @dataclass(frozen=True)
@@ -162,6 +163,8 @@ class Quest:
             return replace(self, lesson="learned")
         if self.lesson == "learned" and self.wolf_hunt == "none":
             return replace(self, wolf_hunt="hunting")
+        if self.lycaon == "beaten":
+            return replace(self, lycaon="told")
         if self.wolf_hunt == "beaten" and self.lycaon == "none":
             return replace(self, wolf_hunt="told")
         return self
@@ -191,7 +194,7 @@ class Quest:
     @property
     def awaits_lycaon(self) -> bool:
         """The whole pack is beaten, but its leader is not."""
-        return self.wolf_hunt in ("beaten", "told") and self.lycaon != "beaten"
+        return self.wolf_hunt in ("beaten", "told") and self.lycaon in ("none", "met")
 
     def after_meeting_lycaon(self) -> "Quest":
         return replace(self, lycaon="met") if self.awaits_lycaon else self

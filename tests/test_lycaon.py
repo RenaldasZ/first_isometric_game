@@ -137,7 +137,7 @@ class LycaonTest(unittest.TestCase):
         self.beat()
         self.assertEqual(self.player.quest.lycaon, "beaten")
         self.assertEqual(self.player.xp, before + LYCAON_XP)
-        self.assertEqual(task_text(self.player.quest, 5, False, False), "")
+        self.assertIn("Herakl", task_text(self.player.quest, 5, False, False))
         self.player.position = min(self.lycaon.unit.position, WOLF_DEN)
         self.assertFalse(self.of(AttackEvent, self.run_time(BODY_TIME + 60)))
         self.assertIsNotNone(self.lycaon)
@@ -151,6 +151,16 @@ class LycaonTest(unittest.TestCase):
             self.world._wound(wolf.unit, self.player, 1000, self.now)
         self.run_time(COMES_AFTER + 5)
         self.assertIsNone(self.lycaon)  # but he comes only once
+
+    def test_heracles_wants_to_hear_about_him_once(self) -> None:
+        self.meet()
+        self.beat()
+        self.player.position = HERACLES_TILE[0], HERACLES_TILE[1] + 1
+        self.assertTrue(self.world.talk(self.player))
+        self.assertEqual(self.player.quest.lycaon, "told")
+        self.assertFalse(self.player.quest.awaits_lycaon)
+        self.assertEqual(task_text(self.player.quest, 5, False, False), "")
+        self.assertFalse(self.world.talk(self.player))
 
     def test_he_waits_for_whoever_ran_away_or_fell(self) -> None:
         self.meet()
