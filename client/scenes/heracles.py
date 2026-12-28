@@ -3,7 +3,8 @@ from collections.abc import Callable
 from client.core.unit import Unit
 from client.scenes.speaker import Speaker
 from client.story.conversations import (
-    HERACLES, HERACLES_LATER, HERACLES_MEETS, HERACLES_PRAISES, HERACLES_TEACHES, HERACLES_WAITS, Conversation,
+    HERACLES, HERACLES_AFTER_HUNT, HERACLES_HUNT_WAITS, HERACLES_LATER, HERACLES_MEETS, HERACLES_ON_WOLVES,
+    HERACLES_PRAISES, HERACLES_TEACHES, HERACLES_WAITS, Conversation,
 )
 from shared.quests import Quest
 
@@ -27,6 +28,13 @@ class Heracles(Speaker):
                 return HERACLES_TEACHES[player.weapon]
             case "practice":
                 return HERACLES_PRAISES if quest.is_drilled else HERACLES_WAITS
+        match quest.wolf_hunt:
+            case "none":
+                return HERACLES_ON_WOLVES
+            case "hunting":
+                return HERACLES_HUNT_WAITS
+            case "beaten":
+                return HERACLES_AFTER_HUNT
             case _:
                 return self.chat(HERACLES_LATER)
 

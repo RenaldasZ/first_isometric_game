@@ -1,5 +1,5 @@
 """What the player has to do now, in the words of the game."""
-from shared.quests import DRILLS, LIFT_LEVEL, Quest
+from shared.quests import DRILLS, LIFT_LEVEL, WOLVES, Quest
 from shared.world import HAY_TILES, VEGETABLES
 
 
@@ -21,6 +21,8 @@ def task_title(quest: Quest, is_hunted: bool) -> str:
             return "Vakaras"
         case "returned" if quest.has_met_heracles and quest.lesson != "learned":
             return "Heraklio pamoka"
+        case "returned" if quest.wolf_hunt in ("hunting", "beaten"):
+            return "Likaono gauja"
         case "returned":
             return "2 skyrius. Miškas"
         case _:
@@ -69,10 +71,16 @@ def task_text(quest: Quest, level: int, is_attacked: bool, is_hunted: bool) -> s
             return "Papasakok Aitrai apie antkaklį"
         case "warned":
             return "Temsta. Būk arčiau laužo"
-        case "returned" if quest.lesson == "learned":
-            return ""  # the story goes on when there are enemies in the forest
+        case "returned" if quest.wolf_hunt == "told":
+            return ""  # the next part of the story is not made yet
         case "returned" if quest.place != "forest":
             return "Plauk valtimi į mišką"
+        case "returned" if quest.wolf_hunt == "hunting":
+            return f"Nugalėk vilkus: {quest.wolves_beaten} / {WOLVES}"
+        case "returned" if quest.wolf_hunt == "beaten":
+            return "Grįžk pas Heraklį"
+        case "returned" if quest.lesson == "learned":
+            return "Pasikalbėk su Herakliu"
         case "returned" if quest.lesson == "practice" and not quest.is_drilled:
             first, second = quest.drills
             return f"Smok į stulpą.  Q: {first} / {DRILLS}   R: {second} / {DRILLS}"

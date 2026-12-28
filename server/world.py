@@ -11,7 +11,7 @@ from server.messages import (
     SpawnEvent, StrengthEvent, UnitInfo,
 )
 from shared.forest import POST_TILE
-from shared.levels import PILE_XP, VEGETABLE_XP, level_of
+from shared.levels import PILE_XP, VEGETABLE_XP, level_of, xp_for_fight
 from shared.places import ISLAND, Place, other_side
 from shared.profile import Profile
 from shared.quests import (
@@ -20,7 +20,7 @@ from shared.quests import (
 )
 from shared.skills import Skill, Way, skill_of
 from shared.units import (
-    RAGE_PAUSE, ROAR_TIME, SLAM_DAMAGE, SLAM_DELAY, SLAM_REACH, Kind, Stats, Weapon, distance, in_reach,
+    RAGE_PAUSE, ROAR_TIME, SLAM_DAMAGE, SLAM_DELAY, SLAM_REACH, Gait, Kind, Stats, Weapon, distance, in_reach,
     is_enraged, stats_of,
 )
 from shared.world import DIRECTION_VECTORS, Direction, Tile, in_bounds, neighbor
@@ -74,7 +74,7 @@ class Unit:
     respawn_at: float = 0.0
     hit_by: set[str] = field(default_factory=set)  # who fights with this unit now
     lost_to: dict[str, int] = field(default_factory=dict)  # HP that each one took away since it was healthy
-    came_for: set[str] = field(default_factory=set)  # the players for whom a cyclops came
+    came_for: set[str] = field(default_factory=set)  # the players for whom a cyclops came, or whom a pack hunts
 
     def __post_init__(self) -> None:
         self.learn_strength()
@@ -163,13 +163,13 @@ class World:
 
     # --- Actions ---
 
-    def move(self, unit: Unit, direction: Direction, runs: bool = False) -> bool:
+    def move(self, unit: Unit, direction: Direction, gait: Gait = "walk") -> bool:
         target = neighbor(unit.position, direction, self.place.blocked)
         if not unit.is_alive or not target:
             return False
         unit.position = target
         unit.direction = direction
-        self.events.append(MoveEvent(id=unit.id, position=target, direction=direction, runs=runs))
+        self.events.append(MoveEvent(id=unit.id, position=target, direction=direction, gait=gait))
         return True
 
     def wade(self, unit: Unit, direction: Direction) -> None:
@@ -224,7 +224,7 @@ class World:
         unit.keep_hands_busy(now, ROAR_TIME)
         self.events.append(RoarEvent(id=unit.id))
 
-    # What a boar does; server/boar.py decides when.
+    # What boars and wolves do; server/boar.py and server/pack.py decide when.
 
     def scrape(self, unit: Unit, target: Unit) -> None:
         self.events.append(ScrapeEvent(id=unit.id, target_id=target.id))
@@ -263,8 +263,8 @@ class World:
         return any(unit.is_alive and player.id in unit.came_for for unit in self.units.values())
 
     def hunt(self, enemy: Unit, players: set[str]) -> None:
-        """These players also become the ones he comes for."""
-        enemy.came_for = enemy.came_for | players
+        """Now these players are the ones he comes for."""
+        enemy.came_for = set(players)
         self.events.append(HuntEvent(id=enemy.id, came_for=enemy.came_for))
 
     def talk(self, unit: Unit) -> bool:
@@ -370,6 +370,13 @@ class World:
         if unit.quest.is_gathered(pile):
             self.give_xp(unit, PILE_XP)
         return True
+
+    def reward(self, fallen: Unit, xp: int) -> list[Unit]:
+        """Everyone who has wounded the fallen enemy gets experience. Returns them."""
+        winners = [unit for unit in self.units.values() if unit.id in fallen.lost_to]
+        for unit in winners:
+            self.give_xp(unit, xp_for_fight(fallen.lost_to[unit.id], fallen.stats.max_hp, xp))
+        return winners
 
     def give_xp(self, unit: Unit, xp: int) -> None:
         """A new level makes the player stronger at once, and heals all wounds."""

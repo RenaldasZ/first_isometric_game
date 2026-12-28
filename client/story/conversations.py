@@ -236,6 +236,25 @@ HERACLES_PRAISES: Conversation = (
     (HERACLES, "Moki smogti. Kada smogti, išmokys tie, kurie smogia atgal."),
 )
 
+HERACLES_ON_WOLVES: Conversation = (
+    (HERO, "Kas ten kaukia?"),
+    (HERACLES, "Likaono gauja. Kadaise jis buvo karalius."),
+    (HERO, "O dabar?"),
+    (HERACLES, "Dabar alkanas. Vienas vilkas tavęs bijo. Keturi – ne."),
+    (HERACLES, "Neleisk jiems tavęs apsupti. Kai vienas pritupia, trauk į šoną ir smok."),
+    (HERO, "Kur juos rasti?"),
+    (HERACLES, "(mosteli vėzdu) Iš laukymės eina du takai. Eik ne tuo, kur guli medis, o kitu, tolyn nuo tilto."),
+)
+HERACLES_HUNT_WAITS: Conversation = (
+    (HERACLES, "Takas tolyn nuo tilto. Ne tas, kur guli medis. Jei bus per sunku, bėk čia, taip toli jie nesiveja."),
+)
+HERACLES_AFTER_HUNT: Conversation = (
+    (HERO, "Keturi. Daugiau nekaukia."),
+    (HERACLES, "Ar buvo tarp jų žilas?"),
+    (HERO, "Nebuvo."),
+    (HERACLES, "(ilgai žiūri į miško gilumą) Tada pailsėk. Ir ginklo toli nedėk."),
+)
+
 # When the player already knows him, he says one of these, in turn.
 HERACLES_LATER: tuple[Conversation, ...] = (
     (

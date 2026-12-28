@@ -64,7 +64,7 @@ class Invasion:
         enemy, players = self.enemy, self.world.units.keys()
         late = self._newcomers - enemy.unit.came_for
         if late and enemy.is_wanted and enemy.is_far_in_the_sea:
-            self.world.hunt(enemy.unit, late)
+            self.world.hunt(enemy.unit, enemy.unit.came_for | late)
             late = set()
         is_fought = bool(enemy.unit.hit_by & players)
         enemy.is_wanted = is_fought or (not late and bool(enemy.unit.came_for & players))

@@ -268,7 +268,7 @@ Heraklis pažįsta ginklą: Tesėjas irgi atėjo pas jį su tuo, ką rado po akm
 
 *Vėliau Heraklis užsimena, kad naktimis miške vaikšto „kažkas didelis“. Tai užuomina apie Polifemą.*
 
-**3. Vilkai. [dar nėra]** Karalius Likaonas įžeidė Dzeusą, ir šis pavertė jį vilku. **[mitas]**
+**3. Vilkai.** Karalius Likaonas įžeidė Dzeusą, ir šis pavertė jį vilku. **[mitas]**
 Dabar jis su gauja gyvena miško gilumoje. **[mūsų]**
 
 > **Tu:** Kas ten kaukia?
@@ -277,11 +277,23 @@ Dabar jis su gauja gyvena miško gilumoje. **[mūsų]**
 >
 > **Tu:** O dabar?
 >
-> **Heraklis:** Dabar alkanas. Vienas vilkas tavęs bijo. Keturi – ne. Neleisk jiems tavęs apsupti.
+> **Heraklis:** Dabar alkanas. Vienas vilkas tavęs bijo. Keturi – ne. Neleisk jiems tavęs apsupti. Kai vienas pritupia, trauk į šoną ir smok.
+>
+> **Tu:** Kur juos rasti?
+>
+> **Heraklis:** *(mosteli vėzdu)* Iš laukymės eina du takai. Eik ne tuo, kur guli medis, o kitu, tolyn nuo tilto.
 
 *Vilkai apsupa ir puola paeiliui. Čia pirmą kartą iš tikrųjų prireikia Heraklio smūgių.*
 
-Paskutinis išeina pats Likaonas: didžiausias, žilas, žmogaus akimis. Nugalėtas jis nepuola, tik pažiūri į miško gilumą.
+> **Tu:** Keturi. Daugiau nekaukia.
+>
+> **Heraklis:** Ar buvo tarp jų žilas?
+>
+> **Tu:** Nebuvo.
+>
+> **Heraklis:** *(ilgai žiūri į miško gilumą)* Tada pailsėk. Ir ginklo toli nedėk.
+
+**[dar nėra]** Paskutinis išeina pats Likaonas: didžiausias, žilas, žmogaus akimis. Nugalėtas jis nepuola, tik pažiūri į miško gilumą.
 
 > **Tu:** Jie ne medžiojo. Jie bėgo.
 >

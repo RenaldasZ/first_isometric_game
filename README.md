@@ -80,7 +80,7 @@ shared/
 ├── skills.py           # the two strong blows of each weapon: strength, area and pauses
 ├── units.py            # strength of players and enemies: HP, speed, damage, keepsake bonuses
 ├── levels.py           # experience: what gives it, and what every level adds
-├── quests.py           # the tasks: vegetables, the pitchfork, hay, the cyclops, the stone and the leader of the boars
+├── quests.py           # the tasks: vegetables, the pitchfork, hay, the cyclops, the stone, the leader of the boars and the wolves
 └── pathfinding.py      # A* search
 
 server/
@@ -89,9 +89,11 @@ server/
 ├── game.py             # connects the worlds (the island and the forest) to the network, runs the clock
 ├── world.py            # one place and its rules: moving, fighting, dying, healing, coming back
 ├── enemy.py            # how the cyclops thinks
+├── charger.py          # what boars and wolves share: steps, and the attack along a straight line
 ├── boar.py             # how a boar thinks: graze, scrape the ground, charge
 ├── boar_leader.py      # what their leader does differently: three charges in a row, calling for help
 ├── herd.py             # brings the boars and their leader, and gives the reward for them
+├── pack.py             # the wolves of the forest: they surround a player and attack in turn
 ├── invasion.py         # when he comes from the sea, and who has beaten him
 ├── storage.py          # saves everyone's accounts and characters in a file
 ├── passwords.py        # turns passwords into something that can be saved safely
@@ -110,7 +112,7 @@ client/
 │   ├── pace.py             # keeps the time between frames even
 │   ├── state.py            # local copy of the world, move prediction
 │   ├── unit.py             # a player or an enemy and its smooth movement
-│   ├── boar_unit.py        # a boar, which charges along a straight line
+│   ├── beast_unit.py        # a boar or a wolf, which attacks along a straight line
 │   └── input.py            # turns keys and clicks into steps
 ├── world/                  # things you see on the map
 │   ├── character.py        # animated 3D body of a player or an enemy
@@ -132,7 +134,9 @@ client/
 │   ├── castaway.py         # the body carried by the wave, and getting up on the shore
 │   ├── garden.py           # vegetable beds and a woven fence
 │   ├── vegetables.py       # single cabbages, onions and turnips, and the basket
+│   ├── beast.py            # what all 3D animals share: movements, wounds, the red line
 │   ├── boar.py             # the 3D boar: grazing, charging, dizzy
+│   ├── wolf.py             # the 3D wolf: resting, snarling, leaping, biting
 │   ├── boat.py             # fishing boat on the beach
 │   ├── hay.py              # loose hay that becomes neat stacks
 │   ├── pieces.py           # sticks, boxes, stones and jars to build things from
@@ -198,7 +202,7 @@ client/
 assets/models/hero.glb      # model of the men and the cyclops, made by tools/convert_hero.py
 assets/models/boar.glb      # the wild boar, made by tools/convert_boar.py
 assets/models/boar_leader.glb  # the leader of the herd, made by the same tool
-assets/models/wolf.glb      # the wolf, made by tools/convert_wolf.py (not in the game yet)
+assets/models/wolf.glb      # the wolf, made by tools/convert_wolf.py
 assets/models/heroine.glb   # model of the women, made by tools/convert_heroine.py
 assets/models/aithra.glb    # model of Aithra, made by the same script
 assets/models/heracles.glb  # and of Heracles

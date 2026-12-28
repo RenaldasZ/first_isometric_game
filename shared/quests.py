@@ -1,5 +1,5 @@
 """The morning's work (vegetables, then the pitchfork and hay), the cyclops who comes after it, the heavy stone,
-and the leader of the boars.
+the leader of the boars, and in the forest the lesson of Heracles and the wolves.
 
 Every player has their own progress; the server checks and saves it.
 """
@@ -27,6 +27,7 @@ HEAVE_TIME = 3.6  # seconds of trying to lift the stone
 LIFT_TIME = 8.2  # seconds to lift it, take the gift and raise it
 DRILLS = 3  # how many times each of the two strong blows has to hit the post before Heracles is content
 LIFT_LEVEL = 4  # nobody weaker can lift it
+WOLVES = 4  # how many of them have to be beaten; a whole pack
 FOOD_HEALING = 60  # HP from Aithra's bundle of bread and cheese
 
 # new: has not talked to Aithra yet; picking: gathers vegetables in the garden;
@@ -48,6 +49,9 @@ Stage = Literal[
 # learned: he has seen enough.
 Lesson = Literal["none", "practice", "learned"]
 
+# After the lesson. hunting: Heracles has shown the way to the wolves; beaten: the player has to tell him; told: he knows.
+WolfHunt = Literal["none", "hunting", "beaten", "told"]
+
 
 @dataclass(frozen=True)
 class Quest:
@@ -59,6 +63,8 @@ class Quest:
     has_met_heracles: bool = False
     lesson: Lesson = "none"
     drills: tuple[int, int] = (0, 0)  # how many times each strong blow has hit the post
+    wolf_hunt: WolfHunt = "none"
+    wolves_beaten: int = 0
 
     @property
     def has_pitchfork(self) -> bool:
@@ -150,6 +156,10 @@ class Quest:
             return replace(self, lesson="practice")
         if self.lesson == "practice" and self.is_drilled:
             return replace(self, lesson="learned")
+        if self.lesson == "learned" and self.wolf_hunt == "none":
+            return replace(self, wolf_hunt="hunting")
+        if self.wolf_hunt == "beaten":
+            return replace(self, wolf_hunt="told")
         return self
 
     def after_drill(self, slot: int) -> "Quest":
@@ -158,6 +168,19 @@ class Quest:
             return self
         first, second = (min(count + (i == slot), DRILLS) for i, count in enumerate(self.drills))
         return replace(self, drills=(first, second))
+
+    # --- The wolves ---
+
+    @property
+    def meets_wolves(self) -> bool:
+        """Heracles has told about them. They leave everyone else in peace."""
+        return self.wolf_hunt != "none"
+
+    def after_beating_wolf(self) -> "Quest":
+        if self.wolf_hunt != "hunting":
+            return self
+        beaten = self.wolves_beaten + 1
+        return replace(self, wolves_beaten=beaten, wolf_hunt="beaten" if beaten >= WOLVES else "hunting")
 
     # --- The cyclops ---
 

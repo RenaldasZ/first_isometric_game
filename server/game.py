@@ -18,6 +18,7 @@ from server.messages import (
     ProgressEvent, RakeRequest, RefusedEvent, RegisterRequest, Request, SaidEvent, SailRequest, SayRequest,
     SignedInEvent, SignedOutEvent, SignInRequest, SignOutRequest, SkillRequest, TakeRequest, TalkRequest,
 )
+from server.pack import Pack
 from server.passwords import hash_password, is_right_password
 from server.storage import NameTaken, SavedCharacter, Storage, TooManyCharacters
 from server.world import Unit, World
@@ -76,6 +77,7 @@ class Game:
         self.island = self.worlds["island"]
         self.invasion = Invasion(self.island) if has_enemies else None
         self.herd = Herd(self.island) if has_enemies else None
+        self.pack = Pack(self.worlds["forest"]) if has_enemies else None
         self.connections: dict[WebSocket, Connection] = {}
         self.attempts = Attempts()
         # Checking a password is slow on purpose. In another thread, the world does not wait for it.
@@ -312,6 +314,7 @@ class Game:
             world.tick(now)
         winners = self.invasion.think(now) if self.invasion else []
         winners += self.herd.think(now) if self.herd else []
+        winners += self.pack.think(now) if self.pack else []
         changed = list(winners)
         for world in self.worlds.values():
             changed += world.drilled

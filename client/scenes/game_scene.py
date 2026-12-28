@@ -1,4 +1,4 @@
-from math import floor
+from math import floor, hypot
 
 from ursina import Entity, Text, Vec3, camera, clamp, color, held_keys, invoke, mouse, scene, time, window
 
@@ -39,6 +39,7 @@ from client.ui.pointer import Pointer
 from client.ui.sign_in import ChangePasswordWindow, PasswordWindow, SignInWindow
 from client.ui.skill_slots import KEYS
 from client.world.bodies import prepare_bodies
+from client.world.beast import Beast
 from client.world.boar import Boar, BoarLeader, prepare_boars
 from client.world.boat import Boat
 from client.world.campfire import Campfire
@@ -61,6 +62,7 @@ from client.world.sounds import sounds
 from client.world.storm import Storm
 from client.world.textures import load_textures
 from client.world.tree import OliveTree
+from client.world.wolf import Wolf
 from shared.forest import CLEARING, POST_TILE
 from shared.places import PLACES
 from shared.profile import MAX_CHARACTERS
@@ -77,9 +79,10 @@ CAMERA_DISTANCE = 60  # tiles from the player
 VIEW_DEPTH = 200  # tiles from the camera
 RETRY_DELAY = 2.0  # seconds
 HERD_SIZE = 5  # boars that are usually on the island
+PACK_SIZE = 4  # wolves in the forest
 SEES_ENEMY_AT = 5.0  # tiles; no arrow is needed any more
 FIGHT_VIEW = 0.5  # 0 = the camera looks at the player, 1 = at the enemy
-FIGURES = {"boar": Boar, "boar_leader": BoarLeader}  # everyone else is a Character
+FIGURES = {"boar": Boar, "boar_leader": BoarLeader, "wolf": Wolf}  # everyone else is a Character
 STOMP_SHAKE = 0.14  # tiles
 STOMP_FELT = 14.0  # tiles
 ENDING_FADE, ENDING_DARK = 1.6, 8.0  # seconds
@@ -116,7 +119,7 @@ class GameScene(Entity):
         self.network = network
         self.state = GameState()
         self.controls = MoveControls()
-        self.characters: dict[str, Character | Boar] = {}
+        self.characters: dict[str, Character | Beast] = {}
         self.stands_until = 0.0  # the player does not walk while a blow is starting
         self.skills_ready_at = [0.0, 0.0]  # when each of the two strong blows may be used again
         self.wanted_skill: tuple[int, float] | None = None  # its key was pressed; until when it is worth waiting
@@ -148,6 +151,7 @@ class GameScene(Entity):
         self._build_island()
         self.forest: Forest | None = None  # it takes some seconds to grow, so only when somebody comes there
         self.heracles: Heracles | None = None  # the same
+        self.wolves_made = 0  # and the same
         self.post: Post | None = None  # the same
         self.forest_things: list[Entity] = []
         self.shown_place: PlaceName = "island"
@@ -232,11 +236,14 @@ class GameScene(Entity):
         elif not self.heracles:
             self.heracles = Heracles(on_talked=self.network.send_talk)
             self.post = Post()
+        elif self.wolves_made < PACK_SIZE:
+            self.wolves_made += 1
+            Wolf.prepare(self.wolves_made)
         new_things = [thing for thing in scene.children if thing not in before]
         for thing in new_things:
             set_shown(thing, False)
         self.forest_things += new_things
-        return self.heracles is not None
+        return self.wolves_made == PACK_SIZE
 
     @property
     def speaker(self) -> Speaker:
@@ -508,6 +515,10 @@ class GameScene(Entity):
         elif key == "e" and player:
             self._forget_plans()
             self.hay.chosen = self.hay.pile_in_reach(player, self.state.quest)
+        elif key == "left mouse down" and player and not self.chat.is_under_mouse and self._hovered_enemy():
+            enemy = self._hovered_enemy()
+            self._forget_plans()
+            self.controls.press_enemy(enemy.unit)
         elif key == "left mouse down" and player and not self.chat.is_under_mouse and self._is_over_boat():
             self._forget_plans()
             self.voyage.is_awaited = True
@@ -520,13 +531,10 @@ class GameScene(Entity):
             self._forget_plans()
             self.controls.press(self._hovered_tile(), player)
         elif key == "left mouse down" and player and not self.chat.is_under_mouse:
-            enemy = self._hovered_enemy()
             pile = self.hay.pile_at(self._hovered_tile(), self.state.quest)
             vegetable = self.garden_work.vegetable_at(self._hovered_tile(), self.state.quest)
             self._forget_plans()
-            if enemy:
-                self.controls.press_enemy(enemy.unit)
-            elif self._may_take_pitchfork() and self._is_near_mouse(
+            if self._may_take_pitchfork() and self._is_near_mouse(
                 self.pitchfork.position, self.pitchfork.HEIGHT
             ):
                 self.pitchfork.is_awaited = True
@@ -604,6 +612,8 @@ class GameScene(Entity):
             character.has_no_signs = self.closeness > 0 and self.special_view < self.usual_view
             self._cover(character)
             self._carry(character)
+            if isinstance(character, Wolf):
+                character.watch(self.state.units)
             character.refresh()
         if self.is_on_island:
             self._refresh_island(player)
@@ -654,7 +664,7 @@ class GameScene(Entity):
 
     # --- The end of the chapter ---
 
-    def _cover(self, character: Character | Boar) -> None:
+    def _cover(self, character: Character | Beast) -> None:
         """The second wave hides everybody else: only this player sees it, and the others are not really in it."""
         is_covered = character.unit is not self.state.player and self.flood.has_covered(character.position)
         set_enabled(character, not is_covered)
@@ -663,7 +673,7 @@ class GameScene(Entity):
         elif is_covered or self.is_helpless:
             character.has_no_signs = True
 
-    def _carry(self, character: Character | Boar) -> None:
+    def _carry(self, character: Character | Beast) -> None:
         """What the water does with the player, and how they wake up on the shore after it."""
         if character.unit is not self.state.player or not isinstance(character, Character):
             return
@@ -716,12 +726,12 @@ class GameScene(Entity):
             return ""
         if self.voyage.is_near(player, self.state.place, quest) and not self.state.foe:
             return self.voyage.hint(self.state.place)
+        if player.is_armed and (hint := self._beast_hint(player)):
+            return hint
         if not self.is_on_island:
             if quest.lesson == "practice" and not quest.is_drilled and distance(player.tile, POST_TILE) <= POST_SEEN_FROM:
                 return "     ".join(f"{k.upper()}: {skill.name.lower()}" for k, skill in zip(KEYS, SKILLS[player.weapon]))
             return f"E: kalbėtis su {self.speaker.name_for(quest)}" if self.speaker.is_near(player) else ""
-        if player.is_armed and (hint := self._boar_hint(player)):
-            return hint
         if self.state.foe and player.is_armed:
             near = self._enemies_in_reach(player)
             if any(
@@ -754,13 +764,13 @@ class GameScene(Entity):
             return "E: grėbti šieną"
         return ""
 
-    def _boar_hint(self, player: Unit) -> str:
-        boars = [boar for boar in self.characters.values() if isinstance(boar, Boar) and boar.unit.is_alive]
-        if any(boar.unit.threatens(player.tile) for boar in boars):
+    def _beast_hint(self, player: Unit) -> str:
+        beasts = [beast for beast in self.characters.values() if isinstance(beast, Beast) and beast.unit.is_alive]
+        if any(beast.unit.threatens(player.tile) for beast in beasts):
             return "Žingtelėk į šoną!"
-        near = [boar for boar in boars if in_reach(player.stats, player.tile, boar.unit.tile)]
-        if any(boar.is_dizzy for boar in near):
-            return "Apsvaigo. Pulk!"
+        near = [beast for beast in beasts if in_reach(player.stats, player.tile, beast.unit.tile)]
+        if any(beast.is_dizzy for beast in near):
+            return "Apsvaigo. Pulk!" if self.is_on_island else "Prašovė. Pulk!"
         return "Tarpas: pulti" if near else ""
 
     def _task_place(self) -> Vec3 | None:
@@ -776,7 +786,12 @@ class GameScene(Entity):
             character = self.heracles.character
             if quest.lesson == "practice" and not quest.is_drilled:
                 return self.post.position + Vec3(0, 2.3, 0)
-            return None if quest.lesson == "learned" else character.position + Vec3(0, character.height + 0.5, 0)
+            if quest.wolf_hunt == "hunting":
+                wolf = min(self.state.living_wolves, key=lambda u: distance(u.tile, player.tile), default=None)
+                if not wolf or distance(wolf.tile, player.tile) < SEES_ENEMY_AT:
+                    return None
+                return to_3d(*wolf.position, height=1.9)
+            return None if quest.wolf_hunt == "told" else character.position + Vec3(0, character.height + 0.5, 0)
         if self.state.is_hunted:
             character = next((c for c in self.characters.values() if c.unit is self.state.boss), None)
             if not character or distance(player.tile, character.unit.tile) < SEES_ENEMY_AT:
@@ -785,7 +800,7 @@ class GameScene(Entity):
         if quest.awaits_cyclops:
             return None
         if quest.can_sail:
-            return None if quest.lesson == "learned" else to_3d(*self.voyage.middle_of_boat(self.state.place), height=1.5)
+            return None if quest.wolf_hunt == "told" else to_3d(*self.voyage.middle_of_boat(self.state.place), height=1.5)
         if quest.stage == "told" or quest.can_lift(player.level):
             return self.stone.place + Vec3(0, self.stone.HEIGHT + 0.7, 0)
         if self.collar.leader and self._beaten_leader():  # he fell, but the player was not near
@@ -989,15 +1004,21 @@ class GameScene(Entity):
         tile = (floor(point.x), floor(-point.z))
         return tile if in_bounds(tile) else None
 
-    def _hovered_enemy(self) -> Character | Boar | None:
+    def _hovered_enemy(self) -> Character | Beast | None:
         player = self.state.player
         if not player or not player.is_armed:
             return None  # nothing to fight with
-        for character in self.characters.values():
-            unit = character.unit
-            if unit.kind != "player" and unit.is_alive and self._is_under_mouse(character):
-                return character
-        return None
+        under_mouse = [
+            character for character in self.characters.values()
+            if character.unit.kind != "player" and character.unit.is_alive and self._is_under_mouse(character)
+        ]
+        mouse_point = self._mouse_point()
+
+        def from_mouse(character: Character | Beast) -> float:
+            offset = character.position + Vec3(0, character.height / 2, 0) - mouse_point
+            return hypot(offset.dot(camera.right), offset.dot(camera.up))
+
+        return min(under_mouse, key=from_mouse, default=None)  # wolves often stand one behind another
 
     def _is_over_boat(self) -> bool:
         """And may the player sail?"""
@@ -1007,7 +1028,7 @@ class GameScene(Entity):
     def _is_over_speaker(self) -> bool:
         return not self._hovered_enemy() and self._is_under_mouse(self.speaker.character)
 
-    def _is_under_mouse(self, character: Character | Boar) -> bool:
+    def _is_under_mouse(self, character: Character | Beast) -> bool:
         return self._is_near_mouse(character.position, character.height, character.half_width)
 
     def _is_near_mouse(self, position: Vec3, height: float, half_width: float | None = None) -> bool:

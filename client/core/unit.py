@@ -48,7 +48,7 @@ class Unit:
         self.blows_made = 0  # and for blowing into the seashell
         self.heaves_made = 0  # and for trying to lift the stone
         self.lifts_made = 0  # and for really lifting it
-        self.came_for: set[str] = set()  # ids of the players for whom a cyclops came
+        self.came_for: set[str] = set()  # ids of the players for whom a cyclops came, or whom a pack hunts
         self.slams_made = 0  # and for what only a cyclops does
         self.roars_made = 0
         self.pace = 0.0  # 0 = stands, 1 = moves at full speed

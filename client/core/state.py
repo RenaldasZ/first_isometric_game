@@ -2,7 +2,7 @@ import time
 from collections import deque
 from dataclasses import dataclass, field
 
-from client.core.boar_unit import BoarUnit
+from client.core.beast_unit import BeastUnit
 from client.core.unit import Unit
 from shared.places import PLACES, Place
 from shared.profile import Profile
@@ -13,6 +13,7 @@ from shared.world import HAY_TILES, VEGETABLES, Direction, Tile, neighbor
 SEES_FOE_FROM = 8  # tiles
 SEES_LEADER_FROM = 12
 BOARS = ("boar", "boar_leader")
+BEASTS = (*BOARS, "wolf")
 MESSAGES_KEPT = 50
 
 
@@ -65,6 +66,10 @@ class GameState:
     @property
     def boar_leader(self) -> Unit | None:
         return next((unit for unit in self.living_boars if unit.kind == "boar_leader"), None)
+
+    @property
+    def living_wolves(self) -> list[Unit]:
+        return [unit for unit in self.living_enemies.values() if unit.kind == "wolf"]
 
     @property
     def is_hunted(self) -> bool:
@@ -122,8 +127,8 @@ class GameState:
                 self.units[message["id"]] = self._make_unit(message)
             case "leave":
                 self.units.pop(message["id"], None)
-            case "move" if isinstance(unit, BoarUnit):
-                unit.walk_to(tuple(message["position"]), message["runs"])
+            case "move" if isinstance(unit, BeastUnit):
+                unit.walk_to(tuple(message["position"]), message["gait"])
             case "scrape" if unit and message["target_id"] in self.units:
                 unit.scrape(self.units[message["target_id"]])
             case "charge" if unit:
@@ -185,12 +190,13 @@ class GameState:
             info["stage"], tuple(info["strokes"]), tuple(info["picked"]), info["has_food"],
             info.get("place", "island"), info.get("has_met_heracles", False),
             info.get("lesson", "none"), tuple(info.get("drills", (0, 0))),
+            info.get("wolf_hunt", "none"), info.get("wolves_beaten", 0),
         )
 
     @staticmethod
     def _make_unit(info: dict) -> Unit:
         profile = Profile(**info["profile"]) if info.get("profile") else None
-        unit = (BoarUnit if info["kind"] in BOARS else Unit)(
+        unit = (BeastUnit if info["kind"] in BEASTS else Unit)(
             tuple(info["position"]), info["direction"], info["kind"], info["hp"], profile,
             info["weapon"] if info["kind"] == "player" else "pitchfork", info.get("max_hp"), info.get("level", 1),
         )

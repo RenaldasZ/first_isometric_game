@@ -8,7 +8,7 @@ from shared.account import is_easy_password, is_good_password
 from shared.chat import MESSAGE_LENGTH, clean_message
 from shared.profile import Profile, is_good_name
 from shared.quests import Quest
-from shared.units import Kind, Weapon
+from shared.units import Gait, Kind, Weapon
 from shared.world import HAY_TILES, VEGETABLES, Direction, Tile
 
 
@@ -251,7 +251,7 @@ class UnitInfo(BaseModel):
     profile: Profile | None = None  # only players have one
     weapon: Weapon | None = None  # new players have empty hands; enemies do not need it
     level: int = 1  # enemies do not have levels
-    came_for: set[str] = set()  # the players for whom a cyclops came
+    came_for: set[str] = set()  # the players for whom a cyclops came, or whom a pack hunts
 
 
 class InitEvent(BaseModel):
@@ -292,7 +292,7 @@ class MoveEvent(BaseModel):
     id: str
     position: Tile
     direction: Direction
-    runs: bool = False  # only boars both walk and run
+    gait: Gait = "walk"  # only matters for animals
 
 
 class AttackEvent(BaseModel):
