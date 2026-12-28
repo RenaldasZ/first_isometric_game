@@ -4,6 +4,7 @@ from typing import Literal
 from pydantic import BaseModel, Field, TypeAdapter, field_validator, model_validator
 
 from shared.account import is_easy_password, is_good_password
+from shared.chat import MESSAGE_LENGTH, clean_message
 from shared.profile import Profile, is_good_name
 from shared.quests import Quest
 from shared.units import Kind, Weapon
@@ -129,6 +130,21 @@ class EatRequest(BaseModel):
     type: Literal["eat"]
 
 
+class SayRequest(BaseModel):
+    """A message to everyone on the island."""
+
+    type: Literal["say"]
+    text: str = Field(max_length=MESSAGE_LENGTH)
+
+    @field_validator("text")
+    @classmethod
+    def clean(cls, text: str) -> str:
+        text = clean_message(text)
+        if not text:
+            raise ValueError("nothing is said")
+        return text
+
+
 class BlowRequest(BaseModel):
     """Blow into the seashell to call a cyclops."""
 
@@ -158,7 +174,7 @@ Request = (
     HelloRequest | SignInRequest | RegisterRequest | ChangePasswordRequest | SignOutRequest
     | CreateRequest | PlayRequest | DeleteRequest
     | MoveRequest | AttackRequest | TalkRequest | TakeRequest | RakeRequest | PickRequest | EatRequest
-    | BlowRequest | HeaveRequest | DriftRequest
+    | SayRequest | BlowRequest | HeaveRequest | DriftRequest
 )
 request_parser: TypeAdapter[Request] = TypeAdapter(Request)
 
@@ -329,6 +345,14 @@ class HuntEvent(BaseModel):
     type: Literal["hunt"] = "hunt"
     id: str
     came_for: set[str]
+
+
+class SaidEvent(BaseModel):
+    """A player wrote a message."""
+
+    type: Literal["said"] = "said"
+    id: str
+    text: str
 
 
 class BlowEvent(BaseModel):

@@ -15,12 +15,13 @@ from server.invasion import Invasion
 from server.messages import (
     AttackRequest, BlowRequest, ChangePasswordRequest, CharacterInfo, CharactersEvent, CreateRequest, DeleteRequest,
     DriftRequest, EatRequest, HeaveRequest, HelloRequest, InitEvent, MoveEvent, MoveRequest, PickRequest, PlayRequest,
-    ProgressEvent, RakeRequest, RefusedEvent, RegisterRequest, Request, SignedInEvent, SignedOutEvent, SignInRequest,
+    ProgressEvent, RakeRequest, RefusedEvent, RegisterRequest, Request, SaidEvent, SayRequest, SignedInEvent, SignedOutEvent, SignInRequest,
     SignOutRequest, TakeRequest, TalkRequest,
 )
 from server.passwords import hash_password, is_right_password
 from server.storage import NameTaken, SavedCharacter, Storage, TooManyCharacters
 from server.world import Unit, World
+from shared.chat import WITHIN, Patience
 from shared.levels import level_of
 from shared.quests import weapon_of
 
@@ -38,6 +39,8 @@ class Connection:
         self.address = socket.client.host if socket.client else ""
         self.account: str | None = None  # whose characters this client may use; None until signed in
         self.is_checking = False  # a password
+        # A little less strict than the client, because messages do not travel equally fast.
+        self.patience = Patience(WITHIN - 2)
         self.unit: Unit | None = None  # None until a character is chosen
         self._socket = socket
         self._messages: asyncio.Queue[str] = asyncio.Queue()
@@ -256,6 +259,9 @@ class Game:
             case DriftRequest():
                 if self.world.drift(unit):
                     self._save_progress(connection, unit)
+            case SayRequest():
+                if connection.patience.allows(time.monotonic()):
+                    self.world.events.append(SaidEvent(id=unit.id, text=request.text))
             case BlowRequest():
                 if self.invasion:
                     self.invasion.call(unit, time.monotonic())

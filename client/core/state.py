@@ -1,3 +1,7 @@
+import time
+from collections import deque
+from dataclasses import dataclass, field
+
 from client.core.boar_unit import BoarUnit
 from client.core.unit import Unit
 from shared.profile import Profile
@@ -8,6 +12,15 @@ from shared.world import HAY_TILES, VEGETABLES, Direction, Tile, neighbor
 SEES_FOE_FROM = 8  # tiles
 SEES_LEADER_FROM = 12
 BOARS = ("boar", "boar_leader")
+MESSAGES_KEPT = 50
+
+
+@dataclass(frozen=True, eq=False)  # two equal messages are still two messages
+class ChatMessage:
+    name: str
+    text: str
+    is_mine: bool
+    time: float = field(default_factory=time.monotonic)
 
 
 class GameState:
@@ -18,6 +31,7 @@ class GameState:
         self.units: dict[str, Unit] = {}
         self.quest = Quest()  # the local player's task
         self.xp = 0  # the local player's experience
+        self.chat: deque[ChatMessage] = deque(maxlen=MESSAGES_KEPT)  # the oldest one is the first
         self._unanswered_moves = 0
 
     @property
@@ -128,6 +142,9 @@ class GameState:
                 unit.came_for = set(message["came_for"])
             case "roar" if unit:
                 unit.roars_made += 1
+            case "said" if unit and unit.profile:
+                unit.say(message["text"])
+                self.chat.append(ChatMessage(unit.profile.name, message["text"], unit is self.player))
             case "armed" if unit:
                 unit.take_pitchfork()
             case "rake" if unit and unit is not self.player:

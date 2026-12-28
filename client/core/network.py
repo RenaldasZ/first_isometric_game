@@ -116,6 +116,9 @@ class Network:
     def send_drift(self) -> bool:
         return self._send({"type": "drift"})
 
+    def send_say(self, text: str) -> bool:
+        return self._send({"type": "say", "text": text})
+
     def send_eat(self) -> bool:
         return self._send({"type": "eat"})
 

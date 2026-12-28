@@ -30,6 +30,10 @@ class NameTag:
             self.text.text = f"{self.name} · {level}"
         self.width, self.height = self.text.width + 0.02, self.text.height + 0.008
 
+    @property
+    def top(self) -> Vec3:
+        return self.text.position + camera.up * (self.height * SIZE * camera.fov / 2)
+
     def refresh(self, is_visible: bool, position: Vec3) -> None:
         """position is the bottom of the tag."""
         set_enabled(self.text, is_visible)

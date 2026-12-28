@@ -27,6 +27,7 @@ from client.scenes.seashell import Seashell
 from client.story.conversations import CHAPTER_ENDS
 from client.ui.character_creator import CharacterCreator
 from client.ui.character_list import CharacterInfo, CharacterList
+from client.ui.chat import Chat
 from client.ui.curtain import Curtain
 from client.ui.hud import Hud
 from client.ui.lettering import load_fonts
@@ -111,6 +112,7 @@ class GameScene(Entity):
         self.news = ""  # what the list of characters should say when it opens
         self.menu: PasswordWindow | CharacterList | CharacterCreator | None = None
         self.hud: Hud | None = None
+        self.chat: Chat | None = None  # there is one together with the HUD
 
         # The isometric view: no perspective, looking down along the map's diagonal.
         camera.orthographic = True
@@ -301,6 +303,7 @@ class GameScene(Entity):
         self._end_arrival()
         camera.fov = ZOOM_START
         self.hud = Hud()
+        self.chat = Chat(on_send=self.network.send_say)
         self.daylight.set(self.state.quest.is_night)  # it came long ago
 
     def _leave_game(self, is_signed_in: bool = True) -> None:
@@ -334,7 +337,8 @@ class GameScene(Entity):
         self.hover_marker.enabled = False
         if self.hud:
             destroy_all(self.hud)
-            self.hud = None
+            destroy_all(self.chat)
+            self.hud = self.chat = None
         if is_signed_in:
             self._receive_characters(self.own_characters)
 
@@ -361,6 +365,9 @@ class GameScene(Entity):
             self.arrival.press(key)
         if not self.hud:
             return
+        if self.chat.is_typing and "mouse" not in key and "scroll" not in key:
+            self.chat.press(key)  # and nothing else: these are letters
+            return
         if key == "m":
             sounds.switch()
             return
@@ -382,7 +389,9 @@ class GameScene(Entity):
         if self.is_helpless:
             return
         player = self.state.player
-        if key == "scroll up":
+        if key == "enter":
+            self.chat.open()
+        elif key == "scroll up":
             camera.fov = clamp(camera.fov - 1, ZOOM_MIN, ZOOM_MAX)
         elif key == "scroll down":
             camera.fov = clamp(camera.fov + 1, ZOOM_MIN, ZOOM_MAX)
@@ -405,7 +414,7 @@ class GameScene(Entity):
         elif key == "e" and player:
             self._forget_plans()
             self.hay.chosen = self.hay.pile_in_reach(player, self.state.quest)
-        elif key == "left mouse down" and player:
+        elif key == "left mouse down" and player and not self.chat.is_under_mouse:
             enemy = self._hovered_enemy()
             pile = self.hay.pile_at(self._hovered_tile(), self.state.quest)
             vegetable = self.garden_work.vegetable_at(self._hovered_tile(), self.state.quest)
@@ -520,6 +529,10 @@ class GameScene(Entity):
             self.hud = Hud()
         self.hud.show(self.network.is_connected, self.state, self.shown_quest, self._hint(), self.is_talking)
         set_enabled(self.hud, not self.is_helpless)
+        if self.is_talking or self.is_helpless:
+            self.chat.close(keeps_draft=True)
+        set_enabled(self.chat, not self.is_helpless)
+        self.chat.refresh(self.state.chat, self.is_talking)
 
     # --- The end of the chapter ---
 
@@ -717,7 +730,7 @@ class GameScene(Entity):
         if not player.is_armed:
             return None
         near = self._enemies_in_reach(player)
-        if held_keys["space"]:
+        if held_keys["space"] and not self.chat.is_typing:
             return min(near, key=lambda i: distance(player.tile, near[i].tile), default=None)
         if self._held_direction() != (0, 0):
             return None  # walking away
@@ -773,8 +786,9 @@ class GameScene(Entity):
         now = time.monotonic()
         self.stands_until, self.hands_free_at = now + standstill, now + seconds
 
-    @staticmethod
-    def _held_direction() -> Tile:
+    def _held_direction(self) -> Tile:
+        if self.chat and self.chat.is_typing:
+            return 0, 0  # these keys are letters now
         dx = max(held_keys["d"], held_keys["right arrow"]) - max(held_keys["a"], held_keys["left arrow"])
         dy = max(held_keys["s"], held_keys["down arrow"]) - max(held_keys["w"], held_keys["up arrow"])
         return dx, dy

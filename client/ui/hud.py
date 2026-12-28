@@ -19,7 +19,7 @@ BOSS_NAMES = {"cyclops": CYCLOPS, "boar_leader": BOAR_LEADER}
 WOUND_SPEED = 0.3  # how fast the pale part of that bar follows the red one, screen heights per second
 HELP = (
     "WASD: eiti     Pelė: eiti, pulti, kalbėtis     Tarpas: pulti     "
-    "E: kalbėtis, imti, dirbti     Ratukas: priartinti     M: garsas"
+    "E: kalbėtis, imti, dirbti     Enter: rašyti     Ratukas: priartinti     M: garsas"
 )
 
 

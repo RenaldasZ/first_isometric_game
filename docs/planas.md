@@ -23,7 +23,10 @@ Po kiekvieno žingsnio žaidimas veikia, ir jį galima išbandyti.
       Slaptažodį galima pasikeisti personažų sąrašo lange. Pamirštą pakeičia serverio šeimininkas: `python -m server.set_password VARDAS`.
       Per internetą žaidimas jungiasi tik šifruotu ryšiu (wss), kad slaptažodžio niekas neperskaitytų pakeliui.
       Serveris tam jau paruoštas, sertifikatą gausime kartu su vieta internete.
-- [ ] **2c. Susirašinėjimas.** Žinutės virš veikėjo galvos ir lange kampe. Balsą kol kas atstoja „Discord“.
+- [x] **2c. Susirašinėjimas.** Enter atidaro eilutę, dar kartą Enter išsiunčia, Esc uždaro.
+      Žinutę mato visi saloje: virš veikėjo galvos ir lango kampe. Po kelių sekundžių ji dingsta,
+      o atidarius eilutę vėl matosi paskutinės. Serveris žinučių nesaugo.
+      Iki 5 žinučių per 10 sekundžių, kad niekas neužverstų ekrano kitiems. Balsą kol kas atstoja „Discord“.
 - [x] **3. Aitra ir pokalbiai.** Ji stovi prie alyvmedžio, su ja galima kalbėtis.
       Tokių pokalbių reikės visiems vėlesniems veikėjams.
 - [x] **4. Kaimelis.** Aitros namelis, laužas, valtis, daržas: matosi, kad čia gyvenama.

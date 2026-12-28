@@ -55,6 +55,7 @@ give the files in `GAME_CERTIFICATE` and `GAME_CERTIFICATE_KEY`.
   or try to lift the heavy stone when you are near
 - **F**: eat the bread and cheese from Aithra, which heals you once; she gives more
 - **Space** (hold): attack the nearest enemy in reach. Run out of the red circle before the cyclops strikes the ground!
+- **Enter**: write to everyone on the island; Enter again sends it, Esc closes the line
 - **Mouse wheel**: zoom
 - **M**: turn the sounds off or on
 
@@ -70,6 +71,7 @@ python -m unittest
 shared/
 ├── world.py            # map size, directions and movement rules used by both sides
 ├── profile.py          # a player's name, looks and keepsake, and what may be chosen
+├── chat.py             # rules for messages between players
 ├── account.py          # what a good password is
 ├── units.py            # strength of players and enemies: HP, speed, damage, keepsake bonuses
 ├── levels.py           # experience: what gives it, and what every level adds
@@ -109,6 +111,7 @@ client/
 │   ├── character.py        # animated 3D body of a player or an enemy
 │   ├── bodies.py           # loads the hero models and uses their copies again
 │   ├── looks.py            # colors, clothes and sizes of everyone
+│   ├── speech_bubble.py    # what a player has just written, above the head
 │   ├── name_tag.py         # a player's name above the head
 │   ├── cleanup.py          # hides and removes things
 │   ├── weapons.py          # pitchfork, club, trident, axe and one sword
@@ -166,6 +169,7 @@ client/
 └── ui/
     ├── character_panel.py  # what the two windows below have in common
     ├── sign_in.py          # sign in, make an account or change the password
+    ├── chat.py             # messages of players in the corner, and the line to write one
     ├── text_field.py       # a line to type in, also for passwords
     ├── character_list.py   # choose or delete a character
     ├── character_creator.py    # make a new character

@@ -1,7 +1,7 @@
 from math import acos, atan2, degrees, floor, hypot, pi, sin, sqrt
 
 from panda3d.core import TransparencyAttrib
-from ursina import Entity, Vec3, clamp, color, scene, time
+from ursina import Entity, Vec3, camera, clamp, color, scene, time
 
 from client.config import ENEMY_HURT_COLOR, GOLD_COLOR, HP_COLOR, PLAYER_HURT_COLOR
 from client.core.unit import Unit
@@ -13,6 +13,7 @@ from client.world.effects import GLORY, Flying, Wave
 from client.world.health_bar import HealthBar, show_number
 from client.world.looks import AFTER_BLOW, look_of
 from client.world.name_tag import NameTag
+from client.world.speech_bubble import SpeechBubble
 from client.world.shapes import ball, eyelid, foam, lit_shape, ring, to_3d
 from client.world.shell import ON_THE_STONE, make_shell
 from client.world.sounds import sounds
@@ -173,6 +174,7 @@ class Character(Entity):
         self.foam.setTransparency(TransparencyAttrib.MAlpha)
         self.foam.setBin("fixed", 5)  # after the sea, which is see-through too
         self.health_bar = HealthBar(ring_color)
+        self.bubble = SpeechBubble() if unit.profile else None  # only players write
         self.name_tag = NameTag(name, ring_color, unit.level if unit.profile else None) if name else None
 
         self.seen_attacks = unit.attacks_made
@@ -280,6 +282,11 @@ class Character(Entity):
         )
         if self.name_tag:
             self.name_tag.refresh(self.unit.is_alive and not self.has_no_signs, self.position + Vec3(0, self.height + 0.5, 0))
+            if self.bubble:
+                self.bubble.refresh(
+                    self.unit.words if self.unit.is_alive and not self.has_no_signs else "",
+                    self.name_tag.top + camera.up * (0.008 * camera.fov)
+                )
 
     def remove(self) -> None:
         """Take the character out of the game."""
@@ -288,6 +295,8 @@ class Character(Entity):
             destroy_all(self.old_fork)
         if self.name_tag:
             self.name_tag.remove()
+        if self.bubble:
+            self.bubble.remove()
         if self.eye:
             destroy_all(self.eye)
             let_go(self.body, "Head", self.head)

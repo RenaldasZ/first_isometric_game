@@ -24,7 +24,7 @@ def title_font(text: str) -> str:
 def write_wrapped(label: Text, words: str, width: float) -> None:
     """Show the words in as many lines as it takes to stay within the width."""
     lines = [""]
-    for word in words.split():
+    for word in _break_long_words(label, words.split(), width):
         longer = f"{lines[-1]} {word}".strip()
         label.text = longer
         if lines[-1] and label.width * label.scale_x > width:
@@ -32,6 +32,17 @@ def write_wrapped(label: Text, words: str, width: float) -> None:
         else:
             lines[-1] = longer
     label.text = "\n".join(lines)
+
+
+def _break_long_words(label: Text, words: list[str], width: float) -> list[str]:
+    """Something like "aaaaaaaaaaaa..." that is longer than a line has to be cut."""
+    pieces = []
+    for word in words:
+        label.text = word
+        length = max(1, int(len(word) * min(1, width / max(0.001, label.width * label.scale_x)) * 0.9))
+        is_short = label.width * label.scale_x <= width
+        pieces += [word] if is_short else [word[i:i + length] for i in range(0, len(word), length)]
+    return pieces
 
 
 def shrink_to_fit(label: Text, width: float) -> None:
