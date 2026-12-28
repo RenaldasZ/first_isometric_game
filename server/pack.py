@@ -5,6 +5,7 @@ along a straight line. Whoever steps aside is safe, and that wolf is easy to hit
 while it growls loses its courage.
 
 They attack only those whom Heracles has told about them. Everyone else may walk by, if they do not touch them.
+When all of them are beaten, Lycaon himself comes, see server/lycaon.py.
 """
 import random
 from collections.abc import Iterable
@@ -12,13 +13,14 @@ from dataclasses import dataclass, field
 from math import atan2, cos, inf, pi, sin
 
 from server.charger import STROLL_DISTANCE, Charger
+from server.lycaon import Lair
 from server.world import REST_BEFORE_HEALING, Unit, World
+from shared.forest import WOLF_DEN
 from shared.levels import WOLF_XP
 from shared.units import distance, in_reach
 from shared.world import Tile
 
-HOMES: tuple[Tile, ...] = ((34, 33), (36, 34), (34, 36), (32, 34))  # by the path, deep in the forest
-DEN: Tile = (34, 34)  # the middle of them
+HOMES: tuple[Tile, ...] = ((34, 33), (36, 34), (34, 36), (32, 34))  # around WOLF_DEN
 SEES_AT = 6.5  # tiles from any of the wolves
 GIVES_UP_AT = 13.0  # tiles from the den; the clearing of Heracles is almost as far
 STROLL_PAUSE = (4.0, 11.0)  # seconds
@@ -78,10 +80,11 @@ class Pack:
         self.wolves: list[Wolf] = []  # the living ones
         self.rings: dict[str, Ring] = {}  # by the id of a player
         self.bodies: dict[str, float] = {}  # ids of beaten wolves, and when they disappear
+        self.lair = Lair(world)
         self.comes_at = 0.0  # when those who are missing may come
 
     def think(self, now: float) -> list[Unit]:
-        """Returns the players who have just got their reward."""
+        """Returns the players whose task has changed or who have just got their reward."""
         self._remove_bodies(now)
         self._come_and_go(now)
         winners = self._count_fallen(now)
@@ -95,7 +98,7 @@ class Pack:
                 self._rest(wolf, now)
         for ring in self.rings.values():
             self._go_around(ring, now)
-        return winners
+        return winners + self.lair.think(now, are_wolves_beaten=not self.wolves)
 
     # --- Whom to fight ---
 
@@ -116,7 +119,7 @@ class Pack:
             self._share_foes()
 
     def _is_foe(self, player: Unit) -> bool:
-        if not player.is_alive or distance(player.position, DEN) > GIVES_UP_AT:
+        if not player.is_alive or distance(player.position, WOLF_DEN) > GIVES_UP_AT:
             return False
         if player.id in self.rings or any(player.id in wolf.unit.hit_by for wolf in self.wolves):
             return True
@@ -237,11 +240,14 @@ class Pack:
         """They are here while somebody in the forest can fight with them, and never appear before somebody's eyes."""
         if self.rings:
             return
-        if not any(player.quest.meets_wolves for player in self._players()):
+        quests = [player.quest for player in self._players() if player.quest.meets_wolves]
+        if not quests:
             for wolf in self.wolves:
                 self.world.remove(wolf.unit.id)
             self.wolves = []
-        elif now >= self.comes_at and len(self.wolves) < len(HOMES) and self._is_unseen(DEN):
+        elif not self.lair.is_empty or all(quest.awaits_lycaon for quest in quests):
+            pass  # it is his time now
+        elif now >= self.comes_at and len(self.wolves) < len(HOMES) and self._is_unseen(WOLF_DEN):
             taken = {wolf.unit.home for wolf in self.wolves}
             for home in HOMES:
                 if home not in taken:

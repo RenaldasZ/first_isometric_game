@@ -6,7 +6,7 @@ from ursina import Vec3, time
 
 from client.world.shapes import to_3d
 from client.world.sounds import sounds
-from shared.forest import SHORE, distance_to_stream
+from shared.forest import SHORE, WOLF_DEN, distance_to_stream
 from shared.units import distance
 from shared.world import FIRE_TILE, GRID_HEIGHT, GRID_WIDTH
 
@@ -19,6 +19,7 @@ FIRE_HEARD = 9.0  # tiles
 SQUARE_ROOT_OF_2 = sqrt(2)  # x + y grows so many times faster than the distance from a slanting shore
 GULLS_PAUSE = (14.0, 40.0)  # seconds
 OWL_PAUSE = (9.0, 26.0)
+FIRST_HOWL, HOWLS_PAUSE = 2.5, (22.0, 45.0)  # seconds
 BIRDS_HIDE = 0.2  # they are silent in a stronger storm than this
 GULLS_SLEEP, OWL_WAKES = 0.4, 0.7  # parts of the evening
 
@@ -26,9 +27,17 @@ GULLS_SLEEP, OWL_WAKES = 0.4, 0.7  # parts of the evening
 class Ambience:
     def __init__(self) -> None:
         self.next_bird_in = 5.0
+        self.next_howl_in = FIRST_HOWL
 
-    def refresh_forest(self, place: Vec3) -> None:
-        """The sea stays behind the trees, and birds sing among them."""
+    def refresh_forest(self, place: Vec3, are_wolves_unknown: bool) -> None:
+        """The sea stays behind the trees, and birds sing among them.
+
+        are_wolves_unknown: it is time to ask Heracles who howls there. Later the wolves of the pack howl themselves.
+        """
+        self.next_howl_in = self.next_howl_in - time.dt if are_wolves_unknown else FIRST_HOWL
+        if self.next_howl_in <= 0:
+            self.next_howl_in = random.uniform(*HOWLS_PAUSE)
+            sounds.play("howl", to_3d(*WOLF_DEN))
         from_shore = max(place.x - place.z - SHORE, 0) / SQUARE_ROOT_OF_2
         sea = max(1 - from_shore / SEA_HEARD_IN_FOREST, 0)
         sounds.keep_playing("waves", sea ** 1.5)

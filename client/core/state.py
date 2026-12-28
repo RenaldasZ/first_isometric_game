@@ -13,7 +13,7 @@ from shared.world import HAY_TILES, VEGETABLES, Direction, Tile, neighbor
 SEES_FOE_FROM = 8  # tiles
 SEES_LEADER_FROM = 12
 BOARS = ("boar", "boar_leader")
-BEASTS = (*BOARS, "wolf")
+BEASTS = (*BOARS, "wolf", "lycaon")
 MESSAGES_KEPT = 50
 
 
@@ -72,6 +72,11 @@ class GameState:
         return [unit for unit in self.living_enemies.values() if unit.kind == "wolf"]
 
     @property
+    def lycaon(self) -> Unit | None:
+        """Only while he is not beaten."""
+        return next((unit for unit in self.living_enemies.values() if unit.kind == "lycaon"), None)
+
+    @property
     def is_hunted(self) -> bool:
         """The living cyclops came for the local player, and not only for others."""
         return self.boss is not None and self.client_id in self.boss.came_for
@@ -93,8 +98,8 @@ class GameState:
 
     @property
     def strong_foe(self) -> Unit | None:
-        """The one whose HP is worth a long bar: the cyclops, or the wounded leader of the boars."""
-        leader, player = self.boar_leader, self.player
+        """The one whose HP is worth a long bar: the cyclops, or the wounded leader of the boars or of the wolves."""
+        leader, player = self.boar_leader or self.lycaon, self.player
         if self.foe or not leader or not player:
             return self.foe
         is_near = distance(leader.position, player.position) < SEES_LEADER_FROM
@@ -191,6 +196,7 @@ class GameState:
             info.get("place", "island"), info.get("has_met_heracles", False),
             info.get("lesson", "none"), tuple(info.get("drills", (0, 0))),
             info.get("wolf_hunt", "none"), info.get("wolves_beaten", 0),
+            info.get("lycaon", "none"),
         )
 
     @staticmethod

@@ -94,6 +94,7 @@ server/
 ├── boar_leader.py      # what their leader does differently: three charges in a row, calling for help
 ├── herd.py             # brings the boars and their leader, and gives the reward for them
 ├── pack.py             # the wolves of the forest: they surround a player and attack in turn
+├── lycaon.py           # when Lycaon comes after his pack, how he fights and when he leaves
 ├── invasion.py         # when he comes from the sea, and who has beaten him
 ├── storage.py          # saves everyone's accounts and characters in a file
 ├── passwords.py        # turns passwords into something that can be saved safely
@@ -137,6 +138,7 @@ client/
 │   ├── beast.py            # what all 3D animals share: movements, wounds, the red line
 │   ├── boar.py             # the 3D boar: grazing, charging, dizzy
 │   ├── wolf.py             # the 3D wolf: resting, snarling, leaping, biting
+│   ├── lycaon.py           # the 3D leader of the wolves: he howls, stands up like a man, and when beaten lies down
 │   ├── boat.py             # fishing boat on the beach
 │   ├── hay.py              # loose hay that becomes neat stacks
 │   ├── pieces.py           # sticks, boxes, stones and jars to build things from
@@ -203,6 +205,7 @@ assets/models/hero.glb      # model of the men and the cyclops, made by tools/co
 assets/models/boar.glb      # the wild boar, made by tools/convert_boar.py
 assets/models/boar_leader.glb  # the leader of the herd, made by the same tool
 assets/models/wolf.glb      # the wolf, made by tools/convert_wolf.py
+assets/models/lycaon.glb    # Lycaon, the leader of the pack, made by the same tool
 assets/models/heroine.glb   # model of the women, made by tools/convert_heroine.py
 assets/models/aithra.glb    # model of Aithra, made by the same script
 assets/models/heracles.glb  # and of Heracles
@@ -210,6 +213,8 @@ assets/textures/            # surfaces, made by tools/make_textures.py
 assets/sounds/              # made by tools/make_sounds.py, mostly from recordings of bigsoundbank.com (CC0)
 assets/fonts/               # Alegreya for reading, Cinzel for names and titles (free, OFL license)
 tools/make_sounds.py        # cuts the recordings; mixes the roar; makes the seashell, the storm, the owl and others from nothing
+                            # wolves howl: National Park Service & MSU Acoustic Atlas / Jennifer Jerrett (public domain);
+                            # growl: craigsmith, freesound.org/s/479633 (CC0); yelp: "DogYelp.wav" by TobiasKosmos, freesound.org/s/163280 (CC BY 4.0, cut and made lower)
 tools/convert_hero.py       # Blender script (needs the MPFB extension too): Mixamo FBX -> game model
 tools/new_heads.py          # a head with a real face for the man
 tools/hero_outfit.py        # hair, beards and clothes
@@ -227,6 +232,8 @@ tools/boar_leader.py        # what the leader has: mane, scars, long tusks and a
 tools/boar_moves.py         # its walking, running, digging, charging and falling
 tools/convert_wolf.py       # makes the wolf from "Gray Wolf (Northwestern Wolf) Rigged, Animated" by Animal Animator (animalanimator.com, CC BY 4.0)
 tools/wolf_body.py          # its smaller body and fewer tufts of hair
+tools/wolf_leader.py        # makes old Lycaon of it: a mane, grey fur, scars, a torn ear and the eyes of a man
+tools/scars.py              # paints the scars of both leaders, the boar and the wolf
 tools/wolf_moves.py         # its leap, being hurt and falling; the other movements came with the model
 tools/check.py              # before a commit: no passwords, no forgotten files, all tests pass
 tools/hero_death.py         # how everyone falls

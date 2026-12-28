@@ -93,7 +93,7 @@ Po kiekvieno žingsnio žaidimas veikia, ir jį galima išbandyti.
       trišakis – „Gilus dūris“ ir „Šienapjūtė“, kirvis – „Platus kirtis“ ir „Žemės skėlimas“,
       kalavijai – „Žirklės“ ir „Viesulas“. Jie kerta visus priešus savo plote, o po to reikia palaukti kelias sekundes.
       Heraklis jų išmoko antrame pokalbyje: po tris kartus į šiaudinį stulpą. Skaičiai derinami faile `shared/skills.py`.
-- [ ] **4. Miško priešai: Likaono vilkai.** Heraklis parodo kelią, vilkai apsupa ir puola paeiliui (padaryta), garsai (dar ne), paskutinis išeina pats Likaonas (dar ne).
+- [ ] **4. Miško priešai: Likaono vilkai.** Heraklis parodo kelią, vilkai apsupa ir puola paeiliui (padaryta, su garsais), paskutinis išeina pats Likaonas (padaryta). Pokalbis su Herakliu po šios kovos (dar ne).
 - [ ] **5. Ikaras.**
 - [ ] **6. Polifemas.**
 

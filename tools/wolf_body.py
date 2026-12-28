@@ -190,8 +190,9 @@ def _paint(fine, light):
     return material
 
 
-def thin_out(hair, body):
-    """Leaves every fifth tuft, makes it bigger and flat, and turns it to the light like the skin under it."""
+def thin_out(hair, body, one_of):
+    """one_of(root) says how many tufts there are for every one that is left. Makes them bigger and flat, and turns them to
+    the light like the skin under them."""
     old = hair.data
     tufts = _tufts(old)
     random.Random(7).shuffle(tufts)
@@ -202,7 +203,9 @@ def thin_out(hair, body):
     skin = BVHTree.FromObject(body, bpy.context.evaluated_depsgraph_get())
 
     points, faces, came_from, normals = [], [], [], []
-    for tuft in tufts[::ONE_TUFT_OF]:
+    for i, tuft in enumerate(tufts):
+        if i % one_of(old.vertices[tuft[0]].co):
+            continue
         rows = defaultdict(list)
         for index in tuft:
             rows[round(picture_places[index].y, 3)].append(index)

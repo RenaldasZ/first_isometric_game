@@ -1,17 +1,17 @@
 import json
 import random
 import unittest
-from dataclasses import asdict
+from dataclasses import asdict, replace
 from math import atan2, degrees
 
 from client.core.beast_unit import BeastUnit
 from client.core.state import GameState
 from client.story.tasks import task_text
 from server.messages import AttackEvent, ChargeEvent, GoreEvent, HuntEvent, ScrapeEvent
-from server.pack import BODY_TIME, DEN, GIVES_UP_AT, HOMES, OUT_OF_SIGHT, RETURN_TIME, RING, SEES_AT, Pack
+from server.pack import BODY_TIME, GIVES_UP_AT, HOMES, OUT_OF_SIGHT, RETURN_TIME, RING, SEES_AT, Pack
 from server.storage import _read_quest
 from server.world import World
-from shared.forest import FOREST_SPAWN, HERACLES_TILE
+from shared.forest import FOREST_SPAWN, HERACLES_TILE, WOLF_DEN
 from shared.levels import WOLF_XP, xp_for
 from shared.pathfinding import find_path
 from shared.places import FOREST
@@ -59,7 +59,7 @@ class PackTest(unittest.TestCase):
 
     def start_fight(self):
         self.run_time(1)
-        self.player.position = DEN
+        self.player.position = WOLF_DEN
         self.world.take_events()
 
     def beat(self, wolf, player=None):
@@ -70,7 +70,7 @@ class PackTest(unittest.TestCase):
         return [event for _, event in events if isinstance(event, kind)]
 
     def test_they_live_far_from_heracles_and_everyone_can_come_there(self) -> None:
-        self.assertGreater(distance(DEN, HERACLES_TILE), GIVES_UP_AT)
+        self.assertGreater(distance(WOLF_DEN, HERACLES_TILE), GIVES_UP_AT)
         for home in HOMES:
             self.assertTrue(FOREST.is_free(home))
             self.assertTrue(find_path(FOREST_SPAWN, home, FOREST.blocked))
@@ -92,7 +92,7 @@ class PackTest(unittest.TestCase):
     def test_a_beginner_may_walk_by_until_he_hits_one(self) -> None:
         self.run_time(1)
         beginner = self.add_player("Ona", Quest("returned", place="forest"))
-        beginner.position = DEN
+        beginner.position = WOLF_DEN
         self.assertFalse(self.of(HuntEvent, self.run_time(10)))
         self.world._wound(self.pack.wolves[0].unit, beginner, 5, self.now)
         self.run_time(0.1)
@@ -161,7 +161,7 @@ class PackTest(unittest.TestCase):
     def test_two_players_share_the_wolves(self) -> None:
         self.start_fight()
         other = self.add_player("Ona")
-        other.position = (DEN[0] - 3, DEN[1])
+        other.position = (WOLF_DEN[0] - 3, WOLF_DEN[1])
         self.run_time(1)
         self.assertEqual([len(ring.wolves) for ring in self.pack.rings.values()], [2, 2])
         other.hp = 0
@@ -177,6 +177,7 @@ class PackTest(unittest.TestCase):
         self.run_time(0.1)
         self.assertEqual(self.player.xp, before + 4 * WOLF_XP)
         self.assertFalse(self.pack.wolves or self.pack.rings)
+        self.player.quest = replace(self.player.quest, lycaon="beaten")  # test_lycaon.py is about him
         self.run_time(BODY_TIME)
         self.assertEqual([unit.kind for unit in self.world.units.values()], ["player"])
         self.run_time(RETURN_TIME)
@@ -202,7 +203,7 @@ class PackTest(unittest.TestCase):
         self.player.position = HERACLES_TILE[0], HERACLES_TILE[1] + 1
         self.assertTrue(self.world.talk(self.player))
         self.assertEqual(self.player.quest.wolf_hunt, "told")
-        self.assertEqual(task_text(self.player.quest, 5, False, False), "")
+        self.assertNotIn("Likaon", task_text(self.player.quest, 5, False, False))  # he is a surprise
 
     def test_wolves_beaten_together_count_for_everyone_who_was_sent(self) -> None:
         self.start_fight()
@@ -217,10 +218,10 @@ class PackTest(unittest.TestCase):
         self.assertEqual([p.quest.wolves_beaten for p in (self.player, friend, helper)], [2, 1, 0])
 
     def test_the_client_and_the_save_file_know_the_task(self) -> None:
-        quest = Quest("returned", place="forest", lesson="learned", wolf_hunt="hunting", wolves_beaten=2)
+        quest = Quest("returned", place="forest", lesson="learned", wolf_hunt="hunting", wolves_beaten=2, lycaon="met")
         self.assertEqual(GameState._read_quest(json.loads(json.dumps(asdict(quest)))), quest)
         self.assertEqual(_read_quest(json.dumps(asdict(quest))), quest)
-        self.assertIn("2 / 4", task_text(quest, 5, False, False))
+        self.assertIn("2 / 4", task_text(replace(quest, lycaon="none"), 5, False, False))
 
     def test_they_see_less_far_than_they_hide(self) -> None:
         self.assertLess(SEES_AT, OUT_OF_SIGHT)

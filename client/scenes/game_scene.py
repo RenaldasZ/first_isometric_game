@@ -56,6 +56,7 @@ from client.world.island import Island
 from client.world.lantern import put_out
 from client.world.light import Daylight
 from client.world.looks import AFTER_BLOW
+from client.world.lycaon import Lycaon
 from client.world.post import Post
 from client.world.shapes import to_3d
 from client.world.sounds import sounds
@@ -63,7 +64,7 @@ from client.world.storm import Storm
 from client.world.textures import load_textures
 from client.world.tree import OliveTree
 from client.world.wolf import Wolf
-from shared.forest import CLEARING, POST_TILE
+from shared.forest import CLEARING, POST_TILE, WOLF_DEN
 from shared.places import PLACES
 from shared.profile import MAX_CHARACTERS
 from shared.quests import HEAVE_TIME, LIFT_LEVEL, LIFT_TIME, PICK_TIME, STROKE_TIME, Quest, blow_time, picking_place
@@ -82,7 +83,7 @@ HERD_SIZE = 5  # boars that are usually on the island
 PACK_SIZE = 4  # wolves in the forest
 SEES_ENEMY_AT = 5.0  # tiles; no arrow is needed any more
 FIGHT_VIEW = 0.5  # 0 = the camera looks at the player, 1 = at the enemy
-FIGURES = {"boar": Boar, "boar_leader": BoarLeader, "wolf": Wolf}  # everyone else is a Character
+FIGURES = {"boar": Boar, "boar_leader": BoarLeader, "wolf": Wolf, "lycaon": Lycaon}  # everyone else is a Character
 STOMP_SHAKE = 0.14  # tiles
 STOMP_FELT = 14.0  # tiles
 ENDING_FADE, ENDING_DARK = 1.6, 8.0  # seconds
@@ -152,6 +153,7 @@ class GameScene(Entity):
         self.forest: Forest | None = None  # it takes some seconds to grow, so only when somebody comes there
         self.heracles: Heracles | None = None  # the same
         self.wolves_made = 0  # and the same
+        self.is_lycaon_made = False
         self.post: Post | None = None  # the same
         self.forest_things: list[Entity] = []
         self.shown_place: PlaceName = "island"
@@ -239,11 +241,14 @@ class GameScene(Entity):
         elif self.wolves_made < PACK_SIZE:
             self.wolves_made += 1
             Wolf.prepare(self.wolves_made)
+        elif not self.is_lycaon_made:
+            self.is_lycaon_made = True
+            Lycaon.prepare(1)
         new_things = [thing for thing in scene.children if thing not in before]
         for thing in new_things:
             set_shown(thing, False)
         self.forest_things += new_things
-        return self.wolves_made == PACK_SIZE
+        return self.is_lycaon_made
 
     @property
     def speaker(self) -> Speaker:
@@ -768,6 +773,8 @@ class GameScene(Entity):
         beasts = [beast for beast in self.characters.values() if isinstance(beast, Beast) and beast.unit.is_alive]
         if any(beast.unit.threatens(player.tile) for beast in beasts):
             return "Žingtelėk į šoną!"
+        if any(beast.is_slamming and distance(player.tile, beast.unit.tile) <= SLAM_REACH for beast in beasts):
+            return "Bėk iš rato!"
         near = [beast for beast in beasts if in_reach(player.stats, player.tile, beast.unit.tile)]
         if any(beast.is_dizzy for beast in near):
             return "Apsvaigo. Pulk!" if self.is_on_island else "Prašovė. Pulk!"
@@ -791,7 +798,11 @@ class GameScene(Entity):
                 if not wolf or distance(wolf.tile, player.tile) < SEES_ENEMY_AT:
                     return None
                 return to_3d(*wolf.position, height=1.9)
-            return None if quest.wolf_hunt == "told" else character.position + Vec3(0, character.height + 0.5, 0)
+            if quest.lycaon == "met" or quest.awaits_lycaon and quest.wolf_hunt == "told":
+                lycaon = self.state.lycaon
+                goal = lycaon.position if lycaon else WOLF_DEN
+                return None if distance(goal, player.position) < SEES_ENEMY_AT else to_3d(*goal, height=2.4)
+            return None if quest.lycaon == "beaten" else character.position + Vec3(0, character.height + 0.5, 0)
         if self.state.is_hunted:
             character = next((c for c in self.characters.values() if c.unit is self.state.boss), None)
             if not character or distance(player.tile, character.unit.tile) < SEES_ENEMY_AT:
@@ -800,7 +811,7 @@ class GameScene(Entity):
         if quest.awaits_cyclops:
             return None
         if quest.can_sail:
-            return None if quest.wolf_hunt == "told" else to_3d(*self.voyage.middle_of_boat(self.state.place), height=1.5)
+            return None if quest.lycaon == "beaten" else to_3d(*self.voyage.middle_of_boat(self.state.place), height=1.5)
         if quest.stage == "told" or quest.can_lift(player.level):
             return self.stone.place + Vec3(0, self.stone.HEIGHT + 0.7, 0)
         if self.collar.leader and self._beaten_leader():  # he fell, but the player was not near
@@ -1069,7 +1080,7 @@ class GameScene(Entity):
         for effects in self.effects.values():
             effects.refresh(self.glanced_at if self.attack.shows_sea or not player else player.position)
         for character in self.characters.values():
-            if isinstance(character, BoarLeader) and player and character.takes_stomp():
+            if isinstance(character, (BoarLeader, Lycaon)) and player and character.takes_stomp():
                 away = distance(player.position, character.unit.position)
                 self.shake.add(STOMP_SHAKE * max(1 - away / STOMP_FELT, 0))
         for character in self.people.values():
@@ -1085,7 +1096,8 @@ class GameScene(Entity):
                 middle, self.storm.strength, self.daylight.night, self.flood.hush, self.campfire.burning
             )
         else:
-            self.ambience.refresh_forest(middle)
+            quest = self.state.quest
+            self.ambience.refresh_forest(middle, quest.lesson == "learned" and quest.wolf_hunt == "none")
         sounds.refresh(middle)
 
     def _match_characters_to_units(self) -> None:

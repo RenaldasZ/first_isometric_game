@@ -293,7 +293,9 @@ Dabar jis su gauja gyvena miško gilumoje. **[mūsų]**
 >
 > **Heraklis:** *(ilgai žiūri į miško gilumą)* Tada pailsėk. Ir ginklo toli nedėk.
 
-**[dar nėra]** Paskutinis išeina pats Likaonas: didžiausias, žilas, žmogaus akimis. Nugalėtas jis nepuola, tik pažiūri į miško gilumą.
+Paskutinis išeina pats Likaonas: didžiausias, žilas, žmogaus akimis. Nugalėtas jis nepuola, tik pažiūri į miško gilumą.
+
+**[dar nėra]** Pokalbis po šios kovos:
 
 > **Tu:** Jie ne medžiojo. Jie bėgo.
 >

@@ -112,7 +112,7 @@ AITHRA_SEES_SWORDS: Conversation = (
     *_NEWS_FROM_SOUTH,
 )
 
-BOAR_LEADER = "Šernų vadas"  # over his HP
+BOAR_LEADER, LYCAON = "Šernų vadas", "Likaonas"  # over their HP
 COLLAR_FOUND: Conversation = (
     ("Antkaklis", "(sena bronza, giliai įsirėžusi į kailį. Ant jos iškalta ietis)"),
     (HERO, "Grandinė nutraukta. Kažkas jį laikė pririštą."),

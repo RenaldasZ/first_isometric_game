@@ -6,6 +6,10 @@ Needs only Python and ffmpeg. Run from the project root:
 The recordings are by Joseph Sardin and others from https://bigsoundbank.com (CC0, free to use in games).
 The bears are by the U.S. National Park Service (Jennifer Jerrett, public domain in the USA):
 commons.wikimedia.org/wiki/File:Yellowstone_sound_library_-_Grizzly_Bears_Roar_-_001.mp3
+The wolves are by the U.S. National Park Service & MSU Acoustic Atlas / Jennifer Jerrett (public domain), saved as
+chorus.mp3: www.nps.gov/yell/learn/photosmultimedia/sounds-wolves.htm ("Chorus of Wolves").
+They growl with the voice of a dog, growl.mp3: freesound.org/s/479633 by craigsmith (CC0),
+and yelp with another one, yelp.mp3: freesound.org/s/163280 by TobiasKosmos (CC BY 4.0).
 The numbers in RECORDINGS below are the numbers of the sounds there: bigsoundbank.com/UPLOAD/ogg/1253.ogg.
 
 A sound is a list of numbers from -1 to 1, RATE of them for every second: where the loudspeaker is at that moment.
@@ -53,6 +57,12 @@ ROAR_VOICES = (
 BOAR_VOICES = {
     "grunt": (("2106.ogg", 6.20, 0.42, 1.35), ("2106.ogg", 11.80, 0.36, 1.25), ("2106.ogg", 12.10, 0.50, 1.45)),
     "snort": (("grizzly.mp3", 2.25, 0.75, 1.55), ("grizzly.mp3", 2.60, 0.70, 1.70), ("0486.ogg", 2.10, 0.70, 1.35)),
+}
+# The voices of the wolves: file, starts, length, how many times lower, filters, and how long it swells and fades.
+WOLF_VOICES = {
+    "howl": ("chorus.mp3", (5.1, 20.6, 63.6, 75.0), 9.2, 1.0, "highpass=250,lowpass=2500", 1.0, 2.5),
+    "growl": ("growl.mp3", (18.05, 31.9, 36.6, 44.7, 56.85), 1.15, 1.2, "highpass=60,lowpass=5000", 0.15, 0.45),
+    "yelp": ("yelp.mp3", (0.17,), 0.42, 1.2, "highpass=250", 0.02, 0.2),
 }
 JOIN = 2.0  # seconds in which the end of a loop turns into its beginning
 
@@ -194,6 +204,13 @@ def make_boar_voice(file: str, start: float, length: float, higher: float, flutt
         push = 0.45 + 0.55 * max(0, sin(2 * pi * flutter * t)) ** 0.6
         result.append(tanh(1.5 * (0.6 * high + low)) * push * sin(pi * min(t / lasts, 1) ** 0.6))
     return fade(result, 0.008, 0.10)
+
+
+def make_wolf_voices() -> None:
+    for name, (file, starts, length, lower, filters, swells, fades) in WOLF_VOICES.items():
+        for number, start in enumerate(starts, 1):
+            voice = slower(to_mono(read(RECORDED / file, filters, start, length)), lower)
+            save(f"{name}_{number}" if len(starts) > 1 else name, as_loud_as(fade(voice, swells, fades)))
 
 
 def make_shell() -> Sound:
@@ -420,6 +437,7 @@ def main() -> None:
     for name, voices in BOAR_VOICES.items():
         for number, voice in enumerate(voices, 1):
             save(f"{name}_{number}", as_loud_as(make_boar_voice(*voice, flutter=24 if name == "grunt" else 31)))
+    make_wolf_voices()
     save("shell", as_loud_as(make_shell()))
     save("boom", as_loud_as(make_boom(), 0.9))
     save("stone", as_loud_as(make_heavy_stone()))

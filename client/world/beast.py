@@ -51,6 +51,7 @@ class Beast(Entity):
     stepping: tuple[str, ...] = ()  # those of them in which it walks
     once: tuple[str, ...] = ()  # movements that end
     first_move = "idle"
+    falls = "die"  # the movement of a beaten one
     body_lands = 0.85  # seconds after the last blow
     has_small_bar = True  # over its head
 
@@ -93,8 +94,13 @@ class Beast(Entity):
         self.is_highlighted = False  # the mouse is over it
         self.rotation_y = self._wanted_rotation()
         if not unit.is_alive:
-            self.move = "die"
-            self.body.pose("die", self.body.getNumFrames("die") - 1)
+            self.move = self.falls
+            self.body.pose(self.falls, self.body.getNumFrames(self.falls) - 1)
+
+    @property
+    def is_slamming(self) -> bool:
+        """The blow on the ground has started but has not landed yet. Most animals cannot do it."""
+        return False
 
     @property
     def is_dizzy(self) -> bool:
@@ -172,7 +178,7 @@ class Beast(Entity):
         self.body.setShaderInput("flash", max(self.flash * 0.45, 0.15 if self.is_highlighted else 0.0))
         if not self.unit.is_alive:
             if self.dead_time == 0.0:
-                self.body.play("die")
+                self.body.play(self.falls)
             before, self.dead_time = self.dead_time, self.dead_time + time.dt
             if before < self.body_lands <= self.dead_time:
                 sounds.play("fall", self.position)

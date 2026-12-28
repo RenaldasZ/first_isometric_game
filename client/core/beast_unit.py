@@ -16,7 +16,7 @@ class BeastUnit(Unit):
         self.scrapes_made = 0  # the drawn animal plays a movement whenever one of these grows
         self.gores_made = 0
         self.dazes_made = 0
-        self.calls_made = 0  # only the leader calls the others
+        self.calls_made = 0  # only the leader of the boars calls the others, and Lycaon howls
         self.added_hp = 0  # HP that came or went without a wound, see change_strength
         self.charging = CHARGING[self.kind]
         self.gait: Gait = "walk"

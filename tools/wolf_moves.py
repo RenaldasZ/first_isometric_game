@@ -83,6 +83,32 @@ DIE = [
     Moment(1.60, {STAND: 0.86, CROUCH: 0.14}, body=(0, 88, 0), turns=neck(10, turn=22) | _ON_SIDE | {"jaw": (8, 0, 0)}),
 ]
 
+# Lycaon was a man once. He stands up on his hind legs, and falls down on his front paws with all his weight.
+_LEGS_UNDER = {"thigh_L": (34, 0, 0), "thigh_R": (30, 0, 0), "shin_L": (8, 0, 0), "shin_R": (8, 0, 0)}
+_ARMS_HANG = {
+    "upperarm_L": (24, 0, 0), "upperarm_R": (14, 0, 0), "forearm_L": (-30, 0, 0), "forearm_R": (-20, 0, 0),
+    "hand_L": (30, 0, 0), "hand_R": (30, 0, 0),
+}
+REAR = [  # he is up from 0.85 to 1.35 and hits the ground at 1.62
+    Moment(0.00, {SNARL: 1}),
+    Moment(0.35, {SNARL: 0.5, CROUCH: 0.5}, body=(4, 0, 0), turns=neck(10)),
+    Moment(0.85, {STAND: 1}, body=(-58, 0, 0), turns=neck(10) | _LEGS_UNDER | _ARMS_HANG | {"jaw": (14, 0, 0)}),
+    Moment(1.30, {STAND: 1}, body=(-64, 0, 0), turns=neck(4) | _LEGS_UNDER | _ARMS_HANG | JAW_OPEN),
+    Moment(1.62, {SNARL: 0.7, CROUCH: 0.3}, body=(4, 0, 0), turns=neck(8) | JAW_OPEN),
+    Moment(1.80, {SNARL: 0.62, CROUCH: 0.38}, turns=neck(4) | {"jaw": (10, 0, 0)}),
+    Moment(2.20, {SNARL: 1}),
+]
+# Beaten, he does not fall. He lies down, and then looks aside, into the depth of the forest.
+YIELD = [
+    Moment(0.00, {SNARL: 1}),
+    Moment(0.20, {SNARL: 0.8, CROUCH: 0.2}, turns=neck(-24, turn=18) | JAW_OPEN),
+    Moment(0.70, {STAND: 0.5, CROUCH: 0.5}, body=(6, 5, 0), turns=neck(20)),
+    Moment(1.30, {CROUCH: 1}, turns=neck(34) | {"jaw": (6, 0, 0)}),
+    Moment(2.40, {CROUCH: 1}, turns=neck(30) | {"jaw": (6, 0, 0)}),
+    Moment(3.40, {CROUCH: 1}, turns=neck(-4, turn=58)),
+    Moment(5.00, {CROUCH: 1}, turns=neck(-6, turn=62)),
+]
+
 
 class Mover:
     def __init__(self, armature, body, old: dict) -> None:
@@ -178,7 +204,7 @@ def _cut(action, first: int, last: int) -> None:
             curve.keyframe_points.insert(i + 1, value).interpolation = "LINEAR"
 
 
-def make_moves(armature, body) -> list:
+def make_moves(armature, body, is_leader: bool) -> list:
     downloaded = {action.name[:-len("_Wolf_Rig")]: action for action in bpy.data.actions}
     kept = []
     for name, (new_name, frames) in KEPT.items():
@@ -190,6 +216,8 @@ def make_moves(armature, body) -> list:
     armature.animation_data_create()
     mover = Mover(armature, body, {action.name: action for action in kept} | {"lie": downloaded["07_Lie"]})
     new = [mover.make("leap", LEAP), mover.make("hurt", HURT), mover.make("die", DIE, lies_down=True)]
+    if is_leader:
+        new += [mover.make("rear", REAR), mover.make("yield", YIELD, lies_down=True)]
     for action in list(bpy.data.actions):
         if action not in kept and action not in new:
             bpy.data.actions.remove(action)

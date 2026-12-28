@@ -8,6 +8,7 @@ CYCLOPS_XP = 200  # for everyone who has really fought with him, however many th
 BOAR_XP = 30  # the same for a wild boar
 LEADER_XP = 250  # and for the leader of the boars
 WOLF_XP = 45  # and for a wolf
+LYCAON_XP = 350  # and for the leader of the wolves
 FAIR_SHARE = 0.1  # of its HP; whoever took away less than this gets a smaller part of the experience
 
 HP_PER_LEVEL = 12

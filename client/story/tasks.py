@@ -21,7 +21,7 @@ def task_title(quest: Quest, is_hunted: bool) -> str:
             return "Vakaras"
         case "returned" if quest.has_met_heracles and quest.lesson != "learned":
             return "Heraklio pamoka"
-        case "returned" if quest.wolf_hunt in ("hunting", "beaten"):
+        case "returned" if quest.wolf_hunt != "none" and quest.lycaon != "beaten":
             return "Likaono gauja"
         case "returned":
             return "2 skyrius. Miškas"
@@ -71,10 +71,14 @@ def task_text(quest: Quest, level: int, is_attacked: bool, is_hunted: bool) -> s
             return "Papasakok Aitrai apie antkaklį"
         case "warned":
             return "Temsta. Būk arčiau laužo"
-        case "returned" if quest.wolf_hunt == "told":
+        case "returned" if quest.lycaon == "beaten":
             return ""  # the next part of the story is not made yet
         case "returned" if quest.place != "forest":
             return "Plauk valtimi į mišką"
+        case "returned" if quest.lycaon == "met":
+            return "Nugalėk Likaoną"
+        case "returned" if quest.wolf_hunt == "told":  # Lycaon must be a surprise
+            return "Apžiūrėk vilkų guolį miško gilumoje"
         case "returned" if quest.wolf_hunt == "hunting":
             return f"Nugalėk vilkus: {quest.wolves_beaten} / {WOLVES}"
         case "returned" if quest.wolf_hunt == "beaten":

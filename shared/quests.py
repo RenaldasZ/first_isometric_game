@@ -1,5 +1,5 @@
 """The morning's work (vegetables, then the pitchfork and hay), the cyclops who comes after it, the heavy stone,
-the leader of the boars, and in the forest the lesson of Heracles and the wolves.
+the leader of the boars, and in the forest the lesson of Heracles, the wolves and Lycaon.
 
 Every player has their own progress; the server checks and saves it.
 """
@@ -52,6 +52,9 @@ Lesson = Literal["none", "practice", "learned"]
 # After the lesson. hunting: Heracles has shown the way to the wolves; beaten: the player has to tell him; told: he knows.
 WolfHunt = Literal["none", "hunting", "beaten", "told"]
 
+# The leader of the wolves. met: he has come for this player and has to be beaten.
+LycaonHunt = Literal["none", "met", "beaten"]
+
 
 @dataclass(frozen=True)
 class Quest:
@@ -65,6 +68,7 @@ class Quest:
     drills: tuple[int, int] = (0, 0)  # how many times each strong blow has hit the post
     wolf_hunt: WolfHunt = "none"
     wolves_beaten: int = 0
+    lycaon: LycaonHunt = "none"
 
     @property
     def has_pitchfork(self) -> bool:
@@ -158,7 +162,7 @@ class Quest:
             return replace(self, lesson="learned")
         if self.lesson == "learned" and self.wolf_hunt == "none":
             return replace(self, wolf_hunt="hunting")
-        if self.wolf_hunt == "beaten":
+        if self.wolf_hunt == "beaten" and self.lycaon == "none":
             return replace(self, wolf_hunt="told")
         return self
 
@@ -181,6 +185,19 @@ class Quest:
             return self
         beaten = self.wolves_beaten + 1
         return replace(self, wolves_beaten=beaten, wolf_hunt="beaten" if beaten >= WOLVES else "hunting")
+
+    # --- Lycaon ---
+
+    @property
+    def awaits_lycaon(self) -> bool:
+        """The whole pack is beaten, but its leader is not."""
+        return self.wolf_hunt in ("beaten", "told") and self.lycaon != "beaten"
+
+    def after_meeting_lycaon(self) -> "Quest":
+        return replace(self, lycaon="met") if self.awaits_lycaon else self
+
+    def after_beating_lycaon(self) -> "Quest":
+        return replace(self, lycaon="beaten") if self.awaits_lycaon else self
 
     # --- The cyclops ---
 

@@ -30,6 +30,7 @@ BRIDGE: Area = (16, 14, 5, 2)  # along x
 FALLEN_TREE: Area = (28, 20, 1, 4)  # lies at the edge of the clearing
 HERACLES_TILE: Tile = (26, 22)  # he stands where he can see the whole clearing
 POST_TILE: Tile = (23, 25)  # a wooden post wrapped in straw, for learning to fight
+WOLF_DEN: Tile = (34, 34)  # by the path, deep in the forest; the wolves live around it
 BOULDERS: tuple[Tile, ...] = ((11, 10), (14, 17), (22, 29), (33, 24), (23, 13), (10, 28), (36, 28))
 
 TREES = 105  # at most

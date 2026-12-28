@@ -23,6 +23,10 @@ JUMPS, LANDS, LEAP_ENDS = 0.30, 0.70, 1.15
 JAW_OPENS = 0.33  # seconds from the start of the movement "bite"; after a leap the jaw is already open
 BITE_TIME, HURT_TIME = 1.1, 0.4  # seconds
 RESTS_FOR = {"idle": (4.0, 9.0), "sniff": (3.0, 5.0), "howl": (9.0, 9.9)}  # seconds, shortest and longest
+HOWLS_EVERY = (25.0, 50.0)  # seconds; one of the whole pack
+MOUTH_OPENS = 2.3  # seconds from the start of the movement "howl"
+GROWLS_EVERY = (4.0, 9.0)  # seconds; every angry wolf, quietly
+YELPS_AFTER = 0.9  # seconds since the last yelp; quick blows would make a siren of it
 REST_CHANCES = {"idle": 5, "sniff": 4, "howl": 1}
 
 
@@ -35,6 +39,7 @@ def _make_body(model: Path) -> Actor:
 
 
 class Wolf(Beast):
+    next_howl_at = 0.0  # the same for all of them
     model_file = WOLF_MODEL
     make_body = staticmethod(_make_body)
     size = 1.15
@@ -52,6 +57,7 @@ class Wolf(Beast):
     stepping = ("walk", "trot", "run")
     once = ("bite", "leap", "hurt", "die")
     body_lands = 0.95
+    voice = 1.0  # smaller = lower
 
     def __init__(self, unit: BeastUnit, ring_color: str) -> None:
         super().__init__(unit, ring_color)
@@ -60,6 +66,9 @@ class Wolf(Beast):
         self.leap_length = 1.0  # tiles
         self.rest = "idle"
         self.rests_until = time.monotonic() + random.uniform(*RESTS_FOR["idle"])
+        self.growls_at = 0.0
+        self.yelped_at = 0.0
+        self.was_angry = False
         for name in self.loops:  # a pack must not move like one wolf
             frame = random.randrange(self.body.getNumFrames(name) - 1)
             self.body.getAnimControl(name).pose(frame)
@@ -82,6 +91,8 @@ class Wolf(Beast):
     def _notice_moves(self, before: tuple[int, ...]) -> None:
         super()._notice_moves(before)
         self.bite_time += time.dt
+        if self.seen[0] != before[0]:
+            sounds.play("growl", self.position, pitch=self.voice)
         if self.seen[3] != before[3]:
             self._bite(since=0.0)
         if self.seen[1] != before[1]:
@@ -91,6 +102,7 @@ class Wolf(Beast):
 
     def _bite(self, since: float) -> None:
         self.bite_time = since
+        sounds.play("growl", self.position, loudness=0.7, pitch=1.2 * self.voice)
         self.body.play("bite", fromFrame=round(since * MODEL_FPS))
 
     def _leap(self) -> None:
@@ -122,12 +134,12 @@ class Wolf(Beast):
     def _choose_movement(self) -> str:
         unit = self.unit
         if not unit.is_alive:
-            return "die"
+            return self.falls
         if self.leap_time is not None:
             return "leap"
         if self.bite_time < BITE_TIME:
             return "bite"
-        if self.wound_time < HURT_TIME:
+        if self._is_flinching:
             return "hurt"
         if unit.is_moving:
             return unit.gait
@@ -135,20 +147,47 @@ class Wolf(Beast):
             return "snarl"
         return self._choose_rest()
 
+    @property
+    def _is_flinching(self) -> bool:
+        return self.wound_time < HURT_TIME
+
     def _choose_rest(self) -> str:
         now = time.monotonic()
         if now >= self.rests_until:
             self.rest = random.choices(list(REST_CHANCES), REST_CHANCES.values())[0]
+            if self.rest == "howl" and now < Wolf.next_howl_at:
+                self.rest = "idle"
             self.rests_until = now + random.uniform(*RESTS_FOR[self.rest])
             if self.rest == "howl":
-                self.body.loop("howl", fromFrame=0, toFrame=self.body.getNumFrames("howl") - 2)
+                Wolf.next_howl_at = now + random.uniform(*HOWLS_EVERY)
+                self._howl()
         return self.rest
 
+    def _howl(self) -> None:
+        sounds.play("howl", self.position, after=MOUTH_OPENS, pitch=self.voice)
+        self.body.loop("howl", fromFrame=0, toFrame=self.body.getNumFrames("howl") - 2)
+
     def _change_speed(self, wanted: str) -> float:
-        if wanted in ("sniff", "howl") or self.amounts["howl"] > 0.05 and wanted != "die":
+        if wanted in ("sniff", "howl") or self.amounts["howl"] > 0.05 and wanted != self.falls:
             return 2.5  # it sits down and stands up slowly
-        return 12 if wanted in ("leap", "bite", "die") else 6
+        return 12 if wanted in ("leap", "bite", "rear", self.falls) else 6
 
     def _live(self) -> None:
         if self.unit.is_moving:
             self.rest = "idle"  # whoever has just walked does not sit down at once
+        now, is_angry = time.monotonic(), bool(self.unit.came_for) and self.unit.is_alive
+        if is_angry and not self.was_angry:
+            sounds.fade_out("howl")
+            self.growls_at = now + random.uniform(0.0, GROWLS_EVERY[0])
+        self.was_angry = is_angry
+        if is_angry and now >= self.growls_at:
+            self.growls_at = now + random.uniform(*GROWLS_EVERY)
+            sounds.play("growl", self.position, loudness=0.35, pitch=0.85 * self.voice)
+
+    def _cry(self) -> None:
+        now = time.monotonic()
+        if not self.unit.is_alive:
+            sounds.play("yelp", self.position, pitch=0.8)
+        elif now >= self.yelped_at + YELPS_AFTER:
+            self.yelped_at = now
+            sounds.play("yelp", self.position, loudness=0.8)

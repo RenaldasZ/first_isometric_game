@@ -12,6 +12,7 @@ from mathutils.geometry import convex_hull_2d
 from mathutils.kdtree import KDTree
 
 from boar_body import BONES, PICTURE, choose
+from scars import bake_places, distance_to, paint_scar, scar_line, soft
 
 EAR_LEFT_WHOLE = 0.5  # the rest of the left ear was torn off long ago
 BRISTLES = 1100
@@ -22,7 +23,7 @@ PLATE = (0.066, 0.100)  # half of its width along the neck, and of its height ar
 # The spear on the plates: (how high, half of its width), from the end of the shaft to the tip.
 SPEAR = ((-0.082, 0.006), (0.012, 0.006), (0.014, 0.011), (0.023, 0.023), (0.038, 0.026), (0.062, 0.014), (0.086, 0.0005))
 
-# Old wounds as (side, points): side is 1 for the left and -1 for the right, every point is (y, z) seen from there.
+# Old wounds, see scars.py.
 SCARS = (
     (1, ((0.02, 0.86), (0.10, 0.70), (0.13, 0.52))), (1, ((0.09, 0.87), (0.17, 0.71), (0.20, 0.55))),
     (1, ((0.16, 0.86), (0.24, 0.72), (0.27, 0.58))), (1, ((-0.36, 0.72), (-0.27, 0.62), (-0.24, 0.50))),
@@ -32,11 +33,6 @@ SCARS = (
 )
 SCAR_WIDTH = 0.0085
 SCAR_COLOR, SCAR_EDGE = (0.66, 0.50, 0.43), (0.13, 0.08, 0.06)
-
-
-def _soft(part):
-    part = np.clip(part, 0.0, 1.0)
-    return part * part * (3 - 2 * part)
 
 
 def grow(body) -> None:
@@ -51,68 +47,25 @@ def grow(body) -> None:
             vertex.co -= way * (part - EAR_LEFT_WHOLE) * (0.88 + uneven)
             continue
         front = exp(-((y + 0.20) / 0.27) ** 2)
-        vertex.co.z += 0.115 * front * float(_soft((z - 0.45) / 0.35))
-        vertex.co.x *= 1 + 0.17 * front * float(_soft((z - 0.30) / 0.20))
-
-
-def _bake_places(body) -> np.ndarray:
-    """For every pixel of the fur picture: where on the body it is."""
-    places = bpy.data.images.new("places", PICTURE, PICTURE, float_buffer=True, is_data=True)
-    nodes = body.data.materials[0].node_tree.nodes
-    node = nodes.new("ShaderNodeTexImage")
-    node.image = places
-    nodes.active = node
-    choose(body)
-    bpy.context.scene.cycles.samples = 1  # Blender adds places of all the samples together
-    bpy.ops.object.bake(type="POSITION", use_selected_to_active=False, margin=6)
-    nodes.remove(node)
-    pixels = np.array(places.pixels[:], dtype=np.float32).reshape(-1, 4)[:, :3]
-    bpy.data.images.remove(places)
-    return pixels
-
-
-def _on_skin(body, side: int, y: float, z: float) -> Vector:
-    is_hit, place, _, _ = body.ray_cast(Vector((side, y, z)), Vector((-side, 0, 0)))
-    if not is_hit:
-        raise ValueError(f"No skin for a scar at {side, y, z}")
-    return place
-
-
-def _scar_line(body, side: int, points) -> list[Vector]:
-    """Many places close to each other, so the line follows the round body."""
-    line = []
-    for (y1, z1), (y2, z2) in zip(points, points[1:]):
-        for i in range(12):
-            part = i / 12
-            line.append(_on_skin(body, side, y1 + (y2 - y1) * part + 0.004 * sin(i * 1.7), z1 + (z2 - z1) * part))
-    return [*line, _on_skin(body, side, *points[-1])]
+        vertex.co.z += 0.115 * front * float(soft((z - 0.45) / 0.35))
+        vertex.co.x *= 1 + 0.17 * front * float(soft((z - 0.30) / 0.20))
 
 
 def paint(body) -> None:
     """Darker fur with grey hair on the face and the mane, and scars."""
     picture = next(n for n in body.data.materials[0].node_tree.nodes if n.type == "TEX_IMAGE").image
-    places = _bake_places(body)
+    places = bake_places(body, PICTURE)
     pixels = np.array(picture.pixels[:], dtype=np.float32).reshape(-1, 4)
     fur = pixels[:, :3]
     light = fur.mean(axis=1, keepdims=True)
     fur = (light + (fur - light) * 0.4) * np.array((0.60, 0.55, 0.52))
     y, z = places[:, 1:2], places[:, 2:3]
-    old = np.maximum(_soft((-0.56 - y) / 0.20) * 0.55, _soft((z - 0.86) / 0.12) * 0.35)
+    old = np.maximum(soft((-0.56 - y) / 0.20) * 0.55, soft((z - 0.86) / 0.12) * 0.35)
     fur = fur * (1 - old) + (light * 1.15 * np.array((0.86, 0.83, 0.79))) * old
 
     for side, points in SCARS:
-        line = _scar_line(body, side, points)
-        far = np.full((len(places), 1), 9.0, dtype=np.float32)
-        for i, (a, b) in enumerate(zip(line, line[1:])):
-            a, way = np.array(a), np.array(b - a)
-            part = np.clip(((places - a) @ way) / (way @ way), 0, 1)[:, None]
-            # The ends of a scar are thin, so everything is farther from them.
-            thin = 1 - abs(2 * (i + 0.5) / len(line) - 1) ** 3 * 0.75
-            far = np.minimum(far, np.linalg.norm(places - a - part * way, axis=1, keepdims=True) / thin)
-        edge = 1 - _soft((far - SCAR_WIDTH) / (SCAR_WIDTH * 1.3))
-        middle = 1 - _soft((far - SCAR_WIDTH * 0.45) / (SCAR_WIDTH * 0.6))
-        fur = fur * (1 - 0.75 * edge) + np.array(SCAR_EDGE) * 0.75 * edge
-        fur = fur * (1 - middle) + np.array(SCAR_COLOR) * (0.75 + 0.5 * light) * middle
+        far = distance_to(scar_line(body, side, points, SCAR_WIDTH), places)
+        fur = paint_scar(fur, light, far, SCAR_WIDTH, SCAR_COLOR, SCAR_EDGE)
     pixels[:, :3] = np.clip(fur, 0, 1)
     picture.pixels = pixels.ravel()
     picture.pack()
