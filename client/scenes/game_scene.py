@@ -34,11 +34,12 @@ from client.world.campfire import Campfire
 from client.world.character import Character
 from client.world.cleanup import destroy_all
 from client.world.effects import CameraShake
+from client.world.fireflies import Fireflies
 from client.world.garden import Garden
 from client.world.health_bar import show_number
 from client.world.house import House
 from client.world.island import Island
-from client.world.light import add_sun
+from client.world.light import Daylight
 from client.world.looks import AFTER_BLOW
 from client.world.shapes import to_3d
 from client.world.sounds import sounds
@@ -131,7 +132,8 @@ class GameScene(Entity):
         self.garden_work = GardenWork()
         self.hay = HayWork()
         self.pointer = Pointer()
-        self.sun = add_sun()
+        self.daylight = Daylight()
+        self.fireflies = Fireflies()
         self.hover_marker = Entity(
             model="quad", color=color.rgba(1, 1, 1, 0.22), rotation_x=90, enabled=False
         )
@@ -213,6 +215,7 @@ class GameScene(Entity):
         self._set_menu(None)
         camera.fov = ZOOM_START
         self.hud = Hud()
+        self.daylight.set(self.state.quest.is_night)  # it came long ago
 
     def _leave_game(self) -> None:
         """The server no longer has our character: go back to the menu."""
@@ -229,6 +232,8 @@ class GameScene(Entity):
         self.state = GameState()
         self._match_characters_to_units()
         self.storm.stop()
+        self.daylight.set(False)
+        self.fireflies.refresh(0)
         sounds.stop()
         self.pointer.show(None)
         self.hover_marker.enabled = False
@@ -377,8 +382,10 @@ class GameScene(Entity):
             self._follow(player)
         self._show_effects()
         self._sound_world()
-        for cover in (self.tree, self.house):
-            cover.refresh(player.position if player else None)
+        self.daylight.refresh(self.state.quest.is_night)
+        self.fireflies.refresh(self.daylight.lamps * (1 - self.storm.strength))
+        self.tree.refresh(player.position if player else None)
+        self.house.refresh(player.position if player else None, self.daylight.lamps)
 
         is_over_aithra = not hovered_enemy and self._is_under_mouse(self.aithra.character)
         self.aithra.character.is_highlighted = is_over_aithra and not self.is_talking
@@ -671,7 +678,7 @@ class GameScene(Entity):
     def _sound_world(self) -> None:
         """Everything is as loud as if the listener stood in the middle of the picture."""
         middle = camera.position + camera.forward * CAMERA_DISTANCE
-        self.ambience.refresh(middle, self.storm.strength)
+        self.ambience.refresh(middle, self.storm.strength, self.daylight.night)
         sounds.refresh(middle)
 
     def _match_characters_to_units(self) -> None:

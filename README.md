@@ -115,7 +115,8 @@ client/
 │   ├── grass.py            # blades of grass
 │   ├── plants.py           # bushes, cypresses, flowers, leaves
 │   ├── tree.py             # olive tree in the middle of the map
-│   ├── light.py            # sun and shadows
+│   ├── light.py            # sun, evening, moon and shadows
+│   ├── fireflies.py        # small lights over the grass at night
 │   ├── sounds.py           # plays sounds, quieter from far away
 │   ├── storm.py            # dark light, rain and lightning while a cyclops is here
 │   ├── effects.py          # dust, drops, sparks, rings and a shaking camera
@@ -158,7 +159,7 @@ assets/models/aithra.glb    # model of Aithra, made by the same script
 assets/textures/            # surfaces, made by tools/make_textures.py
 assets/sounds/              # made by tools/make_sounds.py, mostly from recordings of bigsoundbank.com (CC0)
 assets/fonts/               # Alegreya for reading, Cinzel for names and titles (free, OFL license)
-tools/make_sounds.py        # cuts the recordings; mixes the roar; makes the seashell, the storm and others from nothing
+tools/make_sounds.py        # cuts the recordings; mixes the roar; makes the seashell, the storm, the owl and others from nothing
 tools/convert_hero.py       # Blender script (needs the MPFB extension too): Mixamo FBX -> game model
 tools/new_heads.py          # a head with a real face for the man
 tools/hero_outfit.py        # hair, beards and clothes

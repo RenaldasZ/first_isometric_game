@@ -5,6 +5,8 @@ bumps and shine in a small `surface` function.
 """
 from panda3d.core import Shader, ShaderAttrib
 
+from shared.world import FIRE_TILE, HOUSE
+
 _VERTEX = """#version 150
 uniform mat4 p3d_ModelViewProjectionMatrix;
 uniform mat4 p3d_ModelViewMatrix;
@@ -107,11 +109,16 @@ in vec4 vertex_color;
 in vec4 shadow_position;
 out vec4 fragment_color;
 
-const vec3 TO_SUN = normalize(vec3(-1.0, 2.0, -0.6));  // opposite of SUN_DIRECTION in light.py
 const vec3 TO_CAMERA = normalize(vec3(0.612, 0.5, -0.612));
 const vec3 SUN = vec3(1.0, 0.90, 0.74) * 2.5;
 const vec3 SKY = vec3(0.42, 0.56, 0.78) * 0.85;
 const vec3 GROUND = vec3(0.40, 0.33, 0.22) * 0.55;
+uniform vec3 to_light;    // where the sun or the moon is; these four come from light.py
+uniform vec3 light_tint;  // 1 at noon
+uniform vec3 sky_tint;
+uniform float lamps;      // how strongly the campfire and the window of the house shine
+const vec3 FIRE_PLACE = vec3(%(fire_x)s, 0.75, %(fire_z)s);
+const vec3 WINDOW_PLACE = vec3(%(window_x)s, 1.15, %(window_z)s);
 uniform float storm;      // 0 = sunny, 1 = dark clouds; both numbers come from storm.py
 uniform float lightning;  // 1 = a flash right now
 
@@ -161,6 +168,14 @@ float sunlight(vec3 normal) {
     return light / 8.0;
 }
 
+// The light of a small lamp: strong beside it, and nothing at all farther than `reach`.
+vec3 lamplight(vec3 place, vec3 color, float reach, vec3 normal) {
+    vec3 way = place - world_position;
+    float away = length(way);
+    float weaker = max(1.0 - pow(away / reach, 2.0), 0.0);
+    return color * weaker * weaker / (0.6 + 0.30 * away * away) * max(dot(normal, way / away) * 0.75 + 0.25, 0.0);
+}
+
 void main() {
     // Shadows are drawn from the sun's view. Only shapes matter there, so skip all the colors.
     vec3 view = vec3(p3d_ViewMatrix[0][2], p3d_ViewMatrix[1][2], p3d_ViewMatrix[2][2]);
@@ -171,13 +186,19 @@ void main() {
 
     Surface s = surface();
     vec3 n = normalize(s.normal);
-    float sun = max(dot(n, TO_SUN), 0.0) * sunlight(n);
+    float sun = max(dot(n, to_light), 0.0) * sunlight(n);
 
-    vec3 sun_color = SUN * mix(vec3(1.0), vec3(0.17, 0.21, 0.29), storm);
-    vec3 sky_color = SKY * mix(vec3(1.0), vec3(0.62, 0.62, 0.66), storm);
-    vec3 light = sun_color * sun + mix(GROUND * (1.0 - 0.5 * storm), sky_color, n.y * 0.5 + 0.5);
-    light += vec3(0.75, 0.88, 1.15) * lightning * (0.4 + 1.6 * max(dot(n, TO_SUN), 0.0));
-    vec3 half_way = normalize(TO_SUN + TO_CAMERA);
+    float gloom = storm * mix(0.15, 1.0, smoothstep(0.25, 0.9, sky_tint.g));  // the night is dark enough without clouds
+    vec3 sun_color = SUN * light_tint * mix(vec3(1.0), vec3(0.17, 0.21, 0.29), gloom);
+    vec3 sky_color = SKY * sky_tint * mix(vec3(1.0), vec3(0.62, 0.62, 0.66), gloom);
+    vec3 light = sun_color * sun + mix(GROUND * sky_tint * (1.0 - 0.5 * gloom), sky_color, n.y * 0.5 + 0.5);
+    light += vec3(0.75, 0.88, 1.15) * lightning * (0.4 + 1.6 * max(dot(n, to_light), 0.0));
+    if (lamps > 0.0) {
+        float flicker = 0.86 + 0.28 * noise(vec2(osg_FrameTime * 2.5, 3.0));
+        light += lamplight(FIRE_PLACE, vec3(5.2, 2.1, 0.62) * lamps * flicker, 9.0, n);
+        light += lamplight(WINDOW_PLACE, vec3(2.4, 1.15, 0.42) * lamps, 5.0, n);
+    }
+    vec3 half_way = normalize(to_light + TO_CAMERA);
     float highlight = pow(max(dot(n, half_way), 0.0), s.sharpness) * s.shine;
     float rim = pow(1.0 - max(dot(n, TO_CAMERA), 0.0), 4.0) * s.shine;
     vec3 color = s.color * light + sun_color * highlight * step(0.001, sun) * sun + sky_color * rim;
@@ -414,6 +435,7 @@ Surface surface() {
 
     vec3 color = mix(vec3(0.05, 0.36, 0.36), vec3(0.008, 0.10, 0.17), smoothstep(0.0, 0.8, depth));
     color *= 0.8 + 0.4 * here;
+    color *= mix(0.25, 1.0, smoothstep(0.25, 0.9, sky_tint.g));  // the sea mirrors the sky, and that is dark at night
 
     float surf = sin(depth * 34.0 + osg_FrameTime * 1.1 + here * 5.0) * 0.5 + 0.5;
     float foam = smoothstep(0.24, 0.0, depth) * smoothstep(0.45, 0.85, surf * 0.6 + clouds(p * 3.0) * 0.6);
@@ -491,7 +513,9 @@ void main() {
 """
 _BURST_FRAGMENT = """#version 150
 uniform vec4 piece_color;
+uniform float glows;  // 1 = sparks: they do not need any light
 uniform float storm;
+uniform vec3 sky_tint;
 in vec2 corner;
 in float faded;
 out vec4 fragment_color;
@@ -500,7 +524,43 @@ void main() {
     float away = length(corner);
     float edge = piece_color.a < 0.6 ? 0.0 : 0.7;  // dust is soft, stones and drops are not
     float alpha = piece_color.a * faded * (1.0 - smoothstep(edge, 1.0, away));
-    fragment_color = vec4(piece_color.rgb * mix(1.0, 0.72, storm), alpha);
+    fragment_color = vec4(piece_color.rgb * mix(sky_tint * mix(1.0, 0.72, storm), vec3(1.0), glows), alpha);
+}
+"""
+
+# Fireflies, see fireflies.py. A vertex is a corner of the light, its normal is where the firefly lives.
+_FIREFLY_VERTEX = """#version 150
+uniform mat4 p3d_ModelViewProjectionMatrix;
+uniform float osg_FrameTime;
+uniform vec3 to_right;  // of the screen
+uniform vec3 to_up;
+in vec4 p3d_Vertex;
+in vec3 p3d_Normal;
+in vec4 p3d_Color;  // three numbers that are different for each one
+in vec2 p3d_MultiTexCoord0;
+out vec2 corner;
+out float shining;
+
+void main() {
+    vec3 own = p3d_Color.rgb;
+    float t = osg_FrameTime * (0.25 + 0.2 * own.x) + own.y * 60.0;
+    vec3 center = p3d_Normal + vec3(sin(t) + 0.5 * sin(2.3 * t + own.z * 6.0), 0.25 * sin(1.7 * t), cos(0.8 * t + own.x * 6.0)) * 0.7;
+    shining = smoothstep(0.1, 0.8, sin(osg_FrameTime * (0.9 + 0.7 * own.z) + own.x * 6.283));
+    corner = p3d_MultiTexCoord0;
+    gl_Position = p3d_ModelViewProjectionMatrix * vec4(center + to_right * p3d_Vertex.x + to_up * p3d_Vertex.y, 1.0);
+}
+"""
+_FIREFLY_FRAGMENT = """#version 150
+uniform float strength;
+in vec2 corner;
+in float shining;
+out vec4 fragment_color;
+
+void main() {
+    float away = length(corner);
+    float middle = smoothstep(0.35, 0.15, away);
+    float alpha = max(middle, 0.45 * pow(max(1.0 - away, 0.0), 2.0)) * shining * strength;
+    fragment_color = vec4(mix(vec3(0.72, 0.95, 0.25), vec3(1.0, 1.0, 0.75), middle), alpha);
 }
 """
 
@@ -537,11 +597,21 @@ void main() {
 """
 
 
+def _place_of(tile: tuple[float, float], name: str) -> dict[str, float]:
+    return {f"{name}_x": tile[0] + 0.5, f"{name}_z": -tile[1] - 0.5}
+
+
+LAMP_PLACES = {
+    **_place_of(FIRE_TILE, "fire"),
+    **_place_of((HOUSE[0] + HOUSE[2] / 2 + 0.4, HOUSE[1] + HOUSE[3] - 0.1), "window"),
+}
+
+
 def _make(surface: str, inputs: str = "", change: str = "") -> Shader:
     return Shader.make(
         Shader.SL_GLSL,
         vertex=_VERTEX % {"inputs": inputs, "change": change},
-        fragment=_FRAGMENT % {"surface": surface},
+        fragment=_FRAGMENT % {"surface": surface, **LAMP_PLACES},
     )
 
 
@@ -554,6 +624,7 @@ wood_shader = _make(_WOOD)
 blade_shader = _make(_BLADE, _GROW_INPUTS, _GROW + _SWAY)
 leaf_shader = _make(_LEAF, change=_SWAY)
 fire_shader = Shader.make(Shader.SL_GLSL, vertex=_FIRE_VERTEX, fragment=_FIRE_FRAGMENT)
+firefly_shader = Shader.make(Shader.SL_GLSL, vertex=_FIREFLY_VERTEX, fragment=_FIREFLY_FRAGMENT)
 burst_shader = Shader.make(Shader.SL_GLSL, vertex=_BURST_VERTEX, fragment=_BURST_FRAGMENT)
 rain_shader = Shader.make(Shader.SL_GLSL, vertex=_FIRE_VERTEX, fragment=_RAIN_FRAGMENT)
 

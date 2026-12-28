@@ -15,8 +15,10 @@ def task_title(quest: Quest, is_hunted: bool) -> str:
             return "Stiprėk"
         case "lifted":
             return "Dovana"
-        case "gifted" | "proved" | "warned":
+        case "gifted" | "proved":
             return "Šernų vadas"
+        case "warned":
+            return "Vakaras"
         case _:
             return "Ryto darbas"
 
@@ -62,7 +64,7 @@ def task_text(quest: Quest, level: int, is_attacked: bool, is_hunted: bool) -> s
         case "proved":
             return "Papasakok Aitrai apie antkaklį"
         case "warned":
-            return "Šiandien padarei daug. Pailsėk"
+            return "Temsta. Būk arčiau laužo"
         case "growing":
             return "Medžiok šernus arba papūsk į kriauklę"
         case _:

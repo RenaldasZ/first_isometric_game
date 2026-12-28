@@ -3,7 +3,7 @@ from collections.abc import Callable
 from client.config import FRIEND_COLOR
 from client.core.unit import Unit
 from client.story.conversations import (
-    AITHRA, AITHRA_AFRAID, AITHRA_FOOD, AITHRA_LATER, AITHRA_SEES_SWORDS, AITHRA_TASK,
+    AITHRA, AITHRA_AFRAID, AITHRA_FOOD, AITHRA_LATER, AITHRA_NIGHT, AITHRA_SEES_SWORDS, AITHRA_TASK,
 )
 from client.ui.conversation_window import ConversationWindow
 from client.world.character import Character
@@ -53,7 +53,7 @@ class Aithra:
         elif quest.gets_more_food:
             conversation = AITHRA_FOOD
         elif quest.stage in ("growing", "warned"):
-            chats = AITHRA_LATER if quest.stage == "growing" else AITHRA_LATER[1:]  # she knows who sent the boars
+            chats = AITHRA_NIGHT if quest.is_night else AITHRA_LATER
             conversation = chats[self.times_chatted % len(chats)]
             self.times_chatted += 1
         elif quest.stage == "lifted" and player.weapon == "swords":

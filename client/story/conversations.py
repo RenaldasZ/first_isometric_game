@@ -147,6 +147,20 @@ AITHRA_FOOD: Conversation = (
     (AITHRA, "Tesėjas irgi viską suvalgydavo dar prie durų."),
 )
 
+# After she has recognized the sign on the collar, while it is dark.
+AITHRA_NIGHT: tuple[Conversation, ...] = (
+    (
+        (HERO, "Tu nemiegi?"),
+        (AITHRA, "Klausausi jūros."),
+        (AITHRA, "Šiąnakt ji per tyli."),
+    ),
+    (
+        (HERO, "Pasėdėsiu prie laužo."),
+        (AITHRA, "Pasėdėk. Prie ugnies naktis trumpesnė."),
+    ),
+    ((AITHRA, "Pailsėk. Šiandien padarei daugiau, nei drįsčiau prašyti."),),
+)
+
 # When there is no work, she says one of these, in turn.
 AITHRA_LATER: tuple[Conversation, ...] = (
     (

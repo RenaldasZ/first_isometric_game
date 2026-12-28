@@ -50,8 +50,9 @@ INFOS = {
     "gift": SoundInfo(0.90, 30, is_reward=True),
     "thunder": SoundInfo(0.38, 1000),
     "gulls": SoundInfo(0.16, 1000, versions=3),
+    "owl": SoundInfo(0.22, 1000),
 }
-LOOPS = {"waves": 0.30, "fire": 0.45, "storm": 0.18}  # and their loudness
+LOOPS = {"waves": 0.30, "fire": 0.45, "storm": 0.18, "night": 0.14}  # and their loudness
 
 
 @dataclass

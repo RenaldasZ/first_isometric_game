@@ -169,6 +169,11 @@ class Quest:
     def awaits_leader(self) -> bool:
         return self.stage == "gifted"
 
+    @property
+    def is_night(self) -> bool:
+        """Aithra has told to stay near home, and it gets dark. Every player has their own night."""
+        return self.stage == "warned"
+
     def after_beating_leader(self) -> "Quest":
         return replace(self, stage="proved") if self.awaits_leader else self
 

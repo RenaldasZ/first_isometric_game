@@ -196,6 +196,12 @@ Antkaklis su iškalta ietimi – **[mūsų]**.
 
 *Ietis yra Arėjo ženklas. Žaidėjas tai sužino tik vėliau.*
 
+*Sutemsta. Prie laužo Aitra dar nemiega:*
+
+> **Tu:** Tu nemiegi?
+>
+> **Aitra:** Klausausi jūros. Šiąnakt ji per tyli.
+
 **8. Banga.** Tą naktį jūra pakyla ir nuneša tave į tolimą mišką.
 
 > **Balsas iš bangų:** Dar vienas.

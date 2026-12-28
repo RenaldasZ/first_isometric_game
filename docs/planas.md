@@ -62,6 +62,11 @@ Po kiekvieno žingsnio žaidimas veikia, ir jį galima išbandyti.
       Kai jis krinta, žaidėjas ant jo kaklo randa bronzinį antkaklį su iškalta ietimi: kamera trumpam priartėja.
       Aitra ženklą atpažįsta, bet vardo nesako, ir liepia šiąnakt nemiegoti prie jūros. Tai veda į 9 žingsnį.
 - [ ] **9. Naktis ir banga.** Skyriaus pabaiga.
+      - [x] **Vakaras ir naktis.** Po pokalbio apie antkaklį per 45 sekundes nusileidžia saulė ir pateka mėnulis.
+            Šviečia laužas ir namelio langas, skraido jonvabaliai, girdėti tikri lauko svirpliai ir apuokėlis.
+            Naktį mato tik tas žaidėjas, kuris iki jos priėjo: kitiems tuo metu tebėra diena.
+      - [ ] **Banga.** Jūra atsitraukia, pakyla ir užlieja krantą.
+      - [ ] **Skyriaus pabaiga.** Banga nuneša žaidėją.
 
 ## Ką dar reikia sutarti
 

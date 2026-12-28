@@ -38,6 +38,7 @@ RECORDINGS = {
 LOOPS = {
     "waves": ("1446.mp3", 60.0, 40.0, "", 0.10),
     "fire": ("0988.ogg", 4.0, 26.0, "highpass=80,volume=20dB,alimiter=limit=0.7", 0.07),
+    "night": ("1880.ogg", 248.75, 40.0, "highpass=200,lowpass=6500", 0.06),  # field crickets
 }
 # The voices of the roar: file, start, how many times slower, how loud.
 ROAR_VOICES = (
@@ -372,6 +373,17 @@ def make_storm() -> list[Sound]:
     return [make_loop(channel) for channel in channels]
 
 
+def make_owl() -> list[Sound]:
+    """A scops owl, the little owl of Greek nights: one soft whistle that goes down at its end."""
+    length, whistle, turn = 2.6, 0.30, 0.0
+    sound = [0.0] * int(length * RATE)
+    for i in range(int(whistle * RATE)):
+        t = i / RATE / whistle
+        turn += 2 * pi * between(((0.0, 1180.0), (0.25, 1290.0), (1.0, 1130.0)), t) / RATE
+        sound[i] = (sin(turn) + 0.08 * sin(2 * turn)) * sin(pi * t) ** 1.2
+    return [fade(channel, 0.01, 0.8) for channel in add_hall(sound, 0.8)]
+
+
 def main() -> None:
     OUT.mkdir(parents=True, exist_ok=True)
     for name, (file, starts, length, filters) in RECORDINGS.items():
@@ -396,6 +408,7 @@ def main() -> None:
     save("level_up", *make_level_up(LEVEL_UP))
     save("gift", *make_level_up(GIFT))
     save_loop("storm", make_storm(), 0.12)
+    save("owl", *(as_loud_as(channel, 0.6) for channel in make_owl()))
 
 
 def save_loop(name: str, channels: list[Sound], loudness: float) -> None:
