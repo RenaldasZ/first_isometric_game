@@ -19,7 +19,7 @@ BOSS_NAMES = {"cyclops": CYCLOPS, "boar_leader": BOAR_LEADER}
 WOUND_SPEED = 0.3  # how fast the pale part of that bar follows the red one, screen heights per second
 HELP = (
     "WASD: eiti     Pelė: eiti, pulti, kalbėtis     Tarpas: pulti     "
-    "E: kalbėtis, imti, dirbti     Ratukas: priartinti     M: garsas"
+    "E: kalbėtis, imti, dirbti     Enter: rašyti     Ratukas: priartinti     M: garsas     Alt+Enter: visas ekranas"
 )
 
 
@@ -78,7 +78,7 @@ class Hud(Entity):
         self._task_panel.enabled = self._task_title.enabled = bool(task)
         self._set(
             self._status,
-            f"Prisijungta\nŽaidėjų: {state.player_count}" if is_connected
+            f"Prisijungta\nŽaidėjų čia: {state.player_count}" if is_connected
             else "Jungiamasi prie serverio...",
         )
         player = state.player

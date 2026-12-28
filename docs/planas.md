@@ -14,10 +14,19 @@ Po kiekvieno žingsnio žaidimas veikia, ir jį galima išbandyti.
 - [x] **1. Personažo susikūrimas.** Langas prieš žaidimą: vaikinas ar mergina, vardas, plaukai, spalvos,
       daiktas iš pintinės. Mergina tokia pat stipri kaip vaikinas, skiriasi tik išvaizda.
       Vardai matomi virš galvų, visi žaidėjai mato vienas kito išvaizdą.
-      Naktis, audra ir pintinė dar nenupieštos.
+      Prieš langą rodoma įžanga: audros naktį banga atneša pintinę, o Aitra su žibintu ją randa ir atidengia kūdikį.
+      Naujokas ją mato iš karto prisijungęs, kiti – paspaudę „+ Naujas personažas“. Esc ją praleidžia.
 - [x] **2. Išsaugojimas.** Serveris prisimena iki 3 personažų, paleidus žaidimą renkiesi iš sąrašo.
-      Slaptažodžių dar nėra: žaidėją serveris atpažįsta pagal raktą jo kompiuteryje.
-      Tikrų paskyrų reikės prieš leidžiant žaisti per internetą.
+- [x] **2b. Paskyros.** Vardas ir slaptažodis: savo personažus rasi iš bet kurio kompiuterio.
+      Slaptažodžio reikia tik pirmą kartą, paskui kompiuteris tave prisimena, kol atsijungi.
+      Seni personažai pereina į pirmą paskyrą, sukurtą tame pačiame kompiuteryje.
+      Slaptažodį galima pasikeisti personažų sąrašo lange. Pamirštą pakeičia serverio šeimininkas: `python -m server.set_password VARDAS`.
+      Per internetą žaidimas jungiasi tik šifruotu ryšiu (wss), kad slaptažodžio niekas neperskaitytų pakeliui.
+      Serveris tam jau paruoštas, sertifikatą gausime kartu su vieta internete.
+- [x] **2c. Susirašinėjimas.** Enter atidaro eilutę, dar kartą Enter išsiunčia, Esc uždaro.
+      Žinutę mato visi saloje: virš veikėjo galvos ir lango kampe. Po kelių sekundžių ji dingsta,
+      o atidarius eilutę vėl matosi paskutinės. Serveris žinučių nesaugo.
+      Iki 5 žinučių per 10 sekundžių, kad niekas neužverstų ekrano kitiems. Balsą kol kas atstoja „Discord“.
 - [x] **3. Aitra ir pokalbiai.** Ji stovi prie alyvmedžio, su ja galima kalbėtis.
       Tokių pokalbių reikės visiems vėlesniems veikėjams.
 - [x] **4. Kaimelis.** Aitros namelis, laužas, valtis, daržas: matosi, kad čia gyvenama.
@@ -69,9 +78,20 @@ Po kiekvieno žingsnio žaidimas veikia, ir jį galima išbandyti.
             beveik iki laužo. Balsas iš bangų: „Dar vienas.“
             Jei tuo metu žaidėją kas nors užpuola, vanduo atslūgsta, o vėliau viskas prasideda iš naujo.
       - [x] **Skyriaus pabaiga.** Antra, didesnė banga užgesina laužą, parverčia žaidėją ir nuneša. Ekranas užtemsta,
-            pasirodo pabaigos žodžiai. Rytą žaidėjas pabunda ant kranto, atsikelia, pasiima ginklą ir gali
-            toliau laisvai klajoti po salą. Serveris įsimena, kad skyrius baigtas, todėl banga nebesikartoja.
-            Kai bus antras skyrius, žaidėjas pabus jau miške.
+            pasirodo pabaigos žodžiai. Rytą žaidėjas pabunda ant miško kranto, atsikelia ir pasiima ginklą. Serveris įsimena, kad skyrius baigtas, todėl banga nebesikartoja.
+
+## 2 skyrius. Miškas
+
+- [x] **1. Miško vieta.** Atskiras žemėlapis: krantas, takas, upelis su tiltu, laukymė ir išvirtęs medis.
+      Medžiai prasiskleidžia ten, kur stovi žaidėjas, kad jis visada matytųsi. Miške visada rytas.
+      Serveris laiko dvi vietas vienu metu: matai tik tuos, kas yra ten pat, bet žinutės pasiekia visus.
+      Baigę salą, valtimi (klavišas E arba pelė) plaukia į mišką ir atgal.
+- [x] **1a. Miško garsai.** Tikri miško paukščiai ir upelis. Kuo arčiau vandens, tuo upelis garsesnis, o jūra girdėti tik prie kranto.
+- [ ] **2. Heraklis.**
+- [ ] **3. Tikri smūgiai** (Q ir W), kurių jis išmoko.
+- [ ] **4. Miško priešai.**
+- [ ] **5. Ikaras.**
+- [ ] **6. Polifemas.**
 
 ## Ką dar reikia sutarti
 

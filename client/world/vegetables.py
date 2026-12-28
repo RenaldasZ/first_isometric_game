@@ -89,36 +89,40 @@ def _add_tops(
                  tuple(part * shade for part in tint), 0.15, out * 0.6)
 
 
-def make_basket() -> Entity:
-    """Woven from thin branches, wider at the top, with a handle over it."""
-    mesh = MeshBuilder()
+def weave(mesh: MeshBuilder, radius: float, tall: float, longer: float = 1.0) -> None:
+    """The body of a basket from thin branches, wider at the top. longer: how much it is stretched along z."""
     stakes, rounds, steps = 14, 9, 42
 
     def radius_at(height: float) -> float:
-        return BASKET_RADIUS * (0.72 + 0.28 * height / BASKET_HEIGHT)
+        return radius * (0.72 + 0.28 * height / tall)
 
-    bottom = lathe([(BASKET_RADIUS * 0.74, 0.015), (0, 0.02)], 20)
+    bottom = lathe([(radius * 0.74, 0.015), (0, 0.02)], 20)
     dark = color.rgba(*(part * 0.55 for part in WICKER), 1)
-    mesh.add(list(bottom.vertices), [Vec3(0, 1, 0)] * len(bottom.vertices), [dark] * len(bottom.vertices),
-             list(bottom.triangles))
+    mesh.add([Vec3(v.x, v.y, v.z * longer) for v in bottom.vertices], [Vec3(0, 1, 0)] * len(bottom.vertices),
+             [dark] * len(bottom.vertices), list(bottom.triangles))
     for level in range(rounds):
-        height = 0.02 + (BASKET_HEIGHT - 0.02) * level / (rounds - 1)
+        height = 0.02 + (tall - 0.02) * level / (rounds - 1)
         is_rim = level == rounds - 1
         points = []
         for i in range(steps + 1):
             angle = 2 * pi * i / steps
             weave = 0 if is_rim else 0.010 * cos(angle * stakes / 2 + pi * level)
             r = radius_at(height) + weave
-            points.append(Vec3(cos(angle) * r, height, sin(angle) * r))
+            points.append(Vec3(cos(angle) * r, height, sin(angle) * r * longer))
         thickness = 0.024 if is_rim else 0.017
         # A stick is made for points in a line, so a circle is put together from short ones.
         for start, end in zip(points, points[1:]):
             add_stick(mesh, [start, end], [thickness] * 2, tuple(p * (0.9 + 0.2 * (level % 2)) for p in WICKER), 5)
     for i in range(stakes):
         angle = 2 * pi * (i + 0.5) / stakes
-        out = Vec3(cos(angle), 0, sin(angle))
-        add_stick(mesh, [out * radius_at(0), out * radius_at(BASKET_HEIGHT) + Vec3(0, BASKET_HEIGHT, 0)],
-                  [0.013, 0.013], WICKER, 5)
+        out = Vec3(cos(angle), 0, sin(angle) * longer)
+        add_stick(mesh, [out * radius_at(0), out * radius_at(tall) + Vec3(0, tall, 0)], [0.013, 0.013], WICKER, 5)
+
+
+def make_basket() -> Entity:
+    """With a handle over it."""
+    mesh = MeshBuilder()
+    weave(mesh, BASKET_RADIUS, BASKET_HEIGHT)
     handle = [
         Vec3(cos(pi * i / 14) * BASKET_RADIUS, BASKET_HEIGHT + sin(pi * i / 14) * 0.30, 0) for i in range(15)
     ]

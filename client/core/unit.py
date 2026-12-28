@@ -1,3 +1,4 @@
+import time
 from collections import deque
 from dataclasses import replace
 from math import hypot, sqrt
@@ -10,6 +11,7 @@ NEXT_STEP_DISTANCE = 0.5  # tiles left to walk when the next step may already be
 SLOWEST_PACE = 0.2  # of the full speed, at the very end of the way
 CATCH_UP_DISTANCE = 2.2  # tiles behind at which a unit starts to walk faster
 CATCH_UP_SPEED = 1.3
+SPEECH_TIME, LETTER_TIME = 4.0, 0.06  # seconds a message stays over the head: any, and more for every letter
 
 
 class Unit:
@@ -49,10 +51,21 @@ class Unit:
         self.roars_made = 0
         self.pace = 0.0  # 0 = stands, 1 = moves at full speed
         self._steps: deque[Tile] = deque()
+        self._words = ""  # the last message
+        self._silent_at = 0.0  # when it disappears
 
     @property
     def is_alive(self) -> bool:
         return self.hp > 0
+
+    @property
+    def words(self) -> str:
+        """The message that is over the head now."""
+        return self._words if time.monotonic() < self._silent_at else ""
+
+    def say(self, words: str) -> None:
+        self._words = words
+        self._silent_at = time.monotonic() + SPEECH_TIME + LETTER_TIME * len(words)
 
     @property
     def is_armed(self) -> bool:
@@ -78,6 +91,12 @@ class Unit:
         """Forget the planned steps and walk straight to where the server says we are."""
         self._steps.clear()
         self.move_to(tile)
+
+    def stand_at(self, place: tuple[float, float]) -> None:
+        """Be there at once, without walking."""
+        self._steps.clear()
+        self.tile = self.position = place
+        self.pace = 0.0
 
     def attack(self, target: "Unit") -> None:
         self.look_at(target)

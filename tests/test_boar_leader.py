@@ -80,6 +80,22 @@ class LeaderFightTest(unittest.TestCase):
         self.assertGreater(self.player.stats.max_hp - self.player.hp, STATS["boar"].damage[1])
         self.assertGreaterEqual(distance(self.unit.position, self.player.position), 1.5)
 
+    def test_standing_right_on_him_is_not_safe(self) -> None:
+        self.wound(1)
+        self.player.position = self.unit.position
+        self.run_time(6)
+        self.assertLess(self.player.hp, self.player.stats.max_hp)
+
+    def test_neither_is_going_after_him_when_he_backs_off(self) -> None:
+        self.wound(1)
+        wounds = 0
+        for _ in range(100):
+            if not self.leader.charge:
+                self.player.position = self.unit.position
+            wounds += sum(isinstance(event, GoreEvent) for event in self.run_time(0.2))
+            self.player.hp = self.player.stats.max_hp
+        self.assertGreater(wounds, 3)
+
     def test_he_calls_once_in_a_fight(self) -> None:
         self.wound(FULL_HP // 2 - 1)
         self.assertFalse([e for e in self.run_time(10, dodges=True) if isinstance(e, CallEvent)])

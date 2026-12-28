@@ -20,7 +20,7 @@ def task_title(quest: Quest, is_hunted: bool) -> str:
         case "warned":
             return "Vakaras"
         case "returned":
-            return "Skyrius baigtas"
+            return "2 skyrius. Miškas"
         case _:
             return "Ryto darbas"
 
@@ -67,8 +67,10 @@ def task_text(quest: Quest, level: int, is_attacked: bool, is_hunted: bool) -> s
             return "Papasakok Aitrai apie antkaklį"
         case "warned":
             return "Temsta. Būk arčiau laužo"
+        case "returned" if quest.place == "forest":
+            return "Eik taku ir apsižvalgyk"
         case "returned":
-            return "Klajok po salą laisvai"
+            return "Plauk valtimi į mišką"
         case "growing":
             return "Medžiok šernus arba papūsk į kriauklę"
         case _:

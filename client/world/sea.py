@@ -3,6 +3,7 @@
 The shape of the water is calculated twice by the same rules: here, for the boat and the spray,
 and in shaders.py (sea_height), for the picture. Whoever changes one has to change the other.
 """
+from collections.abc import Callable
 from dataclasses import dataclass
 from math import exp, sin, sqrt
 
@@ -48,29 +49,46 @@ class Sea(Entity):
         self.show(CALM)
 
     def _add_surface(self, xs: list[float], zs: list[float], is_everywhere: bool) -> Entity:
-        def point(x: float, z: float):
-            away = distance_outside_map(x, z)
-            open_sea = min(max((away - 5) / (BEACH - 5), 0), 1)
-            return WATER_LEVEL, Vec3(0, 1, 0), Vec4(ground_height(x, z), open_sea, 0, 1)
+        def openness(x: float, z: float) -> float:
+            return (distance_outside_map(x, z) - 5) / (BEACH - 5)
 
-        def is_under_land(beds: list[Vec4]) -> bool:
-            return not is_everywhere and all(bed.x >= WATER_LEVEL and bed.y == 0 for bed in beds)
-
-        water = Entity(parent=self, shader=water_shader, model=surface_mesh(xs, zs, point, is_under_land))
-        water.setTransparency(TransparencyAttrib.MAlpha)
-        water.hide(SUN_VIEW)
-        return water
+        return add_water(self, xs, zs, ground_height, openness, is_everywhere)
 
     def show(self, tide: Tide) -> None:
         self.tide = tide
         set_enabled(self.usual, tide == CALM)
         set_enabled(self.flooding, tide != CALM)
-        self.setShaderInput("tide", (tide.ebb, tide.front, tide.sea_front, tide.ring))
-        self.setShaderInput("wave", (tide.crest, tide.swell))
-        self.setShaderInput("second", Vec3(tide.second_front, tide.second_crest, tide.second_swell))
+        show_tide(self, tide)
 
     def height_at(self, x: float, z: float) -> float:
         return water_height(self.tide, x, z)
+
+
+def add_water(
+    parent: Entity, xs: list[float], zs: list[float], bed: Callable[[float, float], float],
+    openness: Callable[[float, float], float], is_everywhere: bool = False, is_fresh: bool = False,
+) -> Entity:
+    """The surface of water over the ground, whose height is bed(x, z).
+
+    openness(x, z): 1 = the open sea, always dark and deep. is_everywhere: also where the ground is higher.
+    is_fresh: where it is shallow, it is the clear brown water of a stream.
+    """
+    def point(x: float, z: float):
+        return WATER_LEVEL, Vec3(0, 1, 0), Vec4(bed(x, z), min(max(openness(x, z), 0), 1), float(is_fresh and x - z > 10), 1)
+
+    def is_under_land(beds: list[Vec4]) -> bool:
+        return not is_everywhere and all(bed.x >= WATER_LEVEL and bed.y == 0 for bed in beds)
+
+    water = Entity(parent=parent, shader=water_shader, model=surface_mesh(xs, zs, point, is_under_land))
+    water.setTransparency(TransparencyAttrib.MAlpha)
+    water.hide(SUN_VIEW)
+    return water
+
+
+def show_tide(water: Entity, tide: Tide) -> None:
+    water.setShaderInput("tide", (tide.ebb, tide.front, tide.sea_front, tide.ring))
+    water.setShaderInput("wave", (tide.crest, tide.swell))
+    water.setShaderInput("second", Vec3(tide.second_front, tide.second_crest, tide.second_swell))
 
 
 def curve(cross: float) -> float:

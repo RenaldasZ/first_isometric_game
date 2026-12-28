@@ -211,7 +211,7 @@ Po šių žodžių ateina antra banga, didesnė už pirmą. Ji užgesina laužą
 
 *Jūra tave atnešė. Jūra tave ir pasiėmė.*
 
-**Kol nėra antro skyriaus,** rytą pabundi ant tos pačios salos kranto. Paskui šis pabudimas persikels į mišką.
+Rytą pabundi ant tolimo miško kranto. Prie jo stovi valtis: ja galima grįžti į salą ir vėl plaukti į mišką.
 
 > **Aitra:** Tu čia! Visą naktį ieškojau krante.
 >

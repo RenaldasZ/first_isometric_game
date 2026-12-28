@@ -17,7 +17,10 @@ def serve() -> None:
     )
     logging.getLogger("watchfiles").setLevel(logging.WARNING)
     app = create_app(Game(Storage(settings.DATABASE)))
-    uvicorn.run(app, host=settings.HOST, port=settings.PORT)
+    uvicorn.run(
+        app, host=settings.HOST, port=settings.PORT,
+        ssl_certfile=settings.CERTIFICATE, ssl_keyfile=settings.CERTIFICATE_KEY,
+    )
 
 
 def say_restarting(_changes) -> None:

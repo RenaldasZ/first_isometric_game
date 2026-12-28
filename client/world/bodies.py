@@ -72,7 +72,7 @@ def follow_joint(body: Actor, joint: str):
 def loop(body: Actor, animation: str) -> None:
     """Repeat a movement. If its last frame is the same as the first one, it is left out."""
     last = body.getNumFrames(animation) - 1
-    body.loop(animation, fromFrame=0, toFrame=last if animation == "walk" else last - 1)
+    body.loop(animation, fromFrame=0, toFrame=last if animation.startswith("walk") else last - 1)
 
 
 def let_go(body: Actor, joint: str, node) -> None:

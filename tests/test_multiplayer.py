@@ -10,7 +10,10 @@ from shared.quests import Quest
 from shared.world import HAY_TILES, SPAWN_TILE, VEGETABLES
 
 
-NEW_QUEST = {"stage": "new", "strokes": [0] * len(HAY_TILES), "picked": [False] * len(VEGETABLES), "has_food": False}
+NEW_QUEST = {
+    "stage": "new", "strokes": [0] * len(HAY_TILES), "picked": [False] * len(VEGETABLES), "has_food": False,
+    "place": "island",
+}
 
 
 def peaceful_app():
@@ -18,8 +21,14 @@ def peaceful_app():
 
 
 def hello(socket, person="someone"):
-    """Say who we are; returns the names of this person's characters and their ids."""
-    socket.send_json({"type": "hello", "key": f"the secret key of {person}"})
+    """Sign in, the first time with a new account; returns the names of the characters and their ids."""
+    account = {"name": person, "password": f"the password of {person}"}
+    socket.send_json({"type": "hello"})
+    assert socket.receive_json()["type"] == "signed_out"
+    socket.send_json({"type": "register", **account})
+    if socket.receive_json()["type"] == "refused":  # there is one already
+        socket.send_json({"type": "sign_in", **account})
+        assert socket.receive_json()["type"] == "signed_in"
     return {c["profile"]["name"]: c["id"] for c in socket.receive_json()["characters"]}
 
 

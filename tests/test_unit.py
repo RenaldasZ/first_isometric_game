@@ -47,6 +47,14 @@ class UnitTest(unittest.TestCase):
         unit.update(1 / 60)
         self.assertEqual(unit.pace, 0)
 
+    def test_standing_somewhere_at_once_ends_the_walk(self) -> None:
+        unit = Unit((0, 0), kind="aithra")
+        unit.move_to((5, 5))
+        unit.update(0.1)
+        unit.stand_at((9, 9))
+        self.assertEqual((unit.tile, unit.position, unit.pace), ((9, 9), (9, 9), 0))
+        self.assertFalse(unit.is_moving)
+
 
 if __name__ == "__main__":
     unittest.main()

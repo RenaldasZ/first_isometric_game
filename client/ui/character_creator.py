@@ -2,11 +2,12 @@
 from collections.abc import Callable
 from dataclasses import replace
 
-from ursina import Entity, Text, color
+from ursina import color
 
 from client.config import GOLD_COLOR
 from client.ui.character_panel import LEFT, QUIET_COLOR, CharacterPanel
-from client.ui.lettering import TITLE_FONT, shrink_to_fit, title_font
+from client.ui.lettering import TITLE_FONT
+from client.ui.text_field import TextField
 from client.world.looks import CLOTH_COLORS, HAIR_COLORS, SKIN_COLORS
 from shared.profile import (
     NAME_LENGTH, Gender, HairStyle, Keepsake, Profile, is_good_name, is_name_character,
@@ -37,51 +38,17 @@ def _bonus_text(keepsake: Keepsake) -> str:
             return f"Greitesnis žingsnis: +{round((after.speed / before.speed - 1) * 100)} %"
 
 
-class NameField(Entity):
-    """A line where the player types the name."""
-
-    def __init__(self, parent: Entity, y: float, name: str, on_change: Callable[[str], None]) -> None:
-        super().__init__(parent=parent)
-        self.name_text = name
-        self.on_change = on_change
-        Entity(
-            parent=self, model="quad", color=color.rgba(0, 0, 0, 0.6), origin=(-0.5, 0),
-            position=(LEFT, y), scale=(0.70, 0.07),
-        )
-        self.label = Text(parent=self, position=(LEFT + 0.02, y, -0.1), origin=(-0.5, 0), scale=1.4)
-        self._show()
-
-    def text_input(self, character: str) -> None:
-        """Ursina calls this for every typed character, Lithuanian letters too."""
-        if is_name_character(character) and len(self.name_text) < NAME_LENGTH[1]:
-            self._change(self.name_text + character)
-
-    def input(self, key: str) -> None:
-        if key in ("backspace", "backspace hold"):
-            self._change(self.name_text[:-1])
-
-    def _change(self, name: str) -> None:
-        self.name_text = name
-        self._show()
-        self.on_change(name.strip())
-
-    def _show(self) -> None:
-        self.label.font = title_font(self.name_text)
-        self.label.text = self.name_text + "|"
-        self.label.scale = 1.4
-        shrink_to_fit(self.label, 0.66)
-
-
 class CharacterCreator(CharacterPanel):
     """Three pages: looks, the thing in the basket, the name. The character stands beside them."""
 
     def __init__(
-        self, on_finish: Callable[[Profile], None], on_leave: Callable[[], None] | None
+        self, on_finish: Callable[[Profile], None], on_leave: Callable[[], None], leave_text: str = "Atgal"
     ) -> None:
-        """on_leave is what "back" does on the first page; None means there is nowhere to go."""
+        """on_leave is what the left button does on the first page."""
         super().__init__()
         self.on_finish = on_finish
         self.on_leave = on_leave
+        self.leave_text = leave_text
         self.profile = Profile("")
         self.is_waiting = False  # for the server to accept the character
         self.pages = [self._show_looks, self._show_keepsakes, self._show_name]
@@ -122,14 +89,15 @@ class CharacterCreator(CharacterPanel):
         if self.page_number > 0:
             self.page_number -= 1
             self._show_page()
-        elif self.on_leave:
+        else:
             self.on_leave()
 
     def _show_page(self) -> None:
         self.new_page()
         self.pages[self.page_number]()
-        if self.page_number > 0 or self.on_leave:
-            self.button("Atgal", (-0.23, -0.38), (0.24, 0.07), self._go_back)
+        self.button(
+            "Atgal" if self.page_number > 0 else self.leave_text, (-0.23, -0.38), (0.24, 0.07), self._go_back
+        )
 
     # --- The pages ---
 
@@ -166,11 +134,11 @@ class CharacterCreator(CharacterPanel):
         start = self.button("Pradėti", (0.23, -0.38), (0.24, 0.07), self._go_on, is_main=True)
 
         def change(name: str) -> None:
-            self.profile = replace(self.profile, name=name)
+            self.profile = replace(self.profile, name=name.strip())
             self.show_error("")
-            start.alpha = start.text_entity.alpha = 1 if is_good_name(name) else 0.3
+            start.alpha = start.text_entity.alpha = 1 if is_good_name(self.profile.name) else 0.3
 
-        NameField(self.page, 0.11, self.profile.name, change)
+        TextField(self.page, LEFT, 0.11, longest, is_name_character, change, self.profile.name)
         change(self.profile.name)
 
     def _choice_row(self, y: float, field: str, names: dict) -> None:

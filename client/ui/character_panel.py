@@ -13,7 +13,6 @@ from shared.profile import Profile
 from shared.units import Weapon
 from shared.world import SPAWN_TILE
 
-ZOOM = 2.7
 PANEL_SIZE = (0.80, 0.90)
 LEFT = -0.35  # where the contents of the panel start
 CONTENT_WIDTH = 0.70
@@ -25,6 +24,9 @@ ERROR_COLOR = color.rgba(1, 0.45, 0.35, 1)
 
 
 class CharacterPanel(Entity):
+    ZOOM = 2.7  # map tiles visible from top to bottom
+    LOOKS_AT = SPAWN_TILE
+
     def __init__(self) -> None:
         super().__init__(parent=camera.ui)
         self.page: Entity | None = None
@@ -39,7 +41,7 @@ class CharacterPanel(Entity):
         self.turn_button = Button(
             text="Pasukti", parent=self, scale=(0.2, 0.06), color=PANEL_COLOR, on_click=self._turn
         )
-        camera.fov = ZOOM
+        camera.fov = self.ZOOM
         self._fit_window()
 
     def _fit_window(self) -> None:
@@ -48,7 +50,7 @@ class CharacterPanel(Entity):
         self.x = window.right.x - 0.44
         free_space = (window.left.x + self.x - PANEL_SIZE[0] / 2) / 2
         camera.position = (
-            to_3d(*SPAWN_TILE, height=0.95) - camera.forward * 60 - camera.right * free_space * ZOOM
+            to_3d(*self.LOOKS_AT, height=0.95) - camera.forward * 60 - camera.right * free_space * self.ZOOM
         )
         self.turn_button.position = (free_space - self.x, -0.41)
 
@@ -83,6 +85,12 @@ class CharacterPanel(Entity):
 
     def show_error(self, text: str) -> None:
         self.error.text = text
+        self.error.color = ERROR_COLOR
+
+    def show_news(self, text: str) -> None:
+        """Good news, at the same place as errors."""
+        self.error.text = text
+        self.error.color = color.hex(GOLD_COLOR)
 
     def _turn(self) -> None:
         self.turns += 1

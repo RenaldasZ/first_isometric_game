@@ -2,15 +2,17 @@
 
 The night is a part of one player's story, so only their own screen gets dark.
 """
+import builtins
 from math import cos, radians, sin
 
-from panda3d.core import BitMask32
+from panda3d.core import BitMask32, PandaNode
 from ursina import DirectionalLight, Entity, Vec3, clamp, scene, time
 
-from shared.world import GRID_HEIGHT, GRID_WIDTH
+from shared.world import GRID_HEIGHT, GRID_WIDTH, PlaceName
 
 SHADOW_MARGIN = 5  # tiles around the map that also get shadows
 SUN_VIEW = BitMask32.bit(5)  # hide(SUN_VIEW) leaves something out of the shadows
+PLAYER_VIEW = PandaNode.getAllCameraMask() & ~SUN_VIEW  # hide(PLAYER_VIEW) leaves only the shadow
 
 EVENING_TIME = 45.0  # seconds
 SUN_SETS_AT = 0.55  # part of the evening
@@ -19,6 +21,12 @@ SUN_SIDE, MOON_SIDE = Vec3(-0.857, 0, -0.514), Vec3(-0.974, 0, 0.225)  # where t
 LAMPS_LIT = (0.35, 0.65)  # when the fire and the window begin to shine, and when they do it fully
 
 Tint = tuple[float, float, float]
+# In the forest it is always a misty morning: the sun is lower, and the light that comes from the sky is green.
+FOREST_SUN_HEIGHT = 47.0  # degrees
+FOREST_SUN = Vec3(-0.857, 0, -0.514) * cos(radians(FOREST_SUN_HEIGHT)) + Vec3(0, sin(radians(FOREST_SUN_HEIGHT)), 0)
+FOREST_LIGHT: Tint = (1.12, 1.02, 0.80)
+FOREST_SKY: Tint = (0.86, 1.02, 0.82)
+MIST_COLOR = Vec3(0.30, 0.42, 0.38)
 # (part of the evening, color of the sun or the moon, color of the sky). At noon both are 1, see SUN and SKY in shaders.py.
 EVENING: tuple[tuple[float, Tint, Tint], ...] = (
     (0.00, (1.00, 1.00, 1.00), (1.00, 1.00, 1.00)),
@@ -33,6 +41,7 @@ EVENING: tuple[tuple[float, Tint, Tint], ...] = (
 class Daylight:
     def __init__(self) -> None:
         self.night = 0.0  # 0 = day, 1 = night
+        self.is_in_forest = False
         self.lamps = 0.0  # how strongly the fire and the window shine
         # Shadows are only drawn inside this box, so their detail is not wasted on the open sea.
         self._box = Entity(
@@ -43,6 +52,7 @@ class Daylight:
         self._box.hide()
         self._sun = DirectionalLight(shadow_map_resolution=(4096, 4096))
         self._sun._light.setCameraMask(SUN_VIEW)
+        builtins.base.cam.node().setCameraMask(PLAYER_VIEW)
         self._sun.update_bounds(self._box)
         self._light_up()
 
@@ -59,10 +69,15 @@ class Daylight:
         self.night = float(is_night)
         self._light_up()
 
+    def go_to(self, place: PlaceName) -> None:
+        """Every place has its own light."""
+        self.is_in_forest = place == "forest"
+        self._light_up()
+
     def _light_up(self) -> None:
         """All shaders of the world read these numbers."""
-        to_light = way_to_light(self.night)
-        light, sky = tints(self.night)
+        to_light = FOREST_SUN if self.is_in_forest else way_to_light(self.night)
+        light, sky = (FOREST_LIGHT, FOREST_SKY) if self.is_in_forest else tints(self.night)
         first, last = LAMPS_LIT
         self.lamps = clamp((self.night - first) / (last - first), 0, 1)
         self._sun.look_at(-to_light)
@@ -70,6 +85,8 @@ class Daylight:
         scene.setShaderInput("light_tint", Vec3(*light))
         scene.setShaderInput("sky_tint", Vec3(*sky))
         scene.setShaderInput("lamps", self.lamps)
+        scene.setShaderInput("mist", float(self.is_in_forest))
+        scene.setShaderInput("mist_color", MIST_COLOR)
 
 
 def way_to_light(night: float) -> Vec3:

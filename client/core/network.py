@@ -1,11 +1,14 @@
+import ipaddress
 import json
 import logging
 import queue
 import threading
 from dataclasses import asdict
+from urllib.parse import urlsplit
 
 import websocket
 
+from client.core.key import SavedKeys, SignIn
 from shared.profile import Profile
 from shared.world import Direction
 
@@ -15,13 +18,25 @@ RECONNECT_DELAY = 2.0  # seconds
 PING_EVERY, PING_TIMEOUT = 10, 5  # seconds; notices when the server is gone without a goodbye
 
 
+def is_safe(url: str) -> bool:
+    """Passwords may travel openly (ws) only at home. Over the internet the connection must be secret (wss)."""
+    address = urlsplit(url)
+    if address.scheme == "wss":
+        return True
+    host = address.hostname or ""
+    try:
+        return ipaddress.ip_address(host).is_private
+    except ValueError:  # not numbers but a name; only computers at home have one without dots
+        return "." not in host
+
+
 class Network:
     """WebSocket client on a background thread. Reconnects until stopped."""
 
-    def __init__(self, url: str, key: str) -> None:
+    def __init__(self, url: str, keys: SavedKeys) -> None:
         self.url = url
         self.character_id: str | None = None  # who to play again after a lost connection
-        self._key = key
+        self.keys = keys
         self.is_connected = False
         self._messages: queue.Queue[dict] = queue.Queue()
         self._ws: websocket.WebSocketApp | None = None
@@ -46,6 +61,24 @@ class Network:
                 messages.append(self._messages.get_nowait())
             except queue.Empty:
                 return messages
+
+    def send_sign_in(self, name: str, password: str) -> bool:
+        return self._send({"type": "sign_in", "name": name, "password": password})
+
+    def send_register(self, name: str, password: str) -> bool:
+        return self._send({"type": "register", "name": name, "password": password})
+
+    def send_change_password(self, old_password: str, password: str) -> bool:
+        return self._send({
+            "type": "change_password", "name": self.keys.sign_in.name,
+            "old_password": old_password, "password": password,
+        })
+
+    def send_sign_out(self) -> bool:
+        was_sent = self._send({"type": "sign_out"})
+        if was_sent and self.keys.sign_in:
+            self.keys.save(SignIn(self.keys.sign_in.name))
+        return was_sent
 
     def send_create(self, profile: Profile) -> bool:
         return self._send({"type": "create", "profile": asdict(profile)})
@@ -83,6 +116,12 @@ class Network:
     def send_drift(self) -> bool:
         return self._send({"type": "drift"})
 
+    def send_sail(self) -> bool:
+        return self._send({"type": "sail"})
+
+    def send_say(self, text: str) -> bool:
+        return self._send({"type": "say", "text": text})
+
     def send_eat(self) -> bool:
         return self._send({"type": "eat"})
 
@@ -112,7 +151,10 @@ class Network:
 
     def _on_open(self, ws) -> None:
         logger.info("Connected to %s", self.url)
-        ws.send(json.dumps({"type": "hello", "key": self._key}))
+        sign_in = self.keys.sign_in
+        ws.send(json.dumps(
+            {"type": "hello", "key": sign_in.key if sign_in else None, "old_key": self.keys.old_key}
+        ))
         self.is_connected = True
         if self.character_id:
             self.send_play(self.character_id)

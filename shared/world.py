@@ -2,6 +2,7 @@
 from typing import Literal, get_args
 
 Tile = tuple[int, int]
+PlaceName = Literal["island", "forest"]  # see places.py; this file is about the island and what is common to both
 Direction = Literal[
     "up", "down", "left", "right",
     "up_left", "up_right", "down_left", "down_right",
@@ -67,8 +68,11 @@ def in_bounds(tile: Tile) -> bool:
     return 0 <= tile[0] < GRID_WIDTH and 0 <= tile[1] < GRID_HEIGHT
 
 
-def neighbor(tile: Tile, direction: Direction) -> Tile | None:
-    """Return the tile one step away, or None if that step leaves the map or is blocked."""
+def neighbor(tile: Tile, direction: Direction, blocked: frozenset[Tile] = BLOCKED_TILES) -> Tile | None:
+    """Return the tile one step away, or None if that step leaves the map or is blocked.
+
+    blocked: the tiles where nobody can walk; if nothing is said, those of the island.
+    """
     dx, dy = DIRECTION_VECTORS[direction]
     target = (tile[0] + dx, tile[1] + dy)
-    return target if in_bounds(target) and target not in BLOCKED_TILES else None
+    return target if in_bounds(target) and target not in blocked else None

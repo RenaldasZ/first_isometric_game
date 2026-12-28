@@ -39,6 +39,8 @@ LOOPS = {
     "waves": ("1446.mp3", 60.0, 40.0, "", 0.10),
     "fire": ("0988.ogg", 4.0, 26.0, "highpass=80,volume=20dB,alimiter=limit=0.7", 0.07),
     "night": ("1880.ogg", 248.75, 40.0, "highpass=200,lowpass=6500", 0.06),  # field crickets
+    "forest_birds": ("2749.ogg", 135.0, 60.0, "highpass=500,lowpass=8000", 0.05),  # the calmer half of the recording
+    "stream": ("0823.ogg", 20.0, 40.0, "highpass=120,lowpass=9000", 0.08),
 }
 # The voices of the roar: file, start, how many times slower, how loud.
 ROAR_VOICES = (

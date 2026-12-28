@@ -8,7 +8,9 @@ from typing import Literal
 
 from shared.profile import Profile
 from shared.units import GIFTS, Weapon, distance
-from shared.world import AITHRA_TILE, HAY_TILES, HEAVE_TILE, PITCHFORK_TILE, SHELL_TILE, VEGETABLES, Tile
+from shared.world import (
+    AITHRA_TILE, HAY_TILES, HEAVE_TILE, PITCHFORK_TILE, SHELL_TILE, VEGETABLES, PlaceName, Tile,
+)
 
 TALK_DISTANCE = 2.3  # tiles
 RAKE_DISTANCE = 1.5
@@ -32,7 +34,7 @@ FOOD_HEALING = 60  # HP from Aithra's bundle of bread and cheese
 # lifted: has got the gift from under the stone and has to show it to Aithra; gifted: she has seen it,
 # and the leader of the boars comes; proved: has beaten him with the new weapon and has to tell Aithra about his collar;
 # warned: she has recognized the sign on it, and the last night comes;
-# returned: the wave carried the player away, and brought back. The first chapter is over.
+# returned: the wave carried the player away, to the forest. The first chapter is over, and the boat sails both ways.
 Stage = Literal[
     "new", "picking", "picked", "fetching", "raking", "raked", "done", "won", "told", "tried", "growing",
     "lifted", "gifted", "proved", "warned", "returned",
@@ -45,6 +47,7 @@ class Quest:
     strokes: tuple[int, ...] = (0,) * len(HAY_TILES)  # how many each pile already got
     picked: tuple[bool, ...] = (False,) * len(VEGETABLES)  # which vegetables are in the basket
     has_food: bool = False  # the bundle from Aithra; when it is eaten, she gives a new one
+    place: PlaceName = "island"  # where the player is; see places.py
 
     @property
     def has_pitchfork(self) -> bool:
@@ -176,7 +179,17 @@ class Quest:
         return self.stage == "warned"
 
     def after_the_wave(self) -> "Quest":
-        return replace(self, stage="returned") if self.is_night else self
+        return replace(self, stage="returned", place="forest") if self.is_night else self
+
+    # --- The boat ---
+
+    @property
+    def can_sail(self) -> bool:
+        """Whoever has been in the forest, or was brought back before there was one, knows the way."""
+        return self.stage == "returned"
+
+    def after_sailing(self, place: PlaceName) -> "Quest":
+        return replace(self, place=place) if self.can_sail else self
 
     def after_beating_leader(self) -> "Quest":
         return replace(self, stage="proved") if self.awaits_leader else self

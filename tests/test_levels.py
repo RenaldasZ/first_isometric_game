@@ -97,7 +97,7 @@ class SavedLevelTest(unittest.TestCase):
                 ):
                     old.execute(
                         "INSERT INTO characters (id, owner, name, profile, quest) VALUES (?, ?, ?, ?, ?)",
-                        (name, _hash("a"), name, '{"name": "%s"}' % name, quest),
+                        (name, "a", name, '{"name": "%s"}' % name, quest),
                     )
             old.close()
             storage = Storage(path)
