@@ -1,15 +1,22 @@
-"""The sounds of the island itself: waves, birds, crickets, the campfire and the storm."""
+"""The sounds of the place itself: waves, birds, crickets, the campfire and the storm; in the forest also a stream."""
 import random
+from math import sqrt
 
 from ursina import Vec3, time
 
 from client.world.shapes import to_3d
 from client.world.sounds import sounds
+from shared.forest import SHORE, distance_to_stream
 from shared.units import distance
 from shared.world import FIRE_TILE, GRID_HEIGHT, GRID_WIDTH
 
 INLAND_WAVES = 0.30  # how loud the sea is in the middle of the island; 1 = on the shore
+SEA_HEARD_IN_FOREST = 14.0  # tiles from the shore
+STREAM_HEARD = 11.0  # tiles
+BIRDS_BY_THE_SEA = 0.35  # how loud they are on the shore; 1 = among the trees
+FOREST_LOOPS, ISLAND_LOOPS = ("forest_birds", "stream"), ("fire", "storm", "night")
 FIRE_HEARD = 9.0  # tiles
+SQUARE_ROOT_OF_2 = sqrt(2)  # x + y grows so many times faster than the distance from a slanting shore
 GULLS_PAUSE = (14.0, 40.0)  # seconds
 OWL_PAUSE = (9.0, 26.0)
 BIRDS_HIDE = 0.2  # they are silent in a stronger storm than this
@@ -20,10 +27,22 @@ class Ambience:
     def __init__(self) -> None:
         self.next_bird_in = 5.0
 
-    def refresh(self, place: Vec3, storm: float, night: float, hush: float, burning: float) -> None:
+    def refresh_forest(self, place: Vec3) -> None:
+        """The sea stays behind the trees, and birds sing among them."""
+        from_shore = max(place.x - place.z - SHORE, 0) / SQUARE_ROOT_OF_2
+        sea = max(1 - from_shore / SEA_HEARD_IN_FOREST, 0)
+        sounds.keep_playing("waves", sea ** 1.5)
+        sounds.keep_playing("forest_birds", 1 - (1 - BIRDS_BY_THE_SEA) * sea)
+        sounds.keep_playing("stream", max(1 - distance_to_stream(place.x, -place.z) / STREAM_HEARD, 0) ** 2)
+        for name in ISLAND_LOOPS:
+            sounds.keep_playing(name, 0)
+
+    def refresh_island(self, place: Vec3, storm: float, night: float, hush: float, burning: float) -> None:
         """place: what the camera looks at. storm: its strength, night: how dark it is, hush: before the big wave,
         burning: the campfire. All of them go from 0 to 1.
         """
+        for name in FOREST_LOOPS:
+            sounds.keep_playing(name, 0)
         x, y = place.x, -place.z
         from_shore = max(min(x, GRID_WIDTH - x, y, GRID_HEIGHT - y), 0) / (min(GRID_WIDTH, GRID_HEIGHT) / 2)
         sounds.keep_playing("waves", (INLAND_WAVES + (1 - INLAND_WAVES) * (1 - from_shore) ** 2) * (1 - hush))

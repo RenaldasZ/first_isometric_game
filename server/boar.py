@@ -59,6 +59,7 @@ class Boar:
         self.arrives_at = 0.0  # when the current step ends
         self.next_stroll_at = 0.0
         self.is_angry = False
+        self.has_backed_off = False  # since the last charge
         self.charging = CHARGING[unit.kind]
         self.charges_made = 0  # since it was dizzy
         self.leader: Unit | None = None  # whom it helps to fight
@@ -115,8 +116,12 @@ class Boar:
         return foes.get(self.aims_at, nearest)
 
     def _fight(self, target: Unit, now: float) -> None:
-        end = charge_end(self.unit.position, target.position)
-        if self.aims_at and end:
+        is_inside = target.position == self.unit.position  # so near that there is no straight line to them
+        end = self._way_out() if is_inside else charge_end(self.unit.position, target.position)
+        if is_inside and end and not self.aims_at and not self.has_backed_off:
+            self.has_backed_off = True
+            self._step_toward(end, now, runs=True)  # to have room; from whoever follows, it charges right there
+        elif self.aims_at and end:
             self.aims_at = None
             self.charge = Charge(self.unit.position, end, now + CHARGE_WARNING)
             self.world.charge(self.unit, end)
@@ -124,11 +129,18 @@ class Boar:
             if now < self.arrives_at:
                 return  # finishes the step first
             self.aims_at = target.id
+            self.has_backed_off = False
             self.busy_until = now + SCRAPE_TIME
             self.world.scrape(self.unit, target)
         else:
             self.aims_at = None
             self._step_toward(target.position, now, runs=True)
+
+    def _way_out(self) -> Tile | None:
+        """The end of a charge from under somebody who stands on the same tile: where there is the most room."""
+        x, y = here = self.unit.position
+        ends = [charge_end(here, (x + dx, y + dy)) for dx, dy in DIRECTION_VECTORS.values()]
+        return max((end for end in ends if end), key=lambda end: distance(here, end), default=None)
 
     def _run(self, charge: Charge, now: float) -> None:
         done = min((now - charge.starts_at) * CHARGE_SPEED, charge.length)

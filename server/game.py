@@ -15,19 +15,23 @@ from server.invasion import Invasion
 from server.messages import (
     AttackRequest, BlowRequest, ChangePasswordRequest, CharacterInfo, CharactersEvent, CreateRequest, DeleteRequest,
     DriftRequest, EatRequest, HeaveRequest, HelloRequest, InitEvent, MoveEvent, MoveRequest, PickRequest, PlayRequest,
-    ProgressEvent, RakeRequest, RefusedEvent, RegisterRequest, Request, SaidEvent, SayRequest, SignedInEvent, SignedOutEvent, SignInRequest,
-    SignOutRequest, TakeRequest, TalkRequest,
+    ProgressEvent, RakeRequest, RefusedEvent, RegisterRequest, Request, SaidEvent, SailRequest, SayRequest,
+    SignedInEvent, SignedOutEvent, SignInRequest, SignOutRequest, TakeRequest, TalkRequest,
 )
 from server.passwords import hash_password, is_right_password
 from server.storage import NameTaken, SavedCharacter, Storage, TooManyCharacters
 from server.world import Unit, World
 from shared.chat import WITHIN, Patience
 from shared.levels import level_of
-from shared.quests import weapon_of
+from shared.places import PLACES
+from shared.profile import Profile
+from shared.quests import Quest, weapon_of
 
 logger = logging.getLogger(__name__)
 
 TICK = 0.05  # seconds
+# What there is only on the island: Aithra, the pitchfork, vegetables, hay, the stone and the seashell.
+IslandRequest = TalkRequest | TakeRequest | PickRequest | RakeRequest | HeaveRequest | BlowRequest
 
 
 class Connection:
@@ -42,6 +46,7 @@ class Connection:
         # A little less strict than the client, because messages do not travel equally fast.
         self.patience = Patience(WITHIN - 2)
         self.unit: Unit | None = None  # None until a character is chosen
+        self.world: World | None = None  # where the unit is
         self._socket = socket
         self._messages: asyncio.Queue[str] = asyncio.Queue()
         self._task = asyncio.create_task(self._run())
@@ -67,9 +72,10 @@ class Connection:
 class Game:
     def __init__(self, storage: Storage, has_enemies: bool = True) -> None:
         self.storage = storage
-        self.world = World()
-        self.invasion = Invasion(self.world) if has_enemies else None
-        self.herd = Herd(self.world) if has_enemies else None
+        self.worlds = {name: World(place) for name, place in PLACES.items()}
+        self.island = self.worlds["island"]
+        self.invasion = Invasion(self.island) if has_enemies else None
+        self.herd = Herd(self.island) if has_enemies else None
         self.connections: dict[WebSocket, Connection] = {}
         self.attempts = Attempts()
         # Checking a password is slow on purpose. In another thread, the world does not wait for it.
@@ -82,7 +88,7 @@ class Game:
             return
         connection.close()
         if connection.unit:
-            self.world.remove(connection.unit.id)
+            connection.world.remove(connection.unit.id)
             self._send_events()
             logger.info("Player left: %s", connection.unit.profile.name)
 
@@ -198,7 +204,7 @@ class Game:
                 character = own.get(request.character_id)
                 if not character:
                     connection.send(RefusedEvent(reason="unknown"))
-                elif character.id in self.world.units:
+                elif self._is_playing(character.id):
                     connection.send(RefusedEvent(reason="playing"))
                 elif isinstance(request, PlayRequest):
                     self._join(connection, character)
@@ -206,65 +212,84 @@ class Game:
                     self.storage.delete(connection.account, character.id)
                     self._send_characters(connection)
 
+    def _is_playing(self, character_id: str) -> bool:
+        return any(character_id in world.units for world in self.worlds.values())
+
     def _send_characters(self, connection: Connection) -> None:
         connection.send(CharactersEvent(characters=[
             CharacterInfo(
-                id=c.id, profile=c.profile, is_playing=c.id in self.world.units,
+                id=c.id, profile=c.profile, is_playing=self._is_playing(c.id),
                 weapon=weapon_of(c.quest, c.profile), level=level_of(c.xp),
             )
             for c in self.storage.characters_of(connection.account)
         ]))
 
     def _join(self, connection: Connection, character: SavedCharacter) -> None:
-        unit = self.world.add_player(character.profile, character.id, character.quest, character.xp)
-        self._send_events()  # tell the others before the new player starts to listen
-        connection.unit = unit
-        connection.send(InitEvent(
-            client_id=unit.id, units={u.id: u.info() for u in self.world.units.values()},
-            quest=unit.quest, xp=unit.xp,
-        ))
+        self._put(connection, character.id, character.profile, character.quest, character.xp)
         logger.info("Player joined: %s", character.profile.name)
+
+    def _put(self, connection: Connection, unit_id: str, profile: Profile, quest: Quest, xp: int) -> None:
+        """Into the world where this player is now, and show it to them."""
+        connection.unit = connection.world = None
+        world = self.worlds[quest.place]
+        unit = world.add_player(profile, unit_id, quest, xp)
+        self._send_events()  # tell the others before the new player starts to listen
+        connection.unit, connection.world = unit, world
+        connection.send(InitEvent(
+            client_id=unit.id, units={u.id: u.info() for u in world.units.values()}, quest=quest, xp=xp,
+        ))
 
     # --- In the game ---
 
     def _handle_player(self, connection: Connection, unit: Unit, request: Request) -> None:
+        world = connection.world
         match request:
+            case _ if isinstance(request, IslandRequest) and world is not self.island:
+                pass  # for example, someone in the forest stands on the same tile
             case MoveRequest():
                 # The sender always gets a reply, even when the move is refused: the client
                 # counts replies to know when it can compare positions.
-                if not self.world.move(unit, request.direction):
+                if not world.move(unit, request.direction):
                     connection.send(
                         MoveEvent(id=unit.id, position=unit.position, direction=unit.direction)
                     )
             case AttackRequest():
-                self.world.attack(unit, request.target_id, time.monotonic())
+                world.attack(unit, request.target_id, time.monotonic())
             case TalkRequest():
-                if self.world.talk(unit):
+                if world.talk(unit):
                     self._save_progress(connection, unit)
             case TakeRequest():
-                if self.world.take_pitchfork(unit):
+                if world.take_pitchfork(unit):
                     self._save_progress(connection, unit)
             case PickRequest():
-                if self.world.pick(unit, request.vegetable, time.monotonic()):
+                if world.pick(unit, request.vegetable, time.monotonic()):
                     self._save_progress(connection, unit)
             case EatRequest():
-                if self.world.eat(unit):
+                if world.eat(unit):
                     self._save_progress(connection, unit)
             case RakeRequest():
-                if self.world.rake(unit, request.pile, time.monotonic()):
+                if world.rake(unit, request.pile, time.monotonic()):
                     self._save_progress(connection, unit)
             case HeaveRequest():
-                if self.world.heave(unit, time.monotonic()):
+                if world.heave(unit, time.monotonic()):
                     self._save_progress(connection, unit)
             case DriftRequest():
-                if self.world.drift(unit):
-                    self._save_progress(connection, unit)
+                if world.drift(unit):
+                    self._move_over(connection, unit)
+            case SailRequest():
+                if world.sail(unit):
+                    self._move_over(connection, unit)
             case SayRequest():
                 if connection.patience.allows(time.monotonic()):
-                    self.world.events.append(SaidEvent(id=unit.id, text=request.text))
+                    self._send_to_players(SaidEvent(id=unit.id, name=unit.profile.name, text=request.text))
             case BlowRequest():
                 if self.invasion:
                     self.invasion.call(unit, time.monotonic())
+
+    def _move_over(self, connection: Connection, unit: Unit) -> None:
+        """The player has left one place and comes to another."""
+        self.storage.save_progress(unit.id, unit.quest, unit.xp)
+        self._put(connection, unit.id, unit.profile, unit.quest, unit.xp)
 
     def _save_progress(self, connection: Connection, unit: Unit) -> None:
         self.storage.save_progress(unit.id, unit.quest, unit.xp)
@@ -281,7 +306,8 @@ class Game:
 
     def advance(self, now: float) -> None:
         """Everything that happens by itself."""
-        self.world.tick(now)
+        for world in self.worlds.values():
+            world.tick(now)
         winners = self.invasion.think(now) if self.invasion else []
         winners += self.herd.think(now) if self.herd else []
         self._send_events()
@@ -299,8 +325,14 @@ class Game:
             await asyncio.sleep(TICK)
 
     def _send_events(self) -> None:
-        for event in self.world.take_events():
-            text = event.model_dump_json()  # once for everybody
-            for connection in self.connections.values():
-                if connection.unit:
-                    connection.send_text(text)
+        """Everyone hears only about the place where they are."""
+        for world in self.worlds.values():
+            for event in world.take_events():
+                self._send_to_players(event, world)
+
+    def _send_to_players(self, event: BaseModel, world: World | None = None) -> None:
+        """world: only to those who are there; None = to all of them."""
+        text = event.model_dump_json()  # once for everybody
+        for connection in self.connections.values():
+            if connection.unit and world in (None, connection.world):
+                connection.send_text(text)

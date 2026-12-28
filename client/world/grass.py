@@ -1,6 +1,7 @@
 """Blades of grass that stand on the ground and sway in the wind."""
 import random
 from array import array
+from collections.abc import Callable
 from math import cos, pi, sin
 
 from panda3d.core import Texture, TransparencyAttrib
@@ -19,16 +20,25 @@ MAP_DETAIL = 4  # pixels per tile in the picture that says where grass grows
 
 
 class Grass(Entity):
-    def __init__(self, parent: Entity) -> None:
+    def __init__(
+        self, parent: Entity, how_grassy: Callable[[float, float], float] = grassiness, margin: int = 0,
+        detail: int = MAP_DETAIL,
+    ) -> None:
+        """how_grassy(x, z) goes from 0 to 1. margin: how many tiles outside the map have grass too.
+
+        detail: pixels per tile in the picture that says where grass grows.
+        """
         super().__init__(parent=parent)
+        width, height = GRID_WIDTH + 2 * margin, GRID_HEIGHT + 2 * margin
         patch = Entity(shader=blade_shader, double_sided=True, model=self._patch_mesh())
         patch.setTransparency(TransparencyAttrib.MNone)  # alpha means sway here, not opacity
-        patch.setShaderInput("grass_map", self._make_grass_map())
-        patch.setShaderInput("map_size", (GRID_WIDTH, GRID_HEIGHT))
+        patch.setShaderInput("grass_map", self._make_grass_map(how_grassy, margin, detail))
+        patch.setShaderInput("map_start", (-margin, -margin))
+        patch.setShaderInput("map_size", (width, height))
 
         turns = random.Random(3)
-        for x in range(0, GRID_WIDTH, PATCH):
-            for y in range(0, GRID_HEIGHT, PATCH):
+        for x in range(-margin, GRID_WIDTH + margin, PATCH):
+            for y in range(-margin, GRID_HEIGHT + margin, PATCH):
                 place = self.attachNewNode("grass patch")
                 place.setPos(x + PATCH / 2, 0, -(y + PATCH / 2))
                 place.setH(turns.randrange(4) * 90)
@@ -37,14 +47,14 @@ class Grass(Entity):
         self.hide(SUN_VIEW)  # shadows of single blades are too small to see
 
     @staticmethod
-    def _make_grass_map() -> Texture:
+    def _make_grass_map(how_grassy: Callable[[float, float], float], margin: int, detail: int) -> Texture:
         """A small picture for the graphics card: the brighter, the more grass grows there."""
-        width, height = GRID_WIDTH * MAP_DETAIL, GRID_HEIGHT * MAP_DETAIL
+        width, height = (GRID_WIDTH + 2 * margin) * detail, (GRID_HEIGHT + 2 * margin) * detail
         pixels = array("B")
         for row in range(height):
             for column in range(width):
-                x, y = (column + 0.5) / MAP_DETAIL, (row + 0.5) / MAP_DETAIL
-                pixels.append(int(grassiness(x, -y) * 255))
+                x, y = (column + 0.5) / detail - margin, (row + 0.5) / detail - margin
+                pixels.append(int(how_grassy(x, -y) * 255))
         picture = Texture("grass map")
         picture.setup2dTexture(width, height, Texture.T_unsigned_byte, Texture.F_red)
         picture.setRamImage(pixels.tobytes())

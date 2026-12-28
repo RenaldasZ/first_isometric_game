@@ -4,6 +4,7 @@ from dataclasses import dataclass, field
 
 from client.core.boar_unit import BoarUnit
 from client.core.unit import Unit
+from shared.places import PLACES, Place
 from shared.profile import Profile
 from shared.quests import Quest
 from shared.units import distance
@@ -33,6 +34,11 @@ class GameState:
         self.xp = 0  # the local player's experience
         self.chat: deque[ChatMessage] = deque(maxlen=MESSAGES_KEPT)  # the oldest one is the first
         self._unanswered_moves = 0
+
+    @property
+    def place(self) -> Place:
+        """Where the local player is."""
+        return PLACES[self.quest.place]
 
     @property
     def player(self) -> Unit | None:
@@ -91,7 +97,7 @@ class GameState:
 
     def predict_move(self, direction: Direction) -> None:
         """Move the local player right away instead of waiting for the server's reply."""
-        target = neighbor(self.player.tile, direction)
+        target = neighbor(self.player.tile, direction, self.place.blocked)
         if target:
             self.player.move_to(target)
         self._unanswered_moves += 1
@@ -142,9 +148,10 @@ class GameState:
                 unit.came_for = set(message["came_for"])
             case "roar" if unit:
                 unit.roars_made += 1
-            case "said" if unit and unit.profile:
-                unit.say(message["text"])
-                self.chat.append(ChatMessage(unit.profile.name, message["text"], unit is self.player))
+            case "said":
+                self.chat.append(ChatMessage(message["name"], message["text"], message["id"] == self.client_id))
+                if unit:  # otherwise that player is in another place
+                    unit.say(message["text"])
             case "armed" if unit:
                 unit.take_pitchfork()
             case "rake" if unit and unit is not self.player:
@@ -173,7 +180,8 @@ class GameState:
     @staticmethod
     def _read_quest(info: dict) -> Quest:
         return Quest(
-            info["stage"], tuple(info["strokes"]), tuple(info["picked"]), info["has_food"]
+            info["stage"], tuple(info["strokes"]), tuple(info["picked"]), info["has_food"],
+            info.get("place", "island"),
         )
 
     @staticmethod

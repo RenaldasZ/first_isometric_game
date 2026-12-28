@@ -12,7 +12,7 @@ from client.world.terrain import WATER_LEVEL
 from server.world import World
 from shared.profile import Profile
 from shared.quests import Quest, Stage, weapon_of
-from shared.world import AITHRA_TILE, BOAT, FIRE_TILE, HOUSE, SPAWN_TILE, Tile
+from shared.world import AITHRA_TILE, BOAT, FIRE_TILE, HOUSE, Tile
 
 
 def height(tile: Tile, age: float, leaving: float = 0.0, second: float | None = None) -> float:
@@ -64,15 +64,14 @@ class EndOfChapterTest(unittest.TestCase):
     def setUp(self) -> None:
         self.world = World()
 
-    def test_the_wave_leaves_the_player_on_the_shore(self) -> None:
+    def test_the_wave_takes_the_player_to_the_forest(self) -> None:
         player = self.world.add_player(Profile("Jonas"), quest=Quest("warned"))
-        player.position, player.hp = FIRE_TILE, 5
         weapon = player.weapon
         self.world.take_events()
         self.assertTrue(self.world.drift(player))
-        self.assertEqual((player.position, player.hp), (SPAWN_TILE, player.stats.max_hp))
-        self.assertEqual([event.type for event in self.world.take_events()], ["spawn"])  # everybody sees them there
-        self.assertEqual((player.quest.stage, player.weapon), ("returned", weapon))
+        self.assertEqual([event.type for event in self.world.take_events()], ["leave"])  # not on the island any more
+        self.assertEqual((player.quest.stage, player.quest.place), ("returned", "forest"))
+        self.assertEqual(player.weapon, weapon)
         self.assertFalse(player.quest.is_night)
         self.assertFalse(self.world.drift(player))  # it comes only once
 

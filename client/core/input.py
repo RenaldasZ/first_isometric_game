@@ -2,6 +2,7 @@ from time import monotonic
 
 from client.core.unit import Unit
 from shared.pathfinding import find_path
+from shared.places import ISLAND
 from shared.units import in_reach
 from shared.world import DIRECTION_VECTORS, Direction, Tile
 
@@ -14,6 +15,7 @@ class MoveControls:
     """Turns keyboard and mouse input into the player's next step and attack target."""
 
     def __init__(self) -> None:
+        self.blocked = ISLAND.blocked  # where nobody can walk; changes when the player comes to another place
         self.target: Unit | None = None  # the enemy we clicked: walk to it and keep attacking
         self._path: list[Direction] = []
         self._goal: Tile | None = None
@@ -91,4 +93,4 @@ class MoveControls:
     def _walk_to(self, goal: Tile | None, player: Unit) -> None:
         if goal is not None and goal != self._goal:
             self._goal = goal
-            self._path = find_path(player.tile, goal)
+            self._path = find_path(player.tile, goal, self.blocked)

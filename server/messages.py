@@ -131,7 +131,7 @@ class EatRequest(BaseModel):
 
 
 class SayRequest(BaseModel):
-    """A message to everyone on the island."""
+    """A message to everyone in the game."""
 
     type: Literal["say"]
     text: str = Field(max_length=MESSAGE_LENGTH)
@@ -163,6 +163,12 @@ class DriftRequest(BaseModel):
     type: Literal["drift"]
 
 
+class SailRequest(BaseModel):
+    """Take the boat to the other place."""
+
+    type: Literal["sail"]
+
+
 class RakeRequest(BaseModel):
     """One stroke with the pitchfork at a pile of hay."""
 
@@ -174,7 +180,7 @@ Request = (
     HelloRequest | SignInRequest | RegisterRequest | ChangePasswordRequest | SignOutRequest
     | CreateRequest | PlayRequest | DeleteRequest
     | MoveRequest | AttackRequest | TalkRequest | TakeRequest | RakeRequest | PickRequest | EatRequest
-    | SayRequest | BlowRequest | HeaveRequest | DriftRequest
+    | SayRequest | BlowRequest | HeaveRequest | DriftRequest | SailRequest
 )
 request_parser: TypeAdapter[Request] = TypeAdapter(Request)
 
@@ -233,7 +239,10 @@ class UnitInfo(BaseModel):
 
 
 class InitEvent(BaseModel):
-    """Sent once to a new client. `units` includes the client's own player."""
+    """Sent to a new player, and again when they come to another place, which the quest names.
+
+    `units` are those who are there, with the client's own player.
+    """
 
     type: Literal["init"] = "init"
     client_id: str
@@ -348,10 +357,11 @@ class HuntEvent(BaseModel):
 
 
 class SaidEvent(BaseModel):
-    """A player wrote a message."""
+    """A player wrote a message. It is sent to everyone, also to those who are in another place."""
 
     type: Literal["said"] = "said"
     id: str
+    name: str
     text: str
 
 

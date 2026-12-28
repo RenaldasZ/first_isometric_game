@@ -36,7 +36,7 @@ class ChatTest(unittest.TestCase):
                 first.send_json({"type": "say", "text": " Labas,  Ona!"})
                 for socket in (first, second):
                     self.assertEqual(
-                        socket.receive_json(), {"type": "said", "id": first_id, "text": "Labas, Ona!"}
+                        socket.receive_json(), {"type": "said", "id": first_id, "name": "Jonas", "text": "Labas, Ona!"}
                     )
 
     def test_too_many_messages_are_not_passed_on(self):
@@ -56,12 +56,12 @@ class ChatTest(unittest.TestCase):
         }
         state.apply_message({"type": "init", "client_id": "Jonas", "units": units, "quest": NEW_QUEST, "xp": 0})
         with patch("time.monotonic", return_value=100.0):
-            state.apply_message({"type": "said", "id": "Ona", "text": "Labas"})
-            state.apply_message({"type": "said", "id": "nobody", "text": "Labas"})
+            state.apply_message({"type": "said", "id": "Ona", "name": "Ona", "text": "Labas"})
+            state.apply_message({"type": "said", "id": "far away", "name": "Jonas", "text": "Labas"})
             self.assertEqual(state.units["Ona"].words, "Labas")
         with patch("time.monotonic", return_value=100.1 + SPEECH_TIME + 5 * LETTER_TIME):
             self.assertEqual(state.units["Ona"].words, "")
-        self.assertEqual([(m.name, m.text, m.is_mine) for m in state.chat], [("Ona", "Labas", False)])
+        self.assertEqual([(m.name, m.text, m.is_mine) for m in state.chat], [("Ona", "Labas", False), ("Jonas", "Labas", False)])
 
 
 if __name__ == "__main__":

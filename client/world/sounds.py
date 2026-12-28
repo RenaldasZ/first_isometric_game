@@ -54,7 +54,9 @@ INFOS = {
     "flood": SoundInfo(0.95, 1000),
     "sea_voice": SoundInfo(0.75, 1000),
 }
-LOOPS = {"waves": 0.30, "fire": 0.45, "storm": 0.18, "night": 0.14}  # and their loudness
+LOOPS = {  # and their loudness
+    "waves": 0.30, "fire": 0.45, "storm": 0.18, "night": 0.14, "forest_birds": 0.22, "stream": 0.30,
+}
 
 
 @dataclass

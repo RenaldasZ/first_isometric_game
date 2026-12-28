@@ -1,12 +1,12 @@
 from math import cos, pi, sin
 
-from ursina import Entity, Vec3, clamp, time
+from ursina import Entity, Vec3, clamp, scene, time
 
 from client.world.meshes import MeshBuilder
 from client.world.pieces import RgbColor, add_box, add_sheet, add_stick
 from client.world.shaders import wood_shader
 from client.world.shapes import ball, lit_shape
-from shared.world import BOAT
+from shared.world import BOAT, Area
 
 LENGTH, WIDTH, DEPTH = 3.6, 1.25, 0.55
 LIES_AT = -0.02  # height
@@ -23,10 +23,11 @@ class Boat(Entity):
     y goes from the tail to the front, x across and -z is up.
     """
 
-    def __init__(self) -> None:
-        x, y, width, height = BOAT
+    def __init__(self, area: Area = BOAT, turn: float = 172, parent: Entity | None = None) -> None:
+        """turn: where its front points, in degrees; 180 = toward the bottom left corner of the screen."""
+        x, y, width, height = area
         super().__init__(
-            position=(x + width / 2, LIES_AT, -(y + height / 2) + 0.35), rotation=(0, 172, 11)
+            parent=parent or scene, position=(x + width / 2, LIES_AT, -(y + height / 2) + 0.35), rotation=(0, turn, 11)
         )
         wood = MeshBuilder()
         for is_inside in (False, True):

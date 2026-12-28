@@ -52,12 +52,13 @@ give the files in `GAME_CERTIFICATE` and `GAME_CERTIFICATE_KEY`.
   or click Aithra to talk, a ripe vegetable to pick it, the pitchfork to take it, loose hay to rake it,
   or the seashell by the sea to call another cyclops when you have beaten the first one
 - **E**: talk to Aithra, pick a vegetable, take the pitchfork, rake hay, blow into the seashell
-  or try to lift the heavy stone when you are near
+  or try to lift the heavy stone when you are near. After the first chapter, also sail by boat to the forest and back
 - **F**: eat the bread and cheese from Aithra, which heals you once; she gives more
 - **Space** (hold): attack the nearest enemy in reach. Run out of the red circle before the cyclops strikes the ground!
-- **Enter**: write to everyone on the island; Enter again sends it, Esc closes the line
+- **Enter**: write to everyone, on the island and in the forest; Enter again sends it, Esc closes the line
 - **Mouse wheel**: zoom
 - **M**: turn the sounds off or on
+- **Alt+Enter or F11**: full screen, and back to the window
 
 ## Tests
 
@@ -70,6 +71,8 @@ python -m unittest
 ```
 shared/
 ├── world.py            # map size, directions and movement rules used by both sides
+├── places.py           # the island and the forest: where players begin, the boat, blocked tiles
+├── forest.py           # map of the forest: trees, paths, the stream and the bridge
 ├── profile.py          # a player's name, looks and keepsake, and what may be chosen
 ├── chat.py             # rules for messages between players
 ├── account.py          # what a good password is
@@ -81,8 +84,8 @@ shared/
 server/
 ├── main.py             # entrypoint
 ├── app.py              # WebSocket route
-├── game.py             # connects the world to the network, runs the clock
-├── world.py            # rules: moving, fighting, dying, healing, coming back
+├── game.py             # connects the worlds (the island and the forest) to the network, runs the clock
+├── world.py            # one place and its rules: moving, fighting, dying, healing, coming back
 ├── enemy.py            # how the cyclops thinks
 ├── boar.py             # how a boar thinks: graze, scrape the ground, charge
 ├── boar_leader.py      # what their leader does differently: three charges in a row, calling for help
@@ -132,6 +135,10 @@ client/
 │   ├── hay.py              # loose hay that becomes neat stacks
 │   ├── pieces.py           # sticks, boxes, stones and jars to build things from
 │   ├── island.py           # ground, sea, rocks and ruins
+│   ├── forest.py           # everything that is seen in the forest
+│   ├── forest_ground.py    # how high, grassy and dark its land is
+│   ├── forest_trees.py     # tall oaks and pines
+│   ├── undergrowth.py      # ferns, dry leaves, mushrooms and mossy stones
 │   ├── sea.py              # the water around the island, also in a flood
 │   ├── terrain.py          # how high and how grassy the land is at every place
 │   ├── grass.py            # blades of grass
@@ -154,7 +161,7 @@ client/
 ├── scenes/
 │   ├── game_scene.py       # connects everything, camera
 │   ├── aithra.py           # the woman by the olive tree
-│   ├── ambience.py         # waves, gulls, the campfire and the storm
+│   ├── ambience.py         # waves, gulls, the campfire, the storm, forest birds and the stream
 │   ├── arrival.py          # the first night: a wave brings a basket, and Aithra finds it
 │   ├── cyclops_attack.py   # his coming from the sea and his last words
 │   ├── cyclops_effects.py  # what shakes, splashes and flies around him
@@ -164,6 +171,7 @@ client/
 │   ├── heavy_stone.py      # the stone in the west: too heavy at first, later it turns over
 │   ├── inscription.py      # the words of Theseus under the stone
 │   ├── collar.py           # what the player finds on the beaten leader of the boars
+│   ├── voyage.py           # sailing between the island and the forest
 │   ├── flood.py            # the sea goes silent, and a wave comes at the end of the story
 │   └── hay_work.py         # which hay the player rakes
 └── ui/
@@ -175,6 +183,7 @@ client/
     ├── character_creator.py    # make a new character
     ├── conversation_window.py  # a conversation, line by line
     ├── pointer.py          # golden arrow that shows where to go
+    ├── full_screen.py      # Alt+Enter or F11
     ├── curtain.py          # dark screen with a line of the story
     └── hud.py              # status, your HP, HP of the cyclops, help
 

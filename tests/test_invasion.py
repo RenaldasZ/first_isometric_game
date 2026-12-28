@@ -353,8 +353,8 @@ class SavedVictoryTest(unittest.TestCase):
         game = Game(Storage())
         account = "the account of Jonas"
         character = game.storage.create(account, Profile("Jonas"))
-        unit = game.world.add_player(character.profile, character.id, Quest("done"))
-        connection = Mock(spec=Connection, account=account, unit=unit)
+        unit = game.island.add_player(character.profile, character.id, Quest("done"))
+        connection = Mock(spec=Connection, account=account, unit=unit, world=game.island)
         game.connections["socket"] = connection
         now = 100.0
         game.advance(now)
@@ -362,7 +362,7 @@ class SavedVictoryTest(unittest.TestCase):
         cyclops = game.invasion.enemy.unit
         cyclops.lost_to[unit.id] = cyclops.stats.max_hp
         cyclops.respawn_at = inf  # as after a real blow
-        game.world.set_hp(cyclops, 0)
+        game.island.set_hp(cyclops, 0)
         game.advance(now + QUIET_TIME + 0.05)
         connection.send.assert_called_once_with(ProgressEvent(quest=Quest("won"), xp=CYCLOPS_XP))
         self.assertEqual(game.storage.characters_of(account)[0].quest.stage, "won")

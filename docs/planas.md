@@ -78,9 +78,20 @@ Po kiekvieno žingsnio žaidimas veikia, ir jį galima išbandyti.
             beveik iki laužo. Balsas iš bangų: „Dar vienas.“
             Jei tuo metu žaidėją kas nors užpuola, vanduo atslūgsta, o vėliau viskas prasideda iš naujo.
       - [x] **Skyriaus pabaiga.** Antra, didesnė banga užgesina laužą, parverčia žaidėją ir nuneša. Ekranas užtemsta,
-            pasirodo pabaigos žodžiai. Rytą žaidėjas pabunda ant kranto, atsikelia, pasiima ginklą ir gali
-            toliau laisvai klajoti po salą. Serveris įsimena, kad skyrius baigtas, todėl banga nebesikartoja.
-            Kai bus antras skyrius, žaidėjas pabus jau miške.
+            pasirodo pabaigos žodžiai. Rytą žaidėjas pabunda ant miško kranto, atsikelia ir pasiima ginklą. Serveris įsimena, kad skyrius baigtas, todėl banga nebesikartoja.
+
+## 2 skyrius. Miškas
+
+- [x] **1. Miško vieta.** Atskiras žemėlapis: krantas, takas, upelis su tiltu, laukymė ir išvirtęs medis.
+      Medžiai prasiskleidžia ten, kur stovi žaidėjas, kad jis visada matytųsi. Miške visada rytas.
+      Serveris laiko dvi vietas vienu metu: matai tik tuos, kas yra ten pat, bet žinutės pasiekia visus.
+      Baigę salą, valtimi (klavišas E arba pelė) plaukia į mišką ir atgal.
+- [x] **1a. Miško garsai.** Tikri miško paukščiai ir upelis. Kuo arčiau vandens, tuo upelis garsesnis, o jūra girdėti tik prie kranto.
+- [ ] **2. Heraklis.**
+- [ ] **3. Tikri smūgiai** (Q ir W), kurių jis išmoko.
+- [ ] **4. Miško priešai.**
+- [ ] **5. Ikaras.**
+- [ ] **6. Polifemas.**
 
 ## Ką dar reikia sutarti
 

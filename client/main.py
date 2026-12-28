@@ -11,6 +11,7 @@ from client.core.key import SavedKeys
 from client.core.network import Network, is_safe
 from client.core.pace import keep_pace, prepare_pace
 from client.scenes.game_scene import GameScene
+from client.ui.full_screen import FullScreen
 
 
 def main() -> None:
@@ -39,6 +40,7 @@ def main() -> None:
     scene.setAntialias(AntialiasAttrib.MMultisample)
 
     network = Network(args.server, SavedKeys(args.key.with_suffix(".json"), args.server))
+    FullScreen()
     GameScene(network)
     network.start()
     try:

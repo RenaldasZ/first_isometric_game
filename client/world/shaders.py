@@ -73,13 +73,14 @@ _BEND_BY_BONES = """
 # Blades of grass only grow where the picture of the island says so.
 _GROW_INPUTS = """
 uniform sampler2D grass_map;
+uniform vec2 map_start;
 uniform vec2 map_size;
 """
 _GROW = """
     vec2 place = (p3d_ModelMatrix * position).xz;
-    float grassy = textureLod(grass_map, vec2(place.x, -place.y) / map_size, 0.0).r;
+    float grassy = textureLod(grass_map, (vec2(place.x, -place.y) - map_start) / map_size, 0.0).r;
     float grown = smoothstep(p3d_Color.g - 0.05, p3d_Color.g + 0.25, grassy);
-    position.y = position.y * grown - 0.05 * (1.0 - grown);  // the rest hides under the ground
+    position.y = position.y * grown - (grown > 0.01 ? 0.05 * (1.0 - grown) : 9.0);  // the rest hides under the ground
 """
 # The alpha of a blade's or leaf's color says how far that point bends in the wind.
 _SWAY = """
@@ -130,6 +131,8 @@ uniform vec3 lantern_place;  // the lantern of Aithra, see lantern.py
 uniform vec3 lantern_light;  // black = there is none
 uniform float storm;      // 0 = sunny, 1 = dark clouds; both numbers come from storm.py
 uniform float lightning;  // 1 = a flash right now
+uniform float mist;       // 0 = clear air, 1 = the land outside the map disappears in mist, as in the forest
+uniform vec3 mist_color;
 
 float hash(vec2 p) {
     vec3 q = fract(vec3(p.xyx) * 0.1031);
@@ -212,6 +215,12 @@ void main() {
     float highlight = pow(max(dot(n, half_way), 0.0), s.sharpness) * s.shine;
     float rim = pow(1.0 - max(dot(n, TO_CAMERA), 0.0), 4.0) * s.shine;
     vec3 color = s.color * light + sun_color * highlight * step(0.001, sun) * sun + sky_color * rim;
+
+    if (mist > 0.0) {
+        vec2 p = world_position.xz;
+        float away = length(max(vec2(max(-p.x, p.x - %(map_width)s.0), max(p.y, -p.y - %(map_height)s.0)), 0.0));
+        color = mix(color, mist_color, mist * (1.0 - exp(-pow(away / 11.0, 2.0))));
+    }
 
     // Film-like contrast, then conversion to screen colors.
     color *= 0.46;
@@ -387,7 +396,28 @@ Surface surface() {
 }
 """
 
-# Terrain vertex color: red = how grassy, green = how wet.
+# The trees of the forest open up around the player: their leaves become few, and trunks see-through like a net.
+_OPENING = """
+uniform vec3 watched;  // the middle of the player
+
+// 1 = nothing between the camera and the player, 0 = right in front of the player.
+float kept(vec2 size) {
+    vec3 way = world_position - watched;
+    if (dot(way, TO_CAMERA) < 0.6) return 1.0;
+    vec2 seen = vec2(dot(way, vec3(0.7071, 0.0, 0.7071)), dot(way, vec3(-0.3536, 0.8660, 0.3536)));
+    return smoothstep(0.70, 1.12, length(seen / size));
+}
+"""
+_CROWN = _OPENING + _LEAF.replace("{\n", """{
+    if (hash(vertex_color.rg * 517.0 + vertex_color.b * 91.0) > max(kept(vec2(5.2, 3.6)), 0.02)) discard;
+""", 1)
+_TRUNK = _OPENING + _WOOD.replace("{\n", """{
+    // Branches go away together with their leaves. The trunk stays, because players have to walk around it.
+    float stays = mix(max(kept(vec2(1.5, 1.6)), 0.25), kept(vec2(5.2, 3.6)), smoothstep(1.0, 3.2, local_position.y));
+    if (hash(gl_FragCoord.xy) > stays) discard;
+""", 1)
+
+# Terrain vertex color: red = how grassy, green = how wet, blue = 0 for sand, 1 for dark earth.
 _TERRAIN = """
 // Reading textures takes the most time here, so every point only reads those it shows.
 // Inside an `if` the graphics card must be told how big a pixel is on the ground: `across` and `down`.
@@ -421,6 +451,7 @@ Surface surface() {
         color += is_grass * ground_color(grass, p, 2.6, choice, across, down) * grass_tint(here);
         bump += is_grass * 0.5 * (textureGrad(grass_bumps, p / 2.6, across / 2.6, down / 2.6).rg - 0.5);
     }
+    color *= mix(vec3(1.0), vec3(0.27, 0.235, 0.19), vertex_color.b * (1.0 - is_grass));
     color *= mix(1.0, 0.5, vertex_color.g);
     return Surface(color, world_normal + vec3(bump.x, 0.0, bump.y), vertex_color.g * 0.12, 30.0, 1.0);
 }
@@ -465,7 +496,7 @@ float sea_height(vec2 p) {
     "steep": WAVE_STEEP, "over_land": WAVE_OVER_LAND, "deeper": WAVE_DEEPER,
 }
 
-# Water vertex color: red = height of the ground under it, green = 1 in the open sea.
+# Water vertex color: red = height of the ground under it, green = 1 in the open sea, blue = 1 in a stream.
 _WATER = _SEA + """
 float waves(vec2 p) {
     float t = osg_FrameTime;
@@ -511,6 +542,7 @@ Surface surface() {
     }
 
     vec3 color = mix(vec3(0.05, 0.36, 0.36), vec3(0.008, 0.10, 0.17), smoothstep(0.0, 0.8, depth));
+    color = mix(color, vec3(0.050, 0.075, 0.045), vertex_color.b);
     color *= 0.8 + 0.4 * here;
     if (wave.y > 0.0) color += vec3(0.02, 0.10, 0.10) * max(smoothstep(0.5, 2.0, over_ground) * (1.0 - vertex_color.g), steep);  // light shines through a high wave
     color *= mix(0.25, 1.0, smoothstep(0.25, 0.9, sky_tint.g));  // the sea mirrors the sky, and that is dark at night
@@ -518,6 +550,7 @@ Surface surface() {
     float surf = sin(depth * 34.0 + osg_FrameTime * 1.1 + here * 5.0) * 0.5 + 0.5;
     float foam = smoothstep(0.24, 0.0, depth) * smoothstep(0.45, 0.85, surf * 0.6 + clouds(p * 3.0) * 0.6);
     foam = max(max(foam, smoothstep(0.035, 0.0, depth)), broken);
+    foam *= 1.0 - 0.8 * vertex_color.b;
     color = mix(color, vec3(0.85, 0.90, 0.90), foam);
 
     float opacity = mix(0.45, 0.97, smoothstep(0.0, 0.45, depth));
@@ -562,6 +595,20 @@ void main() {
     vec3 color = mix(vec3(0.85, 0.16, 0.02), vec3(1.0, 0.55, 0.08), smoothstep(0.05, 0.40, heat));
     color = mix(color, vec3(1.0, 0.90, 0.55), smoothstep(0.40, 0.85, heat));
     fragment_color = vec4(color, smoothstep(0.0, 0.22, heat) * 0.95);
+}
+"""
+
+# Sunlight that falls through the leaves into misty air, see forest.py.
+_LIGHT_SHAFT_FRAGMENT = """#version 150
+uniform sampler2D noise_map;
+uniform float osg_FrameTime;
+in vec2 place;  // x from -1 to 1 across, y from 0 on the ground to 1 in the leaves
+out vec4 fragment_color;
+
+void main() {
+    float soft = pow(max(1.0 - place.x * place.x, 0.0), 2.0) * smoothstep(0.02, 0.5, place.y) * smoothstep(1.0, 0.6, place.y);
+    float dust = 0.55 + 0.9 * texture(noise_map, vec2(place.x * 0.05 + osg_FrameTime * 0.0035, place.y * 0.09 - osg_FrameTime * 0.002)).g;
+    fragment_color = vec4(1.0, 0.93, 0.70, 0.12 * soft * dust);
 }
 """
 
@@ -689,7 +736,7 @@ def _make(surface: str, inputs: str = "", change: str = "") -> Shader:
     return Shader.make(
         Shader.SL_GLSL,
         vertex=_VERTEX % {"inputs": inputs, "change": change},
-        fragment=_FRAGMENT % {"surface": surface, **LAMP_PLACES},
+        fragment=_FRAGMENT % {"surface": surface, "map_width": GRID_WIDTH, "map_height": GRID_HEIGHT, **LAMP_PLACES},
     )
 
 
@@ -701,6 +748,9 @@ water_shader = _make(_WATER, inputs=_SEA, change="position.y = sea_height(positi
 wood_shader = _make(_WOOD)
 blade_shader = _make(_BLADE, _GROW_INPUTS, _GROW + _SWAY)
 leaf_shader = _make(_LEAF, change=_SWAY)
+crown_shader = _make(_CROWN, change=_SWAY)
+trunk_shader = _make(_TRUNK)
+light_shaft_shader = Shader.make(Shader.SL_GLSL, vertex=_FIRE_VERTEX, fragment=_LIGHT_SHAFT_FRAGMENT)
 fire_shader = Shader.make(Shader.SL_GLSL, vertex=_FIRE_VERTEX, fragment=_FIRE_FRAGMENT)
 firefly_shader = Shader.make(Shader.SL_GLSL, vertex=_FIREFLY_VERTEX, fragment=_FIREFLY_FRAGMENT)
 burst_shader = Shader.make(Shader.SL_GLSL, vertex=_BURST_VERTEX, fragment=_BURST_FRAGMENT)

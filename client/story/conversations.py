@@ -164,12 +164,12 @@ AITHRA_NIGHT: tuple[Conversation, ...] = (
     ((AITHRA, "Pailsėk. Šiandien padarei daugiau, nei drįsčiau prašyti."),),
 )
 
-# The morning after the wave. Until there is a second chapter, the sea brings everyone back.
+# When the player comes back from the forest.
 AITHRA_RETURNED: tuple[Conversation, ...] = (
     (
         (AITHRA, "Tu čia! Visą naktį ieškojau krante."),
-        (HERO, "Banga mane pasiėmė. Ir grąžino."),
-        (AITHRA, "Vadinasi, dar ne laikas."),
+        (HERO, "Banga mane nunešė. Bet aš grįžau."),
+        (AITHRA, "Matau valtį. Vadinasi, dar išplauksi."),
     ),
     (
         (HERO, "Girdėjau balsą iš bangų."),

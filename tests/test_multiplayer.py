@@ -10,7 +10,10 @@ from shared.quests import Quest
 from shared.world import HAY_TILES, SPAWN_TILE, VEGETABLES
 
 
-NEW_QUEST = {"stage": "new", "strokes": [0] * len(HAY_TILES), "picked": [False] * len(VEGETABLES), "has_food": False}
+NEW_QUEST = {
+    "stage": "new", "strokes": [0] * len(HAY_TILES), "picked": [False] * len(VEGETABLES), "has_food": False,
+    "place": "island",
+}
 
 
 def peaceful_app():

@@ -11,6 +11,7 @@ from server.messages import (
     StrengthEvent, UnitInfo,
 )
 from shared.levels import PILE_XP, VEGETABLE_XP, level_of
+from shared.places import ISLAND, Place, other_side
 from shared.profile import Profile
 from shared.quests import (
     FOOD_HEALING, HEAVE_TIME, LIFT_TIME, PICK_TIME, STROKE_TIME, Quest, blow_time, can_reach_pile, can_reach_shell,
@@ -20,7 +21,7 @@ from shared.units import (
     RAGE_PAUSE, ROAR_TIME, SLAM_DAMAGE, SLAM_DELAY, SLAM_REACH, Kind, Stats, Weapon, distance, in_reach,
     is_enraged, stats_of,
 )
-from shared.world import DIRECTION_VECTORS, SPAWN_TILE, Direction, Tile, neighbor
+from shared.world import DIRECTION_VECTORS, Direction, Tile, in_bounds, neighbor
 
 PLAYER_RESPAWN = 3.0  # seconds
 SPAWN_SPACING = 2  # tiles between players who appear at the same time
@@ -112,9 +113,10 @@ class Unit:
 
 
 class World:
-    """Holds every unit. What happens is added to `events`; the network code sends them out."""
+    """Holds every unit of one place. What happens is added to `events`; the network code sends them out."""
 
-    def __init__(self) -> None:
+    def __init__(self, place: Place = ISLAND) -> None:
+        self.place = place
         self.units: dict[str, Unit] = {}
         self.events: list[BaseModel] = []
 
@@ -133,7 +135,7 @@ class World:
         self, profile: Profile, unit_id: str | None = None, quest: Quest = Quest(), xp: int = 0
     ) -> Unit:
         unit = Unit(
-            "player", home=SPAWN_TILE, respawn_time=PLAYER_RESPAWN, profile=profile, quest=quest, xp=xp
+            "player", home=self.place.spawn, respawn_time=PLAYER_RESPAWN, profile=profile, quest=quest, xp=xp
         )
         if unit_id:
             unit.id = unit_id
@@ -146,7 +148,7 @@ class World:
     # --- Actions ---
 
     def move(self, unit: Unit, direction: Direction, runs: bool = False) -> bool:
-        target = neighbor(unit.position, direction)
+        target = neighbor(unit.position, direction, self.place.blocked)
         if not unit.is_alive or not target:
             return False
         unit.position = target
@@ -304,12 +306,21 @@ class World:
         return True
 
     def drift(self, unit: Unit) -> bool:
-        """The wave of the last night carries the player away and leaves them on the shore, healthy."""
-        quest = unit.quest.after_the_wave()
+        """The wave of the last night carries the player away, to another place."""
+        return self._change_place(unit, unit.quest.after_the_wave())
+
+    def sail(self, unit: Unit) -> bool:
+        """Take the boat to the other place."""
+        if not unit.is_alive or not self.place.is_by_boat(unit.position):
+            return False
+        return self._change_place(unit, unit.quest.after_sailing(other_side(self.place.name)))
+
+    def _change_place(self, unit: Unit, quest: Quest) -> bool:
+        """Leave this one. server/game.py then adds the player to the world of the new place."""
         if quest == unit.quest:
             return False
         unit.quest = quest
-        self._appear(unit)
+        self.remove(unit.id)
         return True
 
     def rake(self, unit: Unit, pile: int, now: float) -> bool:
@@ -390,10 +401,10 @@ class World:
     def _free_spawn_tile(self, newcomer: Unit) -> Tile:
         """The closest place to the spawn where nobody stands yet."""
         taken = {unit.position for unit in self.units.values() if unit is not newcomer}
-        x, y = SPAWN_TILE
+        x, y = self.place.spawn
         tiles = [
             (x + column * SPAWN_SPACING, y + row * SPAWN_SPACING)
             for row in range(SPAWN_ROWS) for column in range(SPAWN_ROWS)
         ]
-        free = [tile for tile in tiles if tile not in taken]
-        return min(free, key=lambda tile: distance(tile, SPAWN_TILE), default=SPAWN_TILE)
+        free = [tile for tile in tiles if in_bounds(tile) and tile not in taken | self.place.blocked]
+        return min(free, key=lambda tile: distance(tile, self.place.spawn), default=self.place.spawn)
