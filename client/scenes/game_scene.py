@@ -22,6 +22,7 @@ from client.scenes.heavy_stone import HeavyStone
 from client.scenes.inscription import Inscription
 from client.scenes.pitchfork import Pitchfork
 from client.scenes.seashell import Seashell
+from client.story.conversations import CHAPTER_ENDS
 from client.ui.character_creator import CharacterCreator
 from client.ui.character_list import CharacterInfo, CharacterList
 from client.ui.curtain import Curtain
@@ -32,8 +33,9 @@ from client.world.bodies import prepare_bodies
 from client.world.boar import Boar, BoarLeader, prepare_boars
 from client.world.boat import Boat
 from client.world.campfire import Campfire
+from client.world.castaway import WAKES_UP_IN
 from client.world.character import Character
-from client.world.cleanup import destroy_all
+from client.world.cleanup import destroy_all, set_enabled
 from client.world.effects import CameraShake
 from client.world.fireflies import Fireflies
 from client.world.garden import Garden
@@ -65,11 +67,15 @@ FIGHT_VIEW = 0.5  # 0 = the camera looks at the player, 1 = at the enemy
 FIGURES = {"boar": Boar, "boar_leader": BoarLeader}  # everyone else is a Character
 STOMP_SHAKE = 0.14  # tiles
 STOMP_FELT = 14.0  # tiles
+ENDING_FADE, ENDING_DARK = 1.6, 8.0  # seconds
 GLANCE_TIME = 1.2  # seconds for the camera to reach the cyclops in the sea, or the collar
 COLLAR_VIEW = 1.8  # map tiles from top to bottom, when the camera is close to the collar
 FLOOD_VIEW = 25.0  # the same, when it shows the wave
+CARRIED_VIEW = 12.0  # and when the second wave takes the player
 FLOOD_GLANCE_TIME = 3.5  # seconds
 FAR_SHORE = (12.0, 12.0)  # tile; the wave comes from there
+DRIFT_FOLLOWED = 0.6  # how much of the way in the water the camera goes too
+DRIFT_AGAIN_AFTER = 1.0  # seconds, if the server has not answered
 
 REFUSALS = {
     "name_taken": "Toks vardas saloje jau yra. Sugalvok kitą.",
@@ -113,7 +119,7 @@ class GameScene(Entity):
         self.island = Island()
         self.tree = OliveTree(TREE_TILE)
         self.house = House()
-        Campfire()
+        self.campfire = Campfire()
         Garden()
         self.boat = Boat()
         self.aithra = Aithra(on_talked=network.send_talk)
@@ -140,6 +146,10 @@ class GameScene(Entity):
         self.daylight = Daylight()
         self.fireflies = Fireflies()
         self.flood = Flood(self.island.sea, self.shake)
+        self.ending: Curtain | None = None  # the darkness after the wave
+        self.drifts_at: float | None = None  # when to tell the server (again) that the wave took the player
+        self.waking = False
+        self.wakes_since: float | None = None
         self.hover_marker = Entity(
             model="quad", color=color.rgba(1, 1, 1, 0.22), rotation_x=90, enabled=False
         )
@@ -242,6 +252,13 @@ class GameScene(Entity):
         self.fireflies.refresh(0)
         self.flood.stop()
         self.flood = Flood(self.island.sea, self.shake)
+        self.drifts_at = self.wakes_since = None
+        if self.ending:
+            destroy_all(self.ending)
+            self.ending = None
+        self.campfire.relight()
+        self._cover(self.aithra.character)
+        self.waking = False
         sounds.stop()
         self.pointer.show(None)
         self.hover_marker.enabled = False
@@ -263,6 +280,11 @@ class GameScene(Entity):
             part.is_talking for part in (self.aithra, self.attack, self.inscription, self.collar, self.flood)
         )
 
+    @property
+    def is_helpless(self) -> bool:
+        """The wave carries the player, or they are not awake after it."""
+        return self.flood.is_carrying or self.waking
+
     def input(self, key: str) -> None:
         if not self.hud:
             return
@@ -283,6 +305,8 @@ class GameScene(Entity):
             return
         if self.flood.is_talking:
             self.flood.press(key)
+            return
+        if self.is_helpless:
             return
         player = self.state.player
         if key == "scroll up":
@@ -374,18 +398,23 @@ class GameScene(Entity):
             self._control_player(player)
 
         self._match_characters_to_units()
+        self._cover(self.aithra.character)
         self.aithra.refresh(player, self.state.quest, self.state.is_hunted)
         self.attack.refresh(self.state, is_busy=self.is_talking)
         self.inscription.refresh(player, is_busy=self.is_talking)
         self.collar.refresh(self.state, is_busy=self.is_talking)
         self.flood.refresh(self.state, is_dark=self.daylight.night == 1, is_busy=self.is_talking)
         self.boat.refresh(self.island.sea.height_at(self.boat.x, self.boat.z))
+        self.campfire.refresh(self.island.sea.height_at(self.campfire.x, self.campfire.z))
+        self._end_chapter()
         self.pitchfork.refresh(self.state.quest)
         self.hay.refresh(self.state.quest)
         hovered_enemy = self._hovered_enemy()
         for character in self.characters.values():
             character.is_highlighted = character is hovered_enemy
             character.has_no_signs = self.closeness > 0 and self.special_view < self.usual_view
+            self._cover(character)
+            self._carry(character)
             character.refresh()
         self.seashell.refresh(self.people.values())
         self.stone.refresh(self.people.values(), player.position if player else HEAVE_TILE)
@@ -400,11 +429,11 @@ class GameScene(Entity):
         self.daylight.refresh(self.state.quest.is_night)
         self.fireflies.refresh(self.daylight.lamps * (1 - self.storm.strength) * (1 - self.flood.hush))
         self.tree.refresh(player.position if player else None)
-        self.house.refresh(player.position if player else None, self.daylight.lamps)
+        self.house.refresh(player.position if player else None, self.daylight.lamps * self.campfire.burning)
 
         is_over_aithra = not hovered_enemy and self._is_under_mouse(self.aithra.character)
         self.aithra.character.is_highlighted = is_over_aithra and not self.is_talking
-        nothing_to_mark = hovered_enemy or is_over_aithra or self.is_talking
+        nothing_to_mark = hovered_enemy or is_over_aithra or self.is_talking or self.is_helpless
         hovered = None if nothing_to_mark else self._hovered_tile()
         self.hover_marker.enabled = hovered is not None
         if hovered:
@@ -414,11 +443,69 @@ class GameScene(Entity):
             destroy_all(self.hud)
             self.hud = Hud()
         self.hud.show(self.network.is_connected, self.state, self.shown_quest, self._hint(), self.is_talking)
+        set_enabled(self.hud, not self.is_helpless)
+
+    # --- The end of the chapter ---
+
+    def _cover(self, character: Character | Boar) -> None:
+        """The second wave hides everybody else: only this player sees it, and the others are not really in it."""
+        is_covered = character.unit is not self.state.player and self.flood.has_covered(character.position)
+        set_enabled(character, not is_covered)
+        if character is self.aithra.character:
+            character.has_no_signs = is_covered
+        elif is_covered or self.is_helpless:
+            character.has_no_signs = True
+
+    def _carry(self, character: Character | Boar) -> None:
+        """What the water does with the player, and how they wake up on the shore after it."""
+        if character.unit is not self.state.player or not isinstance(character, Character):
+            return
+        castaway = character.castaway
+        if self.flood.is_carrying:
+            if self.flood.carried_for:
+                castaway.drift, castaway.swept_for = self.flood.drifted(character.unit), self.flood.carried_for
+        elif self.waking:
+            seconds = 0.0 if self.wakes_since is None else time.monotonic() - self.wakes_since
+            is_hurt = character.unit.hp < character.unit.stats.max_hp  # somebody attacks: no time to lie
+            self.waking = seconds < WAKES_UP_IN and not is_hurt
+            castaway.wake_time = seconds
+            if is_hurt:
+                castaway.rescue()
+        elif castaway.is_helpless:
+            castaway.rescue()
+
+    def _end_chapter(self) -> None:
+        """The wave has taken the player: it gets dark, and the server moves them to the shore."""
+        if self.flood.is_over and not self.ending:
+            line, second_line = CHAPTER_ENDS
+            self.ending = Curtain(
+                line, second_line=second_line, fade_time=ENDING_FADE, dark_time=ENDING_DARK,
+                when_dark=lambda: setattr(self, "drifts_at", 0.0), when_opens=self._open_eyes,
+            )
+        if self.drifts_at is not None and self.state.quest.is_night and time.monotonic() >= self.drifts_at:
+            self.network.send_drift()
+            self.drifts_at = time.monotonic() + DRIFT_AGAIN_AFTER
+        if self.drifts_at is not None and not self.state.quest.is_night:
+            self._reach_shore()
+
+    def _reach_shore(self) -> None:
+        """Still in the dark: when it opens, there is a usual morning."""
+        self.drifts_at = None
+        self.flood.stop()
+        self.waking = True
+        self.aithra.times_chatted = 0
+        self.glance = self.closeness = 0.0
+        camera.fov = self.usual_view
+
+    def _open_eyes(self) -> None:
+        self.ending = self.drifts_at = None
+        self.wakes_since = time.monotonic()
+        self.flood.stop()  # if the server has not answered, the night goes on and the wave will come again
 
     def _hint(self) -> str:
         """What the player can do right here."""
         player, quest = self.state.player, self.state.quest
-        if not player or not player.is_alive or self.is_talking:
+        if not player or not player.is_alive or self.is_talking or self.is_helpless:
             return ""
         if player.is_armed and (hint := self._boar_hint(player)):
             return hint
@@ -504,7 +591,7 @@ class GameScene(Entity):
     # --- Controlling the local player ---
 
     def _control_player(self, player: Unit) -> None:
-        if not self.network.is_connected or not player.is_alive or self.is_talking:
+        if not self.network.is_connected or not player.is_alive or self.is_talking or self.is_helpless:
             self._forget_plans()
             return
         if self._held_direction() != (0, 0):
@@ -693,7 +780,7 @@ class GameScene(Entity):
     def _sound_world(self) -> None:
         """Everything is as loud as if the listener stood in the middle of the picture."""
         middle = camera.position + camera.forward * CAMERA_DISTANCE
-        self.ambience.refresh(middle, self.storm.strength, self.daylight.night, self.flood.hush)
+        self.ambience.refresh(middle, self.storm.strength, self.daylight.night, self.flood.hush, self.campfire.burning)
         sounds.refresh(middle)
 
     def _match_characters_to_units(self) -> None:
@@ -727,13 +814,18 @@ class GameScene(Entity):
             self.glanced_at = (place.x - 0.3, -place.z - 0.3)  # the sign stays above the words
         if self.flood.is_watched:  # the player and the shore are both seen
             x, y = player.position
-            self.glanced_at = ((x + FAR_SHORE[0]) / 2, (y + FAR_SHORE[1]) / 2)
+            if self.flood.carried_for:
+                drift = self.flood.drifted(player)
+                x, y = x + drift.x * DRIFT_FOLLOWED, y - drift.z * DRIFT_FOLLOWED
+            part = 0.5 + 0.5 * self.flood.closer
+            self.glanced_at = tuple(shore + (place - shore) * part for shore, place in zip(FAR_SHORE, (x, y)))
         change = time.dt / (FLOOD_GLANCE_TIME if self.flood.is_undisturbed else GLANCE_TIME)
         looks_away = self.attack.shows_sea or beaten or self.flood.is_watched
         self.glance = clamp(self.glance + (change if looks_away else -change), 0, 1)
         part = self.glance ** 2 * (3 - 2 * self.glance)  # starts and stops gently
         if beaten or self.flood.is_watched:
-            self.special_view = min(COLLAR_VIEW, self.usual_view) if beaten else max(FLOOD_VIEW, self.usual_view)
+            wide = FLOOD_VIEW + (CARRIED_VIEW - FLOOD_VIEW) * self.flood.closer
+            self.special_view = min(COLLAR_VIEW, self.usual_view) if beaten else max(wide, self.usual_view)
         self._change_view(bool(beaten) or self.flood.is_watched, change)
         (x, y), (far_x, far_y) = self._between_fighters(player, enemy), self.glanced_at
         self._look_at((x + (far_x - x) * part, y + (far_y - y) * part))

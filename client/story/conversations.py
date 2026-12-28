@@ -164,6 +164,22 @@ AITHRA_NIGHT: tuple[Conversation, ...] = (
     ((AITHRA, "Pailsėk. Šiandien padarei daugiau, nei drįsčiau prašyti."),),
 )
 
+# The morning after the wave. Until there is a second chapter, the sea brings everyone back.
+AITHRA_RETURNED: tuple[Conversation, ...] = (
+    (
+        (AITHRA, "Tu čia! Visą naktį ieškojau krante."),
+        (HERO, "Banga mane pasiėmė. Ir grąžino."),
+        (AITHRA, "Vadinasi, dar ne laikas."),
+    ),
+    (
+        (HERO, "Girdėjau balsą iš bangų."),
+        (AITHRA, "(ilgai tyli)"),
+        (AITHRA, "Tesėjas jį irgi girdėjo. Naktį prieš išplaukdamas."),
+    ),
+)
+
+CHAPTER_ENDS = ("Jūra tave atnešė. Jūra tave ir pasiėmė.", "Pirmojo skyriaus pabaiga")
+
 # When there is no work, she says one of these, in turn.
 AITHRA_LATER: tuple[Conversation, ...] = (
     (

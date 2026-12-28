@@ -91,6 +91,12 @@ class HeaveRequest(BaseModel):
     type: Literal["heave"]
 
 
+class DriftRequest(BaseModel):
+    """The wave of the last night has carried the player away. Only their own client shows it."""
+
+    type: Literal["drift"]
+
+
 class RakeRequest(BaseModel):
     """One stroke with the pitchfork at a pile of hay."""
 
@@ -101,7 +107,7 @@ class RakeRequest(BaseModel):
 Request = (
     HelloRequest | CreateRequest | PlayRequest | DeleteRequest
     | MoveRequest | AttackRequest | TalkRequest | TakeRequest | RakeRequest | PickRequest | EatRequest
-    | BlowRequest | HeaveRequest
+    | BlowRequest | HeaveRequest | DriftRequest
 )
 request_parser: TypeAdapter[Request] = TypeAdapter(Request)
 

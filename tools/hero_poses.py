@@ -408,11 +408,16 @@ class Poser:
     # --- Whole poses ---
 
     def pose(self, hips=(0, 0, 0), yaw=0.0, lean=0.0, twist=0.0, nod=0.0, left_foot=(0, 0, 0),
-             right_foot=(0, 0, 0), left_heel=0.0, right_heel=0.0, left_out=0.0, right_out=0.0) -> None:
-        """The body without the arms. lean bends the back forward, twist turns the chest to the left."""
+             right_foot=(0, 0, 0), left_heel=0.0, right_heel=0.0, left_out=0.0, right_out=0.0, pitch=0.0) -> None:
+        """The body without the arms. lean bends the back forward, twist turns the chest to the left.
+
+        pitch tips the hips forward, and the whole trunk with them.
+        """
         self.stand()
         self.shift_hips(hips)
         self.turn("Hips", yaw, Y)
+        if pitch:
+            self.turn("Hips", pitch, X)
         self.put_foot("Left", left_foot, left_heel, left_out)
         self.put_foot("Right", right_foot, right_heel, right_out)
         for name, share in (("Spine", 0.4), ("Spine1", 0.35), ("Spine2", 0.25)):

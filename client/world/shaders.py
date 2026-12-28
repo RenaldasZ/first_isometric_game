@@ -122,6 +122,7 @@ const vec3 GROUND = vec3(0.40, 0.33, 0.22) * 0.55;
 uniform vec3 to_light;    // where the sun or the moon is; these four come from light.py
 uniform vec3 light_tint;  // 1 at noon
 uniform vec3 sky_tint;
+uniform float burning;    // 0 = water has put out the campfire, and the lamp in the house too, see campfire.py
 uniform float lamps;      // how strongly the campfire and the window of the house shine
 const vec3 FIRE_PLACE = vec3(%(fire_x)s, 0.75, %(fire_z)s);
 const vec3 WINDOW_PLACE = vec3(%(window_x)s, 1.15, %(window_z)s);
@@ -201,8 +202,8 @@ void main() {
     light += vec3(0.75, 0.88, 1.15) * lightning * (0.4 + 1.6 * max(dot(n, to_light), 0.0));
     if (lamps > 0.0) {
         float flicker = 0.86 + 0.28 * noise(vec2(osg_FrameTime * 2.5, 3.0));
-        light += lamplight(FIRE_PLACE, vec3(5.2, 2.1, 0.62) * lamps * flicker, 9.0, n);
-        light += lamplight(WINDOW_PLACE, vec3(2.4, 1.15, 0.42) * lamps, 5.0, n);
+        light += lamplight(FIRE_PLACE, vec3(5.2, 2.1, 0.62) * lamps * burning * flicker, 9.0, n);
+        light += lamplight(WINDOW_PLACE, vec3(2.4, 1.15, 0.42) * lamps * burning, 5.0, n);
     }
     vec3 half_way = normalize(to_light + TO_CAMERA);
     float highlight = pow(max(dot(n, half_way), 0.0), s.sharpness) * s.shine;
@@ -426,6 +427,7 @@ Surface surface() {
 _SEA = """
 uniform vec4 tide;  // ebb, front, sea_front, ring; see Tide in sea.py
 uniform vec2 wave;  // crest, swell
+uniform vec3 second;  // the front, crest and swell of the second wave
 
 float curve(float across) { return 1.5 * sin(across * 0.35 + 1.0) + 0.8 * sin(across * 0.9) + 0.3 * sin(across * 2.1 + 2.0); }
 
@@ -437,16 +439,22 @@ vec2 behind_front(vec2 p) {
     return vec2(tide.y + curve(across) - along, min(tide.z + curve(across) - along, tide.w + 0.5 * curve(across) - inland(p)));
 }
 
-float rise(float behind, float crest) {
+float behind_second(vec2 p) { return second.x + curve((p.x + p.y) * 0.7071 + 4.0) - (p.x - p.y) * 0.7071; }
+
+float rise_of(float behind, float crest, float swell) {
     if (behind <= 0.0) return 0.0;
-    float body = wave.y * (%(over_land)s + %(deeper)s * min(behind / 9.0, 1.0));
+    float body = swell * (%(over_land)s + %(deeper)s * min(behind / 9.0, 1.0));
     return smoothstep(0.0, %(steep)s, behind) * (body + crest * exp(-behind / 2.6));
 }
+
+float rise(float behind, float crest) { return rise_of(behind, crest, wave.y); }
+float second_rise(float behind) { return rise_of(behind, second.y, second.z); }
 
 float sea_height(vec2 p) {
     vec2 behind = behind_front(p);
     float on_land = smoothstep(-7.0, -1.0, inland(p));
     float rises = max(rise(behind.x, wave.x) * on_land, rise(behind.y, wave.x * mix(1.0, 0.4, on_land)));
+    rises = max(rises, second_rise(behind_second(p)));
     return %(level)s - tide.x * (1.0 - smoothstep(0.0, %(steep)s, max(behind.x, behind.y))) + rises;
 }
 """ % {
@@ -480,6 +488,7 @@ Surface surface() {
         normal.xz -= vec2(sea_height(p + vec2(0.2, 0.0)) - level, sea_height(p + vec2(0.0, 0.2)) - level) / 0.2;
         vec2 behind = behind_front(p);
         float near = max(behind.x - 30.0 * smoothstep(-1.0, -7.0, inland(p)), behind.y);
+        if (behind_second(p) > 0.0 && second.z > 0.0) near = behind_second(p);
         bool is_ahead = near <= 0.0;  // the wave has not come here yet
         near = max(near, 0.0);
         float edge = 0.45 * noise(p * 4.0 + osg_FrameTime * 0.6);

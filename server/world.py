@@ -303,6 +303,15 @@ class World:
             self.events.append(HeaveEvent(id=unit.id))
         return True
 
+    def drift(self, unit: Unit) -> bool:
+        """The wave of the last night carries the player away and leaves them on the shore, healthy."""
+        quest = unit.quest.after_the_wave()
+        if quest == unit.quest:
+            return False
+        unit.quest = quest
+        self._appear(unit)
+        return True
+
     def rake(self, unit: Unit, pile: int, now: float) -> bool:
         if (
             not unit.is_alive

@@ -29,6 +29,9 @@ class Tide:
     ring: float = -100.0  # how far inland the water comes from the other shores
     crest: float = 0.0  # height of the wave
     swell: float = 0.0  # 1 = the flood stands high, 0 = the usual level
+    second_front: float = -100.0  # of the second wave, which nothing stops
+    second_crest: float = 0.0
+    second_swell: float = 0.0
 
 
 CALM = Tide()
@@ -64,6 +67,7 @@ class Sea(Entity):
         set_enabled(self.flooding, tide != CALM)
         self.setShaderInput("tide", (tide.ebb, tide.front, tide.sea_front, tide.ring))
         self.setShaderInput("wave", (tide.crest, tide.swell))
+        self.setShaderInput("second", Vec3(tide.second_front, tide.second_crest, tide.second_swell))
 
     def height_at(self, x: float, z: float) -> float:
         return water_height(self.tide, x, z)
@@ -83,6 +87,7 @@ def water_height(tide: Tide, x: float, z: float) -> float:
     rises = max(
         _rise(behind, tide.crest, tide.swell) * on_land,
         _rise(behind_ring, tide.crest * (1 - 0.6 * on_land), tide.swell),
+        _rise(tide.second_front + curve(cross + 4) - along, tide.second_crest, tide.second_swell),
     )
     return WATER_LEVEL - tide.ebb * (1 - _smooth(max(behind, behind_ring) / WAVE_STEEP)) + rises
 

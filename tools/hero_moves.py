@@ -35,6 +35,33 @@ REST = {
     "right_foot": (0, 0, 0), "left_heel": 0, "right_heel": 0, "left": LEFT_HANGS, "right": (-0.33, 0.865, 0.07),
 }
 
+# Taking a weapon from the ground. The hands go down at both sides, for a sword or for a shaft.
+# The game measures where they are at GRAB_AT, and puts the weapon exactly there (client/world/character.py).
+GRAB_AT = 26  # frame
+GRAB_DOWN = dict(
+    REST, hips=(0, -0.60, -0.14), lean=46, pitch=38, nod=4, left_foot=(0.02, 0, 0.24), right_foot=(-0.02, 0, -0.20), right_heel=52,
+    left_out=10, right_out=10, left=(0.27, 0.06, 0.38), right=(-0.27, 0.06, 0.38), closed=0, grips=1,
+)
+GRAB_KEYS = {
+    1: dict(REST, left_out=0, right_out=0, pitch=0, closed=0, grips=0),
+    22: GRAB_DOWN, GRAB_AT: dict(GRAB_DOWN, closed=1), 29: dict(GRAB_DOWN, closed=1),
+    42: dict(GRAB_DOWN, hips=(0, -0.24, -0.06), lean=22, pitch=14, nod=8, right_heel=30, left=(0.33, 0.47, 0.30), right=(-0.33, 0.47, 0.30), closed=1),
+    58: dict(REST, left_out=0, right_out=0, pitch=0, closed=1, grips=1),
+}
+
+# Carried by the water. The game lays the whole body down; here only the loose arms and legs move.
+SWEPT = dict(
+    REST, left_out=8, right_out=8, nod=-14, lean=-8, twist=6, left=(0.60, 1.62, 0.02), right=(-0.56, 1.30, 0.16),
+    left_foot=(0.10, 0.10, 0.16), right_foot=(-0.08, 0.22, -0.10), left_heel=30, right_heel=40,
+)
+SWEPT_KEYS = {
+    1: SWEPT,
+    16: dict(SWEPT, lean=10, nod=6, twist=-8, left=(0.52, 1.30, 0.26), right=(-0.60, 1.60, 0.04), left_foot=(0.08, 0.26, -0.06), right_foot=(-0.10, 0.08, 0.10)),
+    31: dict(SWEPT, lean=2, nod=-8, twist=-4, left=(0.60, 1.40, -0.06), right=(-0.48, 1.76, 0.10), left_foot=(0.10, 0.16, 0.20), right_foot=(-0.08, 0.12, -0.12)),
+    46: dict(SWEPT, lean=14, nod=8, twist=8, left=(0.50, 1.72, 0.12), right=(-0.60, 1.36, 0.08), left_foot=(0.08, 0.08, -0.10), right_foot=(-0.10, 0.26, 0.14)),
+    61: SWEPT,
+}
+
 GUARD = {
     "hips": (0, -0.06, 0), "yaw": -38, "lean": 4, "twist": 0, "nod": 4,
     "left_foot": (0, 0, 0.20), "right_foot": (-0.04, 0, -0.24), "left_heel": 0, "right_heel": 14,
@@ -459,6 +486,18 @@ def make_moves(
             way = poser.thumb_way("Right").lerp(Vector(UPRIGHT), gift)
             poser.put_hand("Right", hands["right"], tuple(way), (-0.5, -0.6, -0.6), gift, thumb=1)
 
+    def grab(hands):
+        """Both thumbs look forward, as if a bag was carried in each hand."""
+        for side, out in (("Left", 1), ("Right", -1)):
+            place, elbow = Vector(hands[side.lower()]), (0.5 * out, -0.1, -0.8)
+            poser.put_hand(side, place, elbow=elbow)
+            way = poser.thumb_way(side).lerp(Vector((0, 0, 1)), hands["grips"])
+            poser.put_hand(side, place, tuple(way), elbow, hands["closed"], thumb=1)
+
+    def hang_loose(hands):
+        for side, out in (("Left", 1), ("Right", -1)):
+            poser.put_hand(side, hands[side.lower()], elbow=(0.7 * out, -0.4, -0.5))
+
     # What does not belong to the body stands in the same place for everyone, whatever their size.
     touch = tuple(value / poser.share for value in TOUCH)
     fixed = {
@@ -488,6 +527,8 @@ def make_moves(
         "chop": poser.make("chop", AXE_KEYS, hold_axe),
         "take": hero_work.take(poser, touch, STAFF_HAND, LEFT_HANGS),
         "pick": hero_work.pick(poser),
+        "grab": poser.make("grab", GRAB_KEYS, grab),
+        "swept": poser.make("swept", SWEPT_KEYS, hang_loose),
         "blow": poser.make("blow", SHELL_KEYS, hold_shell),
         "blow_swords": poser.make("blow_swords", for_this_size(SHELL_WITH_SWORDS_KEYS), hold_shell_and_swords),
         "heave": poser.make("heave", for_this_size(STONE_KEYS), hold_stone),

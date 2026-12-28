@@ -207,6 +207,18 @@ Tą naktį jūra pakyla ir nuneša tave į tolimą mišką.
 
 > **Balsas iš bangų:** Dar vienas.
 
+Po šių žodžių ateina antra banga, didesnė už pirmą. Ji užgesina laužą ir pasiima tave.
+
+*Jūra tave atnešė. Jūra tave ir pasiėmė.*
+
+**Kol nėra antro skyriaus,** rytą pabundi ant tos pačios salos kranto. Paskui šis pabudimas persikels į mišką.
+
+> **Aitra:** Tu čia! Visą naktį ieškojau krante.
+>
+> **Tu:** Banga mane pasiėmė. Ir grąžino.
+>
+> **Aitra:** Vadinasi, dar ne laikas.
+
 ## 2 skyrius. Miškas
 
 - **Heraklis** moko kautis: čia atsiranda pirmieji sugebėjimai (Q, W). Jis pasakoja, kad mokė ir Tesėją.

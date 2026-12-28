@@ -6,6 +6,7 @@ from ursina import Entity, Vec3, clamp, color, scene, time
 from client.config import ENEMY_HURT_COLOR, GOLD_COLOR, HP_COLOR, PLAYER_HURT_COLOR
 from client.core.unit import Unit
 from client.world.bodies import follow_joint, let_go, loop, put_away, show_moment, take_body
+from client.world.castaway import Castaway, shaft_way
 from client.world.cleanup import destroy_all, set_enabled
 from client.world.directions import rotation_along, turn_toward
 from client.world.effects import GLORY, Flying, Wave
@@ -30,6 +31,7 @@ KNEES_LAND, CHEST_LANDS = 25 / 62, 54 / 62  # parts of the whole fall, see tools
 TURNS_AWAY = -65  # degrees that a dying cyclops turns on his knees, so he does not fall on whoever beat him
 DROP_GRAVITY = 9  # tiles per second squared, for a weapon that falls out of the hand
 SHAFT_END = 0.80  # from the hand to the lower end of a shaft
+STAFF_HAND_HEIGHT = 1.06  # of the hero's hand on a standing shaft, see STAFF_HAND in tools/hero_moves.py
 FORK_LENGTH = 1.14  # from the front hand to the prongs, which slide on the ground while raking
 STANDING_SHAFT = Vec3(0, 1, 0.02)  # where the shaft points while standing and running
 CARRIED_SHAFT = Vec3(0, 0.45, 0.9)
@@ -126,6 +128,7 @@ class Character(Entity):
         self.anger = 0.0  # 1 = the skin is all red
         self.fallen = 0.0 if unit.is_alive else 1.0  # 1 = lies on the ground
         self.fall_amount = self.fallen
+        self.castaway = Castaway(self)
         self.dropped: tuple[Vec3, Vec3, float] | None = None  # the weapon: from where, its direction, seconds ago
         if not unit.is_alive:
             self.body.pose("die", self.body.getNumFrames("die") - 1)
@@ -242,7 +245,7 @@ class Character(Entity):
         """Move, turn and animate the character to match its unit."""
         place = to_3d(*self.unit.position)
         place.y = ground_height(place.x, place.z)  # 0 on the map, lower for someone who comes from the sea
-        self.position = place
+        self.position = place + self.castaway.drift
         is_wading = place.y < WATER_LEVEL
         set_enabled(self.foam, is_wading)
         if is_wading:
@@ -266,7 +269,7 @@ class Character(Entity):
             self._hold_weapon()
         self._hold_shell()
 
-        set_enabled(self.ring, self.unit.is_alive and not is_wading)
+        set_enabled(self.ring, self.unit.is_alive and not is_wading and not self.castaway.is_helpless)
         # The bar of a cyclops is big and at the top of the screen, see hud.py.
         is_fighting = self.unit.is_alive and self.peace_time < HEALTH_BAR_TIME and self.unit.kind == "player"
         self.health_bar.refresh(
@@ -442,9 +445,10 @@ class Character(Entity):
 
     def _blend_animations(self) -> None:
         change = time.dt * 8
+        self.castaway.move()
         is_alive, is_moving = self.unit.is_alive, self.unit.is_moving
         self._move_legs(change)
-        self.fall_amount = _closer(self.fall_amount, not is_alive, time.dt * 10)
+        self.fall_amount = max(_closer(self.fall_amount, not is_alive, time.dt * 10), min(self.castaway.lying * 5, 1))
         attacks = self.attack_time < self.attack_length and is_alive
         after_blow = AFTER_BLOW.get(self.held) if self.unit.kind == "player" else None
         if after_blow and is_moving and self.attack_time > self.unit.stats.strike_delay + after_blow:
@@ -454,6 +458,8 @@ class Character(Entity):
         # A little longer than one stroke, so there is no pause before the next one.
         rakes = self.rake_time < STROKE_TIME + 0.1 and is_alive and not is_moving
         self.rake_amount = _closer(self.rake_amount, rakes, change / 2)
+        if self.castaway.lying:
+            self.body.pose("die", self.castaway.lying * (self.body.getNumFrames("die") - 1))
         picks = self.pick_time < PICK_TIME and is_alive and not is_moving
         self.pick_amount = _closer(self.pick_amount, picks, change)
         blows = self.blow_time < time_to_blow(self.unit.weapon) and is_alive and not is_moving
@@ -476,16 +482,19 @@ class Character(Entity):
         self.body.setShaderInput("walking", self.move_amount)
 
         # The first ones take their part, the next ones share what is left.
-        is_reaching = self.take_time < GRAB_TIME  # the pitchfork is not in the hand yet
+        # The weapon is not in the hand yet.
+        is_reaching = self.take_time < GRAB_TIME or not self.castaway.has_weapon
         carries = self.unit.is_armed and self.look.make_weapon is not None and not is_reaching
         only_his = (("slam", self.slam_amount), ("roar", self.roar_amount)) if self.look.has_club else ()
         amounts = dict.fromkeys(
-            ("die", *dict(only_his), *self._attacks, "rake", "pick", self.look.blow, "heave", self.lift, "take", *self.moves,
+            ("swept", "grab", "die", *dict(only_his), *self._attacks, "rake", "pick", self.look.blow, "heave", self.lift, "take", *self.moves,
              "idle", self.look.armed_idle),
             0.0,
         )
         left = 1.0
         for name, amount in (
+            ("swept", self.castaway.swept_amount),
+            ("grab", self.castaway.grab_amount),
             ("die", self.fall_amount),
             *only_his,
             (self.look.attack, self.attack_amount),
@@ -506,6 +515,7 @@ class Character(Entity):
             amounts[self.look.second_attack] = both * self.second_amount
         for name, amount in amounts.items():
             self.body.setControlEffect(name, amount)
+        self.castaway.float()
 
     def _lunge(self) -> float:
         """Forward until the blow lands, and back again."""
@@ -565,6 +575,10 @@ class Character(Entity):
             self._change_weapon()
             self._forget_fork()
         set_enabled(self.weapon, self.unit.is_armed and self.take_time >= GRAB_TIME)
+        self._hold_or_drop()
+        self.castaway.hold_weapon()
+
+    def _hold_or_drop(self) -> None:
         if self.look.has_two and self.fallen:
             # At once, because the hands go to the wound and the blades would go through the body.
             self.weapon.fall(has_fallen=self.fallen == 1)
@@ -595,6 +609,31 @@ class Character(Entity):
         self.weapon.position = place + (left + way * AXE_USED_AT - place) * clamp(self.attack_amount * 3 - 2, 0, 1)
         if self.lift_time < LIFT_TIME:
             self._take_gift(way)
+
+    def lay_axe(self, lies: tuple[Vec3, Vec3] | None, standing: float) -> None:
+        """For someone who takes the axe from the ground. lies: where its handle is and points; None = in the hand.
+
+        standing: 1 = already stands as usual, and it lies on the shoulder.
+        """
+        if lies:
+            place, way = lies
+            self.shaft_way = way
+            self._point_weapon(way)
+            self.weapon.position = place + way * AXE_CARRIED_AT
+        self._turn_blades(self.shaft_way, Vec3(0, 1, 0) + (BLADES_DOWN - Vec3(0, 1, 0)) * standing)
+
+    def raise_shaft(self, lies: Vec3 | None, ahead: Vec3, standing: float) -> None:
+        """The same for a shaft: its lower end stays on the ground while the hand goes up. ahead: where it points."""
+        hand = lies or self._place_of(self.hand)
+        held_at, held_way = self.weapon.position, self.shaft_way
+        length = STAFF_HAND_HEIGHT * self.look.height / HERO_HEIGHT
+        way = shaft_way(hand.y, length, ahead)
+        place = hand - way * (length - SHAFT_END)
+        way = (way + (held_way - way) * standing).normalized()
+        self.weapon.position = place + (held_at - place) * standing
+        self.weapon.rotation = rotation_along(way)
+        if standing < 1:
+            self.shaft_way = STANDING_SHAFT.normalized()  # it is ready there
 
     def _hold_swords(self) -> None:
         if self.lift_time < GIFT_TAKEN:

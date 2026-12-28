@@ -152,7 +152,7 @@ class LeaderInHerdTest(unittest.TestCase):
         self.assertGreaterEqual(sum(distance(home, LEADER_HOME) >= FEAR for home in HOMES), HERD_SIZE)
 
     def test_he_comes_only_for_the_gift(self) -> None:
-        for stage in ("growing", "lifted", "proved", "warned"):
+        for stage in ("growing", "lifted", "proved", "warned", "returned"):
             player = self.add_player(stage)
             self.run_time(LEADER_TIME + 1)
             self.assertIsNone(self.herd.leader, stage)
@@ -224,7 +224,7 @@ class LeaderInHerdTest(unittest.TestCase):
         self.assertFalse(quest.gets_more_food)  # the news first
         self.assertEqual(quest.after_talk(), Quest("warned"))
         self.assertEqual(Quest("warned").after_talk(), Quest("warned", has_food=True))
-        for stage in ("proved", "warned"):
+        for stage in ("proved", "warned", "returned"):
             self.assertTrue(Quest(stage).has_gift and Quest(stage).meets_boars and Quest(stage).can_call_cyclops)
 
     def test_he_leaves_when_nobody_is_here(self) -> None:

@@ -31,10 +31,11 @@ FOOD_HEALING = 60  # HP from Aithra's bundle of bread and cheese
 # tried: could not lift the stone and has to tell Aithra; growing: has to become stronger first;
 # lifted: has got the gift from under the stone and has to show it to Aithra; gifted: she has seen it,
 # and the leader of the boars comes; proved: has beaten him with the new weapon and has to tell Aithra about his collar;
-# warned: she has recognized the sign on it.
+# warned: she has recognized the sign on it, and the last night comes;
+# returned: the wave carried the player away, and brought back. The first chapter is over.
 Stage = Literal[
     "new", "picking", "picked", "fetching", "raking", "raked", "done", "won", "told", "tried", "growing",
-    "lifted", "gifted", "proved", "warned",
+    "lifted", "gifted", "proved", "warned", "returned",
 ]
 
 
@@ -89,7 +90,7 @@ class Quest:
 
         A player who has news for her ("raked", "won", "tried", "lifted", "proved") tells it first and gets food the next time.
         """
-        return not self.has_food and self.stage in ("fetching", "raking", "done", "told", "growing", "gifted", "warned")
+        return not self.has_food and self.stage in ("fetching", "raking", "done", "told", "growing", "gifted", "warned", "returned")
 
     def after_talk(self, is_hunted: bool = False) -> "Quest":
         """What changes when a conversation with Aithra ends.
@@ -161,7 +162,7 @@ class Quest:
 
     @property
     def has_gift(self) -> bool:
-        return self.stage in ("lifted", "gifted", "proved", "warned")
+        return self.stage in ("lifted", "gifted", "proved", "warned", "returned")
 
     # --- The leader of the boars ---
 
@@ -173,6 +174,9 @@ class Quest:
     def is_night(self) -> bool:
         """Aithra has told to stay near home, and it gets dark. Every player has their own night."""
         return self.stage == "warned"
+
+    def after_the_wave(self) -> "Quest":
+        return replace(self, stage="returned") if self.is_night else self
 
     def after_beating_leader(self) -> "Quest":
         return replace(self, stage="proved") if self.awaits_leader else self

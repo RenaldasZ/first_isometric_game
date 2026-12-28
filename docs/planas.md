@@ -61,14 +61,17 @@ Po kiekvieno žingsnio žaidimas veikia, ir jį galima išbandyti.
       Kai prie kovos prisideda dar vienas žaidėjas, vadas iškart sustiprėja. Patirtis (250) dalijama kaip už ciklopą.
       Kai jis krinta, žaidėjas ant jo kaklo randa bronzinį antkaklį su iškalta ietimi: kamera trumpam priartėja.
       Aitra ženklą atpažįsta, bet vardo nesako, ir liepia šiąnakt nemiegoti prie jūros. Tai veda į 9 žingsnį.
-- [ ] **9. Naktis ir banga.** Skyriaus pabaiga.
+- [x] **9. Naktis ir banga.** Skyriaus pabaiga.
       - [x] **Vakaras ir naktis.** Po pokalbio apie antkaklį per 45 sekundes nusileidžia saulė ir pateka mėnulis.
             Šviečia laužas ir namelio langas, skraido jonvabaliai, girdėti tikri lauko svirpliai ir apuokėlis.
             Naktį mato tik tas žaidėjas, kuris iki jos priėjo: kitiems tuo metu tebėra diena.
       - [x] **Banga.** Kai kurį laiką tamsu ir ramu, viskas nutyla, jūra atsitraukia, o tada banga užlieja krantą
-            beveik iki laužo. Balsas iš bangų: „Dar vienas.“ Tada vanduo pamažu atslūgsta.
-            Kol nėra skyriaus pabaigos, banga pasikartoja kaskart prisijungus.
-      - [ ] **Skyriaus pabaiga.** Banga nuneša žaidėją.
+            beveik iki laužo. Balsas iš bangų: „Dar vienas.“
+            Jei tuo metu žaidėją kas nors užpuola, vanduo atslūgsta, o vėliau viskas prasideda iš naujo.
+      - [x] **Skyriaus pabaiga.** Antra, didesnė banga užgesina laužą, parverčia žaidėją ir nuneša. Ekranas užtemsta,
+            pasirodo pabaigos žodžiai. Rytą žaidėjas pabunda ant kranto, atsikelia, pasiima ginklą ir gali
+            toliau laisvai klajoti po salą. Serveris įsimena, kad skyrius baigtas, todėl banga nebesikartoja.
+            Kai bus antras skyrius, žaidėjas pabus jau miške.
 
 ## Ką dar reikia sutarti
 

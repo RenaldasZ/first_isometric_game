@@ -144,13 +144,13 @@ class StoneTest(unittest.TestCase):
         self.assertEqual(unit.stats.damage, (24, 30))
 
     def test_the_shell_and_the_pitchfork_are_not_lost(self) -> None:
-        for stage in ("told", "tried", "growing", "lifted", "gifted", "proved", "warned"):
+        for stage in ("told", "tried", "growing", "lifted", "gifted", "proved", "warned", "returned"):
             self.assertTrue(Quest(stage).can_call_cyclops and Quest(stage).has_pitchfork, stage)
 
     def test_every_stage_has_words(self) -> None:
         for stage in ("told", "tried", "lifted", "gifted", "proved"):
             self.assertIn(stage, AITHRA_TASK)
-        for stage in ("told", "tried", "growing", "lifted", "gifted", "proved", "warned"):
+        for stage in ("told", "tried", "growing", "lifted", "gifted", "proved", "warned", "returned"):
             self.assertTrue(task_text(Quest(stage), 3, False, False) and task_title(Quest(stage), False))
             self.assertIn("ciklopą", task_text(Quest(stage), 3, True, True))
 

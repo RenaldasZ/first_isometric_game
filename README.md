@@ -104,6 +104,7 @@ client/
 │   ├── health_bar.py       # HP bars and damage numbers
 │   ├── house.py            # Aithra's house, see-through when the player is behind it
 │   ├── campfire.py         # fire with logs to sit on
+│   ├── castaway.py         # the body carried by the wave, and getting up on the shore
 │   ├── garden.py           # vegetable beds and a woven fence
 │   ├── vegetables.py       # single cabbages, onions and turnips, and the basket
 │   ├── boar.py             # the 3D boar: grazing, charging, dizzy
