@@ -57,13 +57,15 @@ in vec4 transform_weight;
 in uvec4 transform_index;
 uniform float walking;  // 0 = standing, 1 = walking
 """
-_BEND_BY_BONES = """
+_FOLLOW_BONES = """
     mat4 bones = p3d_TransformTable[transform_index.x] * transform_weight.x
                + p3d_TransformTable[transform_index.y] * transform_weight.y
                + p3d_TransformTable[transform_index.z] * transform_weight.z
                + p3d_TransformTable[transform_index.w] * transform_weight.w;
     position = bones * position;
     normal = mat3(bones) * normal;
+"""
+_BEND_BY_BONES = _FOLLOW_BONES + """
     // Alpha of the cape says how loosely it hangs. Walking makes it fly back a little.
     if (abs(p3d_Color.b - 3.0 / 8.0) < 0.05) {
         float flutter = sin(osg_FrameTime * (2.0 + 5.0 * walking) + position.y * 5.0 + position.x * 4.0);
@@ -762,6 +764,24 @@ firefly_shader = Shader.make(Shader.SL_GLSL, vertex=_FIREFLY_VERTEX, fragment=_F
 burst_shader = Shader.make(Shader.SL_GLSL, vertex=_BURST_VERTEX, fragment=_BURST_FRAGMENT)
 rain_shader = Shader.make(Shader.SL_GLSL, vertex=_FIRE_VERTEX, fragment=_RAIN_FRAGMENT)
 
+# Tufts of hair: flat pieces, from which everything between the hairs is cut out.
+_HAIR_INPUTS = _FUR_INPUTS + """
+out vec3 hair_color;
+"""
+_HAIR = """
+uniform sampler2D p3d_Texture0;
+uniform float flash;
+in vec2 picture_place;
+in vec3 hair_color;
+
+Surface surface() {
+    vec4 hair = texture(p3d_Texture0, picture_place);
+    if (hair.a < 0.35) discard;
+    vec3 color = mix(hair.rgb * hair_color * 1.15, vec3(1.6, 0.5, 0.35), flash * 0.7);
+    return Surface(color, world_normal, 0.05, 14.0, 1.0);
+}
+"""
+
 # Bending characters by their bones on the graphics card instead of the processor
 # saves about 5 ms per frame for every character on screen.
 character_shader = ShaderAttrib.make(
@@ -769,4 +789,7 @@ character_shader = ShaderAttrib.make(
 ).setFlag(ShaderAttrib.F_hardware_skinning, True)
 fur_shader = ShaderAttrib.make(
     _make(_FUR, _FUR_INPUTS, "picture_place = p3d_MultiTexCoord0;" + _BEND_BY_BONES)
+).setFlag(ShaderAttrib.F_hardware_skinning, True)
+hair_shader = ShaderAttrib.make(
+    _make(_HAIR, _HAIR_INPUTS, "picture_place = p3d_MultiTexCoord0; hair_color = p3d_Color.rgb;" + _FOLLOW_BONES)
 ).setFlag(ShaderAttrib.F_hardware_skinning, True)

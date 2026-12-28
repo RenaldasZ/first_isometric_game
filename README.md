@@ -198,6 +198,7 @@ client/
 assets/models/hero.glb      # model of the men and the cyclops, made by tools/convert_hero.py
 assets/models/boar.glb      # the wild boar, made by tools/convert_boar.py
 assets/models/boar_leader.glb  # the leader of the herd, made by the same tool
+assets/models/wolf.glb      # the wolf, made by tools/convert_wolf.py (not in the game yet)
 assets/models/heroine.glb   # model of the women, made by tools/convert_heroine.py
 assets/models/aithra.glb    # model of Aithra, made by the same script
 assets/models/heracles.glb  # and of Heracles
@@ -220,6 +221,10 @@ tools/convert_boar.py       # makes the boar from "Bristled Wild Boar" by iRahul
 tools/boar_body.py          # its smaller body, tusks and bones
 tools/boar_leader.py        # what the leader has: mane, scars, long tusks and a bronze collar
 tools/boar_moves.py         # its walking, running, digging, charging and falling
+tools/convert_wolf.py       # makes the wolf from "Gray Wolf (Northwestern Wolf) Rigged, Animated" by Animal Animator (animalanimator.com, CC BY 4.0)
+tools/wolf_body.py          # its smaller body and fewer tufts of hair
+tools/wolf_moves.py         # its leap, being hurt and falling; the other movements came with the model
+tools/check.py              # before a commit: no passwords, no forgotten files, all tests pass
 tools/hero_death.py         # how everyone falls
 tools/hero_work.py          # raking, picking vegetables and taking the pitchfork, copied from recordings
 tools/hero_poses.py         # bends elbows and knees, keeps hands on the pitchfork

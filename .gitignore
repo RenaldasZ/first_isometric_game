@@ -166,3 +166,6 @@ backup/
 
 # the saved characters of the server
 data/
+
+# downloaded models, before tools/ make them smaller
+*.zip
