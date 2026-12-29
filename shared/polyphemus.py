@@ -1,4 +1,5 @@
-"""How strong Polyphemus is in the fight: the two blows of his club, and the rocks that he throws when he is wounded.
+"""How strong Polyphemus is in the fight: the two blows of his club, the rocks that he throws when he is wounded,
+and the smoke of the fire, in which he sees nothing and only listens.
 
 All of it is slow, and the ground shows in red where it will hurt.
 
@@ -19,11 +20,14 @@ GIANT_BLOWS: tuple[Skill, Skill] = (
 # A rock hurts everybody near the place where it falls. If there is a pillar on its way, only the pillar breaks.
 ROCK = Skill("throw", 1.3, hits_at=(47 / 24,), time=2.9, pause=0, reach=2.2)  # here it leaves his hand and does not hurt yet
 GIANT_SKILLS = (*GIANT_BLOWS, ROCK)
-THROWS_BELOW = 0.5  # share of his HP: then he goes away from the players and throws
+THROWS_BELOW = 2 / 3  # share of his HP: then he goes away from the players and throws
+BLIND_BELOW = 1 / 3  # then he strikes the fire, and the smoke stings his only eye
 ROCK_TAKEN = 17 / 24  # seconds from the start: it is in his hand
 AIMS_AFTER = 1.2  # seconds from the start; from now on the place where it will fall does not change
 ROCK_SPEED = 12.0  # tiles per second
 PILLAR_STOPS = 1.0  # tiles from its middle to the way of the rock
+RUBS_EYE = 3.3  # seconds after that blow; then he begins to listen
+DEAF_AFTER = 0.45  # seconds after a blow lands. Until then its noise covers all steps
 GIANT_HP_FOR_EACH_HELPER = 700  # he is stronger when more players fight with him
 
 

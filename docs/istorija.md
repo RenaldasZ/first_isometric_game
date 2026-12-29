@@ -407,15 +407,15 @@ Traška šakos, krinta lapai, o po medžiu sėdi plunksnomis aplipęs vaikinas.
 *Mite Minas uždaro abu, kai Tesėjas jau pabėgęs. Sparnus padaro Dedalas, ir abu išskrenda kartu.
 Čia Ikaras miške vienas ir kuria juos pats, kad išvaduotų tėvą.* **[mūsų]**
 
-**5. Polifemas.** *[parėjimas, pirmi žodžiai ir dvi kovos dalys jau žaidime]* Stipriausias iš ciklopų. Mituose jis yra Poseidono ir nimfos Toosos sūnus,
+**5. Polifemas.** *[parėjimas, pirmi žodžiai ir visa kova jau žaidime]* Stipriausias iš ciklopų. Mituose jis yra Poseidono ir nimfos Toosos sūnus,
 gyvena oloje ir gano avis. **[mitas]**
 
 Takas baigiasi pieva po uola. Joje ganosi avys, kiekviena kaip jautis. Olos anga atvira, šalia stovi didžiulis akmuo.
 Viduje rusena laužas, sustatyti kibirai pieno ir sūriai. **[mitas]**
 
 *Žaidėjui įėjus, sutemsta. Pro angą su trenksmu įkrenta malkos **[mitas]**. Šešios avys sueina vidun, paskui jas kažkas
-didelis, ir akmuo užrita angą. Jo kuoka stovi oloje, atremta į stulpą. Kol nėra trečios kovos dalies
-ir pokalbio po jos, nugalėtas jis pasėdi, atsistoja ir nurita akmenį, kad žaidėjas galėtų išeiti.*
+didelis, ir akmuo užrita angą. Jo kuoka stovi oloje, atremta į stulpą. Kol nėra
+pokalbio po kovos, nugalėtas jis pasėdi, atsistoja ir nurita akmenį, kad žaidėjas galėtų išeiti.*
 
 > **Balsas:** Penkios, šešios... *(pauosto)* Septynios.
 >

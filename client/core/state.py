@@ -15,6 +15,7 @@ from shared.units import PEACEFUL, distance
 from shared.world import HAY_TILES, VEGETABLES, Direction, Tile, neighbor
 
 SEES_FOE_FROM = 8  # tiles
+LONG_AGO = 1000.0  # seconds
 SEES_LEADER_FROM = 12
 BOARS = ("boar", "boar_leader")
 BEASTS = (*BOARS, "wolf", "lycaon")
@@ -51,8 +52,14 @@ class GameState:
         self.cave_stage: Stage = "day"  # what happens in the cave, if the player is there
         self.cave_stage_began_at = 0.0
         self.broken_pillars: set[int] = set()  # in the cave
+        self.smoke_began_at: float | None = None  # when Polyphemus struck the fire and could not see any more
         self.rock: FlyingRock | None = None  # the one that Polyphemus throws now, when he has already aimed
         self._unanswered_moves = 0
+
+    @property
+    def smoke_lasts(self) -> float | None:
+        """Seconds since Polyphemus struck the fire."""
+        return None if self.smoke_began_at is None else time.monotonic() - self.smoke_began_at
 
     @property
     def place(self) -> Place:
@@ -215,6 +222,8 @@ class GameState:
                 self.rock = FlyingRock(tuple(message["end"]), message["hits_pillar"], message["flies_for"])
             case "pillar":
                 self.broken_pillars.add(message["pillar"])
+            case "smoke":
+                self.smoke_began_at = time.monotonic()
             case "slam" if unit:
                 unit.slams_made += 1
             case "hunt" if unit:
@@ -253,6 +262,10 @@ class GameState:
     def _change_cave(self, message: dict) -> None:
         self.cave_stage = message["stage"]
         self.broken_pillars = set(message.get("broken_pillars", ()))
+        if not message.get("is_smoky"):
+            self.smoke_began_at = None
+        elif self.smoke_began_at is None:  # it was there before the player
+            self.smoke_began_at = time.monotonic() - LONG_AGO
         self.cave_stage_began_at = time.monotonic() - message["seconds"]
 
     def _apply_move(self, unit: Unit, tile: Tile) -> None:

@@ -1,12 +1,13 @@
 """How Polyphemus rolls the stone that closes his cave, and how he fights: he takes the club from the pillar, stands
-and walks with it, strikes the ground, sweeps around himself, and, beaten, sits down.
+and walks with it, strikes the ground, sweeps around himself, throws rocks, listens when smoke
+has blinded him, and, beaten, sits down.
 
 Used by convert_heroine.py inside Blender. See hero_poses.py for what the numbers mean.
 """
-from math import cos, radians, sin
+from math import cos, pi, radians, sin
 
 from hero_moves import REST, stand_like_recorded
-from hero_poses import Poser
+from hero_poses import Poser, update
 from mathutils import Vector
 
 CLUB_HAND = (-0.47, 0.86, 0.13)
@@ -90,6 +91,21 @@ FOLLOWS = dict(
 )
 THROW_KEYS = {1: EMPTY, 14: STOOPS, 18: STOOPS, 30: SHOULDERS, 40: WINDS_UP, 43: WINDS_UP, 48: THROWS, 54: FOLLOWS, 70: EMPTY}
 
+# Smoke stings his eye: he staggers back, rubs it with the left hand and coughs. Later he only listens.
+# at: how far the face is turned to his left, degrees. closed: 1 = the hand is on the eye or behind the ear.
+BLINDED = dict(HANGS, left_out=6, right_out=6, at=0)
+STUNG = dict(BLINDED, hips=(0, -0.05, -0.12), lean=-10, nod=-14, left_foot=(0.06, 0, 0.10), right_foot=(-0.08, 0, -0.22), at=-14, right=(-0.52, 0.92, 0.02), closed=0.9)
+RUBS = dict(BLINDED, hips=(0.02, -0.13, -0.06), lean=24, nod=30, left_foot=(0.10, 0, 0.12), right_foot=(-0.12, 0, -0.18), at=10, right=(-0.46, 0.76, 0.16), closed=1)
+SHAKES = dict(RUBS, lean=30, at=-16)
+EYE_KEYS = {1: BLINDED, 9: STUNG, 17: STUNG, 27: RUBS, 34: SHAKES, 41: RUBS, 48: SHAKES, 56: dict(RUBS, lean=14, nod=8), 70: BLINDED}
+LISTENS = dict(
+    BLINDED, hips=(0.03, -0.12, 0.02), lean=17, twist=8, nod=8, left_foot=(0.09, 0, 0.16), right_foot=(-0.10, 0, -0.14), left_out=14, right_out=16,
+    at=-34, right=(-0.47, 0.80, 0.14), closed=1,
+)
+LISTENS_LEFT = dict(LISTENS, hips=(-0.03, -0.13, 0.02), twist=-14, lean=19, at=30)
+LISTEN_KEYS = {1: LISTENS, 34: dict(LISTENS, lean=18.5, at=-30), 58: LISTENS_LEFT, 94: dict(LISTENS_LEFT, lean=20.5, at=34), 121: LISTENS}
+EYE, EAR = (0.0, 0.10, 0.125), (0.125, 0.075, 0.035)  # from the joint of the head to the palm there
+
 # Beaten, he lets the club go and sits down on the ground. Later he gets up the same way. closed: 1 = the arms rest on the knees.
 STAGGERS = dict(HANGS, hips=(0.02, -0.10, -0.05), lean=22, nod=26, right=(-0.44, 0.86, 0.18), left=(0.20, 1.02, 0.30), left_foot=(0.08, 0, 0.10), right_foot=(-0.08, 0, -0.06))
 SINKS = dict(
@@ -141,6 +157,18 @@ def make_giant_moves(poser: Poser, walk) -> dict[str, object]:
             palm_way=tuple(palm), patient=True,
         )
 
+    def touch(spot, palm, thumb):
+        """The left hand is on the face or beside it, wherever that is turned. All three are seen from the face."""
+        def hold(hands):
+            poser.turn("Head", hands["at"], "Y")
+            face = poser.bone("Head").matrix.to_3x3() @ poser.standing_turns["Head"].transposed()
+            poser.put_hand("Right", hands["right"], CLUB_WAY, elbow=(-1, -0.4, -0.3), thumb=0)
+            place = Vector(hands["left"]).lerp(poser.place("Head") + face @ Vector(spot), hands["closed"])
+            poser.put_hand(
+                "Left", tuple(place), tuple(face @ Vector(thumb)), elbow=(1, -0.6, 0.2), closed=0.25, thumb=1, palm_way=tuple(face @ Vector(palm)), patient=True,
+            )
+        return hold
+
     def swing_around(hands):
         middle = (poser.place("LeftArm") + poser.place("RightArm")) / 2
         middle += _level(hands["at"], 0) * hands["out"] - Vector((0, hands["down"], 0))
@@ -156,25 +184,38 @@ def make_giant_moves(poser: Poser, walk) -> dict[str, object]:
             place = Vector(hands[side.lower()]).lerp(on_knee, hands["closed"])
             poser.put_hand(side, tuple(place), elbow=(out, -0.4, -0.3))
 
-    def walk_with_club():
+    def walk_with_club(name="walk_club", is_blind=False):
         first, last = (int(frame) for frame in walk.frame_range)
         poser.armature.animation_data.action = walk
         poses = []
         for frame in range(first, last + 1):
             poser.scene.frame_set(frame)
             poses.append({b.name: b.matrix_basis.copy() for b in poser.bones})
-        action = poser.start_action("walk_club")
+        action = poser.start_action(name)
         for i, pose in enumerate(poses):
             for b in poser.bones:
                 b.matrix_basis = pose[b.name]
+            if is_blind:
+                update()  # the bones must first be where this frame has them
+                poser.turn("Spine", 13, "X")
+                poser.turn("Head", 16 * sin(2 * pi * i / (last - first)), "Y")
             swing = poser.place("LeftFoot").z - poser.place("RightFoot").z  # the arm goes together with the other leg
             hand = poser.place("RightArm") + Vector((-0.17, -0.56, 0.06 + 0.16 * swing))
             poser.put_hand("Right", hand, (-0.16, -0.62 + 0.10 * swing, 0.77), elbow=(-1, -0.4, -0.3))
+            if is_blind:  # he feels the way before him
+                aside = 0.13 * sin(2 * pi * i / (last - first))
+                poser.put_hand(
+                    "Left", poser.place("LeftArm") + Vector((-0.06 + aside, -0.10, 0.46)), (-1, 0.1, 0.1), elbow=(0.8, -0.8, 0),
+                    closed=0.1, thumb=1, palm_way=(0, -0.45, 0.89), patient=True,
+                )
             poser.save(first + i)
         return action
 
     return {
         "walk_club": walk_with_club(),
+        "walk_blind": walk_with_club("walk_blind", is_blind=True),
+        "rub_eye": poser.make("rub_eye", EYE_KEYS, touch(EYE, palm=(0, 0, -1), thumb=(0, 1, 0))),
+        "idle_listen": poser.make("idle_listen", LISTEN_KEYS, touch(EAR, palm=(-0.35, 0, 0.94), thumb=(-0.94, 0.1, -0.35))),
         "take_club": poser.make("take_club", TAKE_KEYS, hold_club),
         "pound": poser.make("pound", POUND_KEYS, hold_club),
         "throw": poser.make("throw", THROW_KEYS, throw),

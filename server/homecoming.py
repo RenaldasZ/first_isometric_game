@@ -8,7 +8,7 @@ player will see it all from the beginning.
 from math import inf
 
 from server.messages import CaveEvent
-from server.polyphemus import Polyphemus
+from server.polyphemus import BEATEN_HP, Polyphemus
 from server.world import Unit, World
 from shared.cave import CAVE_BLOCKED
 from shared.homecoming import (
@@ -70,6 +70,7 @@ class Walker:
     def __init__(self, world: World, unit: Unit, goal: Tile, speed: float) -> None:
         self.world, self.unit, self.goal, self.speed = world, unit, goal, speed
         self.next_at = 0.0
+        self.asked_at: Tile | None = None  # where it stood when it was last sent away
 
     @property
     def has_come(self) -> bool:
@@ -114,7 +115,7 @@ class Homecoming:
 
     def event(self, now: float) -> CaveEvent:
         broken = sorted(self.fighter.broken_pillars) if self.fighter else []
-        return CaveEvent(stage=self.stage, seconds=0 if self._is_empty else max(now - self.began_at, 0), broken_pillars=broken)
+        return CaveEvent(stage=self.stage, seconds=0 if self._is_empty else max(now - self.began_at, 0), broken_pillars=broken, is_smoky=bool(self.fighter and self.fighter.is_blind))
 
     def hear(self, player: Unit) -> None:
         if self.stage == "home":
@@ -178,9 +179,12 @@ class Homecoming:
     def _send_away(self, sheep_id: str) -> None:
         """To the free place that is the farthest from the players."""
         walker = next(walker for walker in self.sheep if walker.unit.id == sheep_id)
+        before, walker.asked_at = walker.asked_at, walker.unit.position
+        if not walker.has_come and before != walker.unit.position:
+            return  # it is going away already; with a new goal every moment it would only turn around
         others = [other.goal for other in self.sheep if other is not walker]
         players = [unit.position for unit in self.world.units.values() if unit.kind == "player"]
-        places = [tile for tile in REFUGES if tile not in others] if self._have_hidden else [
+        places = [tile for tile in REFUGES if tile not in (*others, walker.goal)] if self._have_hidden else [
             tile for tile in ROOMY
             if all(distance(tile, goal) >= SHEEP_APART_AT_LEAST for goal in (*others, HIS_TILE))
         ]
@@ -223,7 +227,7 @@ class Homecoming:
     def _bring(self, kind, tile: Tile, goal: Tile, speed: float) -> Walker:
         unit = self.world.add(Unit(kind, home=tile, respawn_time=inf, looks="right"))
         if kind == "polyphemus":
-            unit.is_calm, unit.lowest_hp = True, 1
+            unit.is_calm, unit.lowest_hp = True, BEATEN_HP
         return Walker(self.world, unit, goal, speed)
 
     def _has_stood(self, now: float) -> bool:

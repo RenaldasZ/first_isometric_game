@@ -16,6 +16,7 @@ from client.world.rocks import Rubble, add_rock_piles
 from client.world.rock_wall import ROCK, add_wall, inside_arch, roughness, steps
 from client.world.shaders import pillar_shader, plain_shader, stone_shader, terrain_shader, wood_shader
 from client.world.shapes import flat_square, lathe, to_3d
+from client.world.smoke import Smoke
 from client.world.terrain import smooth_noise
 from client.world.undergrowth import add_dry_leaves
 from client.world.weapons import make_tree_club
@@ -238,6 +239,8 @@ class Cave(Entity):
         Entity(parent=self.stone, model=make_door_stone(), shader=stone_shader)
         self.show_stone(0.0)
         self.firewood = Firewood(self)
+        x, y, width, height = EMBERS
+        self.smoke = Smoke(self, Vec3(x + width / 2, 0, -(y + height / 2)))
         self.club = make_tree_club(self)
         self.club.scale *= CLUB_SIZE
         self.club.position = to_3d(*CLUB_TILE) + CLUB_LEANS * CLUB_LENGTH

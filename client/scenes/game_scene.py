@@ -87,10 +87,6 @@ from shared.world import (
 ATTACK_STANDSTILL = 0.4  # seconds the player stands still after starting an attack, if AFTER_BLOW does not say otherwise
 CAMERA_DISTANCE = 60  # tiles from the player
 VIEW_DEPTH = 200  # tiles from the camera
-VIEW_DEPTH = 200  # tiles from the camera, which is 60 tiles away from the player
-VIEW_DEPTH = 200  # tiles from the camera, which is 60 tiles away from the player
-VIEW_DEPTH = 200  # tiles from the camera, which is 60 tiles away from the player
-VIEW_DEPTH = 200  # tiles from the camera, which is 60 tiles away from the player
 RETRY_DELAY = 2.0  # seconds
 HERD_SIZE = 5  # boars that are usually on the island
 PACK_SIZE = 4  # wolves in the forest
@@ -154,10 +150,6 @@ class GameScene(Entity):
         camera.orthographic = True
         # The usual depth of 10000 is not exact enough for thin things: eyelids and eyebrows would flicker.
         camera.orthographic_lens.set_near_far(1, VIEW_DEPTH)
-        camera.clip_plane_far = VIEW_DEPTH  # the usual 10000 is not exact enough for eyelids and eyebrows
-        camera.clip_plane_far = VIEW_DEPTH  # the usual 10000 is not exact enough for eyelids and eyebrows
-        camera.clip_plane_far = VIEW_DEPTH  # the usual 10000 is not exact enough for eyelids and eyebrows
-        camera.clip_plane_far = VIEW_DEPTH  # the usual 10000 is not exact enough for eyelids and eyebrows
         camera.fov = ZOOM_START
         camera.rotation = (30, -45, 0)
         self._look_at((GRID_WIDTH / 2, GRID_HEIGHT / 2))

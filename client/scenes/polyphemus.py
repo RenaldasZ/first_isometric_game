@@ -1,5 +1,5 @@
 """The fight with Polyphemus as the player sees it: he takes the club from the pillar, the ground shows in red where
-he will strike, rocks fly and break pillars, and, beaten, he lets the club go and sits down. The rules are in server/polyphemus.py.
+he will strike, rocks fly and break pillars, smoke of the fire blinds him, and, beaten, he lets the club go and sits down. The rules are in server/polyphemus.py.
 """
 from math import atan2, degrees, sin
 
@@ -12,14 +12,15 @@ from client.world.cave import CLUB_LENGTH, Cave
 from client.world.character import Character
 from client.world.cleanup import destroy_all, set_enabled
 from client.world.directions import rotation_along, turn_toward
-from client.world.effects import DUST, STEP_DUST, STONES, CameraShake, DangerCircle, Flying, Wave
+from client.world.effects import ASH, DUST, FIRE_SPARKS, STEP_DUST, STONES, CameraShake, DangerCircle, Flying, Wave
 from client.world.rocks import ROCK_SIZE, Rock
 from client.world.shapes import to_3d
 from client.world.sounds import sounds
 from shared.cave import ROCK_PILES
 from shared.homecoming import CLUB_TAKEN, COMES_BACK, SITS_FOR, TAKES_CLUB, has_come
-from shared.polyphemus import AIMS_AFTER, GIANT_BLOWS, POUND, ROCK, ROCK_TAKEN
+from shared.polyphemus import AIMS_AFTER, DEAF_AFTER, GIANT_BLOWS, POUND, ROCK, ROCK_TAKEN, RUBS_EYE
 from shared.units import distance
+from shared.world import Tile
 
 BLENDS_IN = 0.35  # seconds
 TURNS_TO_CLUB = 1.05  # seconds from the beginning of "club"; before that he walks
@@ -31,6 +32,10 @@ CLUB_THICK = 0.16  # tiles from the ground to the middle of the club that lies o
 BREATHES = 0.035  # seconds of the "sit_down" movement, there and back
 PALM = 0.40  # tiles from his palm to the middle of the rock
 ROLLS_FROM = 0.15  # seconds from the start of the throw until the rock comes out of the pile
+EYE_SHUTS_AT = 0.2  # seconds after he has struck the fire
+RUBS_FROM = 0.4
+LISTENS_FROM = 1.5  # the hand is on the eye, so nobody sees how he begins to stand in another way
+EYE_OPENS_AT = GETS_UP_AT - 1.5  # seconds from the beginning of "beaten"
 FEELS_FROM, FEELS_UNTIL = 4.0, 14.0  # tiles: the shaking gets weaker with the distance
 
 
@@ -73,6 +78,8 @@ class PolyphemusFight:
         self.aimed: FlyingRock | None = None  # where this rock will fall
         self.throws_seen = 0
         self.knows_pillars = False
+        self.smoke_shown = 0.0  # seconds of it, at the last frame
+        self.steps: dict[str, Tile] = {}  # where the players were at the last frame
 
     def refresh(self, state: GameState, cave: Cave, giant: Character | None, seconds: float) -> dict[str, float]:
         """seconds: since the stage began. Returns the movements that he makes now, for Character.acting."""
@@ -86,14 +93,15 @@ class PolyphemusFight:
         if self.fallen_club:
             self.fallen_club.refresh()
         self._show_blow(state)
+        self._show_smoke(state, cave)
         self._show_rock(state, cave)
         cave.show_pillars(state.broken_pillars, is_new=self.knows_pillars)
         self.knows_pillars = True
         if not giant:
             return {}
-        if stage == "fight":
+        if stage == "fight" and state.smoke_lasts is None:
             self._watch(state, giant)
-        return {"take_club": self._take(stage, giant, seconds), "sit_down": self._sit(stage, giant, seconds)}
+        return {"rub_eye": self._rub_eye(state, giant), "take_club": self._take(stage, giant, seconds), "sit_down": self._sit(stage, giant, seconds)}
 
     def remove(self) -> None:
         for thing in (*self.signs, self.rock_sign, *((self.rock,) if self.rock else ()), *((self.fallen_club.club,) if self.fallen_club else ())):
@@ -157,6 +165,53 @@ class PolyphemusFight:
         players = [other for other in state.units.values() if other.kind == "player" and other.is_alive]
         if players:
             unit.look_at(min(players, key=lambda player: distance(player.position, unit.position)))
+
+    def _show_smoke(self, state: GameState, cave: Cave) -> None:
+        giant, seconds = self.giant, state.smoke_lasts
+        thick = {"fight": 1.0, "beaten": 0.7}.get(state.cave_stage, 0.0) if seconds is not None else 0.0
+        cave.smoke.show(thick, at_once=not has_come(state.cave_stage, "fight") or seconds is not None and seconds > 100 and not self.smoke_shown)
+        if seconds is not None and seconds < 1 and not self.smoke_shown:
+            place = cave.smoke.position
+            Flying(FIRE_SPARKS, place + Vec3(0, 0.3, 0))
+            Flying(ASH, place + Vec3(0, 0.3, 0))
+            sounds.play("crack", place)
+            for after, pitch in ((0.08, 0.9), (0.22, 1.2)):  # burning logs
+                sounds.play("fall", place, loudness=0.8, pitch=pitch, after=after)
+            if giant:
+                sounds.play("roar", giant.position, loudness=0.7, pitch=0.85, after=0.35)
+        self.smoke_shown = seconds or 0.0
+        self._show_noise(state)
+        if not giant:
+            return
+        is_shut = seconds is not None and seconds > EYE_SHUTS_AT and (
+            self.is_fighting or state.cave_stage == "beaten" and state.cave_stage_lasts < EYE_OPENS_AT
+        )
+        for lids in giant.body.findAllMatches("**/closed_eye"):
+            lids.show() if is_shut else lids.hide()
+        if self.is_fighting and seconds is not None:
+            if seconds > LISTENS_FROM:
+                giant.stand_like("idle_listen", "walk_blind")
+        else:
+            giant.stand_like("idle_giant", "walk_club")
+
+    def _show_noise(self, state: GameState) -> None:
+        """A ring at every step that he can hear."""
+        tiles = {name: unit.tile for name, unit in state.units.items() if unit.kind == "player" and unit.is_alive}
+        if self.is_fighting and self.giant and state.smoke_lasts is not None and state.smoke_lasts > RUBS_EYE:
+            is_deaf = self.giant.skill in GIANT_BLOWS and self.giant.attack_time < self.giant.skill.hits_at[0] + DEAF_AFTER
+            for player, tile in tiles.items():
+                if not is_deaf and self.steps.get(player, tile) != tile:
+                    Wave(to_3d(*tile) + Vec3(0, 0.05, 0), 0.95, 0.7, color.rgb(0.85, 0.88, 0.95), 0.45)
+        self.steps = tiles
+
+    @staticmethod
+    def _rub_eye(state: GameState, giant: Character) -> float:
+        since = (state.smoke_lasts or 0.0) - RUBS_FROM
+        length = giant.body.getDuration("rub_eye")
+        if state.cave_stage != "fight" or not 0 < since < length:
+            return 0.0
+        show_moment(giant.body, "rub_eye", since)
+        return clamp(min(since, length - since) / BLENDS_IN, 0, 1)
 
     def _show_blow(self, state: GameState) -> None:
         giant = self.giant

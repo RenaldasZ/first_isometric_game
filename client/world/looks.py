@@ -69,7 +69,7 @@ class Look:
 # Heads, clothes and hair. A model does not need to have all of them.
 ALL_PARTS = {
     "plain_head", "head", "face", "hair", "short_hair", "beard", "tunic", "skirt", "belt", "cape", "pins", "veil",
-    "lion", "broken_rod", "new_feathers",
+    "lion", "broken_rod", "new_feathers", "closed_eye",
 }
 
 Color = tuple[float, float, float]
@@ -169,7 +169,7 @@ LOOKS: dict[Kind, Look] = {
         # The strongest of the cyclopes. His eye is a part of the model, see polyphemus_outfit.py. He comes home with
         # empty hands: his club leans on the pillar in the cave, see client/scenes/polyphemus.py.
         scale=2.1, model=POLYPHEMUS_MODEL, skin=(0.40, 0.235, 0.145), cloth=(0.10, 0.045, 0.020), trim=(0.13, 0.066, 0.030),
-        hair=(0.075, 0.056, 0.042), wears=("face", "hair", "beard", "fleece", "belt"), has_rough_skin=True,
+        hair=(0.075, 0.056, 0.042), wears=("face", "closed_eye", "hair", "beard", "fleece", "belt"), has_rough_skin=True,
         make_weapon=make_tree_club, attack="stab", attack_hits_at=8 / 24, armed_idle="idle_giant", armed_walk="walk_club",
         has_heavy_steps=True, is_held_firmly=True, comes_unarmed=True, whoosh_pitch=0.5,
         skills=(SkillLook("pound", (Vec3(0, 0.5, 0), Vec3(0, 1, 0))), SkillLook("sweep_around", (Vec3(0, 0.5, 0), Vec3(0, 1, 0))), SkillLook("throw")),

@@ -234,6 +234,35 @@ def make_eye(woman, eye):
     return part
 
 
+def close_eye(eye, top):
+    """Both lids pressed together. The game shows this only while smoke stings his eye."""
+    part, wide, high, rows = Part("closed_eye"), 36, 24, []
+    cover = BALL + 0.0024
+    for row in range(high + 1):
+        now = []
+        for column in range(wide + 1):
+            a = pi * column / wide
+            (x, upper), (_, lower) = eye.lid(a), eye.lid(-a)
+            z = (lower + (upper - lower) * row / high) * 1.10
+            x *= 1.03
+            line = -0.0045 + 4.5 * x * x  # where the lids meet
+            near = exp(-((z - line) / 0.0011) ** 2)
+            crease = exp(-((z - line - 0.0075) / 0.0012) ** 2) * 0.4
+            p = Vector((x, eye.ball.y - (cover * cover - x * x - z * z) ** 0.5 + 0.0016 * near + 0.0007 * crease, eye.z + z))
+            now.append(part.add(p, (p.z / top, 0, 0, 1 - 0.20 - 0.55 * near), ONLY_HEAD))
+        rows.append(now)
+    for one, two in zip(rows, rows[1:]):
+        part.faces += [(one[c], one[c + 1], two[c + 1], two[c]) for c in range(wide)]
+    for _ in range(90):  # lashes along the line
+        x = rng.uniform(-0.85, 0.85) * EYE_WIDE
+        z = -0.0045 + 4.5 * x * x
+        root = Vector((x, eye.ball.y - (cover * cover - x * x - z * z) ** 0.5, eye.z + z))
+        way = Vector((x * 14 + rng.gauss(0, 0.2), -1.0, -0.8)).normalized() * rng.uniform(0.004, 0.007)
+        side = Vector((0.0005, 0, 0))
+        part.faces.append(tuple(part.add(p, (1, 0.5, EYES, 0), ONLY_HEAD) for p in (root - side, root + side, root + way)))
+    return part
+
+
 # --- Hair and beard ---
 
 def make_wild_hair(woman):
@@ -429,8 +458,9 @@ def dress_polyphemus(human, armature):
     eye = OneEye(woman)
     eye.cut()
     body = make_body(woman, joints, HEM, WAIST, lambda p: 0.0)
-    eye.add_skin(body, max(p.z for p in body.vertices))
-    parts = [body, make_eye(woman, eye), make_wild_hair(woman), make_long_beard(woman), make_fleece(woman, center_y)]
+    top = max(p.z for p in body.vertices)
+    eye.add_skin(body, top)
+    parts = [body, make_eye(woman, eye), close_eye(eye, top), make_wild_hair(woman), make_long_beard(woman), make_fleece(woman, center_y)]
     finished = [part.finish(human, armature) for part in parts]
     smooth_seam(finished[0], eye)
     cloth, belt = make_skirt(woman.trunk_tree, center_y, human, armature, WAIST, HEM)

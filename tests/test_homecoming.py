@@ -1,3 +1,4 @@
+import random
 import unittest
 from dataclasses import replace
 from unittest.mock import patch
@@ -5,7 +6,7 @@ from unittest.mock import patch
 from client.core.state import GameState
 from server.homecoming import DUSK_LASTS, LONGEST_TALK, LOOKS_AROUND_FOR, PLACES, REFUGES, SHORTEST_TALK, Homecoming
 from server.messages import InitEvent
-from server.polyphemus import ROCKS_AT_FIRST, SPARES_SHEEP_FOR, STRIKES_AT_MOST_FROM, TIGHT, WAITS_AT, Polyphemus
+from server.polyphemus import FIRE, ROCKS_AT_FIRST, SPARES_SHEEP_FOR, STRIKES_AT_MOST_FROM, TIGHT, WAITS_AT, Polyphemus
 from server.world import World
 from shared.cave import CAVE_BLOCKED, CAVE_SPAWN, ROCK_PILES, from_wall
 from shared.homecoming import (
@@ -13,11 +14,13 @@ from shared.homecoming import (
 )
 from shared.levels import POLYPHEMUS_XP
 from shared.places import CAVE
-from shared.polyphemus import GIANT_BLOWS, GIANT_HP_FOR_EACH_HELPER, POUND, SWEEP, THROW, THROWS_BELOW, middle_of_pillar, pillar_on_way
+from shared.polyphemus import (
+    BLIND_BELOW, GIANT_BLOWS, GIANT_HP_FOR_EACH_HELPER, POUND, RUBS_EYE, SWEEP, THROW, THROWS_BELOW, middle_of_pillar, pillar_on_way,
+)
 from shared.profile import Profile
 from shared.quests import Quest
 from shared.units import STATS, distance
-from shared.world import tiles_of
+from shared.world import neighbor, tiles_of
 from tests.test_cave import reachable
 
 INSIDE = Quest("returned", place="cave", lycaon="told", icarus="seen", has_seen_cave=True)
@@ -336,6 +339,7 @@ class FightTest(FightTestCase):
 
     def test_a_blow_beats_him_but_he_lives(self) -> None:
         giant, player = self.begin()
+        self.homecoming.fighter.furious_since = 0.0  # already
         self.world.set_hp(giant, 5)
         giant.lost_to = {player.id: giant.stats.max_hp - 5}
         giant.position, player.position = (22, 23), (20, 23)
@@ -526,6 +530,201 @@ class RocksTest(FightTestCase):
             self.assertIn((int(pile_x), int(pile_y)), CAVE_BLOCKED)
             self.assertGreater(from_wall(pile_x, pile_y), 0)
             self.assertLess(distance((x + 0.5, y + 0.5), (pile_x, pile_y)), 3)
+
+
+class SmokeTest(FightTestCase):
+    """The third part of the fight: he only listens."""
+
+    def begin(self, *names: str):
+        """The fight, until he has rubbed his eye and begins to listen. The first player stands far from him."""
+        giant, *players = super().begin(*names)
+        for player in players:
+            player.stats = replace(player.stats, max_hp=100000)
+            player.hp = 100000
+        players[0].position = (12, 20)
+        self.world.set_hp(giant, round(giant.stats.max_hp * BLIND_BELOW) - 20)
+        while not self.homecoming.fighter.is_blind:
+            self.run_time(0.05)
+        self.run_time(RUBS_EYE)
+        return giant, *players
+
+    def walk(self, player, seconds: float) -> None:
+        """Back and forth, a step every quarter of a second."""
+        for _ in range(round(seconds / 0.25)):
+            any(self.world.move(player, direction) for direction in random.sample(["up", "down", "left", "right"], 4))
+            self.run_time(0.25)
+
+    def test_he_strikes_the_fire_and_sees_nothing(self) -> None:
+        giant, _ = FightTestCase.begin(self)
+        slots = self.swings()
+        self.run_time(8)
+        self.assertFalse(self.homecoming.fighter.is_blind)
+        self.assertIsNone(self.states[0].smoke_lasts)
+        self.world.set_hp(giant, round(giant.stats.max_hp * BLIND_BELOW) - 20)
+        slots.clear()
+        while not self.homecoming.fighter.is_blind:
+            self.run_time(0.05)
+        self.assertEqual(slots[-1], POUND)
+        self.assertLess(distance(giant.position, FIRE), 3)
+        self.assertIsNotNone(self.states[0].smoke_lasts)
+
+    def test_the_fire_is_struck_also_after_the_rocks(self) -> None:
+        giant, player = FightTestCase.begin(self)
+        player.stats = replace(player.stats, max_hp=100000)
+        player.hp = 100000
+        self.world.set_hp(giant, round(giant.stats.max_hp * THROWS_BELOW))
+        self.run_time(30)
+        self.world.set_hp(giant, round(giant.stats.max_hp * BLIND_BELOW) - 20)
+        self.run_time(25)
+        self.assertTrue(self.homecoming.fighter.is_blind)
+
+    def test_he_feels_nothing_until_he_listens(self) -> None:
+        giant, player = FightTestCase.begin(self)
+        player.position = (12, 20)
+        self.world.set_hp(giant, round(giant.stats.max_hp * BLIND_BELOW) - 20)
+        self.run_time(0.05)
+        health = giant.hp
+        while not self.homecoming.fighter.is_blind:
+            self.world._wound(giant, player, 60, self.now)
+            self.run_time(0.05)
+        self.world._wound(giant, player, 60, self.now)
+        self.assertEqual(giant.hp, health)
+        self.assertEqual(self.homecoming.stage, "fight")
+        self.run_time(RUBS_EYE + 0.1)
+        self.world._wound(giant, player, 60, self.now)
+        self.assertEqual(giant.hp, health - 60)
+
+    def test_a_sheep_that_goes_away_keeps_its_goal(self) -> None:
+        giant, player = self.begin()
+        walker = self.homecoming.sheep[0]
+        self.homecoming._send_away(walker.unit.id)
+        goal = walker.goal
+        self.assertNotEqual(goal, walker.unit.position)
+        self.run_time(1)
+        self.assertFalse(walker.has_come)
+        self.homecoming._send_away(walker.unit.id)
+        self.assertEqual(walker.goal, goal)
+
+    def test_nobody_can_keep_him_from_the_fire(self) -> None:
+        giant, player = FightTestCase.begin(self)
+        player.stats = replace(player.stats, max_hp=100000)
+        player.hp = 100000
+        self.run_time(0.1)
+        giant.position = (28, 21)
+        self.world.set_hp(giant, round(giant.stats.max_hp * BLIND_BELOW) - 20)
+
+        def stand_in_his_way():
+            near = [tile for tile in CAVE_FREE if 2 <= distance(tile, giant.position) < 2.5]
+            player.position = min(near, key=lambda tile: distance(tile, FIRE))
+
+        self.run_time(25, stand_in_his_way)
+        self.assertTrue(self.homecoming.fighter.is_blind)
+
+    def test_he_passes_by_who_stands_still(self) -> None:
+        for place in ((12, 20), (17, 22), (24, 21)):
+            with self.subTest(place=place):
+                self.setUp()
+                giant, player = self.begin()
+                player.position = place
+                self.run_time(0.1)
+                self.homecoming.fighter.sound = None
+                slots, places = self.swings(), set()
+                self.run_time(60, lambda: places.add(giant.position))
+                self.assertEqual(slots, [])
+                self.assertGreater(len(places), 10)
+                self.assertEqual(player.hp, 100000)
+
+    def test_he_comes_near_who_stands_still(self) -> None:
+        giant, player = self.begin()
+        away = []
+        self.run_time(90, lambda: away.append(distance(giant.position, player.position)))
+        self.assertLess(min(away), 4.1)
+
+    def test_he_strikes_who_walks(self) -> None:
+        giant, player = self.begin()
+        slots = self.swings()
+        self.walk(player, 60)
+        self.assertGreater(len(slots), 0)
+
+    def test_he_hears_nothing_while_his_club_makes_noise(self) -> None:
+        giant, player = self.begin()
+        fighter = self.homecoming.fighter
+        self.walk(player, 0.25)
+        slots = self.swings()
+        while not slots:
+            self.walk(player, 0.25)
+        health = player.hp
+        while self.now < fighter.deaf_until - 0.3 and distance(player.position, giant.position) < 7:
+            self.walk_away(player, giant)
+        self.assertIsNone(fighter.sound)
+        slots.clear()
+        self.run_time(20)
+        self.assertEqual(slots, [])
+        self.assertLessEqual(health - player.hp, 60)
+
+    def walk_away(self, player, giant) -> None:
+        """One step."""
+        blocked = self.world._blocked_for(player)
+        ways = [way for way in ("up", "down", "left", "right") if neighbor(player.position, way, blocked)]
+        self.world.move(player, max(ways, key=lambda way: distance(neighbor(player.position, way, blocked), giant.position)))
+        self.run_time(0.25)
+
+    def test_he_strikes_back_where_he_was_hit_from(self) -> None:
+        giant, player = self.begin()
+        while distance(giant.position, player.position) > STRIKES_AT_MOST_FROM:
+            self.run_time(0.05)
+        slots = self.swings()
+        self.world._wound(giant, player, 1, self.now)
+        self.run_time(5)
+        self.assertTrue(slots)
+        self.assertLess(player.hp, 100000)
+
+    def test_only_the_loud_one_is_struck(self) -> None:
+        giant, quiet, loud = self.begin("Ona", "Jonas")
+        quiet.position, loud.position = (12, 20), (27, 21)
+        self.run_time(0.1)
+        self.homecoming.fighter.sound = None
+        heard, visited = set(), {loud.position}
+        for _ in range(100):
+            self.walk(loud, 0.25)
+            visited.add(loud.position)
+            if self.homecoming.fighter.sound:
+                heard.add(self.homecoming.fighter.sound.tile)
+        self.assertTrue(heard)
+        self.assertLessEqual(heard, visited)
+
+    def test_newcomers_see_the_smoke_and_it_is_gone_on_a_new_evening(self) -> None:
+        giant, player = self.begin()
+        _, late = self.enter("Ona")
+        self.assertGreater(late.smoke_lasts, 100)
+        for unit in self.kinds("player"):
+            self.world.remove(unit.id)
+        self.run_time(0.1)
+        _, state = self.enter("Petras")
+        self.assertIsNone(state.smoke_lasts)
+
+    def test_sheep_are_not_struck_with_the_fire(self) -> None:
+        giant, player = FightTestCase.begin(self)
+        sheep = self.kinds("sheep")[0]
+        walker = next(walker for walker in self.homecoming.sheep if walker.unit is sheep)
+        sheep.position = walker.goal = (22, 21)
+        self.world.set_hp(giant, round(giant.stats.max_hp * BLIND_BELOW) - 20)
+        swing, struck = self.world.swing, []
+
+        def note(unit, slot, skill, way, now):
+            struck.extend(tile for sheep in self.kinds("sheep") for tile in sheep.body if skill.can_hit(unit.position, way, tile))
+            swing(unit, slot, skill, way, now)
+
+        self.world.swing = note
+        self.run_time(25)
+        self.assertTrue(self.homecoming.fighter.is_blind)
+        self.assertEqual(struck, [])
+
+    def test_he_can_be_beaten_in_the_smoke(self) -> None:
+        giant, player = self.begin()
+        self.world._wound(giant, player, 5000, self.now)
+        self.run_until("open")
+        self.assertEqual(giant.position, (15, 19))
 
 
 if __name__ == "__main__":

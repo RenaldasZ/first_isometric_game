@@ -1,3 +1,4 @@
+from dataclasses import replace
 from math import acos, atan2, cos, degrees, floor, hypot, pi, radians, sin, sqrt
 
 from panda3d.core import TransparencyAttrib
@@ -364,6 +365,17 @@ class Character(Entity):
     @property
     def _skill_look(self) -> SkillLook | None:
         return self.look.skills[self.unit.skill_slot] if self.skill else None
+
+    def stand_like(self, idle: str, walk: str) -> None:
+        """From now on it stands and walks with its weapon in another way."""
+        if (idle, walk) == (self.look.armed_idle, self.look.armed_walk):
+            return
+        for old in (self.look.armed_idle, self.look.armed_walk):
+            self.body.setControlEffect(old, 0.0)
+        self.look = replace(self.look, armed_idle=idle, armed_walk=walk)
+        self.moves = (self.moves[0], walk)
+        for animation in (idle, *self.moves):  # both walks begin together: the first one says when a foot lands
+            loop(self.body, animation)
 
     def take_landed_hits(self) -> list[Skill]:
         """The strong blow once for each of its hits that has landed since the last call."""

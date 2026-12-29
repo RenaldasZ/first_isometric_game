@@ -669,6 +669,66 @@ void main() {
 }
 """
 
+# Smoke of the fire in the cave, see smoke.py. The normal holds three numbers that are different for each cloud.
+_SMOKE_VERTEX = """#version 150
+uniform mat4 p3d_ModelViewProjectionMatrix;
+uniform float osg_FrameTime;
+uniform vec3 to_right;  // of the screen
+uniform vec3 to_up;
+in vec4 p3d_Vertex;
+in vec3 p3d_Normal;
+in vec2 p3d_MultiTexCoord0;
+out vec2 corner;
+out vec2 own;
+out float thick;
+out float lit;  // by the fire
+
+void main() {
+    vec3 n = p3d_Normal;
+    float age = fract(osg_FrameTime * 0.065 + n.x);
+    float up = 0.5 + 2.6 * (1.0 - exp(-4.0 * age));
+    float away = 0.25 + 8.0 * pow(age, 1.15) * (0.45 + 0.75 * n.y);
+    float turn = 6.283 * n.z + 0.9 * age;
+    vec3 center = vec3(cos(turn) * away, up * (0.6 + 0.6 * n.y) * (1.0 - 0.35 * age), sin(turn) * away * 0.85);
+    float size = 0.45 + 2.2 * sqrt(age);
+    float roll = (n.y - 0.5) * osg_FrameTime * 0.25 + n.z * 6.283;
+    corner = p3d_MultiTexCoord0;
+    vec2 place = mat2(cos(roll), sin(roll), -sin(roll), cos(roll)) * p3d_Vertex.xy * size;
+    own = n.yz * 40.0;
+    thick = smoothstep(0.0, 0.10, age) * (1.0 - smoothstep(0.55, 1.0, age));
+    lit = exp(-away / 3.2);
+    gl_Position = p3d_ModelViewProjectionMatrix * vec4(center + to_right * place.x + to_up * place.y, 1.0);
+}
+"""
+_SMOKE_FRAGMENT = """#version 150
+uniform float strength;
+uniform vec3 sky_tint;
+in vec2 corner;
+in vec2 own;
+in float thick;
+in float lit;
+out vec4 fragment_color;
+
+float random_at(vec2 p) {
+    return fract(sin(dot(p, vec2(127.1, 311.7))) * 43758.5453);
+}
+
+float noise(vec2 p) {
+    vec2 i = floor(p), f = fract(p);
+    f = f * f * (3.0 - 2.0 * f);
+    return mix(mix(random_at(i), random_at(i + vec2(1, 0)), f.x), mix(random_at(i + vec2(0, 1)), random_at(i + vec2(1, 1)), f.x), f.y);
+}
+
+void main() {
+    float away = length(corner);
+    if (away > 1.0) discard;
+    float torn = 0.6 * noise(corner * 2.0 + own) + 0.4 * noise(corner * 5.5 + own);
+    float alpha = smoothstep(1.0, 0.1, away) * smoothstep(0.22, 0.75, torn) * thick * strength * 0.46;
+    vec3 color = vec3(0.60, 0.58, 0.56) * sky_tint + vec3(0.50, 0.25, 0.11) * lit;
+    fragment_color = vec4(color, alpha);
+}
+"""
+
 # Fireflies, see fireflies.py. A vertex is a corner of the light, its normal is where the firefly lives.
 _FIREFLY_VERTEX = """#version 150
 uniform mat4 p3d_ModelViewProjectionMatrix;
@@ -814,6 +874,7 @@ light_shaft_shader = Shader.make(Shader.SL_GLSL, vertex=_FIRE_VERTEX, fragment=_
 fire_shader = Shader.make(Shader.SL_GLSL, vertex=_FIRE_VERTEX, fragment=_FIRE_FRAGMENT)
 firefly_shader = Shader.make(Shader.SL_GLSL, vertex=_FIREFLY_VERTEX, fragment=_FIREFLY_FRAGMENT)
 bee_shader = Shader.make(Shader.SL_GLSL, vertex=_BEE_VERTEX, fragment=_BEE_FRAGMENT)
+smoke_shader = Shader.make(Shader.SL_GLSL, vertex=_SMOKE_VERTEX, fragment=_SMOKE_FRAGMENT)
 burst_shader = Shader.make(Shader.SL_GLSL, vertex=_BURST_VERTEX, fragment=_BURST_FRAGMENT)
 rain_shader = Shader.make(Shader.SL_GLSL, vertex=_FIRE_VERTEX, fragment=_RAIN_FRAGMENT)
 

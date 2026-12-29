@@ -289,6 +289,7 @@ class CaveEvent(BaseModel):
     stage: Stage
     seconds: float
     broken_pillars: list[int] = []
+    is_smoky: bool = False  # Polyphemus has struck the fire and sees nothing
 
 
 class InitEvent(BaseModel):
@@ -365,6 +366,12 @@ class PillarEvent(BaseModel):
 
     type: Literal["pillar"] = "pillar"
     pillar: int
+
+
+class SmokeEvent(BaseModel):
+    """Polyphemus has struck the fire. From now on he sees nothing."""
+
+    type: Literal["smoke"] = "smoke"
 
 
 class SlamEvent(BaseModel):
