@@ -117,7 +117,7 @@ class Character(Entity):
         self.body.setShaderInput("flash", 0.0)
         self.body.setShaderInput("walking", 0.0)
         self.body.setShaderInput("trim_shine", self.look.trim_shine)
-        self.body.setShaderInput("rough_skin", float(self.look.has_one_eye))
+        self.body.setShaderInput("rough_skin", float(self.look.has_rough_skin))
 
         # Several animations play at once; the amounts say how much of each one is visible.
         speed = unit.stats.speed / self.look.scale

@@ -1,4 +1,4 @@
-"""Make the models of the heroine, Aithra, Heracles and Icarus. They are made with MPFB and walk like the hero.
+"""Make the models of the heroine, Aithra, Heracles, Icarus and Polyphemus. They are made with MPFB and walk like the hero.
 
 MPFB is a free Blender add-on, its people may be used in any game (CC0):
 https://extensions.blender.org/add-ons/mpfb/
@@ -8,6 +8,7 @@ Run from the project root (Blender 4.2 with MPFB):
     blender -b --python tools/convert_heroine.py -- Walking.fbx assets/models/aithra.glb aithra
     blender -b --python tools/convert_heroine.py -- Walking.fbx assets/models/heracles.glb heracles
     blender -b --python tools/convert_heroine.py -- Walking.fbx assets/models/icarus.glb icarus
+    blender -b --python tools/convert_heroine.py -- Walking.fbx assets/models/polyphemus.glb polyphemus
 """
 import sys
 from math import radians
@@ -32,6 +33,8 @@ from heracles_outfit import dress_heracles  # noqa: E402
 from heroine_outfit import dress  # noqa: E402
 from icarus_moves import make_flight, make_sitting  # noqa: E402
 from icarus_outfit import dress_icarus  # noqa: E402
+from polyphemus_moves import make_giant_moves  # noqa: E402
+from polyphemus_outfit import dress_polyphemus  # noqa: E402
 
 HERO_HEIGHT = 1.75  # in map tiles
 FEET_CLOSER = 0.075  # MPFB makes people with their legs apart
@@ -85,11 +88,27 @@ ICARUS_DETAILS = {
     "mouth/mouth-angles-up": 0.9, "mouth/mouth-lowerlip-volume-incr": 0.25, "head/head-oval": 0.35, "head/head-age-decr": 0.35,
     "cheek/l-cheek-bones-incr": 0.3, "cheek/r-cheek-bones-incr": 0.3, "chin/chin-bones-incr": 0.2, "stomach/stomach-tone-incr": 0.4,
 }
+# A giant: a heavy belly, thick arms and neck, big hands and feet, and a head that is small for such a body.
+POLYPHEMUS_SHAPE = dict(HER_SHAPE, gender=1.0, age=0.74, muscle=0.95, weight=0.92, cupsize=0.5, firmness=0.4)
+POLYPHEMUS_DETAILS = {
+    "nose/nose-scale-horiz-incr": 0.9, "nose/nose-volume-incr": 0.7, "nose/nose-hump-incr": 0.5, "nose/nose-flaring-incr": 0.6,
+    "chin/chin-width-incr": 0.8, "chin/chin-bones-incr": 0.8, "chin/chin-prominent-incr": 0.4, "head/head-square": 0.7, "head/head-age-incr": 0.6,
+    "cheek/l-cheek-bones-incr": 0.7, "cheek/r-cheek-bones-incr": 0.7, "mouth/mouth-scale-horiz-incr": 0.6, "mouth/mouth-angles-down": 0.4,
+    "ears/l-ear-scale-incr": 0.6, "ears/r-ear-scale-incr": 0.6, "neck/neck-scale-horiz-incr": 1.0, "neck/neck-scale-depth-incr": 1.0,
+    "neck/neck-scale-vert-decr": 0.5, "torso/torso-muscle-pectoral-incr": 0.8, "torso/torso-muscle-dorsi-incr": 1.0,
+    "torso/torso-scale-depth-incr": 0.8, "torso/torso-scale-horiz-incr": 0.5, "torso/measure-shoulder-dist-incr": 0.9, "stomach/stomach-pregnant-incr": 0.40,
+    "arms/l-upperarm-muscle-incr": 1.0, "arms/r-upperarm-muscle-incr": 1.0, "arms/l-lowerarm-muscle-incr": 1.0, "arms/r-lowerarm-muscle-incr": 1.0,
+    "arms/l-upperarm-shoulder-muscle-incr": 1.0, "arms/r-upperarm-shoulder-muscle-incr": 1.0,
+    "hands/l-hand-scale-incr": 1.0, "hands/r-hand-scale-incr": 1.0, "hands/l-hand-fingers-diameter-incr": 0.8, "hands/r-hand-fingers-diameter-incr": 0.8,
+    "feet/l-foot-scale-incr": 0.8, "feet/r-foot-scale-incr": 0.8, "head/head-scale-vert-decr": 0.4, "head/head-scale-horiz-decr": 0.3,
+    "legs/l-lowerleg-muscle-incr": 0.8, "legs/r-lowerleg-muscle-incr": 0.8, "legs/l-upperleg-muscle-incr": 0.8, "legs/r-upperleg-muscle-incr": 0.8, "legs/measure-calf-circ-incr": 0.5, "feet/measure-ankle-circ-incr": 0.5,
+}
 PEOPLE = {  # shape, details, clothes, height in map tiles, and how high MPFB makes this shape
     "heroine": (HER_SHAPE, HER_DETAILS, dress, 1.65, 1.61),
     "aithra": (AITHRA_SHAPE, AITHRA_DETAILS, dress_aithra, 1.65, 1.61),
     "heracles": (HERACLES_SHAPE, HERACLES_DETAILS, dress_heracles, 1.75, 1.736),
     "icarus": (ICARUS_SHAPE, ICARUS_DETAILS, dress_icarus, 1.72, 1.66),
+    "polyphemus": (POLYPHEMUS_SHAPE, POLYPHEMUS_DETAILS, dress_polyphemus, 1.75, 1.736),
 }
 shape, details, put_on_clothes, HEIGHT, made_height = PEOPLE[who]
 human = HumanService.create_human(macro_detail_dict=shape, scale=0.1 * HEIGHT / made_height)
@@ -246,6 +265,8 @@ if who == "heracles":
     moves |= make_club_moves(poser)
 if who == "icarus":
     moves |= make_sitting(poser) | make_flight(poser)
+if who == "polyphemus":
+    moves |= make_giant_moves(poser)
 if who != "heroine":  # only players fight
     moves = {name: move for name, move in moves.items() if name not in hero_skills.NAMES}
 for item in parts:

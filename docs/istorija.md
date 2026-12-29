@@ -27,6 +27,7 @@ Kai salą randa ciklopas, slėptis nebėra kur. Tu imi šakes ir išeini Tesėjo
 | **Heraklis** | Mokytojas. Tesėjas nuo vaikystės žavėjosi jo žygiais | [mitas], kad moko – [mūsų] |
 | **Likaonas** | Karalius, kurį Dzeusas pavertė vilku. Miško gaujos vadas | [mitas], kad gyvena šiame miške – [mūsų] |
 | **Ikaras** | Smalsus draugas. Jo tėvas Dedalas pastatė labirintą | [mitas], kad draugas – [mūsų] |
+| **Polifemas** | Ciklopas, gano milžiniškas avis. Tavo brolis | [mitas], kad kovoja su tavimi – [mūsų] |
 | **Arėjas** | Karo dievas, pagrindinis priešas | [mitas], kad kursto pabaisas – [mūsų] |
 
 ## Kas nutiko prieš žaidimą
@@ -229,7 +230,7 @@ Rytą pabundi ant tolimo miško kranto. Prie jo stovi valtis: ja galima grįžti
 
 ## 2 skyrius. Miškas
 
-*Jau žaidime: miškas, Heraklis, jo pamoka, vilkai ir Likaonas.*
+*Jau žaidime: miškas, Heraklis, jo pamoka, vilkai, Likaonas ir Ikaras.*
 
 **1. Nepažįstamasis.** Takas nuo kranto veda per tiltą į laukymę. Ten stovi didelis vyras su vėzdu.
 Kas jis, žaidėjas atspėja iš Nemėjos liūto kailio. **[mitas]**
@@ -402,11 +403,85 @@ Traška šakos, krinta lapai, o po medžiu sėdi plunksnomis aplipęs vaikinas.
 *Mite sparnus padaro Dedalas, ir abu išskrenda kartu. Čia Ikaras miške vienas ir kuria juos pats,
 kad išvaduotų tėvą.* **[mūsų]**
 
-**5. Bosas: Polifemas. [dar nėra]** Ciklopų vyriausiasis. Mituose jis yra Poseidono ir nimfos Tosos sūnus. **[mitas]**
+**5. Polifemas.** *[dar nėra]* Stipriausias iš ciklopų. Mituose jis yra Poseidono ir nimfos Tosos sūnus,
+gyvena oloje ir gano avis. **[mitas]**
 
-**Posūkis:** Polifemas pasako, kad jų tėvas tas pats. Kovojai su savo broliu. **[mūsų]**
+Takas baigiasi pieva po uola. Joje ganosi avys, kiekviena kaip jautis. Olos anga atvira, šalia stovi didžiulis akmuo.
+Viduje rusena laužas, sustatyti kibirai pieno ir sūriai. **[mitas]**
 
+*Žaidėjui įėjus, sutemsta. Avys sueina vidun, paskui jas kažkas didelis, ir akmuo užrita angą.*
+
+> **Balsas:** Devyniolika, dvidešimt... *(pauosto)* Dvidešimt viena.
+>
+> **Tu:** Aš ne avis.
+>
+> **Balsas:** Matau. Avys nevaikšto su ginklu.
+>
+> **Tu:** Tai tu išvarei vilkus.
+>
+> **Balsas:** Jie ėdė mano avis. O tu ko atėjai?
+>
+> **Tu:** Pažiūrėti, kas vaikšto naktimis.
+>
+> **Polifemas:** Polifemas. Pažiūrėjai. *(paima kuoką)*
+
+*Kova vyksta uždaroje oloje, pabėgti nėra kur:*
+
+| Dalis | Ką daro Polifemas | Ką daro žaidėjas |
+|---|---|---|
+| **1. Kuoka** | Lėtai ir plačiai daužo kuoka | Traukiasi iš raudono rato, kaip nuo salos ciklopo |
+| **2. Akmenys** | Atsitraukia ir mėto uolas. Mite jis taip mėtė į Odisėjo laivą **[mitas]** | Slepiasi už olos stulpų. Pataikius stulpas subyra |
+| **3. Dūmai** | Supykęs trenkia į laužą, ir dūmai graužia jo vienintelę akį. Jis nemato, tik klauso | Stovi, ir jis praeina pro šalį. Bėga, ir jis smogia ten, kur girdi žingsnius |
+
+*Avių jis netrenkia, todėl šalia avies saugiau. Žaidėjas tai turi pastebėti pats.* **[mūsų]**
+
+Nugalėtas jis atsisėda prie sienos ir numeta kuoką.
+
+> **Polifemas:** *(pauosto)* Jūra. Tu kvepi jūra.
+>
+> **Tu:** Mane atnešė banga.
+>
+> **Polifemas:** O mane banga paliko. Čia, ant akmenų.
+>
+> **Tu:** Kas tavo tėvas?
+>
+> **Polifemas:** Tas pats, kuris siunčia bangas. Poseidonas.
+>
+> **Tu:** *(nuleidžia ginklą)* Vadinasi, ir mano.
+>
 > **Polifemas:** Jus jis paslėpė. O manęs – ne.
+>
+> **Tu:** Gal manė, kad tau slėptis nereikia.
+>
+> **Polifemas:** Buvau mažas. Kaip avis.
+>
+> **Polifemas:** Buvo atėjęs vienas, su ietimi. Klausė, kur jūros vaikai.
+>
+> **Tu:** Ką pasakei?
+>
+> **Polifemas:** Kad nežinau. Tada ir nežinojau.
+
+*Taip žaidėjas pirmą kartą išgirsta Poseidono vardą. Ieties ženklą jis jau matė ant šerno antkaklio,
+bet Arėjo vardas dar neištariamas.* **[mūsų]**
+
+*Polifemas nustumia akmenį. Lauke rytas. Jis lieka gyvas, nes mite jo dar laukia Odisėjas.* **[mitas]**
+
+> **Polifemas:** Eik. Ir uždaryk vartelius. Avys išbėgios.
+
+**6. Į Kretą.** *[dar nėra]* Polifemas duoda avies kailį burei: pirmą kartą padeda brolis, o ne tėvas. **[mūsų]**
+Prie kranto stovi valtis, o Ikaras nori išvaduoti savo tėvą.
+
+> **Ikaras:** Tai kas ten ganė avis?
+>
+> **Tu:** Mano brolis.
+>
+> **Ikaras:** *(ilgai žiūri į olą)* Didelė jūsų šeima.
+>
+> **Tu:** Plauki su manimi į Kretą?
+>
+> **Ikaras:** Plaukti? *(pažiūri į sparnus)* Na gerai. Šįkart.
+
+*Ekranas užtemsta: „Antro skyriaus pabaiga“.*
 
 ## 3 skyrius. Labirintas
 
@@ -454,4 +529,3 @@ Sprendimas: Poseidono **sūkuriai** nuneša ne tik į kitą vietą, bet ir į ki
 4. Kas yra 9 skyriuje?
 5. Kas nutinka nugalėtam Likaonui: jis miršta, pabėga ar vėl tampa žmogumi?
 6. Ar Ikaras, kaip ir mite, vieną dieną pakils per aukštai?
-7. Kaip po Polifemo žaidėjas patenka į Kretą: valtimi, su Ikaru ar jį vėl nuneša banga?

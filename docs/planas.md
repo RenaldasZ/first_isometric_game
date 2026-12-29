@@ -99,7 +99,8 @@ Po kiekvieno žingsnio žaidimas veikia, ir jį galima išbandyti.
       Ikaras iškrenta iš medžio, sėdi po juo ir pasakoja apie tėvą. Penkios plunksnos prie upelio ir vaškas
       iš drevės su bitėmis irgi jau yra. Vaškui sulipus jis skrenda, krinta į krūmą
       ir papasakoja apie olą tako gale.
-- [ ] **6. Polifemas.**
+- [ ] **6. Polifemas.** Tekstas parašytas (`docs/istorija.md`). Toliau: išvaizda, ola su avimis, kova iš trijų dalių,
+      pokalbis ir išplaukimas į Kretą su Ikaru.
 
 ## Ką dar reikia sutarti
 

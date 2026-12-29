@@ -220,6 +220,7 @@ assets/models/heroine.glb   # model of the women, made by tools/convert_heroine.
 assets/models/aithra.glb    # model of Aithra, made by the same script
 assets/models/heracles.glb  # and of Heracles
 assets/models/icarus.glb    # and of Icarus with his wings
+assets/models/polyphemus.glb # model of Polyphemus, made by tools/convert_heroine.py; not in the game yet
 assets/textures/            # surfaces, made by tools/make_textures.py
 assets/sounds/              # made by tools/make_sounds.py, mostly from recordings of bigsoundbank.com (CC0)
 assets/fonts/               # Alegreya for reading, Cinzel for names and titles (free, OFL license)
@@ -238,6 +239,8 @@ tools/heracles_outfit.py    # his muscles, beard and the skin of the lion
 tools/heracles_moves.py     # how he stands with his club
 tools/icarus_outfit.py      # curls, a tunic over one shoulder and unfinished wings
 tools/icarus_moves.py       # how he sits under a tree, flies and falls
+tools/polyphemus_outfit.py  # Polyphemus: his one eye, hair, beard and sheepskin
+tools/polyphemus_moves.py   # how he stands with his club
 tools/hero_skills.py        # the six strong blows
 tools/hero_moves.py         # standing, running, working and fighting, the same for both
 tools/convert_boar.py       # makes the boar from "Bristled Wild Boar" by iRahulRajput (Sketchfab, CC BY 4.0)
