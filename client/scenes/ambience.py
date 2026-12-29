@@ -6,6 +6,7 @@ from ursina import Vec3, time
 
 from client.world.shapes import to_3d
 from client.world.sounds import sounds
+from shared.cave import CENTER, EMBERS, HALF_LENGTH, OPENING_Y
 from shared.forest import SHORE, WOLF_DEN, distance_to_stream
 from shared.units import distance
 from shared.world import FIRE_TILE, GRID_HEIGHT, GRID_WIDTH
@@ -16,6 +17,8 @@ STREAM_HEARD = 11.0  # tiles
 BIRDS_BY_THE_SEA = 0.35  # how loud they are on the shore; 1 = among the trees
 FOREST_LOOPS, ISLAND_LOOPS = ("forest_birds", "stream", "bees"), ("fire", "storm", "night")
 FIRE_HEARD = 9.0  # tiles
+EMBERS_LOUD = 0.6  # 1 = as loud as the campfire on the island
+BIRDS_IN_CAVE, BIRDS_HEARD = 0.35, 9.0  # how loud they are right by the opening, and from how far they are heard, in tiles
 SQUARE_ROOT_OF_2 = sqrt(2)  # x + y grows so many times faster than the distance from a slanting shore
 GULLS_PAUSE = (14.0, 40.0)  # seconds
 OWL_PAUSE = (9.0, 26.0)
@@ -45,6 +48,16 @@ class Ambience:
         sounds.keep_playing("stream", max(1 - distance_to_stream(place.x, -place.z) / STREAM_HEARD, 0) ** 2)
         for name in ISLAND_LOOPS:
             sounds.keep_playing(name, 0)
+
+    def refresh_cave(self, place: Vec3) -> None:
+        """It is quiet there: only the fire crackles, and birds are heard through the opening."""
+        for name in (*FOREST_LOOPS, *ISLAND_LOOPS, "waves"):
+            if name not in ("fire", "forest_birds"):
+                sounds.keep_playing(name, 0)
+        here = place.x, -place.z
+        fire, opening = (EMBERS[0] + EMBERS[2] / 2, EMBERS[1] + EMBERS[3] / 2), (CENTER[0] - HALF_LENGTH, OPENING_Y)
+        sounds.keep_playing("fire", EMBERS_LOUD * max(1 - distance(here, fire) / FIRE_HEARD, 0) ** 1.5)
+        sounds.keep_playing("forest_birds", BIRDS_IN_CAVE * max(1 - distance(here, opening) / BIRDS_HEARD, 0) ** 1.5)
 
     def refresh_island(self, place: Vec3, storm: float, night: float, hush: float, burning: float) -> None:
         """place: what the camera looks at. storm: its strength, night: how dark it is, hush: before the big wave,

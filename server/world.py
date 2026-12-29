@@ -12,7 +12,7 @@ from server.messages import (
 )
 from shared.forest import FEATHERS, POST_TILE
 from shared.levels import FEATHER_XP, PILE_XP, VEGETABLE_XP, WAX_XP, level_of, xp_for_fight
-from shared.places import ISLAND, Place, other_side
+from shared.places import ISLAND, Door, Place, other_side
 from shared.profile import Profile
 from shared.quests import (
     WAX_SETS_IN, FOOD_HEALING, HEAVE_TIME, LIFT_TIME, PICK_TIME, STROKE_TIME, Quest, blow_time, can_reach_pile, can_reach_shell,
@@ -60,6 +60,7 @@ class Unit:
     quest: Quest = Quest()  # only matters for players
     xp: int = 0  # the same
     appears_at: Tile | None = None  # if it is not home
+    comes_through: Door | None = None  # the player has just come into this place on foot
     extra_hp: int = 0
     stats: Stats = field(init=False)
     id: str = field(default_factory=lambda: str(uuid.uuid4()))
@@ -151,13 +152,16 @@ class World:
         return unit
 
     def add_player(
-        self, profile: Profile, unit_id: str | None = None, quest: Quest = Quest(), xp: int = 0
+        self, profile: Profile, unit_id: str | None = None, quest: Quest = Quest(), xp: int = 0,
+        door: Door | None = None,
     ) -> Unit:
+        """door: the one through which the player comes in; None = they appear where everybody does."""
         unit = Unit(
             "player", home=self.place.spawn, respawn_time=PLAYER_RESPAWN, profile=profile, quest=quest, xp=xp
         )
         if unit_id:
             unit.id = unit_id
+        unit.comes_through = door
         return self.add(unit)
 
     def remove(self, unit_id: str) -> None:
@@ -390,10 +394,16 @@ class World:
         return self._change_place(unit, unit.quest.after_the_wave())
 
     def sail(self, unit: Unit) -> bool:
-        """Take the boat to the other place."""
+        """Take the boat over the sea."""
         if not unit.is_alive or not self.place.is_by_boat(unit.position):
             return False
         return self._change_place(unit, unit.quest.after_sailing(other_side(self.place.name)))
+
+    def pass_door(self, unit: Unit) -> bool:
+        """Go into the cave, or out of it."""
+        if not unit.is_alive or not self.place.is_by_door(unit.position):
+            return False
+        return self._change_place(unit, unit.quest.after_door(self.place.door.leads_to))
 
     def _change_place(self, unit: Unit, quest: Quest) -> bool:
         """Leave this one. server/game.py then adds the player to the world of the new place."""
@@ -510,7 +520,18 @@ class World:
         if unit.kind == "player":
             unit.home = self._free_spawn_tile(unit)
         unit.reset()
+        if unit.comes_through:
+            unit.position, unit.direction = self._free_tile_near(unit.comes_through.tile, unit), unit.comes_through.way_in
+            unit.comes_through = None  # after a defeat they appear where everybody does
         self.events.append(SpawnEvent(id=unit.id, **unit.info().model_dump()))
+
+    def _free_tile_near(self, middle: Tile, newcomer: Unit) -> Tile:
+        """This one, or the closest where nobody stands."""
+        taken = {unit.position for unit in self.units.values() if unit is not newcomer}
+        x, y = middle
+        near = [(x + dx, y + dy) for dx in range(-2, 3) for dy in range(-2, 3)]
+        free = [tile for tile in near if self.place.is_free(tile) and tile not in taken]
+        return min(free, key=lambda tile: distance(tile, middle), default=middle)
 
     def _free_spawn_tile(self, newcomer: Unit) -> Tile:
         """The closest place to the spawn where nobody stands yet."""

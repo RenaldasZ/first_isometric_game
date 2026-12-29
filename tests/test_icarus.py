@@ -62,7 +62,7 @@ class IcarusTest(unittest.TestCase):
         self.assertEqual(task_text(replace(FEATHERED, icarus="waxed", has_wax=True), 5, False, False), "Palauk, kol sulips Ikaro sparnai")
         self.assertEqual(task_text(replace(FEATHERED, icarus="ready", has_wax=True), 5, False, False), "Grįžk pas Ikarą")
         self.assertEqual(task_text(replace(FEATHERED, icarus="flown", has_wax=True), 5, False, False), "Pasitik Ikarą")
-        self.assertEqual(task_text(replace(FEATHERED, icarus="seen", has_wax=True), 5, False, False), "")
+        self.assertEqual(task_text(replace(FEATHERED, icarus="seen", has_wax=True), 5, False, False), "Apžiūrėk olą tako gale")
 
     def test_he_flies_when_the_wax_has_set(self) -> None:
         self.player.quest = replace(FEATHERED, has_wax=True)

@@ -22,6 +22,7 @@ WINDOW_SIZE = (1600, 900)
 ZOOM_START, ZOOM_MIN, ZOOM_MAX = 7, 3, 30  # map tiles visible from top to bottom
 
 FOREST_ZOOM_MAX = 16  # farther away nothing but the tops of the trees would be seen
+CAVE_ZOOM_MAX = 15
 
 GOLD_COLOR = "#e3a53a"
 LOCAL_PLAYER_COLOR = "#e0b040"

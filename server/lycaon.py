@@ -15,7 +15,7 @@ from shared.levels import LYCAON_XP
 from shared.units import CHARGING, LYCAON_HP_FOR_EACH_HELPER, SLAM_DELAY, distance, in_reach
 from shared.world import Tile
 
-COMES_FROM: tuple[Tile, ...] = ((22, 39), (39, 16), (38, 39))  # edges of the forest; the first one where nobody sees him
+COMES_FROM: tuple[Tile, ...] = ((22, 39), (39, 16), (38, 39))  # far from the den; the first one where nobody sees him
 COMES_AFTER = 4.0  # seconds of silence after the last wolf has fallen
 HOWL_TIME = 6.5  # seconds he stands and howls before he comes
 GUARDS = 13.0  # tiles from the den; whoever goes farther away is safe

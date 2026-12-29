@@ -217,6 +217,7 @@ class GameState:
             info.get("wolf_hunt", "none"), info.get("wolves_beaten", 0),
             info.get("lycaon", "none"), info.get("icarus", "none"),
             tuple(info.get("feathers", (False,) * len(FEATHERS))), info.get("has_wax", False),
+            info.get("has_seen_cave", False),
         )
 
     @staticmethod

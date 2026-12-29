@@ -56,6 +56,24 @@ def leaf_entity(parent: Entity, mesh: MeshBuilder) -> Entity:
     return leaves
 
 
+def add_flower(mesh: MeshBuilder, rng: random.Random, top: Vec3, petal: RgbColor) -> None:
+    up, green, sway = Vec3(0, 1, 0), (0.35, 0.45, 0.18), 0.5
+    root, side = Vec3(top.x, 0, top.z), Vec3(0.005, 0, 0.005)
+    mesh.add(
+        [root - side, root + side, top], [up] * 3,
+        [color.rgba(*green, 0)] * 2 + [color.rgba(*green, sway)], [0, 1, 2],
+    )
+    size, turn = rng.uniform(0.030, 0.048), rng.uniform(0, 2 * pi)
+    points, triangles = [top], []
+    for i in range(10):  # tips and gaps of five petals
+        angle = turn + pi * i / 5
+        reach = size if i % 2 else size * 0.55
+        points.append(top + Vec3(cos(angle) * reach, 0.008, sin(angle) * reach))
+        triangles += [0, i + 1, (i + 1) % 10 + 1]
+    middle = color.rgba(0.80, 0.55, 0.10, sway)
+    mesh.add(points, [up] * 11, [middle] + [color.rgba(*petal, sway)] * 10, triangles)
+
+
 class Plants(Entity):
     """Everything that grows on the island, except for grass and the olive tree."""
 
@@ -98,27 +116,9 @@ class Plants(Entity):
             for _ in range(rng.randint(3, 11)):
                 x, z = group_x + rng.gauss(0, 0.5), group_z + rng.gauss(0, 0.5)
                 if grassiness(x, z) > 0.7:
-                    self._add_flower(mesh, Vec3(x, rng.uniform(0.11, 0.20), z), petal)
+                    add_flower(mesh, rng, Vec3(x, rng.uniform(0.11, 0.20), z), petal)
                 planted += 1
         leaf_entity(self, mesh).hide(SUN_VIEW)  # too small for a visible shadow
-
-    def _add_flower(self, mesh: MeshBuilder, top: Vec3, petal: RgbColor) -> None:
-        rng = self.random
-        up, green, sway = Vec3(0, 1, 0), (0.35, 0.45, 0.18), 0.5
-        root, side = Vec3(top.x, 0, top.z), Vec3(0.005, 0, 0.005)
-        mesh.add(
-            [root - side, root + side, top], [up] * 3,
-            [color.rgba(*green, 0)] * 2 + [color.rgba(*green, sway)], [0, 1, 2],
-        )
-        size, turn = rng.uniform(0.030, 0.048), rng.uniform(0, 2 * pi)
-        points, triangles = [top], []
-        for i in range(10):  # tips and gaps of five petals
-            angle = turn + pi * i / 5
-            reach = size if i % 2 else size * 0.55
-            points.append(top + Vec3(cos(angle) * reach, 0.008, sin(angle) * reach))
-            triangles += [0, i + 1, (i + 1) % 10 + 1]
-        middle = color.rgba(0.80, 0.55, 0.10, sway)
-        mesh.add(points, [up] * 11, [middle] + [color.rgba(*petal, sway)] * 10, triangles)
 
     def _add_cypresses(self) -> None:
         """Tall dark trees behind the ruins. All are copies of one, in different sizes."""

@@ -1,5 +1,5 @@
 """The morning's work (vegetables, then the pitchfork and hay), the cyclops who comes after it, the heavy stone,
-the leader of the boars, and in the forest the lesson of Heracles, the wolves, Lycaon and the meeting with Icarus.
+the leader of the boars, and in the forest the lesson of Heracles, the wolves, Lycaon, the meeting with Icarus and the cave he saw.
 
 Every player has their own progress; the server checks and saves it.
 """
@@ -83,6 +83,7 @@ class Quest:
     icarus: IcarusTask = "none"
     feathers: tuple[bool, ...] = (False,) * len(FEATHERS)  # which ones the player has found
     has_wax: bool = False  # from the hollow tree
+    has_seen_cave: bool = False  # has been inside
 
     @property
     def has_pitchfork(self) -> bool:
@@ -278,6 +279,23 @@ class Quest:
         if self.icarus in ("ready", "flown"):
             return replace(self, icarus="flown" if self.icarus == "ready" else "seen")
         return replace(self, icarus="feathered") if self.has_all_feathers else self
+
+    # --- The cave ---
+
+    @property
+    def can_enter_cave(self) -> bool:
+        """Icarus has seen it from above. Before that, a stone closes it."""
+        return self.icarus == "seen"
+
+    @property
+    def seeks_cave(self) -> bool:
+        return self.can_enter_cave and not self.has_seen_cave
+
+    def after_door(self, leads_to: PlaceName) -> "Quest":
+        """Into the cave, or out of it: the way out is never closed."""
+        if leads_to == "cave" and not self.can_enter_cave:
+            return self
+        return replace(self, place=leads_to, has_seen_cave=self.has_seen_cave or leads_to == "cave")
 
     # --- The cyclops ---
 

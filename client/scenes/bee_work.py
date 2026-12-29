@@ -13,7 +13,7 @@ from shared.bees import SPEED, Swarm, is_saved_by_water
 from shared.forest import BEE_TREE, FOREST_BLOCKED, WAX_TILE
 from shared.quests import Quest
 from shared.units import distance
-from shared.world import GRID_HEIGHT, GRID_WIDTH, Tile
+from shared.world import GRID_HEIGHT, WIDEST, Tile
 
 NEAR = 1.6  # tiles: from here the player steps to the hollow without being told exactly where
 AT_HOME, AT_HOME_SPREAD = 0.09, 0.30  # a few bees always fly around the hollow
@@ -25,7 +25,7 @@ TREE_HEARD, SWARM_HEARD = 6.0, 14.0  # tiles
 HUM = 0.22  # how loud the tree is; 1 = the swarm around the head
 BUZZ_PAUSE = (0.7, 1.6)  # seconds between single bees that fly right past the ear
 BANKS = [
-    (x, y) for x in range(GRID_WIDTH) for y in range(GRID_HEIGHT) if (x, y) not in FOREST_BLOCKED and is_saved_by_water((x, y))
+    (x, y) for x in range(WIDEST) for y in range(GRID_HEIGHT) if (x, y) not in FOREST_BLOCKED and is_saved_by_water((x, y))
 ]
 
 

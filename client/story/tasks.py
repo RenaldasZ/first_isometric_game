@@ -23,6 +23,8 @@ def task_title(quest: Quest, is_hunted: bool) -> str:
             return "Heraklio pamoka"
         case "returned" if quest.wolf_hunt != "none" and quest.lycaon != "told":
             return "Likaono gauja"
+        case "returned" if quest.seeks_cave:
+            return "Ola"
         case "returned":
             return "2 skyrius. Miškas"
         case _:
@@ -71,10 +73,12 @@ def task_text(quest: Quest, level: int, is_attacked: bool, is_hunted: bool) -> s
             return "Papasakok Aitrai apie antkaklį"
         case "warned":
             return "Temsta. Būk arčiau laužo"
-        case "returned" if quest.icarus == "seen":
+        case "returned" if quest.has_seen_cave:
             return ""  # the next part of the story is not made yet
         case "returned" if quest.place != "forest":
             return "Plauk valtimi į mišką"
+        case "returned" if quest.seeks_cave:
+            return "Apžiūrėk olą tako gale"
         case "returned" if quest.gathers_feathers:
             return f"Surink gervių plunksnas prie upelio: {sum(quest.feathers)} / {len(quest.feathers)}"
         case "returned" if quest.seeks_wax:

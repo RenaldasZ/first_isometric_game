@@ -3,7 +3,7 @@ from math import floor, hypot
 from ursina import Entity, Text, Vec3, camera, clamp, color, held_keys, invoke, mouse, scene, time, window
 
 from client.config import (
-    ENEMY_COLOR, FOREST_ZOOM_MAX, GOLD_COLOR, LOCAL_PLAYER_COLOR, OTHER_PLAYER_COLOR, ZOOM_MAX,
+    CAVE_ZOOM_MAX, ENEMY_COLOR, FOREST_ZOOM_MAX, GOLD_COLOR, LOCAL_PLAYER_COLOR, OTHER_PLAYER_COLOR, ZOOM_MAX,
     ZOOM_MIN, ZOOM_START,
 )
 from client.core.input import MoveControls
@@ -18,6 +18,7 @@ from client.scenes.bee_work import BeeWork
 from client.scenes.collar import Collar
 from client.scenes.cyclops_attack import CyclopsAttack
 from client.scenes.cyclops_effects import CyclopsEffects
+from client.scenes.doorway import Doorway
 from client.scenes.feather_work import FeatherWork
 from client.scenes.flood import Flood
 from client.scenes.garden_work import GardenWork
@@ -47,6 +48,7 @@ from client.world.boar import Boar, BoarLeader, prepare_boars
 from client.world.boat import Boat
 from client.world.campfire import Campfire
 from client.world.castaway import WAKES_UP_IN
+from client.world.cave import OPENING_HEIGHT, OPENING_X, Cave
 from client.world.character import Character
 from client.world.cleanup import destroy_all, set_enabled, set_shown
 from client.world.effects import CameraShake
@@ -67,7 +69,8 @@ from client.world.storm import Storm
 from client.world.textures import load_textures
 from client.world.tree import OliveTree
 from client.world.wolf import Wolf
-from shared.forest import CLEARING, FEATHERS, ICARUS_TILE, PATHS, POST_TILE, WAX_TILE, WOLF_DEN
+from shared.cave import OPENING_Y
+from shared.forest import CAVE_DOOR, CAVE_X, CLEARING, FEATHERS, ICARUS_TILE, PATHS, POST_TILE, WAX_TILE, WOLF_DEN, rock_foot
 from shared.places import PLACES
 from shared.profile import MAX_CHARACTERS
 from shared.quests import HEAVE_TIME, LIFT_LEVEL, LIFT_TIME, PICK_TIME, STROKE_TIME, Quest, blow_time, gather_time, picking_place, place_of, wax_time
@@ -102,6 +105,7 @@ DRIFT_AGAIN_AFTER = 1.0  # seconds, if the server has not answered
 CLEARING_SEEN_FROM = 5.0  # tiles
 POST_SEEN_FROM = 2.3  # tiles; nearer than this the player is told the keys of the strong blows
 SKILL_WAITS = 0.5  # seconds: a key pressed a little too early is not forgotten
+OPENINGS: dict[PlaceName, Vec3] = {"forest": Vec3(CAVE_X, 0, -rock_foot(CAVE_X)), "cave": Vec3(OPENING_X, 0, -OPENING_Y)}  # of the cave, from both sides
 AIMS_FARTHER = 1.5  # tiles beyond the reach of a strong blow in which the player still turns to an enemy
 
 REFUSALS = {
@@ -162,10 +166,11 @@ class GameScene(Entity):
         self.wolves_made = 0  # and the same
         self.is_lycaon_made = False
         self.post: Post | None = None  # the same
-        self.forest_things: list[Entity] = []
+        self.cave: Cave | None = None  # the same
         self.shown_place: PlaceName = "island"
         self.has_seen_clearing = False
-        self.voyage = Voyage(on_sail=network.send_sail, prepare=self._prepare_place)
+        self.voyage = Voyage(on_leave=network.send_sail, prepare=self._prepare_place)
+        self.doorway = Doorway(on_leave=network.send_door, prepare=self._prepare_place)
         self.ambience = Ambience()
         self.effects: dict[str, CyclopsEffects] = {}
         self.attack = CyclopsAttack()
@@ -209,24 +214,28 @@ class GameScene(Entity):
         self.garden_work = GardenWork()
         self.hay = HayWork()
         self.fireflies = Fireflies()
-        self.island_things = [thing for thing in scene.children if thing not in before]
+        self.things: dict[PlaceName, list[Entity]] = {"forest": [], "cave": []}  # what belongs to each place
+        self.things["island"] = [thing for thing in scene.children if thing not in before]
 
     @property
     def is_on_island(self) -> bool:
         return self.shown_place == "island"
 
+    @property
+    def is_in_forest(self) -> bool:
+        return self.shown_place == "forest"
+
     def _show_place(self, name: PlaceName) -> None:
-        """Everything of the other place disappears, and nobody can meet what is there."""
+        """Everything of the other places disappears, and nobody can meet what is there."""
         if name == self.shown_place:
             return
         self.shown_place = name
         self._forget_plans()
         while not self._prepare_place(name):
             pass  # the player has entered the game right here, so there is nothing else to show
-        for thing in self.island_things:
-            set_shown(thing, self.is_on_island)
-        for thing in self.forest_things:
-            set_shown(thing, not self.is_on_island)
+        for place, things in self.things.items():
+            for thing in things:
+                set_shown(thing, place == name)
         self.controls.blocked = PLACES[name].blocked
         self.daylight.go_to(name)
         self.storm.stop()
@@ -238,6 +247,22 @@ class GameScene(Entity):
         if name == "island":
             return True
         before = list(scene.children)
+        is_ready = self._make_part_of_cave() if name == "cave" else self._make_part_of_forest()
+        new_things = [thing for thing in scene.children if thing not in before]
+        for thing in new_things:
+            set_shown(thing, False)
+        self.things[name] += new_things
+        return is_ready
+
+    def _make_part_of_cave(self) -> bool:
+        """Was it the last one?"""
+        if not self.cave:
+            self.cave = Cave()
+        elif not self.cave.is_grown:
+            self.cave.grow()
+        return self.cave.is_grown
+
+    def _make_part_of_forest(self) -> bool:
         if not self.forest:
             self.forest = Forest()
         elif not self.forest.is_grown:
@@ -255,10 +280,6 @@ class GameScene(Entity):
         elif not self.is_lycaon_made:
             self.is_lycaon_made = True
             Lycaon.prepare(1)
-        new_things = [thing for thing in scene.children if thing not in before]
-        for thing in new_things:
-            set_shown(thing, False)
-        self.forest_things += new_things
         return self.is_lycaon_made
 
     @property
@@ -266,17 +287,19 @@ class GameScene(Entity):
         """Who can be talked to in this place."""
         if self.is_on_island:
             return (self.aithra,)
+        if not self.is_in_forest:
+            return ()
         return (self.heracles, self.icarus) if self.state.quest.knows_third_path else (self.heracles,)
 
     @property
-    def speaker(self) -> Speaker:
+    def speaker(self) -> Speaker | None:
         """The nearest of them."""
         player = self.state.player
-        return min(self.speakers, key=lambda s: distance(s.unit.tile, player.tile)) if player else self.speakers[0]
+        return min(self.speakers, key=lambda s: distance(s.unit.tile, player.tile) if player else 0, default=None)
 
     @property
     def _zoom_max(self) -> int:
-        return ZOOM_MAX if self.is_on_island else FOREST_ZOOM_MAX
+        return {"island": ZOOM_MAX, "forest": FOREST_ZOOM_MAX, "cave": CAVE_ZOOM_MAX}[self.shown_place]
 
     # --- Before the game ---
 
@@ -423,6 +446,7 @@ class GameScene(Entity):
         self._forget_plans()
         self.skills_ready_at, self.wanted_skill = [0.0, 0.0], None
         self.voyage.stop()
+        self.doorway.stop()
         self.has_seen_clearing = False
         if self.heracles:
             self.heracles.stop_talking()
@@ -472,13 +496,13 @@ class GameScene(Entity):
     @property
     def is_talking(self) -> bool:
         return any(
-            part.is_talking for part in (self.speaker, self.attack, self.inscription, self.collar, self.flood)
+            part.is_talking for part in (*self.speakers, self.attack, self.inscription, self.collar, self.flood)
         )
 
     @property
     def is_helpless(self) -> bool:
-        """The wave carries the player, or they are not awake after it, or the boat sails."""
-        return self.flood.is_carrying or self.waking or self.voyage.is_sailing
+        """The wave carries the player, or they are not awake after it, or they are on the way to another place."""
+        return self.flood.is_carrying or self.waking or self.voyage.is_under_way or self.doorway.is_under_way
 
     def input(self, key: str) -> None:
         if self.arrival and self.arrival.is_playing:
@@ -491,7 +515,7 @@ class GameScene(Entity):
         if key == "m":
             sounds.switch()
             return
-        if self.speaker.is_talking:
+        if self.speaker and self.speaker.is_talking:
             self.speaker.window.press(key)
             return
         if self.inscription.is_talking:
@@ -524,15 +548,18 @@ class GameScene(Entity):
         elif key == "e" and player and self.voyage.is_near(player, self.state.place, self.state.quest):
             self._forget_plans()
             self.voyage.is_awaited = True
-        elif key == "e" and player and self.speaker.is_near(player):
+        elif key == "e" and player and self.doorway.is_near(player, self.state.place, self.state.quest):
+            self._forget_plans()
+            self.doorway.is_awaited = True
+        elif key == "e" and player and self.speaker and self.speaker.is_near(player):
             self._forget_plans()
             self.speaker.is_awaited = True  # until the player stops
-        elif key == "e" and player and not self.is_on_island and self.feather_work.feather_in_reach(player, self.state.quest) is not None:
+        elif key == "e" and player and self.is_in_forest and self.feather_work.feather_in_reach(player, self.state.quest) is not None:
             self._go_to_feather(self.feather_work.feather_in_reach(player, self.state.quest), player)
-        elif key == "e" and player and not self.is_on_island and self.bee_work.is_near(player, self.state.quest):
+        elif key == "e" and player and self.is_in_forest and self.bee_work.is_near(player, self.state.quest):
             self._go_to_wax(player)
         elif key == "e" and not self.is_on_island:
-            pass  # nothing else to do in the forest yet
+            pass  # nothing else to do in the forest and in the cave yet
         elif key == "e" and player and self._may_take_pitchfork() and self.pitchfork.is_near(player):
             self._forget_plans()
             self.pitchfork.is_awaited = True
@@ -552,13 +579,17 @@ class GameScene(Entity):
         elif key == "left mouse down" and player and not self.chat.is_under_mouse and self._is_over_boat():
             self._forget_plans()
             self.voyage.is_awaited = True
-            self.controls.go_to(self.voyage.middle_of_boat(self.state.place), player)
+            self.controls.go_to(self.voyage.tile_of(self.state.place), player)
+        elif key == "left mouse down" and player and not self.chat.is_under_mouse and self._is_over_opening():
+            self._forget_plans()
+            self.doorway.is_awaited = True
+            self.controls.go_to(self.doorway.tile_of(self.state.place), player)
         elif key == "left mouse down" and player and not self.chat.is_under_mouse and self._speaker_under_mouse():
             self._forget_plans()
             speaker = self._speaker_under_mouse()
             speaker.is_awaited = True
             self.controls.go_to(speaker.unit.tile, player)
-        elif key == "left mouse down" and player and not self.chat.is_under_mouse and not self.is_on_island:
+        elif key == "left mouse down" and player and not self.chat.is_under_mouse and self.is_in_forest:
             feather = self.feather_work.feather_at(self._hovered_tile(), self.state.quest)
             if feather is not None:
                 self._go_to_feather(feather, player)
@@ -567,6 +598,9 @@ class GameScene(Entity):
             else:
                 self._forget_plans()
                 self.controls.press(self._hovered_tile(), player)
+        elif key == "left mouse down" and player and not self.chat.is_under_mouse and not self.is_on_island:
+            self._forget_plans()
+            self.controls.press(self._hovered_tile(), player)
         elif key == "left mouse down" and player and not self.chat.is_under_mouse:
             pile = self.hay.pile_at(self._hovered_tile(), self.state.quest)
             vegetable = self.garden_work.vegetable_at(self._hovered_tile(), self.state.quest)
@@ -618,7 +652,7 @@ class GameScene(Entity):
     def _forget_plans(self) -> None:
         """The player decided to do something else."""
         self.controls.reset()
-        self.voyage.is_awaited = False
+        self.voyage.is_awaited = self.doorway.is_awaited = False
         self.aithra.is_awaited = False
         if self.heracles:
             self.heracles.is_awaited = False
@@ -648,10 +682,11 @@ class GameScene(Entity):
             self._control_player(player)
 
         self._match_characters_to_units()
-        self.voyage.refresh(player, self.state.place, self.state.quest)
+        for passage in (self.voyage, self.doorway):
+            passage.refresh(player, self.state.place, self.state.quest)
         if self.is_on_island:
             self._cover(self.aithra.character)
-        for speaker in (self.aithra,) if self.is_on_island else (self.heracles, self.icarus):
+        for speaker in {"island": (self.aithra,), "forest": (self.heracles, self.icarus)}.get(self.shown_place, ()):
             speaker.refresh(player, self.state.quest, self.state.is_hunted)
         self.attack.refresh(self.state, is_busy=self.is_talking)
         self.inscription.refresh(player, is_busy=self.is_talking)
@@ -669,7 +704,10 @@ class GameScene(Entity):
             character.refresh()
         if self.is_on_island:
             self._refresh_island(player)
+        elif player and not self.is_in_forest:
+            self.cave.open_up(to_3d(*player.position, height=0.9))
         elif player:
+            self.forest.door_stone.show_open(self.state.quest.can_enter_cave)
             self.feather_work.refresh(self.state.quest, self.characters.get(self.state.client_id))
             self.bee_work.refresh(self.state, camera.position + camera.forward * CAMERA_DISTANCE)
             self.forest.open_up(self.icarus.flight.seen_place or to_3d(*player.position, height=0.9))
@@ -783,9 +821,13 @@ class GameScene(Entity):
             return "Bėk prie upelio!"
         if self.voyage.is_near(player, self.state.place, quest) and not self.state.foe:
             return self.voyage.hint(self.state.place)
+        if self.doorway.is_near(player, self.state.place, quest) and not self.state.foe:
+            return self.doorway.hint(self.state.place)
         if player.is_armed and (hint := self._beast_hint(player)):
             return hint
-        if not self.is_on_island:
+        if not self.is_on_island and not self.is_in_forest:
+            return ""
+        if self.is_in_forest:
             if quest.lesson == "practice" and not quest.is_drilled and distance(player.tile, POST_TILE) <= POST_SEEN_FROM:
                 return "     ".join(f"{k.upper()}: {skill.name.lower()}" for k, skill in zip(KEYS, SKILLS[player.weapon]))
             if self.speaker.is_near(player):
@@ -845,7 +887,11 @@ class GameScene(Entity):
             return None
         if self.is_helpless:
             return None
-        if not self.is_on_island:
+        if not self.is_on_island and not self.is_in_forest:
+            return None
+        if self.is_in_forest:
+            if quest.seeks_cave:
+                return None if self.doorway.is_near(player, self.state.place, quest) else to_3d(*CAVE_DOOR, height=1.9)
             if not self.has_seen_clearing and not quest.knows_third_path:
                 return to_3d(CLEARING[0] - 0.5, CLEARING[1] - 0.5, height=1.5)
             if quest.seeks_icarus:
@@ -885,7 +931,7 @@ class GameScene(Entity):
         if quest.awaits_cyclops:
             return None
         if quest.can_sail:
-            return None if quest.icarus == "seen" else to_3d(*self.voyage.middle_of_boat(self.state.place), height=1.5)
+            return None if quest.has_seen_cave else to_3d(*self.voyage.tile_of(self.state.place), height=1.5)
         if quest.stage == "told" or quest.can_lift(player.level):
             return self.stone.place + Vec3(0, self.stone.HEIGHT + 0.7, 0)
         if self.collar.leader and self._beaten_leader():  # he fell, but the player was not near
@@ -954,12 +1000,12 @@ class GameScene(Entity):
                 self._pick(player, self.garden_work.chosen)
             return
 
-        if not self.is_on_island and self.feather_work.is_ready_to_gather(player):
+        if self.is_in_forest and self.feather_work.is_ready_to_gather(player):
             if now >= self.hands_free_at and not player.is_moving:
                 self._gather(player, self.feather_work.chosen)
             return
 
-        if not self.is_on_island and self.bee_work.is_ready_to_take(player):
+        if self.is_in_forest and self.bee_work.is_ready_to_take(player):
             if now >= self.hands_free_at and not player.is_moving:
                 self._take_wax(player)
             return
@@ -1026,7 +1072,7 @@ class GameScene(Entity):
         enemy = min(chosen or near, key=lambda unit: distance(player.tile, unit.tile), default=None)
         if enemy:
             goal = enemy.tile
-        elif not self.is_on_island and distance(player.tile, POST_TILE) <= skill.reach + skill.ahead + AIMS_FARTHER:
+        elif self.is_in_forest and distance(player.tile, POST_TILE) <= skill.reach + skill.ahead + AIMS_FARTHER:
             goal = POST_TILE
         else:
             goal = self._hovered_tile() or player.tile
@@ -1110,7 +1156,7 @@ class GameScene(Entity):
         point = self._mouse_point()
         point -= camera.forward * (point.y / camera.forward.y)
         tile = (floor(point.x), floor(-point.z))
-        return tile if in_bounds(tile) else None
+        return tile if in_bounds(tile) and tile[0] < self.state.place.width else None
 
     def _hovered_enemy(self) -> Character | Beast | None:
         player = self.state.player
@@ -1131,7 +1177,12 @@ class GameScene(Entity):
     def _is_over_boat(self) -> bool:
         """And may the player sail?"""
         tile = self._hovered_tile()
-        return self.state.quest.can_sail and tile is not None and tile in tiles_of(self.state.place.boat)
+        return self.state.quest.can_sail and self.state.place.boat is not None and tile in tiles_of(self.state.place.boat)
+
+    def _is_over_opening(self) -> bool:
+        """Of the cave. And may the player go there?"""
+        place = OPENINGS.get(self.shown_place)
+        return place is not None and self.doorway.is_open(self.state.place, self.state.quest) and self._is_near_mouse(place, OPENING_HEIGHT)
 
     def _speaker_under_mouse(self) -> Speaker | None:
         if self._hovered_enemy():
@@ -1184,7 +1235,7 @@ class GameScene(Entity):
                 self.shake.add(STOMP_SHAKE * max(1 - away / STOMP_FELT, 0))
         for character in self.people.values():
             if player and character.skill:
-                show_landed(character, player.position, self.shake, None if self.is_on_island else self.post)
+                show_landed(character, player.position, self.shake, self.post if self.is_in_forest else None)
         self.shake.apply()
 
     def _sound_world(self) -> None:
@@ -1194,6 +1245,8 @@ class GameScene(Entity):
             self.ambience.refresh_island(
                 middle, self.storm.strength, self.daylight.night, self.flood.hush, self.campfire.burning
             )
+        elif not self.is_in_forest:
+            self.ambience.refresh_cave(middle)
         else:
             quest = self.state.quest
             self.ambience.refresh_forest(middle, quest.lesson == "learned" and quest.wolf_hunt == "none")
@@ -1235,7 +1288,7 @@ class GameScene(Entity):
                 x, y = x + drift.x * DRIFT_FOLLOWED, y - drift.z * DRIFT_FOLLOWED
             part = 0.5 + 0.5 * self.flood.closer
             self.glanced_at = tuple(shore + (place - shore) * part for shore, place in zip(FAR_SHORE, (x, y)))
-        is_flying = not self.is_on_island and self.icarus is not None and self.icarus.flight.is_watched
+        is_flying = self.is_in_forest and self.icarus is not None and self.icarus.flight.is_watched
         if is_flying:
             self.glanced_at = self.icarus.flight.looks_at(player.position)
         change = time.dt / (FLOOD_GLANCE_TIME if self.flood.is_undisturbed else GLANCE_TIME)

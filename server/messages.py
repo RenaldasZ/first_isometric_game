@@ -188,9 +188,15 @@ class DriftRequest(BaseModel):
 
 
 class SailRequest(BaseModel):
-    """Take the boat to the other place."""
+    """Take the boat over the sea."""
 
     type: Literal["sail"]
+
+
+class DoorRequest(BaseModel):
+    """Go into the cave, or out of it."""
+
+    type: Literal["door"]
 
 
 class WaxRequest(BaseModel):
@@ -211,7 +217,7 @@ Request = (
     | CreateRequest | PlayRequest | DeleteRequest
     | MoveRequest | AttackRequest | SkillRequest | TalkRequest | TakeRequest | RakeRequest | PickRequest | EatRequest
     | GatherRequest | WaxRequest
-    | SayRequest | BlowRequest | HeaveRequest | DriftRequest | SailRequest
+    | SayRequest | BlowRequest | HeaveRequest | DriftRequest | SailRequest | DoorRequest
 )
 request_parser: TypeAdapter[Request] = TypeAdapter(Request)
 

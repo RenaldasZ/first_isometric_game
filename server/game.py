@@ -15,7 +15,7 @@ from server.herd import Herd
 from server.invasion import Invasion
 from server.messages import (
     AttackRequest, BlowRequest, ChangePasswordRequest, CharacterInfo, CharactersEvent, CreateRequest, DeleteRequest,
-    DriftRequest, EatRequest, GatherRequest, HeaveRequest, HelloRequest, InitEvent, MoveEvent, MoveRequest, PickRequest, PlayRequest,
+    DoorRequest, DriftRequest, EatRequest, GatherRequest, HeaveRequest, HelloRequest, InitEvent, MoveEvent, MoveRequest, PickRequest, PlayRequest,
     ProgressEvent, RakeRequest, RefusedEvent, RegisterRequest, Request, SaidEvent, SailRequest, SayRequest,
     SignedInEvent, SignedOutEvent, SignInRequest, SignOutRequest, SkillRequest, TakeRequest, TalkRequest, WaxRequest,
 )
@@ -232,11 +232,13 @@ class Game:
         self._put(connection, character.id, character.profile, character.quest, character.xp)
         logger.info("Player joined: %s", character.profile.name)
 
-    def _put(self, connection: Connection, unit_id: str, profile: Profile, quest: Quest, xp: int) -> None:
-        """Into the world where this player is now, and show it to them."""
+    def _put(
+        self, connection: Connection, unit_id: str, profile: Profile, quest: Quest, xp: int, is_on_foot: bool = False,
+    ) -> None:
+        """Into the world where this player is now, and show it to them. is_on_foot: they come through a door."""
         connection.unit = connection.world = None
         world = self.worlds[quest.place]
-        unit = world.add_player(profile, unit_id, quest, xp)
+        unit = world.add_player(profile, unit_id, quest, xp, world.place.door if is_on_foot else None)
         self._send_events()  # tell the others before the new player starts to listen
         connection.unit, connection.world = unit, world
         connection.send(InitEvent(
@@ -291,6 +293,9 @@ class Game:
             case SailRequest():
                 if world.sail(unit):
                     self._move_over(connection, unit)
+            case DoorRequest():
+                if world.pass_door(unit):
+                    self._move_over(connection, unit, is_on_foot=True)
             case SayRequest():
                 if connection.patience.allows(time.monotonic()):
                     self._send_to_players(SaidEvent(id=unit.id, name=unit.profile.name, text=request.text))
@@ -298,10 +303,10 @@ class Game:
                 if self.invasion:
                     self.invasion.call(unit, time.monotonic())
 
-    def _move_over(self, connection: Connection, unit: Unit) -> None:
+    def _move_over(self, connection: Connection, unit: Unit, is_on_foot: bool = False) -> None:
         """The player has left one place and comes to another."""
         self.storage.save_progress(unit.id, unit.quest, unit.xp)
-        self._put(connection, unit.id, unit.profile, unit.quest, unit.xp)
+        self._put(connection, unit.id, unit.profile, unit.quest, unit.xp, is_on_foot)
 
     def _save_progress(self, connection: Connection, unit: Unit) -> None:
         self.storage.save_progress(unit.id, unit.quest, unit.xp)

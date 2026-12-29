@@ -125,6 +125,9 @@ class Network:
     def send_drift(self) -> bool:
         return self._send({"type": "drift"})
 
+    def send_door(self) -> bool:
+        return self._send({"type": "door"})
+
     def send_sail(self) -> bool:
         return self._send({"type": "sail"})
 

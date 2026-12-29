@@ -6,7 +6,7 @@ bumps and shine in a small `surface` function.
 from panda3d.core import Shader, ShaderAttrib
 
 from client.world.terrain import WATER_LEVEL
-from shared.world import FIRE_TILE, GRID_HEIGHT, GRID_WIDTH, HOUSE
+from shared.world import GRID_HEIGHT, GRID_WIDTH
 
 # The shape of a wave, see sea.py.
 WAVE_STEEP = 0.9  # tiles from the dry land to the top of the wave
@@ -127,8 +127,11 @@ uniform vec3 light_tint;  // 1 at noon
 uniform vec3 sky_tint;
 uniform float burning;    // 0 = water has put out the campfire, and the lamp in the house too, see campfire.py
 uniform float lamps;      // how strongly the campfire and the window of the house shine
-const vec3 FIRE_PLACE = vec3(%(fire_x)s, 0.75, %(fire_z)s);
-const vec3 WINDOW_PLACE = vec3(%(window_x)s, 1.15, %(window_z)s);
+uniform vec3 fire_place;     // every place has its own fire and window, see light.py
+uniform vec4 fire_light;     // its color, and how far it reaches
+uniform vec3 window_place;
+uniform vec4 window_light;
+uniform vec2 land;        // how wide and high the map of this place is
 uniform vec3 lantern_place;  // the lantern of Aithra, see lantern.py
 uniform vec3 lantern_light;  // black = there is none
 uniform float storm;      // 0 = sunny, 1 = dark clouds; both numbers come from storm.py
@@ -209,8 +212,8 @@ void main() {
     light += vec3(0.75, 0.88, 1.15) * lightning * (0.4 + 1.6 * max(dot(n, to_light), 0.0));
     if (lamps > 0.0) {
         float flicker = 0.86 + 0.28 * noise(vec2(osg_FrameTime * 2.5, 3.0));
-        light += lamplight(FIRE_PLACE, vec3(5.2, 2.1, 0.62) * lamps * burning * flicker, 9.0, n);
-        light += lamplight(WINDOW_PLACE, vec3(2.4, 1.15, 0.42) * lamps * burning, 5.0, n);
+        light += lamplight(fire_place, fire_light.rgb * lamps * burning * flicker, fire_light.a, n);
+        light += lamplight(window_place, window_light.rgb * lamps * burning, window_light.a, n);
     }
     if (lantern_light.r > 0.0) light += lamplight(lantern_place, lantern_light, 7.0, n);
     vec3 half_way = normalize(to_light + TO_CAMERA);
@@ -220,7 +223,7 @@ void main() {
 
     if (mist > 0.0) {
         vec2 p = world_position.xz;
-        float away = length(max(vec2(max(-p.x, p.x - %(map_width)s.0), max(p.y, -p.y - %(map_height)s.0)), 0.0));
+        float away = length(max(vec2(max(-p.x, p.x - land.x), max(p.y, -p.y - land.y)), 0.0));
         color = mix(color, mist_color, mist * (1.0 - exp(-pow(away / 11.0, 2.0))));
     }
 
@@ -423,6 +426,11 @@ _TRUNK = _OPENING + _WOOD.replace("{\n", """{
     // Branches go away together with their leaves. The trunk stays, because players have to walk around it.
     float stays = mix(max(kept(vec2(1.5, 1.6)), 0.25), kept(vec2(5.2, 3.6)), smoothstep(1.0, 3.2, local_position.y));
     if (hash(gl_FragCoord.xy) > stays) discard;
+""", 1)
+
+# The pillars of the cave do not hide the player either.
+_PILLAR = _OPENING + _LOOSE_STONE.replace("Surface surface() {\n", """Surface surface() {
+    if (hash(gl_FragCoord.xy) > max(kept(vec2(1.3, 1.5)), 0.30)) discard;
 """, 1)
 
 # Terrain vertex color: red = how grassy, green = how wet, blue = 0 for sand, 1 for dark earth.
@@ -783,21 +791,11 @@ void main() {
 """
 
 
-def _place_of(tile: tuple[float, float], name: str) -> dict[str, float]:
-    return {f"{name}_x": tile[0] + 0.5, f"{name}_z": -tile[1] - 0.5}
-
-
-LAMP_PLACES = {
-    **_place_of(FIRE_TILE, "fire"),
-    **_place_of((HOUSE[0] + HOUSE[2] / 2 + 0.4, HOUSE[1] + HOUSE[3] - 0.1), "window"),
-}
-
-
 def _make(surface: str, inputs: str = "", change: str = "") -> Shader:
     return Shader.make(
         Shader.SL_GLSL,
         vertex=_VERTEX % {"inputs": inputs, "change": change},
-        fragment=_FRAGMENT % {"surface": surface, "map_width": GRID_WIDTH, "map_height": GRID_HEIGHT, **LAMP_PLACES},
+        fragment=_FRAGMENT % {"surface": surface},
     )
 
 
@@ -811,6 +809,7 @@ blade_shader = _make(_BLADE, _GROW_INPUTS, _GROW + _SWAY)
 leaf_shader = _make(_LEAF, change=_SWAY)
 crown_shader = _make(_CROWN, change=_SWAY)
 trunk_shader = _make(_TRUNK)
+pillar_shader = _make(_PILLAR)
 light_shaft_shader = Shader.make(Shader.SL_GLSL, vertex=_FIRE_VERTEX, fragment=_LIGHT_SHAFT_FRAGMENT)
 fire_shader = Shader.make(Shader.SL_GLSL, vertex=_FIRE_VERTEX, fragment=_FIRE_FRAGMENT)
 firefly_shader = Shader.make(Shader.SL_GLSL, vertex=_FIREFLY_VERTEX, fragment=_FIREFLY_FRAGMENT)

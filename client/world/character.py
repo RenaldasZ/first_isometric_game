@@ -281,7 +281,8 @@ class Character(Entity):
     def refresh(self) -> None:
         """Move, turn and animate the character to match its unit."""
         place = to_3d(*self.unit.position)
-        place.y = ground_height(place.x, place.z)  # 0 on the map, lower for someone who comes from the sea
+        if self.unit.kind == "cyclops":
+            place.y = ground_height(place.x, place.z)  # 0 on the island, lower while he comes from the sea
         self.position = place + self.castaway.drift
         is_wading = place.y < WATER_LEVEL
         set_enabled(self.foam, is_wading)

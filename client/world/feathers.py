@@ -59,7 +59,7 @@ class PathFeathers(Entity):
     def __init__(self) -> None:
         super().__init__()
         rng, mesh = random.Random(3), MeshBuilder()
-        _, start, bend, _ = PATHS[2]
+        start, bend = PATHS[2][1:3]
         end = ICARUS_TILE[0] - 0.5, ICARUS_TILE[1] + 1.8
         spots = []
         for i in range(ON_PATH):

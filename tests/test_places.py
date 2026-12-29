@@ -14,7 +14,7 @@ from shared.pathfinding import find_path
 from shared.places import FOREST, ISLAND, PLACES, other_side
 from shared.profile import Profile
 from shared.quests import Quest, Stage, can_talk
-from shared.world import AITHRA_TILE, DIRECTIONS, FREE_TILES, GRID_HEIGHT, GRID_WIDTH, neighbor, tiles_of
+from shared.world import AITHRA_TILE, DIRECTIONS, FREE_TILES, GRID_HEIGHT, WIDEST, neighbor, tiles_of
 from tests.test_multiplayer import create, hello
 
 
@@ -33,7 +33,7 @@ def reachable(blocked) -> set:
 
 class ForestMapTest(unittest.TestCase):
     def setUp(self) -> None:
-        self.free = {(x, y) for x in range(GRID_WIDTH) for y in range(GRID_HEIGHT)} - FOREST.blocked
+        self.free = {(x, y) for x in range(WIDEST) for y in range(GRID_HEIGHT)} - FOREST.blocked
 
     def test_everywhere_can_be_reached(self) -> None:
         self.assertEqual(reachable(FOREST.blocked), self.free)
@@ -77,7 +77,7 @@ class SailingTest(unittest.TestCase):
             self.assertEqual(player.id in world.units, stage != "returned")
 
     def test_there_and_back(self) -> None:
-        self.assertEqual({other_side(name) for name in PLACES}, set(PLACES))
+        self.assertEqual({other_side(name) for name in PLACES if PLACES[name].boat}, {"island", "forest"})
         quest = Quest("returned", has_food=True)
         self.assertEqual(quest.after_sailing("forest").after_sailing("island"), quest)
 

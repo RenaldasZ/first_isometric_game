@@ -72,8 +72,9 @@ python -m unittest
 ```
 shared/
 ├── world.py            # map size, directions and movement rules used by both sides
-├── places.py           # the island and the forest: where players begin, the boat, blocked tiles
-├── forest.py           # map of the forest: trees, paths, the stream and the bridge
+├── places.py           # the island, the forest and the cave: where players begin, the boat, doors, blocked tiles
+├── forest.py           # map of the forest: trees, paths, the stream, the bridge and the meadow by the cave
+├── cave.py             # map of the cave: its walls, pillars, embers, milk pails and cheeses
 ├── profile.py          # a player's name, looks and keepsake, and what may be chosen
 ├── chat.py             # rules for messages between players
 ├── account.py          # what a good password is
@@ -87,7 +88,7 @@ shared/
 server/
 ├── main.py             # entrypoint
 ├── app.py              # WebSocket route
-├── game.py             # connects the worlds (the island and the forest) to the network, runs the clock
+├── game.py             # connects the worlds (the island, the forest and the cave) to the network, runs the clock
 ├── world.py            # one place and its rules: moving, fighting, dying, healing, coming back
 ├── enemy.py            # how the cyclops thinks
 ├── charger.py          # what boars and wolves share: steps, and the attack along a straight line
@@ -148,6 +149,9 @@ client/
 │   ├── forest.py           # everything that is seen in the forest
 │   ├── forest_ground.py    # how high, grassy and dark its land is
 │   ├── forest_trees.py     # tall oaks and pines, and the hollow tree of the bees
+│   ├── meadow.py           # the rock with the opening of the cave, flowers, and the huge stone
+│   ├── rock_wall.py        # the shape and the look of high walls of rock
+│   ├── cave.py             # the inside of the cave
 │   ├── undergrowth.py      # ferns, dry leaves, mushrooms and mossy stones
 │   ├── feathers.py         # feathers on the third path, and by the stream, and leaves that fall from the tree of Icarus
 │   ├── sea.py              # the water around the island, also in a flood
@@ -155,7 +159,7 @@ client/
 │   ├── grass.py            # blades of grass
 │   ├── plants.py           # bushes, cypresses, flowers, leaves
 │   ├── tree.py             # olive tree in the middle of the map
-│   ├── light.py            # sun, evening, moon and shadows
+│   ├── light.py            # sun, evening, moon, shadows, and the light inside the cave
 │   ├── fireflies.py        # small lights over the grass at night
 │   ├── swarm.py            # bees in the air
 │   ├── bush.py             # the bush into which Icarus falls
@@ -194,7 +198,9 @@ client/
 │   ├── heavy_stone.py      # the stone in the west: too heavy at first, later it turns over
 │   ├── inscription.py      # the words of Theseus under the stone
 │   ├── collar.py           # what the player finds on the beaten leader of the boars
+│   ├── passage.py          # what every way to another place shares: the dark screen while it is made ready
 │   ├── voyage.py           # sailing between the island and the forest
+│   ├── doorway.py          # walking into the cave and out of it
 │   ├── flood.py            # the sea goes silent, and a wave comes at the end of the story
 │   └── hay_work.py         # which hay the player rakes
 └── ui/
