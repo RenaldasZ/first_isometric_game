@@ -7,7 +7,8 @@ from ursina import Vec3, scene, time
 
 from client.config import BOAR_LEADER_MODEL, BOAR_MODEL
 from client.core.beast_unit import BeastUnit
-from client.world.beast import HEALTH_BAR_TIME, Beast, make_body
+from client.world.animal import make_body
+from client.world.beast import HEALTH_BAR_TIME, Beast
 from client.world.effects import DRY_DIRT, STEP_DUST, Flying
 from client.world.sounds import sounds
 from shared.units import CALL_TIME, CHARGING, GAITS

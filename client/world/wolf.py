@@ -8,7 +8,8 @@ from ursina import Vec3, time
 from client.config import WOLF_MODEL
 from client.core.beast_unit import BeastUnit
 from client.core.unit import Unit
-from client.world.beast import Beast, make_body
+from client.world.animal import make_body
+from client.world.beast import Beast
 from client.world.effects import STEP_DUST, Flying
 from client.world.light import SUN_VIEW
 from client.world.shaders import hair_shader

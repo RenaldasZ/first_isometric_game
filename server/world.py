@@ -10,6 +10,7 @@ from server.messages import (
     GatherEvent, LeaveEvent, LevelEvent, LiftEvent, MoveEvent, PickEvent, RakeEvent, RoarEvent, ScrapeEvent, SkillEvent, SlamEvent,
     SpawnEvent, StingEvent, StrengthEvent, UnitInfo, WaxEvent,
 )
+from shared.flock import body_of
 from shared.forest import FEATHERS, POST_TILE
 from shared.levels import FEATHER_XP, PILE_XP, VEGETABLE_XP, WAX_XP, level_of, xp_for_fight
 from shared.places import ISLAND, Door, Place, other_side
@@ -20,7 +21,7 @@ from shared.quests import (
 )
 from shared.skills import Skill, Way, skill_of
 from shared.units import (
-    RAGE_PAUSE, ROAR_TIME, SLAM_DAMAGE, SLAM_DELAY, SLAM_REACH, Gait, Kind, Stats, Weapon, distance, in_reach,
+    PEACEFUL, RAGE_PAUSE, ROAR_TIME, SLAM_DAMAGE, SLAM_DELAY, SLAM_REACH, Gait, Kind, Stats, Weapon, distance, in_reach,
     is_enraged, stats_of,
 )
 from shared.world import DIRECTION_VECTORS, Direction, Tile, in_bounds, neighbor
@@ -87,6 +88,11 @@ class Unit:
     @property
     def level(self) -> int:
         return level_of(self.xp)
+
+    @property
+    def body(self) -> frozenset[Tile]:
+        """The tiles that it takes."""
+        return body_of(self.position, self.direction) if self.kind == "sheep" else frozenset({self.position})
 
     @property
     def is_alive(self) -> bool:
@@ -172,13 +178,19 @@ class World:
     # --- Actions ---
 
     def move(self, unit: Unit, direction: Direction, gait: Gait = "walk") -> bool:
-        target = neighbor(unit.position, direction, self.place.blocked)
+        target = neighbor(unit.position, direction, self._blocked_for(unit))
         if not unit.is_alive or not target:
             return False
         unit.position = target
         unit.direction = direction
         self.events.append(MoveEvent(id=unit.id, position=target, direction=direction, gait=gait))
         return True
+
+    def _blocked_for(self, unit: Unit) -> frozenset[Tile]:
+        """Players cannot walk through sheep. Sheep themselves look where they go, see server/flock.py."""
+        if unit.kind != "player":
+            return self.place.blocked
+        return self.place.blocked.union(*(other.body for other in self.units.values() if other.kind == "sheep"))
 
     def wade(self, unit: Unit, direction: Direction) -> None:
         """A step in the sea, outside the map, where only monsters go."""
@@ -197,6 +209,7 @@ class World:
             or not target
             or not target.is_alive
             or target.kind == unit.kind  # players cannot hurt each other yet
+            or target.kind in PEACEFUL
             or not in_reach(unit.stats, unit.position, target.position)
         ):
             return False
@@ -491,7 +504,7 @@ class World:
 
     def _land_skill(self, unit: Unit, hit: SkillHit, now: float) -> None:
         for target in list(self.units.values()):
-            if target.kind == unit.kind or not target.is_alive:  # players cannot hurt each other
+            if target.kind in (unit.kind, *PEACEFUL) or not target.is_alive:  # players cannot hurt each other
                 continue
             if hit.skill.can_hit(unit.position, hit.way, target.position):
                 self._wound(target, unit, round(random.randint(*unit.stats.damage) * hit.skill.strength), now)
@@ -527,7 +540,7 @@ class World:
 
     def _free_tile_near(self, middle: Tile, newcomer: Unit) -> Tile:
         """This one, or the closest where nobody stands."""
-        taken = {unit.position for unit in self.units.values() if unit is not newcomer}
+        taken = {tile for unit in self.units.values() if unit is not newcomer for tile in unit.body}
         x, y = middle
         near = [(x + dx, y + dy) for dx in range(-2, 3) for dy in range(-2, 3)]
         free = [tile for tile in near if self.place.is_free(tile) and tile not in taken]

@@ -11,6 +11,7 @@ from pydantic import BaseModel
 
 from server.attempts import Attempts
 from server.bees import Bees
+from server.flock import Flock
 from server.herd import Herd
 from server.invasion import Invasion
 from server.messages import (
@@ -73,12 +74,14 @@ class Connection:
 
 class Game:
     def __init__(self, storage: Storage, has_enemies: bool = True) -> None:
+        """has_enemies: False only in tests. Then there are no peaceful animals either."""
         self.storage = storage
         self.worlds = {name: World(place) for name, place in PLACES.items()}
         self.island = self.worlds["island"]
         self.invasion = Invasion(self.island) if has_enemies else None
         self.herd = Herd(self.island) if has_enemies else None
         self.pack = Pack(self.worlds["forest"]) if has_enemies else None
+        self.flock = Flock(self.worlds["forest"]) if has_enemies else None
         self.bees = Bees(self.worlds["forest"])
         self.connections: dict[WebSocket, Connection] = {}
         self.attempts = Attempts()
@@ -329,6 +332,8 @@ class Game:
         winners += self.herd.think(now) if self.herd else []
         winners += self.pack.think(now) if self.pack else []
         self.bees.think(now)
+        if self.flock:
+            self.flock.think(now)
         changed = list(winners)
         for world in self.worlds.values():
             changed += world.progressed

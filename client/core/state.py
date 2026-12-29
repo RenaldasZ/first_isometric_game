@@ -3,13 +3,14 @@ from collections import deque
 from dataclasses import dataclass, field
 
 from client.core.beast_unit import BeastUnit
+from client.core.sheep_unit import SheepUnit
 from client.core.unit import Unit
 from shared.bees import GATHERING_TIME, Swarm
 from shared.forest import FEATHERS
 from shared.places import PLACES, Place
 from shared.profile import Profile
 from shared.quests import Quest, wax_time
-from shared.units import distance
+from shared.units import PEACEFUL, distance
 from shared.world import HAY_TILES, VEGETABLES, Direction, Tile, neighbor
 
 SEES_FOE_FROM = 8  # tiles
@@ -45,6 +46,11 @@ class GameState:
         return PLACES[self.quest.place]
 
     @property
+    def blocked(self) -> frozenset[Tile]:
+        """Where the local player cannot walk now."""
+        return self.place.blocked.union(*(unit.body for unit in self.units.values() if isinstance(unit, SheepUnit)))
+
+    @property
     def player(self) -> Unit | None:
         """The local player, or None until the server has sent the initial state."""
         return self.units.get(self.client_id) if self.client_id else None
@@ -55,7 +61,7 @@ class GameState:
 
     @property
     def living_enemies(self) -> dict[str, Unit]:
-        return {i: u for i, u in self.units.items() if u.kind != "player" and u.is_alive}
+        return {i: u for i, u in self.units.items() if u.kind != "player" and u.kind not in PEACEFUL and u.is_alive}
 
     @property
     def is_chased_by_bees(self) -> bool:
@@ -114,7 +120,7 @@ class GameState:
 
     def predict_move(self, direction: Direction) -> None:
         """Move the local player right away instead of waiting for the server's reply."""
-        target = neighbor(self.player.tile, direction, self.place.blocked)
+        target = neighbor(self.player.tile, direction, self.blocked)
         if target:
             self.player.move_to(target)
         self._unanswered_moves += 1
@@ -143,6 +149,8 @@ class GameState:
                 self.swarms.pop(message["id"], None)
             case "move" if isinstance(unit, BeastUnit):
                 unit.walk_to(tuple(message["position"]), message["gait"])
+            case "move" if isinstance(unit, SheepUnit):
+                unit.walk_to(tuple(message["position"]), message["direction"])
             case "scrape" if unit and message["target_id"] in self.units:
                 unit.scrape(self.units[message["target_id"]])
             case "charge" if unit:
@@ -223,7 +231,8 @@ class GameState:
     @staticmethod
     def _make_unit(info: dict) -> Unit:
         profile = Profile(**info["profile"]) if info.get("profile") else None
-        unit = (BeastUnit if info["kind"] in BEASTS else Unit)(
+        unit_class = BeastUnit if info["kind"] in BEASTS else SheepUnit if info["kind"] == "sheep" else Unit
+        unit = unit_class(
             tuple(info["position"]), info["direction"], info["kind"], info["hp"], profile,
             info["weapon"] if info["kind"] == "player" else "pitchfork", info.get("max_hp"), info.get("level", 1),
         )

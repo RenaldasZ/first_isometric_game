@@ -80,6 +80,7 @@ shared/
 ├── account.py          # what a good password is
 ├── skills.py           # the two strong blows of each weapon: strength, area and pauses
 ├── bees.py             # how the bees of the hollow tree chase whoever takes their wax
+├── flock.py            # how much room a sheep takes
 ├── units.py            # strength of players and enemies: HP, speed, damage, keepsake bonuses
 ├── levels.py           # experience: what gives it, and what every level adds
 ├── quests.py           # the tasks: vegetables, the pitchfork, hay, the cyclops, the stone, the leader of the boars and the wolves
@@ -96,6 +97,7 @@ server/
 ├── boar_leader.py      # what their leader does differently: three charges in a row, calling for help
 ├── herd.py             # brings the boars and their leader, and gives the reward for them
 ├── bees.py             # whom the bees sting, and when they stop
+├── flock.py            # the sheep in the meadow by the cave: they graze, walk a little and keep apart
 ├── pack.py             # the wolves of the forest: they surround a player and attack in turn
 ├── lycaon.py           # when Lycaon comes after his pack, how he fights and when he leaves
 ├── invasion.py         # when he comes from the sea, and who has beaten him
@@ -117,6 +119,7 @@ client/
 │   ├── state.py            # local copy of the world, move prediction
 │   ├── unit.py             # a player or an enemy and its smooth movement
 │   ├── beast_unit.py        # a boar or a wolf, which attacks along a straight line
+│   ├── sheep_unit.py       # a sheep, which nobody can walk through
 │   └── input.py            # turns keys and clicks into steps
 ├── world/                  # things you see on the map
 │   ├── character.py        # animated 3D body of a player or an enemy
@@ -138,7 +141,9 @@ client/
 │   ├── castaway.py         # the body carried by the wave, and getting up on the shore
 │   ├── garden.py           # vegetable beds and a woven fence
 │   ├── vegetables.py       # single cabbages, onions and turnips, and the basket
-│   ├── beast.py            # what all 3D animals share: movements, wounds, the red line
+│   ├── animal.py           # what all 3D animals share: the body and its movements
+│   ├── beast.py            # what those that fight share: wounds, the red line
+│   ├── sheep.py            # the 3D sheep: grazing, looking around, walking
 │   ├── boar.py             # the 3D boar: grazing, charging, dizzy
 │   ├── wolf.py             # the 3D wolf: resting, snarling, leaping, biting
 │   ├── lycaon.py           # the 3D leader of the wolves: he howls, stands up like a man, and when beaten lies down
@@ -222,7 +227,7 @@ assets/models/boar.glb      # the wild boar, made by tools/convert_boar.py
 assets/models/boar_leader.glb  # the leader of the herd, made by the same tool
 assets/models/wolf.glb      # the wolf, made by tools/convert_wolf.py
 assets/models/lycaon.glb    # Lycaon, the leader of the pack, made by the same tool
-assets/models/sheep.glb     # a sheep of Polyphemus, made by tools/convert_sheep.py; not in the game yet
+assets/models/sheep.glb     # a sheep of Polyphemus, made by tools/convert_sheep.py
 assets/models/heroine.glb   # model of the women, made by tools/convert_heroine.py
 assets/models/aithra.glb    # model of Aithra, made by the same script
 assets/models/heracles.glb  # and of Heracles

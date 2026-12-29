@@ -64,6 +64,7 @@ from client.world.looks import AFTER_BLOW
 from client.world.lycaon import Lycaon
 from client.world.post import Post
 from client.world.shapes import to_3d
+from client.world.sheep import Sheep
 from client.world.sounds import sounds
 from client.world.storm import Storm
 from client.world.textures import load_textures
@@ -87,9 +88,10 @@ VIEW_DEPTH = 200  # tiles from the camera
 RETRY_DELAY = 2.0  # seconds
 HERD_SIZE = 5  # boars that are usually on the island
 PACK_SIZE = 4  # wolves in the forest
+FLOCK_SIZE = 6  # sheep in the meadow
 SEES_ENEMY_AT = 5.0  # tiles; no arrow is needed any more
 FIGHT_VIEW = 0.5  # 0 = the camera looks at the player, 1 = at the enemy
-FIGURES = {"boar": Boar, "boar_leader": BoarLeader, "wolf": Wolf, "lycaon": Lycaon}  # everyone else is a Character
+FIGURES = {"boar": Boar, "boar_leader": BoarLeader, "wolf": Wolf, "lycaon": Lycaon, "sheep": Sheep}  # everyone else is a Character
 STOMP_SHAKE = 0.14  # tiles
 STOMP_FELT = 14.0  # tiles
 ENDING_FADE, ENDING_DARK = 1.6, 8.0  # seconds
@@ -165,6 +167,7 @@ class GameScene(Entity):
         self.bee_work: BeeWork | None = None  # the same
         self.wolves_made = 0  # and the same
         self.is_lycaon_made = False
+        self.sheep_made = 0
         self.post: Post | None = None  # the same
         self.cave: Cave | None = None  # the same
         self.shown_place: PlaceName = "island"
@@ -280,7 +283,10 @@ class GameScene(Entity):
         elif not self.is_lycaon_made:
             self.is_lycaon_made = True
             Lycaon.prepare(1)
-        return self.is_lycaon_made
+        elif self.sheep_made < FLOCK_SIZE:
+            self.sheep_made += 1
+            Sheep.prepare(self.sheep_made)
+        return self.sheep_made == FLOCK_SIZE
 
     @property
     def speakers(self) -> tuple[Speaker, ...]:
@@ -1015,8 +1021,9 @@ class GameScene(Entity):
                 self._rake(player, self.hay.chosen)
             return
 
+        self.controls.blocked = self.state.blocked
         direction = self.controls.next_step(player, self._held_direction(), self._hovered_tile())
-        if not direction or not neighbor(player.tile, direction, self.state.place.blocked):
+        if not direction or not neighbor(player.tile, direction, self.controls.blocked):
             return
         if self.network.send_move(direction):
             self.state.predict_move(direction)
@@ -1162,9 +1169,10 @@ class GameScene(Entity):
         player = self.state.player
         if not player or not player.is_armed:
             return None  # nothing to fight with
+        enemies = self.state.living_enemies.values()
         under_mouse = [
             character for character in self.characters.values()
-            if character.unit.kind != "player" and character.unit.is_alive and self._is_under_mouse(character)
+            if character.unit in enemies and self._is_under_mouse(character)
         ]
         mouse_point = self._mouse_point()
 
