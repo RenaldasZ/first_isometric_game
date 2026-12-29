@@ -101,7 +101,7 @@ Po kiekvieno žingsnio žaidimas veikia, ir jį galima išbandyti.
       ir papasakoja apie olą tako gale.
 - [ ] **6. Polifemas.** Tekstas parašytas (`docs/istorija.md`), išvaizda padaryta (žaidime jo dar nėra).
       Pieva po uola, ola ir užduotis „Apžiūrėk olą tako gale“ jau yra.
-      Pievoje ganosi šešios avys. Toliau: jų balsai, kova iš trijų dalių,
+      Pievoje ganosi ir bliauna šešios avys. Toliau: kova iš trijų dalių,
       pokalbis ir išplaukimas į Kretą su Ikaru.
 
 ## Ką dar reikia sutarti

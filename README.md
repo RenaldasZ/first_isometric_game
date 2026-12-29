@@ -143,7 +143,7 @@ client/
 │   ├── vegetables.py       # single cabbages, onions and turnips, and the basket
 │   ├── animal.py           # what all 3D animals share: the body and its movements
 │   ├── beast.py            # what those that fight share: wounds, the red line
-│   ├── sheep.py            # the 3D sheep: grazing, looking around, walking
+│   ├── sheep.py            # the 3D sheep: grazing, looking around, walking, bleating
 │   ├── boar.py             # the 3D boar: grazing, charging, dizzy
 │   ├── wolf.py             # the 3D wolf: resting, snarling, leaping, biting
 │   ├── lycaon.py           # the 3D leader of the wolves: he howls, stands up like a man, and when beaten lies down
@@ -239,7 +239,8 @@ assets/fonts/               # Alegreya for reading, Cinzel for names and titles 
 tools/make_sounds.py        # cuts the recordings; mixes the roar; makes the seashell, the storm, the owl and others from nothing
                             # wolves howl: National Park Service & MSU Acoustic Atlas / Jennifer Jerrett (public domain);
                             # growl: craigsmith, freesound.org/s/479633 (CC0); yelp: "DogYelp.wav" by TobiasKosmos, freesound.org/s/163280 (CC BY 4.0, cut and made lower);
-                            # bees: Felix Blume, freesound.org/s/568218 and 569132 (CC0)
+                            # bees: Felix Blume, freesound.org/s/568218 and 569132 (CC0);
+                            # sheep: Yuval, Garuda1982 and michaelperfect, freesound.org/s/210511, 428103, 710298 and 710299 (CC0)
 tools/convert_hero.py       # Blender script (needs the MPFB extension too): Mixamo FBX -> game model
 tools/new_heads.py          # a head with a real face for the man
 tools/hero_outfit.py        # hair, beards and clothes
@@ -261,7 +262,7 @@ tools/boar_leader.py        # what the leader has: mane, scars, long tusks and a
 tools/boar_moves.py         # its walking, running, digging, charging and falling
 tools/convert_sheep.py      # makes the sheep from "Sheep" by kenchoo (Sketchfab, CC BY 4.0), who used "Nz Inbred Sheep" by MightyGangsta13 (CC BY 4.0)
 tools/sheep_body.py         # its smoother body and where its bones are
-tools/sheep_moves.py        # its standing, grazing and walking
+tools/sheep_moves.py        # its standing, grazing, walking and bleating
 tools/animal_bones.py       # puts bones into the boar and the sheep
 tools/animal_moves.py       # how the legs of both find the ground
 tools/convert_wolf.py       # makes the wolf from "Gray Wolf (Northwestern Wolf) Rigged, Animated" by Animal Animator (animalanimator.com, CC BY 4.0)

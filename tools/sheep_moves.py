@@ -6,6 +6,7 @@ from animal_moves import Foot, Mover, Pose, add, soft, step, wave
 from sheep_body import BONES
 
 WALK_TIME, WALK_STANDS, WALK_LENGTH = 1.4, 0.64, 0.58
+BLEAT_TIME = 2.4
 TAIL_HANGS = -62  # the downloaded sheep holds it straight back
 
 
@@ -58,6 +59,18 @@ def graze(part: float) -> Pose:
     return pose
 
 
+def bleat(part: float) -> Pose:
+    """Lifts its head, opens its mouth and calls. The voice trembles, and so does the jaw."""
+    time = part * BLEAT_TIME
+    lifted = soft(time / 0.45) - soft((time - 1.75) / 0.65)
+    opened = soft((time - 0.32) / 0.22) - soft((time - 1.35) / 0.45)
+    return Pose(up=-0.012 + 0.004 * lifted, turns={
+        "chest": (-1.5 * lifted, 0, 0), "neck": (3 - 7 * lifted, 0, 0), "neck_end": (2 - 5 * lifted, 0, 0),
+        "head": (3 - 9 * lifted, 0, 0), "jaw": (opened * (13 + 1.2 * wave(9 * time)), 0, 0),
+        **tail(8 * wave(4 * time) * opened), **ears(14 * opened, 14 * opened),
+    })
+
+
 def walk(part: float) -> Pose:
     feet = {leg: step(part + shift, WALK_STANDS, WALK_LENGTH, 0.10, 26, 24) for leg, shift in
             {"left_back": 0, "left_front": 0.75, "right_back": 0.5, "right_front": 0.25}.items()}
@@ -74,4 +87,5 @@ def walk(part: float) -> Pose:
 def make_moves(armature) -> list:
     mover = Mover(armature, BONES)
     print(f"Feet do not slide at {WALK_LENGTH / WALK_STANDS / WALK_TIME:.2f} tiles per second")
-    return [mover.make("idle", 6.0, idle), mover.make("graze", 4.5, graze), mover.make("walk", WALK_TIME, walk)]
+    return [mover.make("idle", 6.0, idle), mover.make("graze", 4.5, graze), mover.make("walk", WALK_TIME, walk),
+            mover.make("bleat", BLEAT_TIME, bleat)]

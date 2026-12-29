@@ -11,6 +11,8 @@ chorus.mp3: www.nps.gov/yell/learn/photosmultimedia/sounds-wolves.htm ("Chorus o
 They growl with the voice of a dog, growl.mp3: freesound.org/s/479633 by craigsmith (CC0),
 and yelp with another one, yelp.mp3: freesound.org/s/163280 by TobiasKosmos (CC BY 4.0).
 The bees are by Felix Blume (CC0): hive.wav is freesound.org/s/568218, and bee.wav is freesound.org/s/569132.
+The sheep are all CC0: meadow.wav is freesound.org/s/210511 by Yuval, bleat.wav is freesound.org/s/428103 by Garuda1982,
+norway_3.wav and norway_4.wav are freesound.org/s/710298 and 710299 by michaelperfect.
 The numbers in RECORDINGS below are the numbers of the sounds there: bigsoundbank.com/UPLOAD/ogg/1253.ogg.
 
 A sound is a list of numbers from -1 to 1, RATE of them for every second: where the loudspeaker is at that moment.
@@ -68,6 +70,12 @@ WOLF_VOICES = {
 }
 # Single bees that fly past: where each one starts, and how long it is.
 BEES = ("bee.wav", ((10.05, 2.1), (22.25, 1.3), (24.5, 1.6), (28.3, 1.1), (33.65, 1.1)), "highpass=150,highpass=150,adeclick=t=4")
+# Three voices of sheep: file, start and length of every bleat.
+SHEEP_VOICES = {
+    "bleat_low": (("bleat.wav", 0.82, 1.68), ("bleat.wav", 6.86, 1.30), ("bleat.wav", 10.46, 1.60)),
+    "bleat_middle": (("meadow.wav", 1.27, 1.25), ("meadow.wav", 6.00, 1.20), ("meadow.wav", 12.92, 1.02), ("meadow.wav", 21.56, 1.28)),
+    "bleat_high": (("norway_3.wav", 0.02, 1.45), ("norway_4.wav", 0.17, 1.60)),
+}
 JOIN = 2.0  # seconds in which the end of a loop turns into its beginning
 
 
@@ -224,6 +232,14 @@ def make_bees() -> None:
         bee = to_mono(read(RECORDED / file, filters, start, length))
         near = [min(1.0, 2.2 * i / len(bee), 2 - 2 * i / len(bee)) for i in range(len(bee))]
         save(f"bee_{number}", as_loud_as([value * sin(pi / 2 * part) ** 2 for value, part in zip(bee, near)]))
+
+
+def make_sheep_voices() -> None:
+    """Without the sharpest tones, and each one swells softly."""
+    for name, bleats in SHEEP_VOICES.items():
+        for number, (file, start, length) in enumerate(bleats, 1):
+            bleat = to_mono(read(RECORDED / file, "highpass=140,highpass=140,lowpass=5000", start, length))
+            save(f"{name}_{number}", as_loud_as(fade(bleat, 0.10, 0.35)))
 
 
 def make_shell() -> Sound:
@@ -474,6 +490,7 @@ def main() -> None:
             save(f"{name}_{number}", as_loud_as(make_boar_voice(*voice, flutter=24 if name == "grunt" else 31)))
     make_wolf_voices()
     make_bees()
+    make_sheep_voices()
     save("shell", as_loud_as(make_shell()))
     save("crack", as_loud_as(make_crack()))
     save("boom", as_loud_as(make_boom(), 0.9))
