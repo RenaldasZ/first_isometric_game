@@ -316,10 +316,25 @@ ICARUS_GETS_FEATHERS: Conversation = (
     (ICARUS, "(pasuka plunksną prieš saulę) Gervės. Jos perskrenda jūrą."),
     (HERO, "Tai jau skrisi?"),
     (ICARUS, "Dar reikia vaško. Be jo čia tik pagalvė."),
+    (ICARUS, "Vaškas – drevėje, prie vilkų tako."),
+    (HERO, "O bitės?"),
+    (ICARUS, "Bitės irgi ten. Bėk prie upelio, vandens jos nemėgsta."),
+)
+
+ICARUS_WAITS_FOR_WAX: Conversation = (
+    (ICARUS, "Vaškas – drevėje, prie vilkų tako. Bitės irgi ten."),
+    (ICARUS, "Bėk prie upelio, vandens jos nemėgsta."),
+)
+
+ICARUS_GETS_WAX: Conversation = (
+    (HERO, "Štai vaškas. Bitės prašė perduoti linkėjimų."),
+    (ICARUS, "(pauosto) Medumi kvepia. Bus geri sparnai."),
+    (HERO, "Kada skrisi?"),
+    (ICARUS, "Kai sulips. Vaškas nemėgsta skubos."),
 )
 
 ICARUS_LATER: tuple[Conversation, ...] = (
-    ((ICARUS, "Vaško. Tik tiek ir trūksta."),),
+    ((ICARUS, "Dar lipa. Pirštais neliesk."),),
     (
         (HERO, "Ar skaudėjo?"),
         (ICARUS, "Skristi? Nė kiek."),

@@ -4,10 +4,11 @@ from dataclasses import dataclass, field
 
 from client.core.beast_unit import BeastUnit
 from client.core.unit import Unit
+from shared.bees import GATHERING_TIME, Swarm
 from shared.forest import FEATHERS
 from shared.places import PLACES, Place
 from shared.profile import Profile
-from shared.quests import Quest
+from shared.quests import Quest, wax_time
 from shared.units import distance
 from shared.world import HAY_TILES, VEGETABLES, Direction, Tile, neighbor
 
@@ -34,6 +35,7 @@ class GameState:
         self.units: dict[str, Unit] = {}
         self.quest = Quest()  # the local player's task
         self.xp = 0  # the local player's experience
+        self.swarms: dict[str, Swarm] = {}  # by the id of the player whom the bees chase
         self.chat: deque[ChatMessage] = deque(maxlen=MESSAGES_KEPT)  # the oldest one is the first
         self._unanswered_moves = 0
 
@@ -54,6 +56,10 @@ class GameState:
     @property
     def living_enemies(self) -> dict[str, Unit]:
         return {i: u for i, u in self.units.items() if u.kind != "player" and u.is_alive}
+
+    @property
+    def is_chased_by_bees(self) -> bool:
+        return self.client_id in self.swarms
 
     @property
     def boss(self) -> Unit | None:
@@ -124,6 +130,7 @@ class GameState:
                 self.quest = self._read_quest(message["quest"])
                 self.xp = message["xp"]
                 self._unanswered_moves = 0
+                self.swarms = {}
             case "progress":
                 self.quest = self._read_quest(message["quest"])
                 self.xp = message["xp"]
@@ -133,6 +140,7 @@ class GameState:
                 self.units[message["id"]] = self._make_unit(message)
             case "leave":
                 self.units.pop(message["id"], None)
+                self.swarms.pop(message["id"], None)
             case "move" if isinstance(unit, BeastUnit):
                 unit.walk_to(tuple(message["position"]), message["gait"])
             case "scrape" if unit and message["target_id"] in self.units:
@@ -179,6 +187,14 @@ class GameState:
                 unit.pick(VEGETABLES[message["vegetable"]][0])
             case "gather" if unit and unit is not self.player:
                 unit.gather()
+            case "wax" if unit:
+                self.swarms[message["id"]] = Swarm(wax_time(unit.weapon) + GATHERING_TIME)
+                if unit is not self.player:
+                    unit.take_wax()
+            case "sting" if unit:
+                unit.stings_made += 1
+            case "calm":
+                self.swarms.pop(message["id"], None)
             case "hp" if unit:
                 unit.hp = message["hp"]
 
@@ -200,7 +216,7 @@ class GameState:
             info.get("lesson", "none"), tuple(info.get("drills", (0, 0))),
             info.get("wolf_hunt", "none"), info.get("wolves_beaten", 0),
             info.get("lycaon", "none"), info.get("icarus", "none"),
-            tuple(info.get("feathers", (False,) * len(FEATHERS))),
+            tuple(info.get("feathers", (False,) * len(FEATHERS))), info.get("has_wax", False),
         )
 
     @staticmethod

@@ -35,7 +35,7 @@ class FeatherWork(Entity):
             self.chosen = None
         for feather, thing in enumerate(self.feathers):
             is_being_taken = (
-                quest.feathers[feather] and gatherer and gatherer.unit.tile == FEATHERS[feather] and gatherer.feather_time < FEATHER_TAKEN
+                quest.feathers[feather] and gatherer and gatherer.unit.tile == FEATHERS[feather] and gatherer.find_time < FEATHER_TAKEN
             )
             set_enabled(thing, quest.can_gather(feather) or bool(is_being_taken))
 

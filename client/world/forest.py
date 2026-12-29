@@ -7,7 +7,7 @@ from ursina import Entity, Mesh, Vec3, camera, color
 
 from client.world.boat import Boat
 from client.world.forest_ground import forest_earth, forest_grass, forest_height
-from client.world.forest_trees import Tree, add_shadow, make_oak, make_pine
+from client.world.forest_trees import Tree, add_shadow, make_hollow_oak, make_oak, make_pine
 from client.world.grass import Grass
 from client.world.light import FOREST_SUN, PLAYER_VIEW, SUN_VIEW
 from client.world.meshes import MeshBuilder, surface_mesh
@@ -19,7 +19,7 @@ from client.world.shapes import to_3d
 from client.world.terrain import WATER_LEVEL, distance_outside_map
 from client.world.undergrowth import add_dry_leaves, add_mossy_rock, add_mushroom, make_fern
 from shared.forest import (
-    BOULDERS, BRIDGE, CLEARING, CLEARING_SIZE, FALLEN_TREE, FOREST_BOAT, FOREST_TREES, SHORE, STREAM,
+    BEE_TREE, BOULDERS, BRIDGE, CLEARING, CLEARING_SIZE, FALLEN_TREE, FOREST_BOAT, FOREST_TREES, SHORE, STREAM,
     distance_to_paths, distance_to_stream, is_for_trees,
 )
 from shared.world import GRID_HEIGHT, GRID_WIDTH
@@ -60,7 +60,7 @@ class Forest(Entity):
         self._pines: list[Tree] = []
         self._steps = [
             self._add_ground, self._add_water, self._add_grass,
-            *[self._make_oak] * OAKS, *[self._make_pine] * PINES, self._add_trees,
+            *[self._make_oak] * OAKS, *[self._make_pine] * PINES, self._add_trees, self._add_bee_tree,
             self._add_undergrowth, self._add_stones, self._add_bridge, self._add_fallen_tree, self._add_light_shafts,
         ]
         self.boat = Boat(FOREST_BOAT, turn=128, parent=self)
@@ -132,6 +132,17 @@ class Forest(Entity):
             if distance_outside_map(x, -y) < SHADOWS_FROM:
                 add_shadow(shadows, rng, tree, self._on_ground(x, y), size)
         seen_by_sun = Entity(parent=self, model=shadows.build(), shader=plain_shader, double_sided=True)
+        seen_by_sun.set_shader_input("shine", 0.0)
+        seen_by_sun.hide(PLAYER_VIEW)
+
+    def _add_bee_tree(self) -> None:
+        rng, place = random.Random(6), self._on_ground(BEE_TREE[0] + 0.5, BEE_TREE[1] + 0.5)
+        tree, shadow = make_hollow_oak(rng), MeshBuilder()
+        tree.shape.parent = self
+        tree.shape.position = place
+        tree.shape.hide(SUN_VIEW)
+        add_shadow(shadow, rng, tree, place, 1.0)
+        seen_by_sun = Entity(parent=self, model=shadow.build(), shader=plain_shader, double_sided=True)
         seen_by_sun.set_shader_input("shine", 0.0)
         seen_by_sun.hide(PLAYER_VIEW)
 

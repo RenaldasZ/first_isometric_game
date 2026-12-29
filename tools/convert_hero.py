@@ -183,7 +183,7 @@ roar = poser.make("roar", {
 # --- Export all animations ---
 of_players = (
     "idle", "idle_armed", "run", "run_armed", "stab", "idle_axe", "run_axe", "chop", "idle_swords", "run_swords",
-    "cut_right", "cut_left", "rake", "take", "pick", "grab", "swept", "blow", "blow_swords", "gather", "gather_swords", "heave", "lift", "lift_swords", "die",
+    "cut_right", "cut_left", "rake", "take", "pick", "grab", "swept", "blow", "blow_swords", "gather", "gather_swords", "wax", "wax_swords", "heave", "lift", "lift_swords", "die",
     *hero_skills.NAMES,
 )
 for item in (body, *parts):

@@ -33,6 +33,8 @@ POST_TILE: Tile = (23, 25)  # a wooden post wrapped in straw, for learning to fi
 ICARUS_TILE: Tile = (39, 14)  # he sits under a tree by the third path
 # Feathers of cranes by the stream. The player stands on this tile, and the feather is at its right edge.
 FEATHERS: tuple[Tile, ...] = ((33, 6), (25, 8), (22, 10), (21, 12), (18, 20))
+BEE_TREE: Tile = (33, 27)  # an old hollow tree by the path to the wolves; bees live in it
+WAX_TILE: Tile = (34, 27)  # where the player stands to reach into the hollow, on its right side
 WOLF_DEN: Tile = (34, 34)  # by the path, deep in the forest; the wolves live around it
 BOULDERS: tuple[Tile, ...] = ((11, 10), (14, 17), (22, 29), (33, 24), (23, 13), (10, 28), (36, 28))
 
@@ -96,6 +98,6 @@ def _is_in_water(x: int, y: int) -> bool:
 
 
 FOREST_BLOCKED = frozenset(  # nobody can walk here
-    {*FOREST_TREES, *BOULDERS, HERACLES_TILE, POST_TILE, ICARUS_TILE} | tiles_of(FALLEN_TREE) | tiles_of(FOREST_BOAT)
+    {*FOREST_TREES, *BOULDERS, HERACLES_TILE, POST_TILE, ICARUS_TILE, BEE_TREE} | tiles_of(FALLEN_TREE) | tiles_of(FOREST_BOAT)
     | {(x, y) for x in range(GRID_WIDTH) for y in range(GRID_HEIGHT) if _is_in_water(x, y)}
 )

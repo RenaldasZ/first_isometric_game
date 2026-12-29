@@ -6,6 +6,7 @@ VEGETABLE_XP = 10  # for each one
 PILE_XP = 10  # for each gathered pile of hay
 CYCLOPS_XP = 200  # for everyone who has really fought with him, however many they are
 FEATHER_XP = 20  # for each one
+WAX_XP = 40
 BOAR_XP = 30  # the same for a wild boar
 LEADER_XP = 250  # and for the leader of the boars
 WOLF_XP = 45  # and for a wolf

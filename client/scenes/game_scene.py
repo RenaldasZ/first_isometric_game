@@ -14,6 +14,7 @@ from client.core.unit import Unit
 from client.scenes.aithra import Aithra
 from client.scenes.ambience import Ambience
 from client.scenes.arrival import Arrival
+from client.scenes.bee_work import BeeWork
 from client.scenes.collar import Collar
 from client.scenes.cyclops_attack import CyclopsAttack
 from client.scenes.cyclops_effects import CyclopsEffects
@@ -66,10 +67,10 @@ from client.world.storm import Storm
 from client.world.textures import load_textures
 from client.world.tree import OliveTree
 from client.world.wolf import Wolf
-from shared.forest import CLEARING, FEATHERS, ICARUS_TILE, PATHS, POST_TILE, WOLF_DEN
+from shared.forest import CLEARING, FEATHERS, ICARUS_TILE, PATHS, POST_TILE, WAX_TILE, WOLF_DEN
 from shared.places import PLACES
 from shared.profile import MAX_CHARACTERS
-from shared.quests import HEAVE_TIME, LIFT_LEVEL, LIFT_TIME, PICK_TIME, STROKE_TIME, Quest, blow_time, gather_time, picking_place
+from shared.quests import HEAVE_TIME, LIFT_LEVEL, LIFT_TIME, PICK_TIME, STROKE_TIME, Quest, blow_time, gather_time, picking_place, wax_time
 from shared.skills import SKILLS, Skill, skill_of
 from shared.units import SLAM_REACH, distance, in_reach
 from shared.world import (
@@ -156,6 +157,7 @@ class GameScene(Entity):
         self.heracles: Heracles | None = None  # the same
         self.icarus: Icarus | None = None  # the same
         self.feather_work: FeatherWork | None = None  # the same
+        self.bee_work: BeeWork | None = None  # the same
         self.wolves_made = 0  # and the same
         self.is_lycaon_made = False
         self.post: Post | None = None  # the same
@@ -245,6 +247,7 @@ class GameScene(Entity):
         elif not self.icarus:
             self.icarus = Icarus(on_talked=self.network.send_talk)
             self.feather_work = FeatherWork()
+            self.bee_work = BeeWork()
         elif self.wolves_made < PACK_SIZE:
             self.wolves_made += 1
             Wolf.prepare(self.wolves_made)
@@ -525,6 +528,8 @@ class GameScene(Entity):
             self.speaker.is_awaited = True  # until the player stops
         elif key == "e" and player and not self.is_on_island and self.feather_work.feather_in_reach(player, self.state.quest) is not None:
             self._go_to_feather(self.feather_work.feather_in_reach(player, self.state.quest), player)
+        elif key == "e" and player and not self.is_on_island and self.bee_work.is_near(player, self.state.quest):
+            self._go_to_wax(player)
         elif key == "e" and not self.is_on_island:
             pass  # nothing else to do in the forest yet
         elif key == "e" and player and self._may_take_pitchfork() and self.pitchfork.is_near(player):
@@ -556,6 +561,8 @@ class GameScene(Entity):
             feather = self.feather_work.feather_at(self._hovered_tile(), self.state.quest)
             if feather is not None:
                 self._go_to_feather(feather, player)
+            elif self.bee_work.is_at(self._hovered_tile(), self.state.quest):
+                self._go_to_wax(player)
             else:
                 self._forget_plans()
                 self.controls.press(self._hovered_tile(), player)
@@ -592,6 +599,11 @@ class GameScene(Entity):
         self.feather_work.chosen = feather
         self.controls.go_to(FEATHERS[feather], player)
 
+    def _go_to_wax(self, player: Unit) -> None:
+        self._forget_plans()
+        self.bee_work.is_awaited = True
+        self.controls.go_to(WAX_TILE, player)
+
     def _go_to_shell(self, player: Unit) -> None:
         self._forget_plans()
         self.seashell.is_awaited = True
@@ -612,6 +624,7 @@ class GameScene(Entity):
         if self.icarus:
             self.icarus.is_awaited = False
             self.feather_work.chosen = None
+            self.bee_work.is_awaited = False
         self.pitchfork.is_awaited = False
         self.seashell.is_awaited = False
         self.stone.is_awaited = False
@@ -657,6 +670,7 @@ class GameScene(Entity):
             self._refresh_island(player)
         elif player:
             self.feather_work.refresh(self.state.quest, self.characters.get(self.state.client_id))
+            self.bee_work.refresh(self.state, camera.position + camera.forward * CAMERA_DISTANCE)
             self.forest.open_up(to_3d(*player.position, height=0.9))
             self.has_seen_clearing |= distance(player.position, CLEARING) < CLEARING_SEEN_FROM
         if not self.stone.is_being_lifted and not self.collar.is_waiting:
@@ -764,6 +778,8 @@ class GameScene(Entity):
         player, quest = self.state.player, self.state.quest
         if not player or not player.is_alive or self.is_talking or self.is_helpless:
             return ""
+        if self.state.is_chased_by_bees and time.monotonic() >= self.stands_until:
+            return "Bėk prie upelio!"
         if self.voyage.is_near(player, self.state.place, quest) and not self.state.foe:
             return self.voyage.hint(self.state.place)
         if player.is_armed and (hint := self._beast_hint(player)):
@@ -773,8 +789,11 @@ class GameScene(Entity):
                 return "     ".join(f"{k.upper()}: {skill.name.lower()}" for k, skill in zip(KEYS, SKILLS[player.weapon]))
             if self.speaker.is_near(player):
                 return f"E: kalbėtis su {self.speaker.name_for(quest)}"
-            is_busy = self.feather_work.chosen is not None or time.monotonic() < self.hands_free_at
-            return "E: paimti plunksną" if not is_busy and self.feather_work.feather_in_reach(player, quest) is not None else ""
+            if self.feather_work.chosen is not None or self.bee_work.is_awaited or time.monotonic() < self.hands_free_at:
+                return ""
+            if self.bee_work.is_near(player, quest):
+                return "E: paimti vaško"
+            return "E: paimti plunksną" if self.feather_work.feather_in_reach(player, quest) is not None else ""
         if self.state.foe and player.is_armed:
             near = self._enemies_in_reach(player)
             if any(
@@ -847,7 +866,12 @@ class GameScene(Entity):
                 if self.feather_work.is_ready_to_gather(player) or time.monotonic() < self.hands_free_at:
                     return None
                 return self.feather_work.place_of(self.feather_work.nearest(player, quest)) + Vec3(0, 0.8, 0)
-            if quest.has_all_feathers:
+            if self.state.is_chased_by_bees:
+                return to_3d(*self.bee_work.nearest_bank(player), height=1.2)
+            if quest.seeks_wax:
+                is_taking = self.bee_work.is_ready_to_take(player) or time.monotonic() < self.hands_free_at
+                return None if is_taking else to_3d(*WAX_TILE, height=2.3)
+            if quest.has_all_feathers or quest.brings_wax:
                 return to_3d(*ICARUS_TILE, height=1.9)
             return None if quest.has_met_icarus else character.position + Vec3(0, character.height + 0.5, 0)
         if self.state.is_hunted:
@@ -858,7 +882,7 @@ class GameScene(Entity):
         if quest.awaits_cyclops:
             return None
         if quest.can_sail:
-            return None if quest.icarus == "feathered" else to_3d(*self.voyage.middle_of_boat(self.state.place), height=1.5)
+            return None if quest.icarus == "waxed" else to_3d(*self.voyage.middle_of_boat(self.state.place), height=1.5)
         if quest.stage == "told" or quest.can_lift(player.level):
             return self.stone.place + Vec3(0, self.stone.HEIGHT + 0.7, 0)
         if self.collar.leader and self._beaten_leader():  # he fell, but the player was not near
@@ -930,6 +954,11 @@ class GameScene(Entity):
         if not self.is_on_island and self.feather_work.is_ready_to_gather(player):
             if now >= self.hands_free_at and not player.is_moving:
                 self._gather(player, self.feather_work.chosen)
+            return
+
+        if not self.is_on_island and self.bee_work.is_ready_to_take(player):
+            if now >= self.hands_free_at and not player.is_moving:
+                self._take_wax(player)
             return
 
         if self.hay.is_ready_to_rake(player):
@@ -1020,6 +1049,13 @@ class GameScene(Entity):
             seconds = gather_time(player.weapon)
             self._keep_hands_busy(seconds, standstill=seconds)
             player.gather()
+
+    def _take_wax(self, player: Unit) -> None:
+        self.bee_work.is_awaited = False
+        if self.network.send_wax():
+            seconds = wax_time(player.weapon)
+            self._keep_hands_busy(seconds, standstill=seconds)
+            player.take_wax()
 
     def _blow(self, player: Unit) -> None:
         self.seashell.is_awaited = False

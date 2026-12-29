@@ -71,13 +71,15 @@ def task_text(quest: Quest, level: int, is_attacked: bool, is_hunted: bool) -> s
             return "Papasakok Aitrai apie antkaklį"
         case "warned":
             return "Temsta. Būk arčiau laužo"
-        case "returned" if quest.icarus == "feathered":
+        case "returned" if quest.icarus == "waxed":
             return ""  # the next part of the story is not made yet
         case "returned" if quest.place != "forest":
             return "Plauk valtimi į mišką"
         case "returned" if quest.gathers_feathers:
             return f"Surink gervių plunksnas prie upelio: {sum(quest.feathers)} / {len(quest.feathers)}"
-        case "returned" if quest.has_all_feathers:
+        case "returned" if quest.seeks_wax:
+            return "Paimk vaško iš drevės prie vilkų tako"
+        case "returned" if quest.has_all_feathers or quest.brings_wax:
             return "Grįžk pas Ikarą"
         case "returned" if quest.seeks_icarus:
             return "Apžiūrėk taką už nuvirtusio medžio"

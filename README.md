@@ -78,6 +78,7 @@ shared/
 ├── chat.py             # rules for messages between players
 ├── account.py          # what a good password is
 ├── skills.py           # the two strong blows of each weapon: strength, area and pauses
+├── bees.py             # how the bees of the hollow tree chase whoever takes their wax
 ├── units.py            # strength of players and enemies: HP, speed, damage, keepsake bonuses
 ├── levels.py           # experience: what gives it, and what every level adds
 ├── quests.py           # the tasks: vegetables, the pitchfork, hay, the cyclops, the stone, the leader of the boars and the wolves
@@ -93,6 +94,7 @@ server/
 ├── boar.py             # how a boar thinks: graze, scrape the ground, charge
 ├── boar_leader.py      # what their leader does differently: three charges in a row, calling for help
 ├── herd.py             # brings the boars and their leader, and gives the reward for them
+├── bees.py             # whom the bees sting, and when they stop
 ├── pack.py             # the wolves of the forest: they surround a player and attack in turn
 ├── lycaon.py           # when Lycaon comes after his pack, how he fights and when he leaves
 ├── invasion.py         # when he comes from the sea, and who has beaten him
@@ -145,7 +147,7 @@ client/
 │   ├── island.py           # ground, sea, rocks and ruins
 │   ├── forest.py           # everything that is seen in the forest
 │   ├── forest_ground.py    # how high, grassy and dark its land is
-│   ├── forest_trees.py     # tall oaks and pines
+│   ├── forest_trees.py     # tall oaks and pines, and the hollow tree of the bees
 │   ├── undergrowth.py      # ferns, dry leaves, mushrooms and mossy stones
 │   ├── feathers.py         # feathers on the third path, and by the stream, and leaves that fall from the tree of Icarus
 │   ├── sea.py              # the water around the island, also in a flood
@@ -155,6 +157,8 @@ client/
 │   ├── tree.py             # olive tree in the middle of the map
 │   ├── light.py            # sun, evening, moon and shadows
 │   ├── fireflies.py        # small lights over the grass at night
+│   ├── swarm.py            # bees in the air
+│   ├── wax.py              # combs of wax, in the tree and in the hand
 │   ├── sounds.py           # plays sounds, quieter from far away
 │   ├── storm.py            # dark light, rain and lightning while a cyclops is here
 │   ├── post.py             # the straw post for practising in the forest
@@ -176,6 +180,7 @@ client/
 │   ├── heracles.py         # the man with a lion skin in the forest
 │   ├── icarus.py           # the young man with wings: falls out of a tree, then sits under it
 │   ├── feather_work.py     # the feathers of cranes by the stream, which Icarus needs
+│   ├── bee_work.py         # taking the wax, and the bees that chase the player to the stream
 │   ├── ambience.py         # waves, gulls, the campfire, the storm, forest birds and the stream
 │   ├── arrival.py          # the first night: a wave brings a basket, and Aithra finds it
 │   ├── cyclops_attack.py   # his coming from the sea and his last words
@@ -218,7 +223,8 @@ assets/sounds/              # made by tools/make_sounds.py, mostly from recordin
 assets/fonts/               # Alegreya for reading, Cinzel for names and titles (free, OFL license)
 tools/make_sounds.py        # cuts the recordings; mixes the roar; makes the seashell, the storm, the owl and others from nothing
                             # wolves howl: National Park Service & MSU Acoustic Atlas / Jennifer Jerrett (public domain);
-                            # growl: craigsmith, freesound.org/s/479633 (CC0); yelp: "DogYelp.wav" by TobiasKosmos, freesound.org/s/163280 (CC BY 4.0, cut and made lower)
+                            # growl: craigsmith, freesound.org/s/479633 (CC0); yelp: "DogYelp.wav" by TobiasKosmos, freesound.org/s/163280 (CC BY 4.0, cut and made lower);
+                            # bees: Felix Blume, freesound.org/s/568218 and 569132 (CC0)
 tools/convert_hero.py       # Blender script (needs the MPFB extension too): Mixamo FBX -> game model
 tools/new_heads.py          # a head with a real face for the man
 tools/hero_outfit.py        # hair, beards and clothes

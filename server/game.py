@@ -10,13 +10,14 @@ from litestar import Litestar, WebSocket
 from pydantic import BaseModel
 
 from server.attempts import Attempts
+from server.bees import Bees
 from server.herd import Herd
 from server.invasion import Invasion
 from server.messages import (
     AttackRequest, BlowRequest, ChangePasswordRequest, CharacterInfo, CharactersEvent, CreateRequest, DeleteRequest,
     DriftRequest, EatRequest, GatherRequest, HeaveRequest, HelloRequest, InitEvent, MoveEvent, MoveRequest, PickRequest, PlayRequest,
     ProgressEvent, RakeRequest, RefusedEvent, RegisterRequest, Request, SaidEvent, SailRequest, SayRequest,
-    SignedInEvent, SignedOutEvent, SignInRequest, SignOutRequest, SkillRequest, TakeRequest, TalkRequest,
+    SignedInEvent, SignedOutEvent, SignInRequest, SignOutRequest, SkillRequest, TakeRequest, TalkRequest, WaxRequest,
 )
 from server.pack import Pack
 from server.passwords import hash_password, is_right_password
@@ -78,6 +79,7 @@ class Game:
         self.invasion = Invasion(self.island) if has_enemies else None
         self.herd = Herd(self.island) if has_enemies else None
         self.pack = Pack(self.worlds["forest"]) if has_enemies else None
+        self.bees = Bees(self.worlds["forest"])
         self.connections: dict[WebSocket, Connection] = {}
         self.attempts = Attempts()
         # Checking a password is slow on purpose. In another thread, the world does not wait for it.
@@ -271,6 +273,9 @@ class Game:
             case GatherRequest():
                 if world.gather(unit, request.feather, time.monotonic()):
                     self._save_progress(connection, unit)
+            case WaxRequest():
+                if world.take_wax(unit, time.monotonic()):
+                    self._save_progress(connection, unit)
             case EatRequest():
                 if world.eat(unit):
                     self._save_progress(connection, unit)
@@ -318,6 +323,7 @@ class Game:
         winners = self.invasion.think(now) if self.invasion else []
         winners += self.herd.think(now) if self.herd else []
         winners += self.pack.think(now) if self.pack else []
+        self.bees.think(now)
         changed = list(winners)
         for world in self.worlds.values():
             changed += world.drilled

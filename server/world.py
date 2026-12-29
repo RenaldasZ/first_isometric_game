@@ -6,17 +6,17 @@ from dataclasses import dataclass, field, replace
 from pydantic import BaseModel
 
 from server.messages import (
-    ArmedEvent, AttackEvent, BlowEvent, CallEvent, ChargeEvent, DazeEvent, GoreEvent, HeaveEvent, HpEvent, HuntEvent,
+    ArmedEvent, AttackEvent, BlowEvent, CalmEvent, CallEvent, ChargeEvent, DazeEvent, GoreEvent, HeaveEvent, HpEvent, HuntEvent,
     GatherEvent, LeaveEvent, LevelEvent, LiftEvent, MoveEvent, PickEvent, RakeEvent, RoarEvent, ScrapeEvent, SkillEvent, SlamEvent,
-    SpawnEvent, StrengthEvent, UnitInfo,
+    SpawnEvent, StingEvent, StrengthEvent, UnitInfo, WaxEvent,
 )
 from shared.forest import FEATHERS, POST_TILE
-from shared.levels import FEATHER_XP, PILE_XP, VEGETABLE_XP, level_of, xp_for_fight
+from shared.levels import FEATHER_XP, PILE_XP, VEGETABLE_XP, WAX_XP, level_of, xp_for_fight
 from shared.places import ISLAND, Place, other_side
 from shared.profile import Profile
 from shared.quests import (
     FOOD_HEALING, HEAVE_TIME, LIFT_TIME, PICK_TIME, STROKE_TIME, Quest, blow_time, can_reach_pile, can_reach_shell,
-    can_reach_stone, can_take_pitchfork, gather_time, picking_place, weapon_of, who_listens,
+    can_reach_stone, can_reach_wax, can_take_pitchfork, gather_time, picking_place, wax_time, weapon_of, who_listens,
 )
 from shared.skills import Skill, Way, skill_of
 from shared.units import (
@@ -135,6 +135,8 @@ class World:
         self.units: dict[str, Unit] = {}
         self.events: list[BaseModel] = []
         self.drilled: list[Unit] = []  # players who have just hit the post; server/game.py saves their progress
+        self.wax_thieves: list[Unit] = []  # players who have just taken wax; server/bees.py chases them
+        self.chased_by_bees: set[str] = set()  # ids of players
 
     def take_events(self) -> list[BaseModel]:
         events, self.events = self.events, []
@@ -308,6 +310,30 @@ class World:
         self.give_xp(unit, FEATHER_XP)
         return True
 
+    def take_wax(self, unit: Unit, now: float) -> bool:
+        """The bees do not like it."""
+        if (
+            not unit.is_alive
+            or now < unit.next_attack_at - CLOCK_TOLERANCE
+            or unit.quest.place != "forest"
+            or not unit.quest.seeks_wax
+            or not can_reach_wax(unit.position)
+        ):
+            return False
+        unit.keep_hands_busy(now, wax_time(unit.weapon))
+        unit.quest = unit.quest.after_taking_wax()
+        self.wax_thieves.append(unit)
+        self.events.append(WaxEvent(id=unit.id))
+        self.give_xp(unit, WAX_XP)
+        return True
+
+    def sting(self, unit: Unit, damage: int, now: float) -> None:
+        self.events.append(StingEvent(id=unit.id))
+        self._hurt(unit, damage, now)
+
+    def calm_bees(self, unit: Unit) -> None:
+        self.events.append(CalmEvent(id=unit.id))
+
     def eat(self, unit: Unit) -> bool:
         """Food is not wasted on someone who is healthy."""
         if not unit.is_alive or not unit.quest.has_food or unit.hp == unit.stats.max_hp:
@@ -457,10 +483,13 @@ class World:
                 self.drilled.append(unit)
 
     def _wound(self, target: Unit, unit: Unit, damage: int, now: float) -> None:
-        target.next_heal_at = now + REST_BEFORE_HEALING
         damage = min(damage, target.hp)
         target.hit_by.add(unit.id)
         target.lost_to[unit.id] = target.lost_to.get(unit.id, 0) + damage
+        self._hurt(target, damage, now)
+
+    def _hurt(self, target: Unit, damage: int, now: float) -> None:
+        target.next_heal_at = now + REST_BEFORE_HEALING
         self.set_hp(target, target.hp - damage)
         if not target.is_alive:
             target.strike = None

@@ -15,6 +15,7 @@ SEEKING = Quest(
     "returned", place="forest", has_met_heracles=True, lesson="learned", drills=(3, 3), wolf_hunt="told", wolves_beaten=4, lycaon="told",
 )
 GATHERING = replace(SEEKING, icarus="met")
+FEATHERED = replace(GATHERING, feathers=(True,) * 5, icarus="feathered")
 NEAR_HIM = ICARUS_TILE[0] - 1, ICARUS_TILE[1] + 1
 
 
@@ -55,7 +56,9 @@ class IcarusTest(unittest.TestCase):
         self.assertEqual(task_text(replace(SEEKING, place="island"), 5, False, False), "Plauk valtimi į mišką")
         self.assertEqual(task_text(GATHERING, 5, False, False), "Surink gervių plunksnas prie upelio: 0 / 5")
         self.assertEqual(task_text(replace(GATHERING, feathers=(True,) * 5), 5, False, False), "Grįžk pas Ikarą")
-        self.assertEqual(task_text(replace(GATHERING, icarus="feathered"), 5, False, False), "")
+        self.assertEqual(task_text(FEATHERED, 5, False, False), "Paimk vaško iš drevės prie vilkų tako")
+        self.assertEqual(task_text(replace(FEATHERED, has_wax=True), 5, False, False), "Grįžk pas Ikarą")
+        self.assertEqual(task_text(replace(FEATHERED, icarus="waxed", has_wax=True), 5, False, False), "")
 
     def test_every_feather_can_be_reached(self) -> None:
         for x, y in FEATHERS:

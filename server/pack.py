@@ -15,7 +15,7 @@ from math import atan2, cos, inf, pi, sin
 from server.charger import STROLL_DISTANCE, Charger
 from server.lycaon import Lair
 from server.world import REST_BEFORE_HEALING, Unit, World
-from shared.forest import WOLF_DEN
+from shared.forest import BEE_TREE, WOLF_DEN
 from shared.levels import WOLF_XP
 from shared.units import distance, in_reach
 from shared.world import Tile
@@ -38,6 +38,7 @@ FLINCH_TIME = 0.6  # seconds
 
 BODY_TIME = 12.0  # seconds a beaten one lies on the ground
 RETURN_TIME = 60.0  # seconds after the last fight until others come in place of the beaten ones
+NEAR_BEES = 3.5  # tiles from their tree; wolves are afraid of them, and leave whoever is there, or is chased by them
 OUT_OF_SIGHT = 11.0  # tiles from every player
 
 
@@ -121,7 +122,11 @@ class Pack:
     def _is_foe(self, player: Unit) -> bool:
         if not player.is_alive or distance(player.position, WOLF_DEN) > GIVES_UP_AT:
             return False
-        if player.id in self.rings or any(player.id in wolf.unit.hit_by for wolf in self.wolves):
+        if any(player.id in wolf.unit.hit_by for wolf in self.wolves):
+            return True
+        if player.id in self.world.chased_by_bees or distance(player.position, BEE_TREE) <= NEAR_BEES:
+            return False
+        if player.id in self.rings:
             return True
         return player.quest.meets_wolves and any(distance(wolf.unit.position, player.position) <= SEES_AT for wolf in self.wolves)
 

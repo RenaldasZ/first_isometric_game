@@ -697,6 +697,59 @@ void main() {
 }
 """
 
+# Bees, see swarm.py. The normal holds three numbers that are different for each one.
+_BEE_VERTEX = """#version 150
+uniform mat4 p3d_ModelViewProjectionMatrix;
+uniform float osg_FrameTime;
+uniform vec3 to_right;  // of the screen
+uniform vec3 to_up;
+uniform vec3 trail;
+uniform float strength;
+uniform float spread;
+in vec4 p3d_Vertex;
+in vec3 p3d_Normal;
+in vec2 p3d_MultiTexCoord0;
+out vec2 corner;
+out float beat;
+
+vec3 way(float t, vec3 own) {
+    return vec3(
+        sin(t + own.y * 40.0) + 0.6 * sin(2.3 * t + own.z * 17.0),
+        0.7 * sin(1.3 * t + own.z * 31.0) + 0.3 * sin(3.1 * t + own.y * 9.0),
+        cos(0.9 * t + own.x * 50.0) + 0.6 * cos(1.9 * t + own.y * 23.0)
+    ) * (0.35 + 0.65 * own.z);
+}
+
+void main() {
+    vec3 own = p3d_Normal;
+    float t = osg_FrameTime * (2.6 + 2.0 * own.y);
+    vec3 center = way(t, own) * spread + trail * own.y;
+    vec3 moves = way(t + 0.05, own) - way(t, own) - trail * 0.1;
+    float looks = dot(moves, to_right) < 0.0 ? -1.0 : 1.0;  // the head goes first
+    float seen = step(own.x, strength - 0.001);
+    corner = p3d_MultiTexCoord0;
+    beat = own.z;
+    gl_Position = p3d_ModelViewProjectionMatrix * vec4(center + (to_right * p3d_Vertex.x * looks + to_up * p3d_Vertex.y) * seen, 1.0);
+}
+"""
+_BEE_FRAGMENT = """#version 150
+in vec2 corner;
+in float beat;
+out vec4 fragment_color;
+
+void main() {
+    vec2 body = (corner - vec2(0.0, -0.15)) / vec2(0.72, 0.30);
+    float inside = 1.0 - smoothstep(0.80, 1.0, length(body));
+    float dark = max(smoothstep(0.30, 0.42, body.x), smoothstep(0.1, 0.5, sin(body.x * 11.0 + 1.5)));  // head and stripes
+    vec3 color = mix(vec3(0.80, 0.47, 0.10), vec3(0.09, 0.055, 0.03), dark);
+    vec2 wing = (corner - vec2(-0.12, 0.38)) / vec2(0.42, 0.42);
+    float wings = (1.0 - smoothstep(0.6, 1.0, length(wing))) * (0.30 + 0.20 * beat);
+    float alpha = max(inside, wings);
+    if (alpha < 0.02) discard;
+    fragment_color = vec4(mix(vec3(0.86, 0.88, 0.90), color, inside), alpha);
+}
+"""
+
 # Rain covers the whole screen, in front of the world and behind the texts.
 _RAIN_FRAGMENT = """#version 150
 uniform float osg_FrameTime;
@@ -761,6 +814,7 @@ trunk_shader = _make(_TRUNK)
 light_shaft_shader = Shader.make(Shader.SL_GLSL, vertex=_FIRE_VERTEX, fragment=_LIGHT_SHAFT_FRAGMENT)
 fire_shader = Shader.make(Shader.SL_GLSL, vertex=_FIRE_VERTEX, fragment=_FIRE_FRAGMENT)
 firefly_shader = Shader.make(Shader.SL_GLSL, vertex=_FIREFLY_VERTEX, fragment=_FIREFLY_FRAGMENT)
+bee_shader = Shader.make(Shader.SL_GLSL, vertex=_BEE_VERTEX, fragment=_BEE_FRAGMENT)
 burst_shader = Shader.make(Shader.SL_GLSL, vertex=_BURST_VERTEX, fragment=_BURST_FRAGMENT)
 rain_shader = Shader.make(Shader.SL_GLSL, vertex=_FIRE_VERTEX, fragment=_RAIN_FRAGMENT)
 

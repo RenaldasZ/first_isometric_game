@@ -193,6 +193,12 @@ class SailRequest(BaseModel):
     type: Literal["sail"]
 
 
+class WaxRequest(BaseModel):
+    """Reach into the hollow tree."""
+
+    type: Literal["wax"]
+
+
 class RakeRequest(BaseModel):
     """One stroke with the pitchfork at a pile of hay."""
 
@@ -204,7 +210,7 @@ Request = (
     HelloRequest | SignInRequest | RegisterRequest | ChangePasswordRequest | SignOutRequest
     | CreateRequest | PlayRequest | DeleteRequest
     | MoveRequest | AttackRequest | SkillRequest | TalkRequest | TakeRequest | RakeRequest | PickRequest | EatRequest
-    | GatherRequest
+    | GatherRequest | WaxRequest
     | SayRequest | BlowRequest | HeaveRequest | DriftRequest | SailRequest
 )
 request_parser: TypeAdapter[Request] = TypeAdapter(Request)
@@ -441,6 +447,27 @@ class GatherEvent(BaseModel):
     type: Literal["gather"] = "gather"
     id: str
     feather: int
+
+
+class WaxEvent(BaseModel):
+    """A player takes wax from the hollow tree, and bees begin to chase them, see shared/bees.py."""
+
+    type: Literal["wax"] = "wax"
+    id: str
+
+
+class StingEvent(BaseModel):
+    """A bee has stung this player. How much HP is left comes in another message."""
+
+    type: Literal["sting"] = "sting"
+    id: str
+
+
+class CalmEvent(BaseModel):
+    """The bees do not chase this player any more."""
+
+    type: Literal["calm"] = "calm"
+    id: str
 
 
 class PickEvent(BaseModel):

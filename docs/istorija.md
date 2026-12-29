@@ -321,7 +321,7 @@ Paskutinis išeina pats Likaonas: didžiausias, žilas, žmogaus akimis. Nugalė
 
 *Taip vilkai nuveda prie Polifemo: jis išvijo juos iš jų urvų.* **[mūsų]**
 
-**4. Ikaras.** *Susitikimas ir plunksnos jau yra žaidime; vaško, bičių ir skrydžio dar nėra.* Trečias takas prasideda už nuvirtusio medžio. Ant jo mėtosi plunksnos.
+**4. Ikaras.** *Susitikimas, plunksnos, vaškas ir bitės jau yra žaidime; skrydžio dar nėra.* Trečias takas prasideda už nuvirtusio medžio. Ant jo mėtosi plunksnos.
 Traška šakos, krinta lapai, o po medžiu sėdi plunksnomis aplipęs vaikinas.
 
 > **Nepažįstamasis:** Matei? Sakyk, kad matei!
@@ -370,6 +370,16 @@ Traška šakos, krinta lapai, o po medžiu sėdi plunksnomis aplipęs vaikinas.
 
 *Žaidėjas paima vaško. Bitės gelia, kol jis pasiekia upelį:
 čia pravers trečias Heraklio smūgis, bėgti.*
+
+> **Tu:** Štai vaškas. Bitės prašė perduoti linkėjimų.
+>
+> **Ikaras:** *(pauosto)* Medumi kvepia. Bus geri sparnai.
+>
+> **Tu:** Kada skrisi?
+>
+> **Ikaras:** Kai sulips. Vaškas nemėgsta skubos.
+
+*Vėliau, kai sparnai sulipę:*
 
 > **Ikaras:** Tėvas sakė: per žemai neskrisk, sušlapsi. Per aukštai neskrisk, saulė ištirpdys vašką. **[mitas]**
 >

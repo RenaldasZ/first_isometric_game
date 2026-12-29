@@ -2,7 +2,9 @@ import time
 from collections import deque
 from dataclasses import replace
 from math import hypot, sqrt
+from typing import Literal
 
+from shared.forest import BEE_TREE
 from shared.profile import Profile
 from shared.units import GIFTS, Kind, Stats, Weapon, is_enraged, stats_of
 from shared.world import DIRECTION_VECTORS, HEAVE_TILE, PITCHFORK_TILE, SHELL_TILE, Direction, Tile
@@ -45,7 +47,9 @@ class Unit:
         self.attack_distance = 0.0  # tiles to whoever is attacked
         self.strokes_made = 0  # the same, but for peaceful work with the pitchfork
         self.picks_made = 0  # and for pulling out vegetables
-        self.gathers_made = 0  # and for feathers
+        self.gathers_made = 0  # and for feathers and wax
+        self.gathered: Literal["feather", "wax"] = "feather"  # which of them was the last one
+        self.stings_made = 0  # how many times bees have stung
         self.blows_made = 0  # and for blowing into the seashell
         self.heaves_made = 0  # and for trying to lift the stone
         self.lifts_made = 0  # and for really lifting it
@@ -122,6 +126,12 @@ class Unit:
     def gather(self) -> None:
         """The feather is always on the right side of the tile."""
         self.looks_toward = (1, 0)
+        self.gathered = "feather"
+        self.gathers_made += 1
+
+    def take_wax(self) -> None:
+        self._look_toward(BEE_TREE)
+        self.gathered = "wax"
         self.gathers_made += 1
 
     def blow(self) -> None:

@@ -43,6 +43,7 @@ class Look:
     lift: str = "lift"  # while the weapon comes from under the stone
     blow: str = "blow"  # into the seashell
     gather: str = "gather"  # a feather from the ground
+    wax: str = "wax"  # from a hollow tree
     has_two: bool = False  # swords, see swords.py
     second_attack: str | None = None  # every other time, with the other hand
     skills: tuple[SkillLook, ...] = ()
@@ -116,7 +117,7 @@ WEAPON_LOOKS: dict[Weapon, dict] = {
     "swords": {
         "make_weapon": Swords, "attack": "cut_right", "second_attack": "cut_left", "attack_hits_at": 10 / 24,
         "lunges_from": 1.6, "whoosh_pitch": 1.35, "has_two": True, "armed_idle": "idle_swords",
-        "armed_run": "run_swords", "lift": "lift_swords", "blow": "blow_swords", "gather": "gather_swords",
+        "armed_run": "run_swords", "lift": "lift_swords", "blow": "blow_swords", "gather": "gather_swords", "wax": "wax_swords",
         "skills": (
             SkillLook("scissors", (Vec3(0, 0.22, 0), Vec3(0, 0.62, 0))),
             SkillLook("whirl", (Vec3(0, 0.22, 0), Vec3(0, 0.62, 0)), whirls=(7 / 24, 21 / 24)),

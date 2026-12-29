@@ -14,7 +14,7 @@ INLAND_WAVES = 0.30  # how loud the sea is in the middle of the island; 1 = on t
 SEA_HEARD_IN_FOREST = 14.0  # tiles from the shore
 STREAM_HEARD = 11.0  # tiles
 BIRDS_BY_THE_SEA = 0.35  # how loud they are on the shore; 1 = among the trees
-FOREST_LOOPS, ISLAND_LOOPS = ("forest_birds", "stream"), ("fire", "storm", "night")
+FOREST_LOOPS, ISLAND_LOOPS = ("forest_birds", "stream", "bees"), ("fire", "storm", "night")
 FIRE_HEARD = 9.0  # tiles
 SQUARE_ROOT_OF_2 = sqrt(2)  # x + y grows so many times faster than the distance from a slanting shore
 GULLS_PAUSE = (14.0, 40.0)  # seconds

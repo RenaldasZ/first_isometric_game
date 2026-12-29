@@ -20,8 +20,10 @@ from client.world.shell import ON_THE_STONE, make_shell
 from client.world.sounds import sounds
 from client.world.terrain import WATER_LEVEL, ground_height
 from client.world.trail import Trail
+from client.world.wax import make_wax
 from shared.quests import (
     FOOD_HEALING, HEAVE_TIME, LIFT_TIME, PICK_TIME, STICKING_TIME, STROKE_TIME, blow_time as time_to_blow, gather_time as time_to_gather,
+    wax_time as time_to_take_wax,
 )
 from shared.skills import Skill, skill_of
 from shared.units import ROAR_TIME, SLAM_DELAY
@@ -45,9 +47,10 @@ SHELL_TAKEN, SHELL_SOUNDS, SHELL_BACK = 0.36, 1.0, 2.40  # seconds: in the hand,
 SWORD_LEFT, SWORD_TAKEN = 0.46, 3.20  # seconds: the left sword stands in the ground, and is in the hand again
 SHELL_MOVES_IN = 0.16  # seconds between the stone and the hand, which is not always quite there
 FEATHER_TAKEN, FEATHER_HIDDEN = 0.50, 1.66  # seconds: in the hand, and behind the belt
-FEATHER_MOVES_IN = 0.14
+WAX_TAKEN, WAX_HIDDEN = 0.95, 2.14  # the same; before that it is still in the hollow
+FIND_MOVES_IN = 0.14
 GATHERED_AT = Vec3(-0.10, 0.20, 0.58)  # where the hand takes it, seen from the player; see FEATHER_IN_GROUND in tools/hero_moves.py
-SWORD_BACK = 2.62  # seconds: after a feather, the left sword is in the hand again
+SWORD_BACK = {"feather": 2.62, "wax": 3.08}  # seconds: after it, the left sword is in the hand again
 FORK_LEANS, FORK_BACK = (0.0, 0.33), (3.34, 3.60)  # seconds: it goes to the stone, and back to the hand
 STRAINS_FROM, STRAINS_UNTIL = 0.95, 2.40  # seconds: while trying to lift the stone
 # The pitchfork that leans on the stone: its lower end, and where it points. See AT_FORK in tools/hero_moves.py.
@@ -158,8 +161,8 @@ class Character(Entity):
         self.blow_time = 99.0  # seconds since the player reached for the seashell
         self.shell: Entity | None = None  # made when it is needed
         self.gather_amount = 0.0
-        self.gather_time = 99.0  # seconds since the player bent down to a feather
-        self.feather: Entity | None = None  # the same
+        self.gather_time = 99.0  # seconds since the player reached for a feather or for wax
+        self.finds: dict[str, Entity] = {}  # the feather and the wax, made when they are needed
         self.heave_amount = 0.0
         self.heave_time = 99.0  # seconds since the player began to lift the stone
         self.lift_amount = 0.0
@@ -200,6 +203,7 @@ class Character(Entity):
         self.seen_picks = unit.picks_made
         self.seen_blows = unit.blows_made
         self.seen_gathers = unit.gathers_made
+        self.seen_stings = unit.stings_made
         self.seen_heaves = unit.heaves_made
         self.seen_lifts = unit.lifts_made
         self.seen_slams = unit.slams_made
@@ -241,13 +245,15 @@ class Character(Entity):
         return self.blow_time - (STICKING_TIME if self.look.has_two else 0)
 
     @property
-    def feather_time(self) -> float:
-        """The same as shell_time, for a feather."""
+    def find_time(self) -> float:
+        """The same as shell_time, for a feather and for wax."""
         return self.gather_time - (13 / 24 if self.look.has_two else 0)
 
     @property
-    def has_feather(self) -> bool:
-        return self.unit.is_alive and self.gather_amount > 0 and FEATHER_TAKEN <= self.feather_time < FEATHER_HIDDEN
+    def has_find(self) -> bool:
+        """Is the feather or the wax in the hand?"""
+        taken, hidden = (WAX_TAKEN, WAX_HIDDEN) if self.unit.gathered == "wax" else (FEATHER_TAKEN, FEATHER_HIDDEN)
+        return self.unit.is_alive and self.gather_amount > 0 and taken <= self.find_time < hidden
 
     @property
     def strain(self) -> float:
@@ -300,7 +306,7 @@ class Character(Entity):
             self._hold_weapon()
             self._leave_trail()
         self._hold_shell()
-        self._hold_feather()
+        self._hold_find()
 
         set_enabled(self.ring, self.unit.is_alive and not is_wading and not self.castaway.is_helpless)
         # The bar of a cyclops is big and at the top of the screen, see hud.py.
@@ -434,8 +440,10 @@ class Character(Entity):
         if self.unit.gathers_made != self.seen_gathers:
             self.seen_gathers = self.unit.gathers_made
             self.gather_time = 0.0
-            self.body.play(self.look.gather)
-            sounds.play("hay", self.position, loudness=0.5, pitch=1.3, after=FEATHER_TAKEN + self.gather_time - self.feather_time)
+            is_wax = self.unit.gathered == "wax"
+            self.body.play(self.look.wax if is_wax else self.look.gather)
+            waits = (WAX_TAKEN - 0.25 if is_wax else FEATHER_TAKEN) + self.gather_time - self.find_time
+            sounds.play("hay", self.position, loudness=0.5, pitch=0.8 if is_wax else 1.3, after=waits)
         if self.unit.heaves_made != self.seen_heaves:
             self.seen_heaves = self.unit.heaves_made
             self.heave_time = 0.0
@@ -463,13 +471,17 @@ class Character(Entity):
         if lost > 0:
             self.flash = 1.0
             self.peace_time = 0.0
-            sounds.play("hit", self.position, pitch=HEAVY_PITCH if lost >= HEAVY_WOUND else 1.0)
+            if self.unit.stings_made != self.seen_stings:
+                sounds.play("bee", self.position, pitch=1.15)
+            else:
+                sounds.play("hit", self.position, pitch=HEAVY_PITCH if lost >= HEAVY_WOUND else 1.0)
             # Different sides, so the numbers of two fighters do not cover each other.
             is_player = self.unit.kind == "player"
             show_number(
                 self.position + Vec3(0, self.height * 0.8, 0), str(lost),
                 PLAYER_HURT_COLOR if is_player else ENEMY_HURT_COLOR, side=-0.9 if is_player else 0.9,
             )
+        self.seen_stings = self.unit.stings_made
         if lost <= -FOOD_HEALING / 4 and self.unit.level == self.seen_level:  # resting heals slower, so this was food
             show_number(self.position + Vec3(0, self.height * 0.8, 0), f"+{-lost}", HP_COLOR, side=0.9)
             sounds.play("eat", self.position)
@@ -547,7 +559,9 @@ class Character(Entity):
         self.pick_amount = _closer(self.pick_amount, picks, change)
         blows = self.blow_time < time_to_blow(self.unit.weapon) and is_alive and not is_moving
         self.blow_amount = _closer(self.blow_amount, blows, change)
-        gathers = self.gather_time < time_to_gather(self.unit.weapon) and is_alive and not is_moving
+        takes_wax = self.unit.gathered == "wax"
+        gather_length = (time_to_take_wax if takes_wax else time_to_gather)(self.unit.weapon)
+        gathers = self.gather_time < gather_length and is_alive and not is_moving
         self.gather_amount = _closer(self.gather_amount, gathers, change)
         heaves = self.heave_time < HEAVE_TIME and is_alive and not is_moving
         self.heave_amount = _closer(self.heave_amount, heaves, change)
@@ -572,7 +586,9 @@ class Character(Entity):
         is_reaching = self.take_time < GRAB_TIME or not self.castaway.has_weapon
         carries = self.unit.is_armed and self.look.make_weapon is not None and not is_reaching
         only_his = (("slam", self.slam_amount), ("roar", self.roar_amount)) if self.look.has_club else ()
-        only_players = ((self.look.gather, self.gather_amount),) if self.unit.kind == "player" else ()
+        only_players = (
+            (self.look.gather, 0 if takes_wax else self.gather_amount), (self.look.wax, self.gather_amount if takes_wax else 0),
+        ) if self.unit.kind == "player" else ()
         amounts = dict.fromkeys(
             ("swept", "grab", "die", *dict(only_his), *self._attacks, "rake", "pick", self.look.blow, *dict(only_players), "heave", self.lift, "take", *self.moves,
              "idle", self.look.armed_idle),
@@ -766,7 +782,7 @@ class Character(Entity):
             return
         if self.blow_amount > 0 and SWORD_LEFT <= self.blow_time < SWORD_TAKEN:
             self.weapon.leave_left()
-        elif self.gather_amount > 0 and SWORD_LEFT <= self.gather_time < SWORD_BACK:
+        elif self.gather_amount > 0 and SWORD_LEFT <= self.gather_time < SWORD_BACK[self.unit.gathered]:
             self.weapon.leave_left()
         else:
             self.weapon.hold((self.hand, self.other_hand))
@@ -787,15 +803,20 @@ class Character(Entity):
             self.shell.position = stone + (self._place_of(self.other_hand) - stone) * part
             self.shell.setQuat(self.other_hand.getQuat(self.figure))
 
-    def _hold_feather(self) -> None:
-        if self.has_feather and not self.feather:
-            self.feather = make_feather(self.figure)
-        if self.feather:
-            set_enabled(self.feather, self.has_feather)
-            part = clamp((self.feather_time - FEATHER_TAKEN) / FEATHER_MOVES_IN, 0, 1)
-            self.feather.position = GATHERED_AT + (self._place_of(self.other_hand) - GATHERED_AT) * part
-            way = Vec3(*self.figure.getRelativeVector(self.other_hand, (0, 1, 0))).normalized()
-            self.feather.rotation = rotation_along((STANDING_FEATHER + (way - STANDING_FEATHER) * part).normalized())
+    def _hold_find(self) -> None:
+        kind = self.unit.gathered
+        if self.has_find and kind not in self.finds:
+            self.finds[kind] = make_wax(self.figure) if kind == "wax" else make_feather(self.figure)
+        for name, find in self.finds.items():
+            set_enabled(find, self.has_find and name == kind)
+        if not self.has_find:
+            return
+        # The feather moves from its place into the hand, which is not always quite there. Wax breaks off in the hand.
+        find = self.finds[kind]
+        part = 1.0 if kind == "wax" else clamp((self.find_time - FEATHER_TAKEN) / FIND_MOVES_IN, 0, 1)
+        find.position = GATHERED_AT + (self._place_of(self.other_hand) - GATHERED_AT) * part
+        way = Vec3(*self.figure.getRelativeVector(self.other_hand, (0, 1, 0))).normalized()
+        find.rotation = rotation_along((STANDING_FEATHER + (way - STANDING_FEATHER) * part).normalized())
 
     def _drop_weapon(self) -> None:
         """It falls out of the hand and stays on the ground beside the body."""
