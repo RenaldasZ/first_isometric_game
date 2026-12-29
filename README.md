@@ -280,7 +280,7 @@ tools/follow_recording.py   # makes our people move the same way
 tools/export_model.py       # saves a finished model for the game
 tools/make_textures.py      # Blender script that makes the textures
 tools/make_fonts.py         # makes the fonts bolder
-docs/                       # the story and the plan, in Lithuanian
+docs/                       # the story, the plan and what ancient sources say, in Lithuanian
 tests/
 ```
 

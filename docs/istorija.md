@@ -5,6 +5,8 @@ Trečias juodraštis. Viską galima keisti.
 Ženklai: **[mitas]** – taip pasakoja senovės graikų mitai, **[mūsų]** – sugalvota žaidimui,
 **[dar nėra]** – sugalvota, bet žaidime dar nepadaryta.
 
+Ką tiksliai sako senovės šaltiniai, surašyta faile [zinios.md](zinios.md).
+
 ## Trumpai
 
 Mažoje Sferijos saloje gyvena kaimiečiai, kurie nepažįsta savo tėvų. Juos užaugino Aitra.
@@ -27,7 +29,7 @@ Kai salą randa ciklopas, slėptis nebėra kur. Tu imi šakes ir išeini Tesėjo
 | **Heraklis** | Mokytojas. Tesėjas nuo vaikystės žavėjosi jo žygiais | [mitas], kad moko – [mūsų] |
 | **Likaonas** | Karalius, kurį Dzeusas pavertė vilku. Miško gaujos vadas | [mitas], kad gyvena šiame miške – [mūsų] |
 | **Ikaras** | Smalsus draugas. Jo tėvas Dedalas pastatė labirintą | [mitas], kad draugas – [mūsų] |
-| **Polifemas** | Ciklopas, gano milžiniškas avis. Tavo brolis | [mitas], kad kovoja su tavimi – [mūsų] |
+| **Polifemas** | Ciklopas, gano avis. Tavo brolis | [mitas], kad kovoja su tavimi ir kad avys kaip jaučiai – [mūsų] |
 | **Arėjas** | Karo dievas, pagrindinis priešas | [mitas], kad kursto pabaisas – [mūsų] |
 
 ## Kas nutiko prieš žaidimą
@@ -39,8 +41,9 @@ Kai salą randa ciklopas, slėptis nebėra kur. Tu imi šakes ir išeini Tesėjo
 3. Arėjas teismo Poseidonui neatleido ir prisiekė sunaikinti visus jo vaikus. **[mūsų]**
 4. Poseidonas negalėjo apginti visų, todėl naktimis bangos ėmė nešti kūdikius į Sferiją.
    Aitra juos priėmė, užaugino kartu su savo sūnumi ir pažadėjo jūrai tylėti. **[mūsų]**
-5. Po sunkiu akmeniu buvo paslėptas kardas ir sandalai. Tesėjas akmenį pakėlė. **[mitas]**
-   Jis pasiėmė kardą, išplaukė ieškoti tėvo ir negrįžo. **[mūsų]**
+5. Po sunkiu akmeniu Aigėjas paslėpė kardą ir sandalus. Tesėjas akmenį pakėlė. **[mitas]**
+   Jis pasiėmė kardą, iš salos išplaukė tiesiai į Kretą ir negrįžo. **[mūsų]**
+   Mite jis pirma sausuma nueina pas Aigėją į Atėnus ir tik iš ten plaukia į Kretą.
 
 ## 1 skyrius. Sala
 
@@ -270,6 +273,7 @@ Heraklis pažįsta ginklą: Tesėjas irgi atėjo pas jį su tuo, ką rado po akm
 *Vėliau Heraklis užsimena, kad naktimis miške vaikšto „kažkas didelis“. Tai užuomina apie Polifemą.*
 
 **3. Vilkai.** Karalius Likaonas įžeidė Dzeusą, ir šis pavertė jį vilku. **[mitas]**
+Ovidijus rašo, kad ir vilko pavidalu jam liko žili plaukai ir tos pačios akys. **[mitas]**
 Dabar jis su gauja gyvena miško gilumoje. **[mūsų]**
 
 > **Tu:** Kas ten kaukia?
@@ -302,7 +306,7 @@ Paskutinis išeina pats Likaonas: didžiausias, žilas, žmogaus akimis. Nugalė
 >
 > **Tu:** Jo akys žmogaus.
 >
-> **Heraklis:** Karaliaus. Dzeusas jas paliko, kad matytų, kuo tapo. **[mūsų]**
+> **Heraklis:** Karaliaus. Dzeusas jas paliko, kad matytų, kuo tapo.
 >
 > **Tu:** Kai atsigulė, į mane nė nepažiūrėjo. Žiūrėjo į miško gilumą.
 >
@@ -400,10 +404,10 @@ Traška šakos, krinta lapai, o po medžiu sėdi plunksnomis aplipęs vaikinas.
 >
 > **Ikaras:** Nemačiau. Bet olos durys – akmuo, didesnis už laivą. Ir kažkas jį nustumia.
 
-*Mite sparnus padaro Dedalas, ir abu išskrenda kartu. Čia Ikaras miške vienas ir kuria juos pats,
-kad išvaduotų tėvą.* **[mūsų]**
+*Mite Minas uždaro abu, kai Tesėjas jau pabėgęs. Sparnus padaro Dedalas, ir abu išskrenda kartu.
+Čia Ikaras miške vienas ir kuria juos pats, kad išvaduotų tėvą.* **[mūsų]**
 
-**5. Polifemas.** *[dar nėra]* Stipriausias iš ciklopų. Mituose jis yra Poseidono ir nimfos Tosos sūnus,
+**5. Polifemas.** *[dar nėra]* Stipriausias iš ciklopų. Mituose jis yra Poseidono ir nimfos Toosos sūnus,
 gyvena oloje ir gano avis. **[mitas]**
 
 Takas baigiasi pieva po uola. Joje ganosi avys, kiekviena kaip jautis. Olos anga atvira, šalia stovi didžiulis akmuo.
@@ -488,6 +492,7 @@ Prie kranto stovi valtis, o Ikaras nori išvaduoti savo tėvą.
 - Karalius **Minas** nepatiki, kad esi Poseidono vaikas, ir įmeta žiedą į jūrą. Tau reikia nerti.
   Mite taip išbandomas Tesėjas. **[mitas]**
 - Jūros dugne **pirmą kartą pamatai Poseidoną** ir gauni pirmą galią. **[mūsų]**
+  Mite Tesėją ten pasitinka ne jis, o jo žmona Amfitritė.
 
   > **Tu:** Kur buvai visus tuos metus?
   >
@@ -511,11 +516,11 @@ Sprendimas: Poseidono **sūkuriai** nuneša ne tik į kitą vietą, bet ir į ki
 
 | Skyrius | Vieta | Kas vyksta |
 |---|---|---|
-| 4 | Aleksandrija, Babilono sodai, švyturys | Aleksandras Makedonietis irgi laiko save dievo sūnumi. Ką jis dėl to paaukojo? |
+| 4 | Aleksandrija ir Babilonas | Aleksandras Makedonietis irgi laiko save dievo sūnumi. Ką jis dėl to paaukojo? Švyturį pastatė jau po jo mirties, o ar Babilono sodai tikrai buvo, neaišku |
 | 5 | Pompėja | Pirma akistata su **Arėju**. Paaiškėja, kas siuntė ciklopą. Jūs pralaimit |
-| 6 | Tvanas ir sūkuriai | Nojus gelbsti, ką gali. Poseidono, kurį romėnai vadina Neptūnu, jūra skandina nekaltus |
-| 7 | Maras | **Chimera**. Padeda **Belerofontas**, irgi vadinamas Poseidono sūnumi: dar vienas brolis |
-| 8 | Koliziejus, olimpinės žaidynės | Arėjas verčia Poseidono vaikus kautis tarpusavyje. Čia tinka žaidėjų kovos |
+| 6 | Tvanas ir sūkuriai | Nojus gelbsti, ką gali. Poseidono, kurį romėnai vadina Neptūnu, jūra skandina nekaltus. Nojus yra iš Biblijos, graikų mite išsigelbsti Deukalionas su Pira |
+| 7 | Maras | **Chimera**: spjaudo ugnį **[mitas]**, neša marą **[mūsų]**. Padeda **Belerofontas**, irgi vadinamas Poseidono sūnumi: dar vienas brolis |
+| 8 | Olimpinės žaidynės Olimpijoje, Koliziejus Romoje | Dvi skirtingos vietos ir skirtingi laikai. Arėjas verčia Poseidono vaikus kautis tarpusavyje. Čia tinka žaidėjų kovos |
 | 9 | Dar nesugalvota | |
 | 10 | Paskutinis mūšis | Visi ankstesni bosai kaip paprasti priešai, o gale – **Arėjas** |
 
@@ -529,3 +534,6 @@ Sprendimas: Poseidono **sūkuriai** nuneša ne tik į kitą vietą, bet ir į ki
 4. Kas yra 9 skyriuje?
 5. Kas nutinka nugalėtam Likaonui: jis miršta, pabėga ar vėl tampa žmogumi?
 6. Ar Ikaras, kaip ir mite, vieną dieną pakils per aukštai?
+7. Kodėl Arėjas nekenčia Poseidono vaikų? Teismą jis juk laimėjo. Mite yra stipresnė priežastis: Poseidono sūnūs
+   Otas ir Efialtas trylika mėnesių laikė jį surištą bronziniame inde.
+8. Kas 6 skyriuje gelbstisi nuo tvano: Nojus ar Deukalionas? Antruoju atveju tvanas susijęs su Likaonu iš 2 skyriaus.

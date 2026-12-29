@@ -1,6 +1,7 @@
 # 1 skyriaus planas: sala
 
 Istorija aprašyta faile [istorija.md](istorija.md). Čia – kokia tvarka ją dedame į žaidimą.
+Ką apie veikėjus ir laikus sako senovės šaltiniai, surašyta faile [zinios.md](zinios.md).
 Po kiekvieno žingsnio žaidimas veikia, ir jį galima išbandyti.
 
 ## Jau yra
