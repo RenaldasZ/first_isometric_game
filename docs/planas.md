@@ -105,8 +105,9 @@ Po kiekvieno žingsnio žaidimas veikia, ir jį galima išbandyti.
       Pievoje ganosi ir bliauna šešios avys. Įėjus į olą sutemsta, įkrenta malkos, pareina avys ir Polifemas,
       jis akmeniu užrita angą ir prakalbina žaidėją. Visos trys kovos dalys jau yra: jis daužo kuoka,
       netekęs trečdalio gyvybių mėto uolas, nuo kurių subyra stulpai, o likus trečdaliui trenkia į laužą ir dūmuose tik klausosi.
-      Dalių ribos: `THROWS_BELOW` ir `BLIND_BELOW` faile `shared/polyphemus.py`. Nugalėtas atsisėda ir atveria angą.
-      Toliau: pokalbis po kovos ir išplaukimas į Kretą su Ikaru.
+      Dalių ribos: `THROWS_BELOW` ir `BLIND_BELOW` faile `shared/polyphemus.py`. Nugalėtas jis atsisėda ir papasakoja,
+      kas jo tėvas, o tada nurita akmenį: lauke rytas. Kas tai išgirdo, tam `knows_father` (`shared/quests.py`).
+      Toliau: išplaukimas į Kretą su Ikaru.
 
 ## Ką dar reikia sutarti
 

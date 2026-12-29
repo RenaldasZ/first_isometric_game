@@ -2,7 +2,7 @@
 
 It gets dark, he throws firewood in, his sheep walk to their places, he comes after them and rolls the stone over
 the opening. When everybody has read what he says, he takes his club and fights, see server/polyphemus.py. Beaten,
-he sits down for a while, and then rolls the stone away. When everybody has left, the cave is empty, and the next
+he sits down and tells who his father is, and when everybody has read it, he rolls the stone away. When everybody has left, the cave is empty, and the next
 player will see it all from the beginning.
 """
 from math import inf
@@ -12,8 +12,8 @@ from server.polyphemus import BEATEN_HP, Polyphemus
 from server.world import Unit, World
 from shared.cave import CAVE_BLOCKED
 from shared.homecoming import (
-    CLUB_LASTS, CLUB_SIDE, COMES_BACK, FALLS_IN, HIS_TILE, LANE, MIDDLE, ROLL_TIME, SETS_OFF, SITS_FOR, STONE_TILE, Stage, closed_tiles,
-    is_way_out_free,
+    CLUB_LASTS, CLUB_SIDE, COMES_BACK, FALLS_IN, HIS_TILE, LANE, MIDDLE, RISES_IN, ROLL_TIME, SETS_OFF, SITS_DOWN_IN, STONE_TILE, Stage,
+    closed_tiles, has_come, is_way_out_free,
 )
 from shared.levels import POLYPHEMUS_XP
 from shared.pathfinding import find_path
@@ -28,6 +28,7 @@ HE_FOLLOWS_AFTER = 5.0  # seconds after the last one
 LONGEST_FLOCK = 25.0  # seconds after the last one; then he does not wait for those who still stand in his way
 BREATHES_FOR = 0.8  # seconds before and after he rolls the stone
 SHORTEST_TALK, LONGEST_TALK = 1.5, 75.0  # seconds; he does not wait forever for somebody who does not read
+LONGEST_STORY = 150.0  # the same after the fight
 LONGEST_WAY = 15.0  # seconds from getting up to the fire; then he does not go around those who stand in his way
 SHEEP_APART_AT_LEAST = 3.5  # tiles, when one of them is sent to another place
 STEP_HEAD_START = 0.12  # the next step is announced a little earlier, so clients never see a pause
@@ -110,6 +111,7 @@ class Homecoming:
         self.giant: Walker | None = None
         self.fighter: Polyphemus | None = None  # the same giant, from the moment when he has his club
         self.heard: set[str] = set()  # ids of the players who have read what he says
+        self.listeners: set[str] = set()  # those who were there when he told about his father
         self._have_hidden = False  # the sheep, from the rocks
         self._is_empty = True
 
@@ -118,8 +120,13 @@ class Homecoming:
         return CaveEvent(stage=self.stage, seconds=0 if self._is_empty else max(now - self.began_at, 0), broken_pillars=broken, is_smoky=bool(self.fighter and self.fighter.is_blind))
 
     def hear(self, player: Unit) -> None:
+        """The player has read what he says. Whoever reads slowly may finish while he already opens the cave."""
         if self.stage == "home":
             self.heard.add(player.id)
+        elif self.stage == "peace" or player.id in self.listeners and has_come(self.stage, "rises"):
+            self.heard.add(player.id)
+            player.quest = player.quest.after_story()
+            self.world.progressed.append(player)
 
     def think(self, now: float) -> list[Unit]:
         """Returns the players who have just beaten him."""
@@ -130,7 +137,7 @@ class Homecoming:
         if self._is_empty:
             self._is_empty = False
             self.began_at = now
-        for walker in (*self.sheep, *((self.giant,) if self.giant and self.stage not in ("fight", "beaten") else ())):
+        for walker in (*self.sheep, *((self.giant,) if self.giant and self.stage not in ("fight", "beaten", "peace", "rises") else ())):
             walker.think(now)
         passed = now - self.began_at
         match self.stage:
@@ -155,7 +162,14 @@ class Homecoming:
                 self.giant.goal = HIS_TILE
             case "fight":
                 return self._fight(now)
-            case "beaten" if passed >= SITS_FOR:
+            case "beaten" if passed >= SITS_DOWN_IN:
+                self.heard.clear()
+                self._go_on("peace", now)
+            case "peace":
+                self.listeners |= players
+                if passed >= LONGEST_STORY or passed >= SHORTEST_TALK and players <= self.heard:
+                    self._go_on("rises", now)
+            case "rises" if passed >= RISES_IN:
                 self._go_to_fire(passed, now)
             case "dawn" if passed >= SETS_OFF + ROLL_TIME + BREATHES_FOR:
                 self._walk_home(now)
@@ -198,7 +212,7 @@ class Homecoming:
             free.remove(walker.goal)
 
     def _go_to_fire(self, passed: float, now: float) -> None:
-        self.fighter.go_to(HIS_TILE, now, is_patient=passed < SITS_FOR + LONGEST_WAY)
+        self.fighter.go_to(HIS_TILE, now, is_patient=passed < RISES_IN + LONGEST_WAY)
         if self.giant.unit.position == HIS_TILE and now >= self.fighter.busy_until:
             self.giant.goal = STONE_TILE
             self.giant.next_at = now
@@ -244,6 +258,7 @@ class Homecoming:
         self._is_empty, self._have_hidden = True, False
         self.fighter = None
         self.heard.clear()
+        self.listeners.clear()
         if self.stage == "day":
             return
         for walker in (*self.sheep, *((self.giant,) if self.giant else ())):

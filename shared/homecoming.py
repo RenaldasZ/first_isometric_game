@@ -7,7 +7,7 @@ from typing import Literal
 from shared.cave import OPENING_Y
 from shared.world import Area, Tile, tiles_of
 
-Stage = Literal["day", "dusk", "wood", "flock", "shut", "home", "club", "fight", "beaten", "dawn", "open"]
+Stage = Literal["day", "dusk", "wood", "flock", "shut", "home", "club", "fight", "beaten", "peace", "rises", "dawn", "open"]
 STAGES: tuple[Stage, ...] = (
     "day",  # nobody is there but the players
     "dusk",  # it slowly gets dark
@@ -17,7 +17,9 @@ STAGES: tuple[Stage, ...] = (
     "home",  # he stands by the fire and talks
     "club",  # he takes his club from the pillar and comes back
     "fight",
-    "beaten",  # he lets the club go and sits down, and later gets up again
+    "beaten",  # he lets the club go and sits down
+    "peace",  # he sits and talks
+    "rises",  # he gets up and goes to the fire
     "dawn",  # he rolls the stone away
     "open",  # the way out is free again
 )
@@ -28,7 +30,8 @@ TAKES_CLUB = 1.6  # seconds from the beginning of "club" until he reaches for it
 CLUB_TAKEN = TAKES_CLUB + 16 / 24  # it is in his hand; see TAKE_KEYS in tools/polyphemus_moves.py
 COMES_BACK = 3.9  # with the club, to the place where he talked: beside the pillar there is no room for a fight
 CLUB_LASTS = 5.3
-SITS_FOR = 10.5  # seconds from the beginning of "beaten" until he walks again
+SITS_DOWN_IN = 4.0  # seconds from the beginning of "beaten" until he talks
+RISES_IN = 3.0  # seconds from the beginning of "rises" until he walks
 FIREWOOD: Area = (12, 17, 2, 2)  # where it lies
 MIDDLE = int(OPENING_Y)
 LANE = frozenset(tiles_of((11, MIDDLE - 2, 7, 4)))  # the way from the opening to the fire

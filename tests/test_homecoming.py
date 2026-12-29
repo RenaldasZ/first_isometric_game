@@ -4,13 +4,13 @@ from dataclasses import replace
 from unittest.mock import patch
 
 from client.core.state import GameState
-from server.homecoming import DUSK_LASTS, LONGEST_TALK, LOOKS_AROUND_FOR, PLACES, REFUGES, SHORTEST_TALK, Homecoming
+from server.homecoming import DUSK_LASTS, LONGEST_STORY, LONGEST_TALK, LOOKS_AROUND_FOR, PLACES, REFUGES, SHORTEST_TALK, Homecoming
 from server.messages import InitEvent
 from server.polyphemus import FIRE, ROCKS_AT_FIRST, SPARES_SHEEP_FOR, STRIKES_AT_MOST_FROM, TIGHT, WAITS_AT, Polyphemus
 from server.world import World
 from shared.cave import CAVE_BLOCKED, CAVE_SPAWN, ROCK_PILES, from_wall
 from shared.homecoming import (
-    CLUB_LASTS, CLUB_SIDE, FIREWOOD, HIS_TILE, LANE, ROLL_TIME, SETS_OFF, SITS_FOR, STAGES, STONE_TILE, has_come,
+    CLUB_LASTS, CLUB_SIDE, FIREWOOD, HIS_TILE, LANE, RISES_IN, ROLL_TIME, SETS_OFF, SITS_DOWN_IN, STAGES, STONE_TILE, has_come,
 )
 from shared.levels import POLYPHEMUS_XP
 from shared.places import CAVE
@@ -36,6 +36,7 @@ class CaveTestCase(unittest.TestCase):
         self.now = 100.0
         self.states: list[GameState] = []
         self.wins_at_once = True  # nobody has to fight in the tests about other things
+        self.reads_at_once = True  # what he tells after the fight
 
     def enter(self, name: str = "Jonas"):
         """A player comes through the opening. Returns the player and what their client sees."""
@@ -62,6 +63,9 @@ class CaveTestCase(unittest.TestCase):
             self.pass_events()
             if self.homecoming.stage == "fight" and self.wins_at_once:
                 self.kinds("polyphemus")[0].hp = 1
+            if self.homecoming.stage == "peace" and self.reads_at_once:
+                for player in self.kinds("player"):
+                    self.homecoming.hear(player)
             every()
 
     def run_until(self, stage, every=lambda: None) -> float:
@@ -159,7 +163,7 @@ class HomecomingTest(CaveTestCase):
         self.assertEqual(reachable(night), free)
 
     def test_it_begins_again_when_everybody_has_left(self) -> None:
-        for stage in ("dusk", "flock", "shut", "home", "club", "fight", "beaten", "open"):
+        for stage in ("dusk", "flock", "shut", "home", "club", "fight", "beaten", "peace", "rises", "open"):
             player, _ = self.enter()
             self.run_until(stage)
             self.world.remove(player.id)
@@ -356,7 +360,7 @@ class FightTest(FightTestCase):
         self.assertFalse(self.world.attack(player, giant.id, self.now + 5))
         self.assertIsNone(self.states[0].strong_foe)
         place = giant.position
-        self.run_time(SITS_FOR - 1, lambda: self.assertEqual(giant.position, place))
+        self.run_time(SITS_DOWN_IN + RISES_IN - 1, lambda: self.assertEqual(giant.position, place))
         self.run_until("open")
         self.assertEqual(giant.position, HIS_TILE)
 
@@ -366,7 +370,7 @@ class FightTest(FightTestCase):
         self.run_until("beaten")
 
         def stand_there():
-            if self.homecoming.stage == "beaten":
+            if self.homecoming.stage in ("beaten", "peace", "rises"):
                 player.position = (HIS_TILE[0], HIS_TILE[1] + 1)
 
         self.assertLess(self.run_until("open", stand_there), 60)
@@ -530,6 +534,68 @@ class RocksTest(FightTestCase):
             self.assertIn((int(pile_x), int(pile_y)), CAVE_BLOCKED)
             self.assertGreater(from_wall(pile_x, pile_y), 0)
             self.assertLess(distance((x + 0.5, y + 0.5), (pile_x, pile_y)), 3)
+
+
+class PeaceTest(CaveTestCase):
+    """He sits on the ground and tells who his father is."""
+
+    def begin(self, *names: str):
+        self.reads_at_once = False
+        players = [self.enter(name)[0] for name in names or ("Jonas",)]
+        self.run_until("peace")
+        return players
+
+    def test_he_waits_until_it_is_read(self) -> None:
+        player, = self.begin()
+        self.run_time(30)
+        self.assertEqual(self.homecoming.stage, "peace")
+        self.assertFalse(player.quest.knows_father)
+        self.world.progressed.clear()
+        self.homecoming.hear(player)
+        self.assertTrue(player.quest.knows_father)
+        self.assertEqual(self.world.progressed, [player])  # so it is saved
+        self.assertLess(self.run_until("open"), 40)
+
+    def test_he_waits_for_everybody(self) -> None:
+        jonas, ona = self.begin("Jonas", "Ona")
+        self.homecoming.hear(jonas)
+        self.run_time(20)
+        self.assertEqual(self.homecoming.stage, "peace")
+        self.homecoming.hear(ona)
+        self.run_time(0.1)
+        self.assertEqual(self.homecoming.stage, "rises")
+
+    def test_he_does_not_wait_for_somebody_who_has_left(self) -> None:
+        jonas, ona = self.begin("Jonas", "Ona")
+        self.homecoming.hear(jonas)
+        self.world.remove(ona.id)
+        self.run_time(SHORTEST_TALK + 0.1)
+        self.assertEqual(self.homecoming.stage, "rises")
+
+    def test_he_does_not_wait_forever(self) -> None:
+        """Who reads slowly can finish later, but who comes later has not heard him."""
+        player, = self.begin()
+        self.run_time(LONGEST_STORY + 0.5)
+        self.assertEqual(self.homecoming.stage, "rises")
+        late, _ = self.enter("Ona")
+        self.run_until("open")
+        for unit in (player, late):
+            self.homecoming.hear(unit)
+        self.assertEqual((player.quest.knows_father, late.quest.knows_father), (True, False))
+
+    def test_the_words_before_the_fight_do_not_count(self) -> None:
+        self.reads_at_once = False
+        player, _ = self.enter()
+        self.run_until("home")
+        self.homecoming.hear(player)
+        self.run_until("peace")
+        self.run_time(5)
+        self.assertEqual(self.homecoming.stage, "peace")
+        self.assertFalse(player.quest.knows_father)
+
+    def test_the_client_learns_it(self) -> None:
+        self.assertTrue(GameState._read_quest(replace(INSIDE, knows_father=True).__dict__).knows_father)
+        self.assertFalse(GameState._read_quest(INSIDE.__dict__).knows_father)
 
 
 class SmokeTest(FightTestCase):

@@ -238,6 +238,7 @@ class GameScene(Entity):
             return
         self.shown_place = name
         self._forget_plans()
+        self.campfire.relight()  # the fires of all places share one number, and the wave may have put it out
         while not self._prepare_place(name):
             pass  # the player has entered the game right here, so there is nothing else to show
         for place, things in self.things.items():
@@ -722,13 +723,14 @@ class GameScene(Entity):
         self._end_chapter()
         if self.shown_place == "cave":
             giant = next((c for c in self.people.values() if c.unit.kind == "polyphemus"), None)
-            self.homecoming.refresh(self.state, self.cave, giant, is_busy=self.is_talking and not self.homecoming.is_talking)
+            self.homecoming.refresh(self.state, self.cave, giant, self.people.get(self.state.client_id), is_busy=self.is_talking and not self.homecoming.is_talking)
             if self.homecoming.has_heard and self.network.send_heard():
                 self.homecoming.has_heard = False
         hovered_enemy = self._hovered_enemy()
         for character in self.characters.values():
             character.is_highlighted = character is hovered_enemy
-            character.has_no_signs = self.closeness > 0 and self.special_view < self.usual_view
+            is_close = self.closeness > 0 and self.special_view < self.usual_view
+            character.has_no_signs = is_close or self.homecoming.is_talking  # a name would hide the face of the giant
             self._cover(character)
             self._carry(character)
             if isinstance(character, Wolf):
@@ -924,7 +926,7 @@ class GameScene(Entity):
         if not self.is_on_island and not self.is_in_forest:
             return None
         if self.is_in_forest:
-            if quest.seeks_cave:
+            if quest.seeks_cave or quest.left_cave_early:
                 return None if self.doorway.is_near(player, self.state.place, quest) else to_3d(*CAVE_DOOR, height=1.9)
             if not self.has_seen_clearing and not quest.knows_third_path:
                 return to_3d(CLEARING[0] - 0.5, CLEARING[1] - 0.5, height=1.5)
@@ -965,7 +967,7 @@ class GameScene(Entity):
         if quest.awaits_cyclops:
             return None
         if quest.can_sail:
-            return None if quest.has_seen_cave else to_3d(*self.voyage.tile_of(self.state.place), height=1.5)
+            return None if quest.knows_father else to_3d(*self.voyage.tile_of(self.state.place), height=1.5)
         if quest.stage == "told" or quest.can_lift(player.level):
             return self.stone.place + Vec3(0, self.stone.HEIGHT + 0.7, 0)
         if self.collar.leader and self._beaten_leader():  # he fell, but the player was not near

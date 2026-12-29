@@ -84,6 +84,7 @@ class Quest:
     feathers: tuple[bool, ...] = (False,) * len(FEATHERS)  # which ones the player has found
     has_wax: bool = False  # from the hollow tree
     has_seen_cave: bool = False  # has been inside
+    knows_father: bool = False  # Polyphemus has told whose children they are
 
     @property
     def has_pitchfork(self) -> bool:
@@ -290,6 +291,14 @@ class Quest:
     @property
     def seeks_cave(self) -> bool:
         return self.can_enter_cave and not self.has_seen_cave
+
+    @property
+    def left_cave_early(self) -> bool:
+        """Has been there, but has not heard everything yet."""
+        return self.has_seen_cave and not self.knows_father and self.place != "cave"
+
+    def after_story(self) -> "Quest":
+        return replace(self, knows_father=True)
 
     def after_door(self, leads_to: PlaceName) -> "Quest":
         """Into the cave, or out of it: the way out is never closed."""

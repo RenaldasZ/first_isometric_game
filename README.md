@@ -100,7 +100,7 @@ server/
 ├── herd.py             # brings the boars and their leader, and gives the reward for them
 ├── bees.py             # whom the bees sting, and when they stop
 ├── flock.py            # the sheep in the meadow by the cave: they graze, walk a little and keep apart
-├── homecoming.py       # Polyphemus comes home: firewood, his sheep, the stone, his club, and the morning after the fight
+├── homecoming.py       # Polyphemus comes home: firewood, his sheep, the stone, his club, and the talk and the morning after the fight
 ├── polyphemus.py       # how he fights: where he stands, whom he strikes, when he throws rocks, what he hears in the smoke, and how he spares his sheep
 ├── pack.py             # the wolves of the forest: they surround a player and attack in turn
 ├── lycaon.py           # when Lycaon comes after his pack, how he fights and when he leaves
@@ -142,7 +142,7 @@ client/
 │   ├── campfire.py         # fire with logs to sit on
 │   ├── cradle.py           # the basket with the child
 │   ├── lantern.py          # the lantern of Aithra and its light
-│   ├── castaway.py         # the body carried by the wave, and getting up on the shore
+│   ├── castaway.py         # the body carried by the wave, getting up on the shore, and laying the weapon down
 │   ├── garden.py           # vegetable beds and a woven fence
 │   ├── vegetables.py       # single cabbages, onions and turnips, and the basket
 │   ├── animal.py           # what all 3D animals share: the body and its movements
@@ -213,7 +213,7 @@ client/
 │   ├── passage.py          # what every way to another place shares: the dark screen while it is made ready
 │   ├── voyage.py           # sailing between the island and the forest
 │   ├── doorway.py          # walking into the cave and out of it
-│   ├── homecoming.py       # the evening in the cave: darkness, firewood, the rolling stone and the first words of Polyphemus
+│   ├── homecoming.py       # the evening in the cave: darkness, firewood, the rolling stone and everything that Polyphemus says
 │   ├── polyphemus.py       # the fight with him: his club, the rocks, the smoke, the red signs, dust and sounds, and how he sits down beaten
 │   ├── flood.py            # the sea goes silent, and a wave comes at the end of the story
 │   └── hay_work.py         # which hay the player rakes

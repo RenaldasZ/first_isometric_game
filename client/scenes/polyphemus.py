@@ -17,7 +17,7 @@ from client.world.rocks import ROCK_SIZE, Rock
 from client.world.shapes import to_3d
 from client.world.sounds import sounds
 from shared.cave import ROCK_PILES
-from shared.homecoming import CLUB_TAKEN, COMES_BACK, SITS_FOR, TAKES_CLUB, has_come
+from shared.homecoming import CLUB_TAKEN, COMES_BACK, TAKES_CLUB, has_come
 from shared.polyphemus import AIMS_AFTER, DEAF_AFTER, GIANT_BLOWS, POUND, ROCK, ROCK_TAKEN, RUBS_EYE
 from shared.units import distance
 from shared.world import Tile
@@ -25,7 +25,7 @@ from shared.world import Tile
 BLENDS_IN = 0.35  # seconds
 TURNS_TO_CLUB = 1.05  # seconds from the beginning of "club"; before that he walks
 SITS_DOWN_IN = 2.5
-GETS_UP_AT = SITS_FOR - 3.0
+TURNS_FOR = 1.0  # seconds: he sits down with his face to the player
 LETS_GO_AT = 0.45  # seconds from the beginning of "beaten"
 CLUB_FALLS_IN = 0.55
 CLUB_THICK = 0.16  # tiles from the ground to the middle of the club that lies on it
@@ -35,7 +35,7 @@ ROLLS_FROM = 0.15  # seconds from the start of the throw until the rock comes ou
 EYE_SHUTS_AT = 0.2  # seconds after he has struck the fire
 RUBS_FROM = 0.4
 LISTENS_FROM = 1.5  # the hand is on the eye, so nobody sees how he begins to stand in another way
-EYE_OPENS_AT = GETS_UP_AT - 1.5  # seconds from the beginning of "beaten"
+EYE_OPENS_AT = 0.5  # seconds from the beginning of "peace"
 FEELS_FROM, FEELS_UNTIL = 4.0, 14.0  # tiles: the shaking gets weaker with the distance
 
 
@@ -99,7 +99,7 @@ class PolyphemusFight:
         self.knows_pillars = True
         if not giant:
             return {}
-        if stage == "fight" and state.smoke_lasts is None:
+        if stage == "fight" and state.smoke_lasts is None or stage == "beaten" and seconds < TURNS_FOR:
             self._watch(state, giant)
         return {"rub_eye": self._rub_eye(state, giant), "take_club": self._take(stage, giant, seconds), "sit_down": self._sit(stage, giant, seconds)}
 
@@ -145,13 +145,14 @@ class PolyphemusFight:
 
     @staticmethod
     def _sit(stage: str, giant: Character, seconds: float) -> float:
-        if stage != "beaten":
+        if stage not in ("beaten", "peace", "rises"):
             return 0.0
-        gets_up = clamp((seconds - GETS_UP_AT) / SITS_DOWN_IN, 0, 1)
-        part = clamp(seconds / SITS_DOWN_IN, 0, 1) * (1 - gets_up)
+        part = {"beaten": seconds / SITS_DOWN_IN, "peace": 1.0, "rises": 1 - seconds / SITS_DOWN_IN}[stage]
+        part = clamp(part, 0, 1)
         length = giant.body.getDuration("sit_down")
         breath = BREATHES * (1 + sin(seconds * 3.2)) / 2 if part == 1 else 0.0
-        amount = clamp(min(seconds / BLENDS_IN, (GETS_UP_AT + SITS_DOWN_IN - seconds) / BLENDS_IN + 1), 0, 1)
+        amount = {"beaten": seconds / BLENDS_IN, "peace": 1.0, "rises": (SITS_DOWN_IN - seconds) / BLENDS_IN + 1}[stage]
+        amount = clamp(amount, 0, 1)
         if amount:
             show_moment(giant.body, "sit_down", part * length - breath)
         return amount
@@ -184,7 +185,7 @@ class PolyphemusFight:
         if not giant:
             return
         is_shut = seconds is not None and seconds > EYE_SHUTS_AT and (
-            self.is_fighting or state.cave_stage == "beaten" and state.cave_stage_lasts < EYE_OPENS_AT
+            self.is_fighting or state.cave_stage == "beaten" or state.cave_stage == "peace" and state.cave_stage_lasts < EYE_OPENS_AT
         )
         for lids in giant.body.findAllMatches("**/closed_eye"):
             lids.show() if is_shut else lids.hide()

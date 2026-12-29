@@ -1,6 +1,6 @@
 """What the player sees when Polyphemus comes home: it gets dark, firewood falls, the sheep come in, and he closes the cave.
 
-What happens after his words: see client/scenes/polyphemus.py.
+Then he talks, and after the fight once more. The fight: see client/scenes/polyphemus.py.
 """
 import time
 
@@ -10,7 +10,7 @@ from ursina import time as ursina_time
 from client.core.state import GameState
 from client.core.unit import Unit
 from client.scenes.polyphemus import PolyphemusFight
-from client.story.conversations import POLYPHEMUS_COUNTS
+from client.story.conversations import LOWERS_WEAPON, POLYPHEMUS_COUNTS, POLYPHEMUS_LETS_GO, POLYPHEMUS_TELLS, Conversation
 from client.ui.conversation_window import ConversationWindow
 from client.world.bodies import show_moment
 from client.world.cave import Cave
@@ -18,13 +18,14 @@ from client.world.character import Character
 from client.world.cleanup import destroy_all
 from client.world.effects import DUST, STEP_DUST, STONES, CameraShake, Flying
 from client.world.sounds import sounds
-from shared.homecoming import FALLS_IN, HIS_TILE, ROLL_TIME, SETS_OFF, has_come
+from shared.homecoming import FALLS_IN, HIS_TILE, ROLL_TIME, SETS_OFF, Stage, has_come
 
 DUSK_TIME = 11.0  # seconds
 PUSHES = 3
 PUSH = 30 / 46  # part of the "roll" movement in which he pushes, see ROLL_KEYS in tools/polyphemus_moves.py
 BLENDS_IN = 0.35  # seconds
-SPEAKS_AFTER = 0.8  # seconds after he has come to the fire
+SPEAKS_AFTER = 0.8  # seconds after a stage with a conversation begins
+TALKS: dict[Stage, Conversation] = {"home": POLYPHEMUS_COUNTS, "peace": POLYPHEMUS_TELLS, "open": POLYPHEMUS_LETS_GO}
 DEAF_TIME = 0.7  # the player may still press the keys for something else
 OPENING_SEEN_AT = (12.0, 19.0)  # tile
 TALLER = 1.6  # tiles; the camera looks so much farther, because his head is high and the words are below
@@ -52,28 +53,30 @@ class Homecoming:
         self.fight = PolyphemusFight(shake)
         self.has_heard = False  # the player has just read everything; game_scene.py tells it to the server
         self._stage = "day"
-        self._has_talked = False
+        self._talked: set[Stage] = set()  # in which stages the player has already heard him
+        self._talk_began: Stage = "day"  # in which stage the open conversation has begun
+        self._is_taking_weapon = False  # from the ground, after the conversation
         self._opened_at = 0.0
         self._watched_at: tuple[float, float] | None = None  # what the camera looks at
         self._seconds = 0.0  # at the last frame; to notice what has just happened
 
     @property
     def is_talking(self) -> bool:
-        return self.window is not None
+        return self.window is not None or self._is_taking_weapon
 
     @property
     def is_watched(self) -> bool:
         """The camera shows the opening too, and later the giant."""
-        return self._stage in ("wood", "flock", "shut", "club", "beaten", "dawn") or self.is_talking or self._stage == "home" and not self._has_talked
+        return self._stage in ("wood", "flock", "shut", "club", "beaten", "rises", "dawn") or self.is_talking or self._stage in ("home", "peace") and self._stage not in self._talked
 
-    def refresh(self, state: GameState, cave: Cave, giant: Character | None, is_busy: bool) -> None:
-        """giant: his figure, if he is there. is_busy: another conversation is open."""
+    def refresh(self, state: GameState, cave: Cave, giant: Character | None, hero: Character | None, is_busy: bool) -> None:
+        """giant: his figure, if he is there. hero: the figure of the player. is_busy: another conversation is open."""
         stage, seconds = state.cave_stage, state.cave_stage_lasts
         if stage != self._stage:
             self._stage, self._seconds = stage, 0.0 if seconds < 1 else seconds  # a newcomer does not hear what is over
             if stage in ("day", "dusk"):
                 self._watched_at = None
-                self._has_talked = False
+                self._talked.clear()
         self._darken(cave, seconds)
         self._throw_firewood(cave, seconds)
         acting = self.fight.refresh(state, cave, giant, seconds)
@@ -81,6 +84,8 @@ class Homecoming:
         if giant:
             giant.acting |= acting
         self._talk(state, seconds, is_busy)
+        if hero:
+            self._lower_weapon(hero)
         self._seconds = seconds
 
     def _has_just_passed(self, moment: float, seconds: float) -> bool:
@@ -149,23 +154,40 @@ class Homecoming:
 
     def _talk(self, state: GameState, seconds: float, is_busy: bool) -> None:
         player, giant = state.player, state.polyphemus
-        if not player or not giant or self._stage != "home":
+        # Whoever reads slowly may finish his story while he already goes to open the cave.
+        is_over = self._stage != self._talk_began and self._talk_began != "peace"
+        if not player or not giant or self.window and is_over:
             self.stop_talking()
             return
-        if self.is_talking:
-            giant.look_at(player)
-        elif self._stage == "home" and seconds > SPEAKS_AFTER and not self._has_talked and not is_busy and giant.tile == HIS_TILE:
-            self._has_talked = True
+        if self.window:
+            if self._stage in ("home", "open"):  # he does not turn while he sits
+                giant.look_at(player)
+        elif self._may_talk(player, giant, seconds) and not self.is_talking and not is_busy:
+            self._talked.add(self._stage)
+            self._talk_began = self._stage
             self._opened_at = time.monotonic()
             player.look_at(giant)
-            self.window = ConversationWindow(POLYPHEMUS_COUNTS, player.profile.name, self._end_talk)
+            self.window = ConversationWindow(TALKS[self._stage], player.profile.name, self._end_talk)
+
+    def _may_talk(self, player: Unit, giant: Unit, seconds: float) -> bool:
+        if self._stage not in TALKS or self._stage in self._talked or seconds <= SPEAKS_AFTER or not player.is_alive:
+            return False
+        if self._stage == "open":  # he lets go only those who have made peace with him
+            return "peace" in self._talked and giant.tile == HIS_TILE
+        return self._stage == "peace" or giant.tile == HIS_TILE
+
+    def _lower_weapon(self, hero: Character) -> None:
+        """It lies on the ground from the moment when the player says so, and until the conversation ends."""
+        lines = [words for _, words in self.window.conversation[:self.window.line_number + 1]] if self.window else []
+        hero.castaway.lay_weapon(LOWERS_WEAPON in lines and hero.unit.is_armed)
+        self._is_taking_weapon = not self.window and hero.castaway.laying is not None
 
     def press(self, key: str) -> None:
-        if time.monotonic() >= self._opened_at + DEAF_TIME:
+        if self.window and time.monotonic() >= self._opened_at + DEAF_TIME:
             self.window.press(key)
 
     def _end_talk(self) -> None:
-        self.has_heard = True
+        self.has_heard = self._talk_began != "open"  # nobody waits for the last words
         self.stop_talking()
 
     def stop_talking(self) -> None:

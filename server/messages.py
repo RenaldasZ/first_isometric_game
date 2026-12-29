@@ -130,7 +130,7 @@ class TalkRequest(BaseModel):
 
 
 class HeardRequest(BaseModel):
-    """The player has read what Polyphemus says before the fight."""
+    """The player has read what Polyphemus says before the fight, or after it."""
 
     type: Literal["heard"]
 

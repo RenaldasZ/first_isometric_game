@@ -393,3 +393,25 @@ POLYPHEMUS_COUNTS: Conversation = (
     (HERO, "Pažiūrėti, kas vaikšto naktimis."),
     (POLYPHEMUS, "Polifemas. Pažiūrėjai."),
 )
+
+# He is beaten and sits on the ground.
+LOWERS_WEAPON = "(nuleidžia ginklą) Vadinasi, ir mano."
+POLYPHEMUS_TELLS: Conversation = (
+    (POLYPHEMUS, "(pauosto) Jūra. Tu kvepi jūra."),
+    (HERO, "Mane atnešė banga."),
+    (POLYPHEMUS, "O mane banga paliko. Čia, ant akmenų."),
+    (HERO, "Kas tavo tėvas?"),
+    (POLYPHEMUS, "Tas pats, kuris siunčia bangas. Poseidonas."),
+    (HERO, LOWERS_WEAPON),
+    (POLYPHEMUS, "Jus jis paslėpė. O manęs – ne."),
+    (HERO, "Gal manė, kad tau slėptis nereikia."),
+    (POLYPHEMUS, "Buvau mažas. Kaip avis."),
+    (POLYPHEMUS, "Buvo atėjęs vienas, su ietimi. Klausė, kur jūros vaikai."),
+    (HERO, "Ką pasakei?"),
+    (POLYPHEMUS, "Kad nežinau. Tada ir nežinojau."),
+)
+
+# He has opened the cave, and it is morning.
+POLYPHEMUS_LETS_GO: Conversation = (
+    (POLYPHEMUS, "Eik. Ir uždaryk vartelius. Avys išbėgios."),
+)
