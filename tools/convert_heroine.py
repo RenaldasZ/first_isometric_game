@@ -266,7 +266,7 @@ if who == "heracles":
 if who == "icarus":
     moves |= make_sitting(poser) | make_flight(poser)
 if who == "polyphemus":
-    moves |= make_giant_moves(poser)
+    moves |= make_giant_moves(poser, walk)
 if who != "heroine":  # only players fight
     moves = {name: move for name, move in moves.items() if name not in hero_skills.NAMES}
 for item in parts:

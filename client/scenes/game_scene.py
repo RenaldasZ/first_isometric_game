@@ -89,6 +89,8 @@ CAMERA_DISTANCE = 60  # tiles from the player
 VIEW_DEPTH = 200  # tiles from the camera
 VIEW_DEPTH = 200  # tiles from the camera, which is 60 tiles away from the player
 VIEW_DEPTH = 200  # tiles from the camera, which is 60 tiles away from the player
+VIEW_DEPTH = 200  # tiles from the camera, which is 60 tiles away from the player
+VIEW_DEPTH = 200  # tiles from the camera, which is 60 tiles away from the player
 RETRY_DELAY = 2.0  # seconds
 HERD_SIZE = 5  # boars that are usually on the island
 PACK_SIZE = 4  # wolves in the forest
@@ -152,6 +154,8 @@ class GameScene(Entity):
         camera.orthographic = True
         # The usual depth of 10000 is not exact enough for thin things: eyelids and eyebrows would flicker.
         camera.orthographic_lens.set_near_far(1, VIEW_DEPTH)
+        camera.clip_plane_far = VIEW_DEPTH  # the usual 10000 is not exact enough for eyelids and eyebrows
+        camera.clip_plane_far = VIEW_DEPTH  # the usual 10000 is not exact enough for eyelids and eyebrows
         camera.clip_plane_far = VIEW_DEPTH  # the usual 10000 is not exact enough for eyelids and eyebrows
         camera.clip_plane_far = VIEW_DEPTH  # the usual 10000 is not exact enough for eyelids and eyebrows
         camera.fov = ZOOM_START
@@ -487,6 +491,7 @@ class GameScene(Entity):
         self.attack.stop_talking()
         self.attack = CyclopsAttack()
         self.homecoming.stop_talking()
+        self.homecoming.fight.remove()
         self.homecoming = Homecoming(self.shake)
         self.state = GameState()
         self._match_characters_to_units()
@@ -726,6 +731,8 @@ class GameScene(Entity):
         if self.shown_place == "cave":
             giant = next((c for c in self.people.values() if c.unit.kind == "polyphemus"), None)
             self.homecoming.refresh(self.state, self.cave, giant, is_busy=self.is_talking and not self.homecoming.is_talking)
+            if self.homecoming.has_heard and self.network.send_heard():
+                self.homecoming.has_heard = False
         hovered_enemy = self._hovered_enemy()
         for character in self.characters.values():
             character.is_highlighted = character is hovered_enemy
@@ -859,7 +866,9 @@ class GameScene(Entity):
         if player.is_armed and (hint := self._beast_hint(player)):
             return hint
         if not self.is_on_island and not self.is_in_forest:
-            return ""
+            if self.homecoming.fight.threatens(player):
+                return "Bėk nuo raudonos žemės!"
+            return "Tarpas: pulti" if self._enemies_in_reach(player) else ""
         if self.is_in_forest:
             if quest.lesson == "practice" and not quest.is_drilled and distance(player.tile, POST_TILE) <= POST_SEEN_FROM:
                 return "     ".join(f"{k.upper()}: {skill.name.lower()}" for k, skill in zip(KEYS, SKILLS[player.weapon]))
@@ -1309,6 +1318,7 @@ class GameScene(Entity):
     def _follow(self, player: Unit) -> None:
         """Keep the player in the middle of the screen, or glance at what comes from the sea."""
         enemy = self.state.boss
+        is_giant_fight = self.shown_place == "cave" and self.state.cave_stage == "fight"
         if self.attack.shows_sea and enemy:
             x, y = enemy.position
             self.glanced_at = (x + 1.3, y + 1.3)  # a little nearer, so the conversation does not cover him
@@ -1340,7 +1350,10 @@ class GameScene(Entity):
             self.special_view = max(FLIGHT_VIEW, self.usual_view)
         if is_homecoming:
             self.special_view = max(HOMECOMING_VIEW, self.usual_view)
-        self._change_view(bool(beaten) or self.flood.is_watched or is_flying or is_homecoming, change)
+        if is_giant_fight:  # he is so tall that he would not fit in the usual picture
+            enemy = self.state.polyphemus
+            self.special_view = max(HOMECOMING_VIEW, self.usual_view)
+        self._change_view(bool(beaten) or self.flood.is_watched or is_flying or is_homecoming or is_giant_fight, change)
         (x, y), (far_x, far_y) = self._between_fighters(player, enemy), self.glanced_at
         self._look_at((x + (far_x - x) * part, y + (far_y - y) * part))
 

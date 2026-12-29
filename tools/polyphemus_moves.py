@@ -1,9 +1,13 @@
-"""How Polyphemus stands with the club in his right hand, and how he rolls the stone that closes his cave.
+"""How Polyphemus rolls the stone that closes his cave, and how he fights: he takes the club from the pillar, stands
+and walks with it, strikes the ground, sweeps around himself, and, beaten, sits down.
 
 Used by convert_heroine.py inside Blender. See hero_poses.py for what the numbers mean.
 """
-from hero_moves import stand_like_recorded
+from math import cos, radians, sin
+
+from hero_moves import REST, stand_like_recorded
 from hero_poses import Poser
+from mathutils import Vector
 
 CLUB_HAND = (-0.47, 0.86, 0.13)
 CLUB_WAY = (-0.16, -0.62, 0.77)  # from the hand to the thick end
@@ -18,7 +22,67 @@ LETS_GO = dict(STANCE, hips=(-0.02, -0.08, 0.02), twist=2, lean=11, nod=5, left=
 ROLL_KEYS = {1: REACHES, 15: PUSHES, 31: PUSHED, 39: LETS_GO, 47: REACHES}  # see PUSH in client/scenes/homecoming.py
 
 
-def make_giant_moves(poser: Poser) -> dict[str, object]:
+# --- The fight. All of it is played at its own speed, 24 frames a second ---
+# aim = where the club points, from the hand to its thick end. closed: 1 = the left hand holds the club too.
+HANGS = dict(REST, left_foot=(0.03, 0, 0.03), right_foot=(-0.03, 0, -0.03), right=CLUB_HAND, aim=CLUB_WAY, left=FREE_HAND, closed=0)
+
+# The club leans on the pillar in front of him. See show_club in client/world/cave.py: that is where it is then.
+LEANING_HAND, LEANING_WAY = (-0.199, 0.816, 0.506), (-0.278, -0.816, -0.506)
+REACHES_FOR = dict(HANGS, hips=(0, -0.05, 0.07), lean=21, nod=14, left_foot=(0.04, 0, 0.12), right=LEANING_HAND, aim=LEANING_WAY)
+LIFTS = dict(HANGS, hips=(0, -0.02, 0), lean=2, nod=4, right=(-0.44, 1.06, 0.34), aim=(-0.42, -0.88, 0.10))
+WEIGHS = dict(HANGS, lean=-3, nod=12, right=(-0.38, 1.12, 0.40), aim=(-0.10, 0.42, 0.90))
+TAKE_KEYS = {1: dict(HANGS, aim=LEANING_WAY), 13: REACHES_FOR, 17: REACHES_FOR, 27: LIFTS, 37: WEIGHS, 43: WEIGHS, 55: HANGS}  # see CLUB_TAKEN in shared/homecoming.py
+
+# With both hands high over the head, and down with the weight of the whole body.
+POUND_LIFT = dict(HANGS, hips=(0, -0.06, 0), lean=5, right=(-0.10, 1.22, 0.42), aim=(0, 0.75, 0.66), closed=1)
+POUND_HIGH = dict(
+    HANGS, hips=(0, -0.02, -0.09), lean=-19, nod=-12, left_foot=(0.06, 0, 0.14), right_foot=(-0.07, 0, -0.12),
+    right=(-0.06, 1.84, -0.04), aim=(0.0, 0.62, -0.78), closed=1,
+)
+POUND_DOWN = dict(
+    HANGS, hips=(0, -0.28, 0.10), lean=58, nod=-10, left_foot=(0.10, 0, 0.36), right_foot=(-0.10, 0, -0.22), right_heel=26,
+    right=(-0.05, 0.66, 0.60), aim=(0, -0.55, 0.835), closed=1,
+)
+POUND_KEYS = {1: HANGS, 9: POUND_LIFT, 18: POUND_HIGH, 26: dict(POUND_HIGH, lean=-22), 32: POUND_DOWN, 43: POUND_DOWN, 60: HANGS}
+
+# Around himself from the right to the left, a little lower than the head of a man. See SWEEP_KEYS in hero_skills.py.
+AROUND_GUARD = dict(
+    hips=(0, -0.08, 0), yaw=-14, lean=6, twist=-10, nod=8, left_foot=(0.05, 0, 0.16), right_foot=(-0.07, 0, -0.14),
+    left_heel=0, right_heel=0, left_out=4, right_out=24, heading=-30, rise=-30, out=0.42, at=-38, down=0.42, apart=0.12,
+)
+AROUND_READY = dict(
+    AROUND_GUARD, hips=(-0.05, -0.13, -0.06), yaw=-40, lean=5, twist=-44, nod=4, heading=-140, rise=-4, out=0.40, at=-78, down=0.24,
+)
+AROUND_PAST = dict(
+    AROUND_GUARD, hips=(0.05, -0.18, 0.10), yaw=22, lean=17, twist=46, nod=10, left_foot=(0.07, 0, 0.32), right_heel=36, right_out=12,
+    heading=118, rise=-14, out=0.42, at=62, down=0.30,
+)
+AROUND_KEYS = {
+    1: AROUND_GUARD, 16: AROUND_READY, 25: dict(AROUND_READY, heading=-148, twist=-47), 31: dict(AROUND_GUARD, twist=0, yaw=-8, heading=-12, at=-8, rise=-24, lean=16, down=0.40, out=0.46, hips=(0, -0.18, 0.05)),
+    37: AROUND_PAST, 43: dict(AROUND_PAST, heading=126), 60: AROUND_GUARD,
+}
+
+# Beaten, he lets the club go and sits down on the ground. Later he gets up the same way. closed: 1 = the arms rest on the knees.
+STAGGERS = dict(HANGS, hips=(0.02, -0.10, -0.05), lean=22, nod=26, right=(-0.44, 0.86, 0.18), left=(0.20, 1.02, 0.30), left_foot=(0.08, 0, 0.10), right_foot=(-0.08, 0, -0.06))
+SINKS = dict(
+    STAGGERS, hips=(0, -0.46, -0.20), lean=40, nod=24, left_foot=(0.10, 0, 0.16), right_foot=(-0.12, 0, 0.10),
+    right=(-0.42, 0.52, 0.10), left=(0.44, 0.50, 0.12), left_out=14, right_out=16,
+)
+SITS = dict(
+    SINKS, hips=(0, -0.79, -0.34), lean=30, nod=32, left_foot=(0.12, 0, 0.12), right_foot=(-0.15, 0, 0.05),
+    left_out=16, right_out=20, closed=1,
+)
+SIT_KEYS = {1: HANGS, 14: STAGGERS, 32: SINKS, 48: SITS}
+
+
+def _level(heading: float, rise: float) -> Vector:
+    heading, rise = radians(heading), radians(rise)
+    return Vector((sin(heading) * cos(rise), sin(rise), cos(heading) * cos(rise)))
+
+
+def make_giant_moves(poser: Poser, walk) -> dict[str, object]:
+    """walk: the finished walk; with the club only the right arm is different."""
+
     def rest(_phase):
         poser.put_hand("Right", CLUB_HAND, CLUB_WAY, elbow=(-1, -0.4, -0.3))
         poser.put_hand("Left", FREE_HAND, elbow=(1, -0.4, -0.3))
@@ -31,7 +95,53 @@ def make_giant_moves(poser: Poser) -> dict[str, object]:
                 palm_way=(0, 0, 1), patient=True,
             )
 
+    def hold_club(hands):
+        way, right = Vector(hands["aim"]).normalized(), Vector(hands["right"])
+        poser.put_hand("Right", hands["right"], tuple(way), elbow=(-1, -0.4, -0.3), thumb=0)
+        place = tuple(Vector(hands["left"]).lerp(right - way * 0.095, hands["closed"]))
+        poser.put_hand("Left", place, elbow=(1, -0.4, -0.3))
+        if hands["closed"] > 0:
+            stick = poser.thumb_way("Left").lerp(way, hands["closed"])
+            poser.put_hand("Left", place, tuple(stick), elbow=(1, 0.0, 0.0), closed=hands["closed"], thumb=1)
+
+    def swing_around(hands):
+        middle = (poser.place("LeftArm") + poser.place("RightArm")) / 2
+        middle += _level(hands["at"], 0) * hands["out"] - Vector((0, hands["down"], 0))
+        way = _level(hands["heading"], hands["rise"])
+        for side, sign in (("Right", 1), ("Left", -1)):
+            poser.put_hand(
+                side, middle + way * hands["apart"] * sign / 2, tuple(way), elbow=(-0.7 * sign, -0.6, -0.3), thumb=1, patient=True,
+            )
+
+    def sit(hands):
+        for side, out in (("Right", -1), ("Left", 1)):
+            on_knee = poser.place(f"{side}Leg") + Vector((-0.02 * out, 0.09, 0.10))
+            place = Vector(hands[side.lower()]).lerp(on_knee, hands["closed"])
+            poser.put_hand(side, tuple(place), elbow=(out, -0.4, -0.3))
+
+    def walk_with_club():
+        first, last = (int(frame) for frame in walk.frame_range)
+        poser.armature.animation_data.action = walk
+        poses = []
+        for frame in range(first, last + 1):
+            poser.scene.frame_set(frame)
+            poses.append({b.name: b.matrix_basis.copy() for b in poser.bones})
+        action = poser.start_action("walk_club")
+        for i, pose in enumerate(poses):
+            for b in poser.bones:
+                b.matrix_basis = pose[b.name]
+            swing = poser.place("LeftFoot").z - poser.place("RightFoot").z  # the arm goes together with the other leg
+            hand = poser.place("RightArm") + Vector((-0.17, -0.56, 0.06 + 0.16 * swing))
+            poser.put_hand("Right", hand, (-0.16, -0.62 + 0.10 * swing, 0.77), elbow=(-1, -0.4, -0.3))
+            poser.save(first + i)
+        return action
+
     return {
+        "walk_club": walk_with_club(),
+        "take_club": poser.make("take_club", TAKE_KEYS, hold_club),
+        "pound": poser.make("pound", POUND_KEYS, hold_club),
+        "sweep_around": poser.make("sweep_around", AROUND_KEYS, swing_around),
+        "sit_down": poser.make("sit_down", SIT_KEYS, sit),
         "idle_giant": stand_like_recorded(poser, "idle_giant", rest),
         "roll": poser.make("roll", ROLL_KEYS, press),
     }

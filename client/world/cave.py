@@ -223,10 +223,10 @@ class Cave(Entity):
         Entity(parent=self.stone, model=make_door_stone(), shader=stone_shader)
         self.show_stone(0.0)
         self.firewood = Firewood(self)
-        club = make_tree_club(self)
-        club.scale *= CLUB_SIZE
-        club.position = to_3d(*CLUB_TILE) + CLUB_LEANS * CLUB_LENGTH
-        club.rotation = rotation_along(-CLUB_LEANS)
+        self.club = make_tree_club(self)
+        self.club.scale *= CLUB_SIZE
+        self.club.position = to_3d(*CLUB_TILE) + CLUB_LEANS * CLUB_LENGTH
+        self.club.rotation = rotation_along(-CLUB_LEANS)  # see TAKE_KEYS in tools/polyphemus_moves.py
 
 
 def _around(angle: float, away: float, height: float) -> Vec3:

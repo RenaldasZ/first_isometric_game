@@ -1,4 +1,4 @@
-"""The evening in the cave: Polyphemus comes home with his sheep and closes the opening. Everybody there sees the same.
+"""The evening in the cave: Polyphemus comes home with his sheep, closes the opening and fights. Everybody there sees the same.
 
 The server goes from one stage to the next, see server/homecoming.py. Clients only hear when each of them begins.
 """
@@ -7,25 +7,34 @@ from typing import Literal
 from shared.cave import OPENING_Y
 from shared.world import Area, Tile, tiles_of
 
-Stage = Literal["day", "dusk", "wood", "flock", "shut", "home", "dawn", "open"]
+Stage = Literal["day", "dusk", "wood", "flock", "shut", "home", "club", "fight", "beaten", "dawn", "open"]
 STAGES: tuple[Stage, ...] = (
     "day",  # nobody is there but the players
     "dusk",  # it slowly gets dark
     "wood",  # firewood flies in through the opening
     "flock",  # the sheep come in, and he comes after them
     "shut",  # he rolls the stone over the opening
-    "home",  # he stands by the fire
+    "home",  # he stands by the fire and talks
+    "club",  # he takes his club from the pillar and comes back
+    "fight",
+    "beaten",  # he lets the club go and sits down, and later gets up again
     "dawn",  # he rolls the stone away
     "open",  # the way out is free again
 )
 FALLS_IN = 0.75  # seconds in which the firewood flies
 SETS_OFF = 3.4  # seconds from the beginning of the dawn until he stands by the stone
 ROLL_TIME = 5.85  # seconds until the stone is in its place: three pushes, see PUSH in client/scenes/homecoming.py
+TAKES_CLUB = 1.6  # seconds from the beginning of "club" until he reaches for it
+CLUB_TAKEN = TAKES_CLUB + 16 / 24  # it is in his hand; see TAKE_KEYS in tools/polyphemus_moves.py
+COMES_BACK = 3.9  # with the club, to the place where he talked: beside the pillar there is no room for a fight
+CLUB_LASTS = 5.3
+SITS_FOR = 10.5  # seconds from the beginning of "beaten" until he walks again
 FIREWOOD: Area = (12, 17, 2, 2)  # where it lies
 MIDDLE = int(OPENING_Y)
 LANE = frozenset(tiles_of((11, MIDDLE - 2, 7, 4)))  # the way from the opening to the fire
 STONE_TILE: Tile = (11, MIDDLE + 1)  # where he stands when he rolls the stone; it comes from this side
 HIS_TILE: Tile = (15, MIDDLE - 1)  # and later: on the far side of the way, so that his face is seen
+CLUB_SIDE: Tile = (15, MIDDLE - 3)  # where he stands when he takes the club
 
 
 def has_come(stage: Stage, first: Stage) -> bool:
@@ -45,7 +54,8 @@ def is_way_out_free(stage: Stage) -> bool:
 def closed_tiles(stage: Stage) -> frozenset[Tile]:
     """Where players cannot walk, besides the walls of the cave."""
     wood = tiles_of(FIREWOOD) if has_come(stage, "wood") else frozenset()
-    return frozenset(wood) | (LANE if is_lane_busy(stage) else frozenset())
+    to_club = room_of_giant(CLUB_SIDE) | room_of_giant(HIS_TILE) | room_of_giant((HIS_TILE[0], HIS_TILE[1] - 1))
+    return frozenset(wood) | (LANE if is_lane_busy(stage) else to_club if stage in ("home", "club") else frozenset())
 
 
 def room_of_giant(tile: Tile) -> frozenset[Tile]:

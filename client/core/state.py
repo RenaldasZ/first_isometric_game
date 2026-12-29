@@ -79,7 +79,11 @@ class GameState:
 
     @property
     def living_enemies(self) -> dict[str, Unit]:
-        return {i: u for i, u in self.units.items() if u.kind != "player" and u.kind not in PEACEFUL and u.is_alive}
+        return {
+            i: u for i, u in self.units.items()
+            if u.kind != "player" and u.kind not in PEACEFUL and u.is_alive
+            and (u.kind != "polyphemus" or self.cave_stage == "fight")
+        }
 
     @property
     def is_chased_by_bees(self) -> bool:
@@ -87,7 +91,7 @@ class GameState:
 
     @property
     def boss(self) -> Unit | None:
-        """The living cyclops, if there is one."""
+        """The living cyclops from the sea, if there is one."""
         return next((unit for unit in self.living_enemies.values() if unit.kind == "cyclops"), None)
 
     @property
@@ -129,7 +133,9 @@ class GameState:
 
     @property
     def strong_foe(self) -> Unit | None:
-        """The one whose HP is worth a long bar: the cyclops, or the wounded leader of the boars or of the wolves."""
+        """The one whose HP is worth a long bar: a cyclops, or the wounded leader of the boars or of the wolves."""
+        if self.cave_stage == "fight" and self.polyphemus:
+            return self.polyphemus
         leader, player = self.boar_leader or self.lycaon, self.player
         if self.foe or not leader or not player:
             return self.foe

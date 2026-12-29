@@ -10,7 +10,8 @@ from shared.world import Tile
 Kind = Literal["player", "cyclops", "boar", "boar_leader", "wolf", "lycaon", "aithra", "heracles", "icarus", "sheep", "polyphemus"]
 Gait = Literal["walk", "trot", "run"]
 Weapon = Literal["pitchfork", "trident", "axe", "swords"]  # of players
-PEACEFUL: frozenset[Kind] = frozenset({"sheep", "polyphemus"})  # nobody can hurt them; there is no fight with Polyphemus yet
+PEACEFUL: frozenset[Kind] = frozenset({"sheep"})  # nobody can hurt them
+SOLID: frozenset[Kind] = frozenset({"sheep", "polyphemus"})  # nobody can walk through them
 
 
 @dataclass(frozen=True)
@@ -63,9 +64,9 @@ STATS: dict[Kind, Stats] = {
     "sheep": Stats(
         max_hp=100, speed=0.65, damage=(0, 0), reach=1.0, attack_pause=1.0, strike_delay=0.5
     ),
-    # He comes home with his sheep, see server/homecoming.py.
+    # He comes home with his sheep, see server/homecoming.py. His blows are in shared/polyphemus.py.
     "polyphemus": Stats(
-        max_hp=1000, speed=2.0, damage=(0, 0), reach=2.0, attack_pause=1.0, strike_delay=0.5
+        max_hp=1400, speed=2.0, damage=(30, 40), reach=2.0, attack_pause=1.0, strike_delay=0.5
     ),
 }
 

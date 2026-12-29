@@ -1,12 +1,19 @@
 import unittest
+from dataclasses import replace
+from unittest.mock import patch
 
 from client.core.state import GameState
-from server.homecoming import DUSK_LASTS, LOOKS_AROUND_FOR, NIGHT_LASTS, PLACES, Homecoming
+from server.homecoming import DUSK_LASTS, LONGEST_TALK, LOOKS_AROUND_FOR, PLACES, SHORTEST_TALK, Homecoming
 from server.messages import InitEvent
+from server.polyphemus import SPARES_SHEEP_FOR, STRIKES_AT_MOST_FROM, TIGHT, WAITS_AT, Polyphemus
 from server.world import World
 from shared.cave import CAVE_SPAWN
-from shared.homecoming import FIREWOOD, HIS_TILE, LANE, ROLL_TIME, SETS_OFF, STAGES, STONE_TILE
+from shared.homecoming import (
+    CLUB_LASTS, CLUB_SIDE, FIREWOOD, HIS_TILE, LANE, ROLL_TIME, SETS_OFF, SITS_FOR, STAGES, STONE_TILE, has_come,
+)
+from shared.levels import POLYPHEMUS_XP
 from shared.places import CAVE
+from shared.polyphemus import GIANT_BLOWS, GIANT_HP_FOR_EACH_HELPER, POUND, SWEEP
 from shared.profile import Profile
 from shared.quests import Quest
 from shared.units import STATS, distance
@@ -16,12 +23,16 @@ from tests.test_cave import reachable
 INSIDE = Quest("returned", place="cave", lycaon="told", icarus="seen", has_seen_cave=True)
 
 
-class HomecomingTest(unittest.TestCase):
+CAVE_FREE = reachable(CAVE) - tiles_of(FIREWOOD)
+
+
+class CaveTestCase(unittest.TestCase):
     def setUp(self) -> None:
         self.world = World(CAVE)
         self.homecoming = Homecoming(self.world)
         self.now = 100.0
         self.states: list[GameState] = []
+        self.wins_at_once = True  # nobody has to fight in the tests about other things
 
     def enter(self, name: str = "Jonas"):
         """A player comes through the opening. Returns the player and what their client sees."""
@@ -46,6 +57,8 @@ class HomecomingTest(unittest.TestCase):
             self.world.tick(self.now)
             self.homecoming.think(self.now)
             self.pass_events()
+            if self.homecoming.stage == "fight" and self.wins_at_once:
+                self.kinds("polyphemus")[0].hp = 1
             every()
 
     def run_until(self, stage, every=lambda: None) -> float:
@@ -59,6 +72,8 @@ class HomecomingTest(unittest.TestCase):
     def kinds(self, kind):
         return [unit for unit in self.world.units.values() if unit.kind == kind]
 
+
+class HomecomingTest(CaveTestCase):
     def test_nothing_happens_in_an_empty_cave(self) -> None:
         self.run_time(300)
         self.assertEqual((self.homecoming.stage, self.world.units), ("day", {}))
@@ -93,7 +108,7 @@ class HomecomingTest(unittest.TestCase):
         self.run_time(ROLL_TIME, lambda: self.assertEqual(giant.position, STONE_TILE))
         self.run_until("home")
         self.assertEqual(giant.position, HIS_TILE)
-        self.assertAlmostEqual(self.run_until("dawn"), NIGHT_LASTS, delta=0.2)
+        self.run_until("dawn")
         self.run_time(SETS_OFF)
         self.run_time(ROLL_TIME, lambda: self.assertEqual(giant.position, STONE_TILE))
         self.run_until("open")
@@ -141,7 +156,7 @@ class HomecomingTest(unittest.TestCase):
         self.assertEqual(reachable(night), free)
 
     def test_it_begins_again_when_everybody_has_left(self) -> None:
-        for stage in ("dusk", "flock", "shut", "home", "open"):
+        for stage in ("dusk", "flock", "shut", "home", "club", "fight", "beaten", "open"):
             player, _ = self.enter()
             self.run_until(stage)
             self.world.remove(player.id)
@@ -164,7 +179,7 @@ class HomecomingTest(unittest.TestCase):
             self.assertEqual({i: u.tile for i, u in state.units.items()}, {i: u.position for i, u in self.world.units.items()})
             self.assertEqual(state.blocked, self.world._blocked_for(self.world.units[state.client_id]))
 
-    def test_nobody_can_hurt_him(self) -> None:
+    def test_nobody_can_hurt_him_before_the_fight(self) -> None:
         player, state = self.enter()
         self.run_until("home")
         giant = self.kinds("polyphemus")[0]
@@ -172,6 +187,197 @@ class HomecomingTest(unittest.TestCase):
         self.assertLessEqual(distance(player.position, giant.position), STATS["player"].reach)
         self.assertFalse(self.world.attack(player, giant.id, self.now))
         self.assertEqual(state.living_enemies, {})
+
+
+class FightTest(CaveTestCase):
+    """The same cave, but now the players really have to beat him."""
+
+    def setUp(self) -> None:
+        super().setUp()
+        self.wins_at_once = False
+
+    def begin(self, *names: str):
+        """Returns the giant and the players when the fight begins."""
+        players = [self.enter(name)[0] for name in names or ("Jonas",)]
+        self.run_until("home")
+        self.run_time(SHORTEST_TALK)
+        for player in players:
+            self.homecoming.hear(player)
+        self.run_until("fight")
+        return self.kinds("polyphemus")[0], *players
+
+    def swings(self) -> list[int]:
+        """The slot of every blow that begins from now on."""
+        slots, swing = [], self.world.swing
+
+        def note(unit, slot, *rest):
+            slots.append(slot)
+            swing(unit, slot, *rest)
+
+        self.world.swing = note
+        return slots
+
+    def test_he_waits_until_everybody_has_read(self) -> None:
+        jonas, _ = self.enter()
+        ona, _ = self.enter("Ona")
+        self.run_until("home")
+        self.homecoming.hear(jonas)
+        self.run_time(20)
+        self.assertEqual(self.homecoming.stage, "home")
+        self.homecoming.hear(ona)
+        self.assertLess(self.run_until("club"), 0.2)
+
+    def test_he_does_not_wait_forever(self) -> None:
+        self.enter()
+        self.run_until("home")
+        self.assertAlmostEqual(self.run_until("club"), LONGEST_TALK, delta=0.2)
+
+    def test_he_takes_the_club(self) -> None:
+        self.enter()
+        self.run_until("club")
+        self.run_time(1.05)
+        giant = self.kinds("polyphemus")[0]
+        self.assertEqual(giant.position, CLUB_SIDE)
+        self.assertAlmostEqual(self.run_until("fight"), CLUB_LASTS - 1.05, delta=0.2)
+        self.assertEqual(giant.position, HIS_TILE)  # not beside the pillar, where he would have no room
+        self.assertNotIn(HIS_TILE, TIGHT)
+        self.assertEqual(self.states[0].strong_foe.kind, "polyphemus")
+
+    def test_whoever_stands_still_gets_hurt(self) -> None:
+        giant, player = self.begin()
+        self.run_time(8)
+        self.assertLess(player.hp, player.stats.max_hp)
+        self.assertLessEqual(distance(giant.position, player.position), STRIKES_AT_MOST_FROM)
+
+    def test_running_away_in_time_helps(self) -> None:
+        giant, player = self.begin()
+        for slot, blow in enumerate(GIANT_BLOWS):
+            giant.position, player.position = (22, 23), (20, 23)
+            way = (-1, 0)
+            for away, is_hurt in (((20, 23), True), ((22, 26), slot == SWEEP), ((26, 23), False)):
+                player.hp, player.position = player.stats.max_hp, away
+                self.world.swing(giant, slot, blow, way, self.now)
+                self.world.tick(self.now + blow.hits_at[0] - 0.05)
+                self.assertEqual(player.hp, player.stats.max_hp)
+                self.world.tick(self.now + blow.hits_at[0] + 0.05)
+                self.assertEqual(player.hp < player.stats.max_hp, is_hurt, (slot, away))
+
+    def test_he_uses_both_blows(self) -> None:
+        giant, player = self.begin()
+        player.stats = replace(player.stats, max_hp=100000)
+        player.hp = 100000
+        slots = self.swings()
+        self.run_time(60)
+        self.assertEqual(slots[0], POUND)
+        self.assertEqual(set(slots), {POUND, SWEEP})
+        self.assertGreater(len(slots), 12)
+
+    def test_he_reaches_everybody(self) -> None:
+        """There is no place in the cave where a player is always safe from him."""
+        free = reachable(CAVE) - tiles_of(FIREWOOD)
+        roomy = [tile for tile in free if tile not in TIGHT]
+        for tile in free:
+            self.assertLessEqual(min(distance(tile, his) for his in roomy), STRIKES_AT_MOST_FROM, tile)
+
+    def test_he_spares_the_sheep(self) -> None:
+        """He never swings at a sheep, but he does not let anybody hide behind it for long."""
+        giant, player = self.begin()
+        player.stats = replace(player.stats, max_hp=100000)
+        player.hp = 100000
+        swing = self.world.swing
+
+        def check(unit, slot, blow, way, now):
+            for sheep in self.kinds("sheep"):
+                self.assertFalse(any(blow.can_hit(unit.position, way, tile) for tile in sheep.body))
+            swing(unit, slot, blow, way, now)
+
+        self.world.swing = check
+        for sheep in self.kinds("sheep"):
+            x, y = sheep.position
+            player.position = min((tile for tile in CAVE_FREE if tile not in sheep.body), key=lambda tile: distance(tile, (x, y)))
+            health = []
+            self.run_time(SPARES_SHEEP_FOR + 25, lambda: health.append(player.hp))
+            self.assertLess(min(health), 100000, sheep.position)
+            self.world.set_hp(player, 100000)
+
+    def test_he_never_walks_into_anybody(self) -> None:
+        giant, *players = self.begin("Jonas", "Ona")
+        for player in players:
+            player.stats = replace(player.stats, max_hp=100000)
+            player.hp = 100000
+
+        def check():
+            others = [unit for unit in self.world.units.values() if unit is not giant]
+            for unit in others:
+                self.assertFalse(giant.body & unit.body, (unit.kind, unit.position))
+
+        self.run_time(90, check)
+
+    def test_helpers_make_him_stronger(self) -> None:
+        giant, _ = self.begin()
+        self.assertEqual(giant.stats.max_hp, STATS["polyphemus"].max_hp)
+        self.enter("Ona")
+        self.run_time(0.2)
+        self.assertEqual(giant.stats.max_hp, STATS["polyphemus"].max_hp + GIANT_HP_FOR_EACH_HELPER)
+        self.assertEqual(self.states[0].polyphemus.stats.max_hp, giant.stats.max_hp)
+
+    def test_after_a_defeat_he_goes_away_from_the_opening(self) -> None:
+        giant, player = self.begin()
+        self.world.set_hp(player, 0)
+        player.respawn_at = self.now + 8
+        self.run_time(7.5)
+        self.assertLess(distance(giant.position, WAITS_AT), 1.5)
+        self.run_time(1)
+        self.assertTrue(player.is_alive)
+        self.assertNotIn(player.position, giant.body)
+        self.assertEqual(self.homecoming.stage, "fight")
+
+    def test_a_blow_beats_him_but_he_lives(self) -> None:
+        giant, player = self.begin()
+        self.world.set_hp(giant, 5)
+        giant.lost_to = {player.id: giant.stats.max_hp - 5}
+        giant.position, player.position = (22, 23), (20, 23)
+        self.assertTrue(self.world.attack(player, giant.id, self.now))
+        before = player.xp
+        won = []
+        with patch.object(self.homecoming, "think", wraps=self.homecoming.think) as think:
+            think.side_effect = lambda now: won.extend(Homecoming.think(self.homecoming, now))
+            self.run_time(0.5)
+        self.assertEqual(self.homecoming.stage, "beaten")
+        self.assertTrue(giant.is_alive)
+        self.assertEqual(won, [player])
+        self.assertEqual(player.xp, before + POLYPHEMUS_XP)
+        self.assertFalse(self.world.attack(player, giant.id, self.now + 5))
+        self.assertIsNone(self.states[0].strong_foe)
+        place = giant.position
+        self.run_time(SITS_FOR - 1, lambda: self.assertEqual(giant.position, place))
+        self.run_until("open")
+        self.assertEqual(giant.position, HIS_TILE)
+
+    def test_nobody_can_stop_him_from_opening_the_cave(self) -> None:
+        giant, player = self.begin()
+        self.wins_at_once = True
+        self.run_until("beaten")
+
+        def stand_there():
+            if self.homecoming.stage == "beaten":
+                player.position = (HIS_TILE[0], HIS_TILE[1] + 1)
+
+        self.assertLess(self.run_until("open", stand_there), 60)
+
+    def test_the_way_out_is_closed_during_the_fight(self) -> None:
+        _, player = self.begin()
+        player.position = CAVE_SPAWN
+        self.assertFalse(self.world.pass_door(player))
+        self.assertTrue(has_come("fight", "shut"))
+
+    def test_the_brain_is_forgotten_when_everybody_leaves(self) -> None:
+        _, player = self.begin()
+        self.assertIsInstance(self.homecoming.fighter, Polyphemus)
+        self.world.remove(player.id)
+        self.run_time(0.1)
+        self.assertIsNone(self.homecoming.fighter)
+        self.assertEqual(self.homecoming.heard, set())
 
 
 if __name__ == "__main__":

@@ -56,6 +56,7 @@ class Unit:
         self.came_for: set[str] = set()  # ids of the players for whom a cyclops came, or whom a pack hunts
         self.slams_made = 0  # and for what only a cyclops does
         self.roars_made = 0
+        self.added_hp = 0  # HP that came or went without a wound, see change_strength
         self.pace = 0.0  # 0 = stands, 1 = moves at full speed
         self._steps: deque[Tile] = deque()
         self._words = ""  # the last message
@@ -157,6 +158,12 @@ class Unit:
         self.level = level
         self.stats = stats_of(self.kind, self.profile, level, self.weapon)
         self.hp = hp
+
+    def change_strength(self, hp: int, max_hp: int) -> None:
+        """More or fewer players fight with this enemy now."""
+        self.added_hp += hp - self.hp
+        self.hp = hp
+        self.stats = replace(self.stats, max_hp=max_hp)
 
     def look_at(self, other: "Unit") -> None:
         self._look_toward(other.position)

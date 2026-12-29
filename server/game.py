@@ -17,7 +17,7 @@ from server.homecoming import Homecoming
 from server.invasion import Invasion
 from server.messages import (
     AttackRequest, BlowRequest, ChangePasswordRequest, CharacterInfo, CharactersEvent, CreateRequest, DeleteRequest,
-    DoorRequest, DriftRequest, EatRequest, GatherRequest, HeaveRequest, HelloRequest, InitEvent, MoveEvent, MoveRequest, PickRequest, PlayRequest,
+    DoorRequest, DriftRequest, EatRequest, GatherRequest, HeardRequest, HeaveRequest, HelloRequest, InitEvent, MoveEvent, MoveRequest, PickRequest, PlayRequest,
     ProgressEvent, RakeRequest, RefusedEvent, RegisterRequest, Request, SaidEvent, SailRequest, SayRequest,
     SignedInEvent, SignedOutEvent, SignInRequest, SignOutRequest, SkillRequest, TakeRequest, TalkRequest, WaxRequest,
 )
@@ -273,6 +273,9 @@ class Game:
             case TalkRequest():
                 if world.talk(unit):
                     self._save_progress(connection, unit)
+            case HeardRequest():
+                if self.homecoming and world is self.homecoming.world:
+                    self.homecoming.hear(unit)
             case TakeRequest():
                 if world.take_pitchfork(unit):
                     self._save_progress(connection, unit)
@@ -338,8 +341,7 @@ class Game:
         self.bees.think(now)
         if self.flock:
             self.flock.think(now)
-        if self.homecoming:
-            self.homecoming.think(now)
+        winners += self.homecoming.think(now) if self.homecoming else []
         changed = list(winners)
         for world in self.worlds.values():
             changed += world.progressed

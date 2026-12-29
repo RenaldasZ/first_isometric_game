@@ -7,7 +7,7 @@ from ursina import Entity, Vec3
 
 from client.config import AITHRA_MODEL, HERACLES_MODEL, HERO_MODEL, HEROINE_MODEL, ICARUS_MODEL, POLYPHEMUS_MODEL
 from client.world.swords import Swords
-from client.world.weapons import make_axe, make_club, make_long_club, make_pitchfork, make_trident
+from client.world.weapons import make_axe, make_club, make_long_club, make_pitchfork, make_tree_club, make_trident
 from shared.profile import Cloth, Gender, HairColor, HairStyle, Profile, Skin
 from shared.units import Kind, Weapon
 
@@ -40,6 +40,8 @@ class Look:
     has_blades: bool = False  # an axe: it is carried on the shoulder, and a blade must go first
     armed_idle: str = "idle_armed"  # names of the animations while holding the weapon
     armed_run: str = "run_armed"
+    armed_walk: str = "walk"
+    comes_unarmed: bool = False  # and takes the weapon later, see Character.holds_weapon
     lift: str = "lift"  # while the weapon comes from under the stone
     blow: str = "blow"  # into the seashell
     gather: str = "gather"  # a feather from the ground
@@ -165,10 +167,12 @@ LOOKS: dict[Kind, Look] = {
     ),
     "polyphemus": Look(
         # The strongest of the cyclopes. His eye is a part of the model, see polyphemus_outfit.py. He comes home with
-        # empty hands: his club leans on the wall of the cave, see cave.py. With it he will stand as in "idle_giant".
+        # empty hands: his club leans on the pillar in the cave, see client/scenes/polyphemus.py.
         scale=2.1, model=POLYPHEMUS_MODEL, skin=(0.40, 0.235, 0.145), cloth=(0.10, 0.045, 0.020), trim=(0.13, 0.066, 0.030),
         hair=(0.075, 0.056, 0.042), wears=("face", "hair", "beard", "fleece", "belt"), has_rough_skin=True,
-        make_weapon=None, attack="stab", attack_hits_at=8 / 24, armed_idle="idle", has_heavy_steps=True,
+        make_weapon=make_tree_club, attack="stab", attack_hits_at=8 / 24, armed_idle="idle_giant", armed_walk="walk_club",
+        has_heavy_steps=True, is_held_firmly=True, comes_unarmed=True, whoosh_pitch=0.5,
+        skills=(SkillLook("pound", (Vec3(0, 0.5, 0), Vec3(0, 1, 0))), SkillLook("sweep_around", (Vec3(0, 0.5, 0), Vec3(0, 1, 0)))),
     ),
 }
 

@@ -78,11 +78,11 @@ def flat_square(width: float, height: float) -> Mesh:
     )
 
 
-def ring(inner: float, outer: float, sides: int = 48) -> Mesh:
-    """A flat ring lying on the ground."""
+def ring(inner: float, outer: float, sides: int = 48, half_angle: float = 180) -> Mesh:
+    """A flat ring lying on the ground, or only a part of it: so many degrees to each side of the forward direction."""
     vertices, triangles = [], []
     for side in range(sides + 1):
-        angle = 2 * pi * side / sides
+        angle = pi / 2 + radians(half_angle) * (2 * side / sides - 1)
         for radius in (inner, outer):
             vertices.append(Vec3(cos(angle) * radius, 0, sin(angle) * radius))
     for i in range(0, sides * 2, 2):

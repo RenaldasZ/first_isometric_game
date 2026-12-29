@@ -17,7 +17,6 @@ class BeastUnit(Unit):
         self.gores_made = 0
         self.dazes_made = 0
         self.calls_made = 0  # only the leader of the boars calls the others, and Lycaon howls
-        self.added_hp = 0  # HP that came or went without a wound, see change_strength
         self.charging = CHARGING[self.kind]
         self.gait: Gait = "walk"
         self.line: tuple[Place, Tile] | None = None  # where it charges: from, to
@@ -43,12 +42,6 @@ class BeastUnit(Unit):
 
     def call(self) -> None:
         self.calls_made += 1
-
-    def change_strength(self, hp: int, max_hp: int) -> None:
-        """More or fewer players fight with the leader now."""
-        self.added_hp += hp - self.hp
-        self.hp = hp
-        self.stats = replace(self.stats, max_hp=max_hp)
 
     def charge(self, end: Tile) -> None:
         self._steps.clear()

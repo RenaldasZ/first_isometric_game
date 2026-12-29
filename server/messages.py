@@ -129,6 +129,12 @@ class TalkRequest(BaseModel):
     type: Literal["talk"]
 
 
+class HeardRequest(BaseModel):
+    """The player has read what Polyphemus says before the fight."""
+
+    type: Literal["heard"]
+
+
 class TakeRequest(BaseModel):
     """Take the pitchfork that leans on the house."""
 
@@ -218,7 +224,7 @@ Request = (
     | CreateRequest | PlayRequest | DeleteRequest
     | MoveRequest | AttackRequest | SkillRequest | TalkRequest | TakeRequest | RakeRequest | PickRequest | EatRequest
     | GatherRequest | WaxRequest
-    | SayRequest | BlowRequest | HeaveRequest | DriftRequest | SailRequest | DoorRequest
+    | SayRequest | BlowRequest | HeaveRequest | DriftRequest | SailRequest | DoorRequest | HeardRequest
 )
 request_parser: TypeAdapter[Request] = TypeAdapter(Request)
 

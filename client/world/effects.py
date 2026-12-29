@@ -127,12 +127,13 @@ def _danger_sign(parent: Entity, model, strength: float) -> Entity:
 class DangerCircle(Entity):
     """Shows where a blow to the ground will hurt. The inside fills up until the blow lands."""
 
-    def __init__(self, radius: float) -> None:
+    def __init__(self, radius: float, half_angle: float = 180) -> None:
+        """half_angle: a smaller one makes only a part of the circle, around its forward direction."""
         super().__init__(enabled=False)
         self.radius = radius
-        self.edge = self._part(ring(0.965, 1.0), 0.9)
+        self.edge = self._part(ring(0.965, 1.0, half_angle=half_angle), 0.9)
         self.edge.scale = radius
-        self.inside = self._part(ring(0.0, 1.0), 0.34)
+        self.inside = self._part(ring(0.0, 1.0, half_angle=half_angle), 0.34)
 
     def _part(self, model: Mesh, strength: float) -> Entity:
         return _danger_sign(self, model, strength)

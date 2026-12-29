@@ -1,17 +1,21 @@
 """Polyphemus comes home. It begins a little after somebody has entered the empty cave.
 
 It gets dark, he throws firewood in, his sheep walk to their places, he comes after them and rolls the stone over
-the opening. There is no fight yet, so after some time he rolls it away again. When everybody has left, the cave
-is empty, and the next player will see it all from the beginning.
+the opening. When everybody has read what he says, he takes his club and fights, see server/polyphemus.py. Beaten,
+he sits down for a while, and then rolls the stone away. When everybody has left, the cave is empty, and the next
+player will see it all from the beginning.
 """
 from math import inf
 
 from server.messages import CaveEvent
+from server.polyphemus import Polyphemus
 from server.world import Unit, World
 from shared.cave import CAVE_BLOCKED
 from shared.homecoming import (
-    FALLS_IN, HIS_TILE, LANE, MIDDLE, ROLL_TIME, SETS_OFF, STONE_TILE, Stage, closed_tiles, is_way_out_free, room_of_giant,
+    CLUB_LASTS, CLUB_SIDE, COMES_BACK, FALLS_IN, HIS_TILE, LANE, MIDDLE, ROLL_TIME, SETS_OFF, SITS_FOR, STONE_TILE, Stage, closed_tiles,
+    is_way_out_free,
 )
+from shared.levels import POLYPHEMUS_XP
 from shared.pathfinding import find_path
 from shared.units import GAITS, STATS, distance
 from shared.world import DIRECTION_VECTORS, Direction, Tile
@@ -23,7 +27,9 @@ SHEEP_APART = 2.8  # seconds between two of them
 HE_FOLLOWS_AFTER = 5.0  # seconds after the last one
 LONGEST_FLOCK = 25.0  # seconds after the last one; then he does not wait for those who still stand in his way
 BREATHES_FOR = 0.8  # seconds before and after he rolls the stone
-NIGHT_LASTS = 60.0
+SHORTEST_TALK, LONGEST_TALK = 1.5, 75.0  # seconds; he does not wait forever for somebody who does not read
+LONGEST_WAY = 15.0  # seconds from getting up to the fire; then he does not go around those who stand in his way
+SHEEP_APART_AT_LEAST = 3.5  # tiles, when one of them is sent to another place
 STEP_HEAD_START = 0.12  # the next step is announced a little earlier, so clients never see a pause
 WAITS_FOR = 0.5  # seconds, when somebody stands in the way
 OUTSIDE_X = 3  # of the first tile of the sheep: they come out of the dark behind the opening
@@ -41,6 +47,10 @@ def _has_room(tile: Tile) -> bool:
 NARROW = frozenset(  # where a sheep does not go
     (x, y) for x in range(-3, 40) for y in range(40) if (x, y) not in TUNNEL and not _has_room((x, y))
 ) | closed_tiles("home")
+
+ROOMY = [  # where a sheep can lie down: not on the way to the opening, and with room for its head on every side
+    (x, y) for x in range(18, 40) for y in range(40) if (x, y) not in NARROW and (x, y) not in LANE
+]
 
 
 def _toward(start: Tile, end: Tile) -> Direction:
@@ -73,7 +83,7 @@ class Walker:
     def _choose_way(self) -> Direction | None:
         x, y = self.unit.position
         if self.unit.kind == "polyphemus":  # he keeps to the middle, where nobody can be in his way
-            return _toward((x, y), self.goal if abs(self.goal[0] - x) == 1 else (self.goal[0], MIDDLE))
+            return _toward((x, y), self.goal if abs(self.goal[0] - x) <= 1 else (self.goal[0], MIDDLE))
         if x < LANE_STARTS:
             return "right"
         others = {tile for unit in self.world.units.values() if unit is not self.unit for tile in unit.body}
@@ -92,19 +102,27 @@ class Homecoming:
         self.began_at = 0.0
         self.sheep: list[Walker] = []
         self.giant: Walker | None = None
+        self.fighter: Polyphemus | None = None  # the same giant, from the moment when he has his club
+        self.heard: set[str] = set()  # ids of the players who have read what he says
         self._is_empty = True
 
     def event(self, now: float) -> CaveEvent:
         return CaveEvent(stage=self.stage, seconds=0 if self._is_empty else max(now - self.began_at, 0))
 
-    def think(self, now: float) -> None:
-        if not any(unit.kind == "player" for unit in self.world.units.values()):
+    def hear(self, player: Unit) -> None:
+        if self.stage == "home":
+            self.heard.add(player.id)
+
+    def think(self, now: float) -> list[Unit]:
+        """Returns the players who have just beaten him."""
+        players = {unit.id for unit in self.world.units.values() if unit.kind == "player"}
+        if not players:
             self._empty()
-            return
+            return []
         if self._is_empty:
             self._is_empty = False
             self.began_at = now
-        for walker in (*self.sheep, *((self.giant,) if self.giant else ())):
+        for walker in (*self.sheep, *((self.giant,) if self.giant and self.stage not in ("fight", "beaten") else ())):
             walker.think(now)
         passed = now - self.began_at
         match self.stage:
@@ -118,11 +136,53 @@ class Homecoming:
                 self._bring_flock(passed, now)
             case "shut" if passed >= ROLL_TIME + BREATHES_FOR:
                 self._walk_home(now)
-            case "home" if passed >= NIGHT_LASTS:
-                self.giant.goal = STONE_TILE
-                self._go_on("dawn", now)
+            case "home" if passed >= LONGEST_TALK or passed >= SHORTEST_TALK and players <= self.heard:
+                self.giant.goal = CLUB_SIDE
+                self._go_on("club", now)
+            case "club" if passed >= CLUB_LASTS:
+                self.fighter = Polyphemus(self.world, self.giant.unit, starts_at=now + BREATHES_FOR)
+                self.giant.unit.is_calm = False
+                self._go_on("fight", now)
+            case "club" if passed >= COMES_BACK:
+                self.giant.goal = HIS_TILE
+            case "fight":
+                return self._fight(now)
+            case "beaten" if passed >= SITS_FOR:
+                self._go_to_fire(passed, now)
             case "dawn" if passed >= SETS_OFF + ROLL_TIME + BREATHES_FOR:
                 self._walk_home(now)
+        return []
+
+    def _fight(self, now: float) -> list[Unit]:
+        self.fighter.think(now)
+        if self.fighter.unwanted_sheep:
+            self._send_away(self.fighter.unwanted_sheep)
+            self.fighter.unwanted_sheep = None
+        if not self.fighter.is_beaten:
+            return []
+        giant = self.giant.unit
+        giant.is_calm, giant.skill_hits = True, []
+        self._go_on("beaten", now)
+        return self.world.reward(giant, POLYPHEMUS_XP)
+
+    def _send_away(self, sheep_id: str) -> None:
+        """To the free place that is the farthest from the players."""
+        walker = next(walker for walker in self.sheep if walker.unit.id == sheep_id)
+        others = [other.goal for other in self.sheep if other is not walker]
+        players = [unit.position for unit in self.world.units.values() if unit.kind == "player"]
+        places = [
+            tile for tile in ROOMY
+            if all(distance(tile, goal) >= SHEEP_APART_AT_LEAST for goal in (*others, HIS_TILE))
+        ]
+        if places:
+            walker.goal = max(places, key=lambda tile: min(distance(tile, player) for player in players))
+
+    def _go_to_fire(self, passed: float, now: float) -> None:
+        self.fighter.go_to(HIS_TILE, now, is_patient=passed < SITS_FOR + LONGEST_WAY)
+        if self.giant.unit.position == HIS_TILE and now >= self.fighter.busy_until:
+            self.giant.goal = STONE_TILE
+            self.giant.next_at = now
+            self._go_on("dawn", now)
 
     def _go_on(self, stage: Stage, now: float) -> None:
         self.stage, self.began_at = stage, now
@@ -146,6 +206,8 @@ class Homecoming:
 
     def _bring(self, kind, tile: Tile, goal: Tile, speed: float) -> Walker:
         unit = self.world.add(Unit(kind, home=tile, respawn_time=inf, looks="right"))
+        if kind == "polyphemus":
+            unit.is_calm, unit.lowest_hp = True, 1
         return Walker(self.world, unit, goal, speed)
 
     def _has_stood(self, now: float) -> bool:
@@ -160,6 +222,8 @@ class Homecoming:
     def _empty(self) -> None:
         """Everybody has left."""
         self._is_empty = True
+        self.fighter = None
+        self.heard.clear()
         if self.stage == "day":
             return
         for walker in (*self.sheep, *((self.giant,) if self.giant else ())):

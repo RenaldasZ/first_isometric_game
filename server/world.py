@@ -22,7 +22,7 @@ from shared.quests import (
 )
 from shared.skills import Skill, Way, skill_of
 from shared.units import (
-    PEACEFUL, RAGE_PAUSE, ROAR_TIME, SLAM_DAMAGE, SLAM_DELAY, SLAM_REACH, Gait, Kind, Stats, Weapon, distance, in_reach,
+    PEACEFUL, RAGE_PAUSE, ROAR_TIME, SLAM_DAMAGE, SLAM_DELAY, SLAM_REACH, SOLID, Gait, Kind, Stats, Weapon, distance, in_reach,
     is_enraged, stats_of,
 )
 from shared.world import DIRECTION_VECTORS, Direction, Tile, in_bounds, neighbor
@@ -66,6 +66,8 @@ class Unit:
     looks: Direction = "down"  # when it appears
     comes_through: Door | None = None  # the player has just come into this place on foot
     extra_hp: int = 0
+    is_calm: bool = False  # does not fight now, so nobody can hurt it
+    lowest_hp: int = 0  # 1 = it can be beaten, but it does not die
     stats: Stats = field(init=False)
     id: str = field(default_factory=lambda: str(uuid.uuid4()))
     position: Tile = (0, 0)
@@ -98,6 +100,10 @@ class Unit:
         if self.kind == "polyphemus":
             return room_of_giant(self.position)
         return body_of(self.position, self.direction) if self.kind == "sheep" else frozenset({self.position})
+
+    @property
+    def is_peaceful(self) -> bool:
+        return self.is_calm or self.kind in PEACEFUL
 
     @property
     def is_alive(self) -> bool:
@@ -197,7 +203,7 @@ class World:
         """Players cannot walk through sheep and a giant. Those look themselves where they go, see server/flock.py."""
         if unit.kind != "player":
             return self.place.blocked
-        return self.place.blocked.union(self.closed, *(other.body for other in self.units.values() if other.kind in PEACEFUL))
+        return self.place.blocked.union(self.closed, *(other.body for other in self.units.values() if other.kind in SOLID))
 
     def close(self, tiles: frozenset[Tile], is_door_shut: bool) -> None:
         """From now on players cannot walk there. Those who are there step aside."""
@@ -224,7 +230,7 @@ class World:
             or not target
             or not target.is_alive
             or target.kind == unit.kind  # players cannot hurt each other yet
-            or target.kind in PEACEFUL
+            or target.is_peaceful
             or not in_reach(unit.stats, unit.position, target.position)
         ):
             return False
@@ -249,6 +255,11 @@ class World:
         unit.skill_hits = [SkillHit(now + seconds, slot, skill, way) for seconds in skill.hits_at]
         self.events.append(SkillEvent(id=unit.id, slot=slot, way=way))
         return True
+
+    def swing(self, unit: Unit, slot: int, skill: Skill, way: Way, now: float) -> None:
+        """The same for Polyphemus. server/polyphemus.py decides when."""
+        unit.skill_hits = [SkillHit(now + seconds, slot, skill, way) for seconds in skill.hits_at]
+        self.events.append(SkillEvent(id=unit.id, slot=slot, way=way))
 
     def slam(self, unit: Unit, now: float) -> None:
         """Strike the ground. Whoever is still near when the blow lands gets hurt."""
@@ -500,7 +511,7 @@ class World:
             self.progressed.append(unit)
 
     def set_hp(self, unit: Unit, hp: int) -> None:
-        unit.hp = max(0, min(hp, unit.stats.max_hp))
+        unit.hp = max(unit.lowest_hp, min(hp, unit.stats.max_hp))
         if unit.hp == unit.stats.max_hp:
             unit.lost_to.clear()
         self.events.append(HpEvent(id=unit.id, hp=unit.hp))
@@ -519,7 +530,7 @@ class World:
 
     def _land_skill(self, unit: Unit, hit: SkillHit, now: float) -> None:
         for target in list(self.units.values()):
-            if target.kind in (unit.kind, *PEACEFUL) or not target.is_alive:  # players cannot hurt each other
+            if target.kind == unit.kind or target.is_peaceful or not target.is_alive:  # players cannot hurt each other
                 continue
             if hit.skill.can_hit(unit.position, hit.way, target.position):
                 self._wound(target, unit, round(random.randint(*unit.stats.damage) * hit.skill.strength), now)
@@ -563,7 +574,7 @@ class World:
 
     def _free_spawn_tile(self, newcomer: Unit) -> Tile:
         """The closest place to the spawn where nobody stands yet."""
-        taken = {unit.position for unit in self.units.values() if unit is not newcomer}
+        taken = {tile for unit in self.units.values() if unit is not newcomer for tile in unit.body}
         x, y = self.place.spawn
         tiles = [
             (x + column * SPAWN_SPACING, y + row * SPAWN_SPACING)

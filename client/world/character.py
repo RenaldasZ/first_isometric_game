@@ -25,6 +25,7 @@ from shared.quests import (
     FOOD_HEALING, HEAVE_TIME, LIFT_TIME, PICK_TIME, STICKING_TIME, STROKE_TIME, blow_time as time_to_blow, gather_time as time_to_gather,
     wax_time as time_to_take_wax,
 )
+from shared.polyphemus import GIANT_BLOWS
 from shared.skills import Skill, skill_of
 from shared.units import PEACEFUL, ROAR_TIME, SLAM_DELAY
 
@@ -122,7 +123,7 @@ class Character(Entity):
         # Several animations play at once; the amounts say how much of each one is visible.
         speed = unit.stats.speed / self.look.scale
         runs = speed >= RUNS_FROM
-        self.moves = ("run", self.look.armed_run) if runs else ("walk", "walk")  # with empty hands, and armed
+        self.moves = ("run", self.look.armed_run) if runs else ("walk", self.look.armed_walk)  # with empty hands, and armed
         steps_speed = (RUN_ANIMATION_SPEED if runs else WALK_ANIMATION_SPEED) * self.look.height / HERO_HEIGHT
         self.move_rate = speed / steps_speed
         self.held = unit.weapon or "pitchfork"  # which weapon of a player is drawn
@@ -151,6 +152,7 @@ class Character(Entity):
         self.dropped: tuple[Vec3, Vec3, float] | None = None  # the weapon: from where, its direction, seconds ago
         if not unit.is_alive:
             self.body.pose("die", self.body.getNumFrames("die") - 1)
+        self.holds_weapon = not self.look.comes_unarmed  # of a player: see take_time too
         self.move_amount = 0.0
         self.attack_amount = 0.0
         self.rake_amount = 0.0
@@ -181,6 +183,8 @@ class Character(Entity):
         self.hand = follow_joint(self.body, "RightGrip")
         self.other_hand = follow_joint(self.body, "LeftGrip")
         self.weapon = self.look.make_weapon(self.figure) if self.look.make_weapon else None
+        if self.look.comes_unarmed:
+            self.weapon.enabled = False
         self.trails = [Trail() for _ in range(2 if self.look.has_two else 1)] if unit.kind == "player" else []
         self.old_fork: Entity | None = None  # lies on the ground after the stone gave a better weapon
 
@@ -208,7 +212,7 @@ class Character(Entity):
         self.seen_lifts = unit.lifts_made
         self.seen_slams = unit.slams_made
         self.seen_roars = unit.roars_made
-        self.seen_hp = unit.hp
+        self.seen_hp, self.seen_added_hp = unit.hp, unit.added_hp
         self.seen_level = unit.level
         self.peace_time = HEALTH_BAR_TIME  # seconds since the last attack or wound
         self.flash = 0.0
@@ -301,7 +305,7 @@ class Character(Entity):
         self._show_anger()
         self._fall()
         self._blend_animations()
-        if self.weapon:
+        if self.weapon and self.holds_weapon:
             if self.attack_amount > 0 and not self.look.has_club:
                 show_moment(self.body, self.attack_now, self.attack_time * self._attack_rate)
             self._hold_weapon()
@@ -309,7 +313,7 @@ class Character(Entity):
         self._hold_shell()
         self._hold_find()
 
-        set_enabled(self.ring, self.unit.is_alive and not is_wading and not self.castaway.is_helpless and self.unit.kind not in PEACEFUL)
+        set_enabled(self.ring, self.unit.is_alive and not is_wading and not self.castaway.is_helpless and self.unit.kind not in PEACEFUL and self.holds_weapon)
         # The bar of a cyclops is big and at the top of the screen, see hud.py.
         is_fighting = self.unit.is_alive and self.peace_time < HEALTH_BAR_TIME and self.unit.kind == "player"
         self.health_bar.refresh(
@@ -418,7 +422,8 @@ class Character(Entity):
             self._sound_whoosh(self.unit.stats.strike_delay)
         if self.unit.skills_made != self.seen_skills:
             self.seen_skills = self.unit.skills_made
-            skill = skill_of(self.held, self.unit.skill_slot)
+            is_giant = self.unit.kind == "polyphemus"
+            skill = GIANT_BLOWS[self.unit.skill_slot] if is_giant else skill_of(self.held, self.unit.skill_slot)
             if skill and self.look.skills:
                 self._start_blow(self.look.skills[self.unit.skill_slot].animation, skill)
                 for seconds in skill.hits_at:
@@ -467,8 +472,8 @@ class Character(Entity):
         sounds.play("whoosh", self.position, pitch=pitch, after=max(hits_after - WHOOSH_PEAK / pitch, 0))
 
     def _notice_damage(self) -> None:
-        lost = self.seen_hp - self.unit.hp
-        self.seen_hp = self.unit.hp
+        lost = self.seen_hp - self.unit.hp + self.unit.added_hp - self.seen_added_hp
+        self.seen_hp, self.seen_added_hp = self.unit.hp, self.unit.added_hp
         if lost > 0:
             self.flash = 1.0
             self.peace_time = 0.0
@@ -585,7 +590,7 @@ class Character(Entity):
         # The first ones take their part, the next ones share what is left.
         # The weapon is not in the hand yet.
         is_reaching = self.take_time < GRAB_TIME or not self.castaway.has_weapon
-        carries = self.unit.is_armed and self.look.make_weapon is not None and not is_reaching
+        carries = self.unit.is_armed and self.look.make_weapon is not None and self.holds_weapon and not is_reaching
         only_his = (("slam", self.slam_amount), ("roar", self.roar_amount)) if self.look.has_club else ()
         only_players = (
             (self.look.gather, 0 if takes_wax else self.gather_amount), (self.look.wax, self.gather_amount if takes_wax else 0),

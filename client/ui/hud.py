@@ -3,7 +3,7 @@ from ursina import Entity, Text, Vec3, camera, color, time, window
 from client.config import ENEMY_COLOR, GOLD_COLOR, HP_COLOR
 from client.core.state import GameState
 from client.core.unit import Unit
-from client.story.conversations import BOAR_LEADER, CYCLOPS, LYCAON
+from client.story.conversations import BOAR_LEADER, CYCLOPS, LYCAON, POLYPHEMUS
 from client.story.tasks import task_text, task_title
 from client.ui.lettering import TITLE_FONT, shrink_to_fit
 from client.ui.skill_slots import SkillSlots
@@ -16,7 +16,7 @@ XP_BAR_HEIGHT = 0.009
 LEVEL_MESSAGE_TIME = 4.0  # seconds
 TASK_SIZE = (0.50, 0.085)
 BOSS_BAR_SIZE = (0.62, 0.022)
-BOSS_NAMES = {"cyclops": CYCLOPS, "boar_leader": BOAR_LEADER, "lycaon": LYCAON}
+BOSS_NAMES = {"cyclops": CYCLOPS, "boar_leader": BOAR_LEADER, "lycaon": LYCAON, "polyphemus": POLYPHEMUS}
 WOUND_SPEED = 0.3  # how fast the pale part of that bar follows the red one, screen heights per second
 HELP = (
     "WASD: eiti     Pelė: eiti, pulti, kalbėtis     Tarpas: pulti     "

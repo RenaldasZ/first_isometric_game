@@ -1,4 +1,7 @@
-"""What the player sees when Polyphemus comes home: it gets dark, firewood falls, the sheep come in, and he closes the cave."""
+"""What the player sees when Polyphemus comes home: it gets dark, firewood falls, the sheep come in, and he closes the cave.
+
+What happens after his words: see client/scenes/polyphemus.py.
+"""
 import time
 
 from ursina import Vec3, clamp
@@ -6,6 +9,7 @@ from ursina import time as ursina_time
 
 from client.core.state import GameState
 from client.core.unit import Unit
+from client.scenes.polyphemus import PolyphemusFight
 from client.story.conversations import POLYPHEMUS_COUNTS
 from client.ui.conversation_window import ConversationWindow
 from client.world.bodies import show_moment
@@ -45,6 +49,8 @@ class Homecoming:
         self.dusk = 0.0  # 0 = day, 1 = night
         self.closed = 0.0  # 1 = the stone is in the opening
         self.window: ConversationWindow | None = None
+        self.fight = PolyphemusFight(shake)
+        self.has_heard = False  # the player has just read everything; game_scene.py tells it to the server
         self._stage = "day"
         self._has_talked = False
         self._opened_at = 0.0
@@ -58,7 +64,7 @@ class Homecoming:
     @property
     def is_watched(self) -> bool:
         """The camera shows the opening too, and later the giant."""
-        return self._stage in ("wood", "flock", "shut", "dawn") or self.is_talking or self._stage == "home" and not self._has_talked
+        return self._stage in ("wood", "flock", "shut", "club", "beaten", "dawn") or self.is_talking or self._stage == "home" and not self._has_talked
 
     def refresh(self, state: GameState, cave: Cave, giant: Character | None, is_busy: bool) -> None:
         """giant: his figure, if he is there. is_busy: another conversation is open."""
@@ -70,7 +76,10 @@ class Homecoming:
                 self._has_talked = False
         self._darken(cave, seconds)
         self._throw_firewood(cave, seconds)
+        acting = self.fight.refresh(state, cave, giant, seconds)
         self._roll(cave, giant, seconds)
+        if giant:
+            giant.acting |= acting
         self._talk(state, seconds, is_busy)
         self._seconds = seconds
 
@@ -112,7 +121,7 @@ class Homecoming:
         if rolls:
             self.closed = 1 - rolled(since) if is_dawn else rolled(since)
         else:
-            self.closed = float(self._stage == "home")
+            self.closed = float(has_come(self._stage, "home") and not has_come(self._stage, "dawn"))
         cave.show_stone(self.closed)
         amount = clamp(min(since, ROLL_TIME - since) / BLENDS_IN + 0.5, 0, 1) if rolls and since > 0 else 0.0
         if giant:
@@ -140,7 +149,7 @@ class Homecoming:
 
     def _talk(self, state: GameState, seconds: float, is_busy: bool) -> None:
         player, giant = state.player, state.polyphemus
-        if not player or not giant or not has_come(self._stage, "home"):
+        if not player or not giant or self._stage != "home":
             self.stop_talking()
             return
         if self.is_talking:
@@ -149,11 +158,15 @@ class Homecoming:
             self._has_talked = True
             self._opened_at = time.monotonic()
             player.look_at(giant)
-            self.window = ConversationWindow(POLYPHEMUS_COUNTS, player.profile.name, self.stop_talking)
+            self.window = ConversationWindow(POLYPHEMUS_COUNTS, player.profile.name, self._end_talk)
 
     def press(self, key: str) -> None:
         if time.monotonic() >= self._opened_at + DEAF_TIME:
             self.window.press(key)
+
+    def _end_talk(self) -> None:
+        self.has_heard = True
+        self.stop_talking()
 
     def stop_talking(self) -> None:
         if self.window:
