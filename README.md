@@ -158,6 +158,7 @@ client/
 │   ├── light.py            # sun, evening, moon and shadows
 │   ├── fireflies.py        # small lights over the grass at night
 │   ├── swarm.py            # bees in the air
+│   ├── bush.py             # the bush into which Icarus falls
 │   ├── wax.py              # combs of wax, in the tree and in the hand
 │   ├── sounds.py           # plays sounds, quieter from far away
 │   ├── storm.py            # dark light, rain and lightning while a cyclops is here
@@ -178,8 +179,9 @@ client/
 │   ├── speaker.py          # someone who stands in one place and talks with the players
 │   ├── aithra.py           # the woman by the olive tree
 │   ├── heracles.py         # the man with a lion skin in the forest
-│   ├── icarus.py           # the young man with wings: falls out of a tree, then sits under it
+│   ├── icarus.py           # the young man with wings: falls out of a tree, sits under it, and later lies in a bush
 │   ├── feather_work.py     # the feathers of cranes by the stream, which Icarus needs
+│   ├── flight.py           # Icarus gets up, runs, flies away and falls into a bush
 │   ├── bee_work.py         # taking the wax, and the bees that chase the player to the stream
 │   ├── ambience.py         # waves, gulls, the campfire, the storm, forest birds and the stream
 │   ├── arrival.py          # the first night: a wave brings a basket, and Aithra finds it
@@ -235,7 +237,7 @@ tools/aithra_moves.py       # how she walks with the lantern and finds the baske
 tools/heracles_outfit.py    # his muscles, beard and the skin of the lion
 tools/heracles_moves.py     # how he stands with his club
 tools/icarus_outfit.py      # curls, a tunic over one shoulder and unfinished wings
-tools/icarus_moves.py       # how he sits under a tree
+tools/icarus_moves.py       # how he sits under a tree, flies and falls
 tools/hero_skills.py        # the six strong blows
 tools/hero_moves.py         # standing, running, working and fighting, the same for both
 tools/convert_boar.py       # makes the boar from "Bristled Wild Boar" by iRahulRajput (Sketchfab, CC BY 4.0)

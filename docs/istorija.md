@@ -321,7 +321,7 @@ Paskutinis išeina pats Likaonas: didžiausias, žilas, žmogaus akimis. Nugalė
 
 *Taip vilkai nuveda prie Polifemo: jis išvijo juos iš jų urvų.* **[mūsų]**
 
-**4. Ikaras.** *Susitikimas, plunksnos, vaškas ir bitės jau yra žaidime; skrydžio dar nėra.* Trečias takas prasideda už nuvirtusio medžio. Ant jo mėtosi plunksnos.
+**4. Ikaras.** *Visa ši dalis jau yra žaidime.* Trečias takas prasideda už nuvirtusio medžio. Ant jo mėtosi plunksnos.
 Traška šakos, krinta lapai, o po medžiu sėdi plunksnomis aplipęs vaikinas.
 
 > **Nepažįstamasis:** Matei? Sakyk, kad matei!

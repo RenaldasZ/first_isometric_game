@@ -10,6 +10,7 @@ from client.world.meshes import MeshBuilder
 from client.world.plants import leaf_entity
 from client.world.shapes import to_3d
 from shared.forest import ICARUS_TILE, PATHS
+from shared.world import Tile
 
 WHITE, GREY = (0.90, 0.88, 0.82), (0.34, 0.32, 0.31)
 # Along a feather: how far from its root, how wide it is, and its color.
@@ -75,8 +76,8 @@ class PathFeathers(Entity):
 class FallingLeaves(Entity):
     """They come down slowly, swing from side to side, and disappear on the ground."""
 
-    def __init__(self) -> None:
-        super().__init__(position=to_3d(*ICARUS_TILE))
+    def __init__(self, tile: Tile) -> None:
+        super().__init__(position=to_3d(*tile))
         rng = random.Random()
         self.leaves = []
         for _ in range(LEAVES):

@@ -326,8 +326,8 @@ class Game:
         self.bees.think(now)
         changed = list(winners)
         for world in self.worlds.values():
-            changed += world.drilled
-            world.drilled = []
+            changed += world.progressed
+            world.progressed = []
         self._send_events()
         for connection in self.connections.values():
             if connection.unit and any(connection.unit is unit for unit in changed):

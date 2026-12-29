@@ -15,7 +15,7 @@ from shared.levels import FEATHER_XP, PILE_XP, VEGETABLE_XP, WAX_XP, level_of, x
 from shared.places import ISLAND, Place, other_side
 from shared.profile import Profile
 from shared.quests import (
-    FOOD_HEALING, HEAVE_TIME, LIFT_TIME, PICK_TIME, STROKE_TIME, Quest, blow_time, can_reach_pile, can_reach_shell,
+    WAX_SETS_IN, FOOD_HEALING, HEAVE_TIME, LIFT_TIME, PICK_TIME, STROKE_TIME, Quest, blow_time, can_reach_pile, can_reach_shell,
     can_reach_stone, can_reach_wax, can_take_pitchfork, gather_time, picking_place, wax_time, weapon_of, who_listens,
 )
 from shared.skills import Skill, Way, skill_of
@@ -134,7 +134,8 @@ class World:
         self.place = place
         self.units: dict[str, Unit] = {}
         self.events: list[BaseModel] = []
-        self.drilled: list[Unit] = []  # players who have just hit the post; server/game.py saves their progress
+        self.progressed: list[Unit] = []  # players whose task has just changed by itself, or by a hit on the post; server/game.py saves it
+        self.wax_sets_at: dict[str, float] = {}  # id of a player: when the wings of their Icarus are ready
         self.wax_thieves: list[Unit] = []  # players who have just taken wax; server/bees.py chases them
         self.chased_by_bees: set[str] = set()  # ids of players
 
@@ -160,6 +161,7 @@ class World:
         return self.add(unit)
 
     def remove(self, unit_id: str) -> None:
+        self.wax_sets_at.pop(unit_id, None)
         if self.units.pop(unit_id, None):
             self.events.append(LeaveEvent(id=unit_id))
 
@@ -271,7 +273,7 @@ class World:
 
     def talk(self, unit: Unit) -> bool:
         """Returns True if this changed the player's task or gave food."""
-        speaker = who_listens(unit.position, unit.quest.place)
+        speaker = who_listens(unit.position, unit.quest)
         if not unit.is_alive or not speaker:
             return False
         quest = unit.quest.after_talk(self.is_hunted(unit), speaker)
@@ -439,6 +441,8 @@ class World:
     def tick(self, now: float) -> None:
         """Do everything that was due by now."""
         for unit in list(self.units.values()):
+            if unit.quest and unit.quest.awaits_wings:
+                self._let_wax_set(unit, now)
             if not unit.is_alive:
                 if now >= unit.respawn_at:
                     self._appear(unit)
@@ -450,6 +454,12 @@ class World:
             if unit.hp < unit.stats.max_hp and now >= unit.next_heal_at:
                 unit.next_heal_at = now + HEAL_PAUSE
                 self.set_hp(unit, unit.hp + unit.stats.healing)
+
+    def _let_wax_set(self, unit: Unit, now: float) -> None:
+        if now >= self.wax_sets_at.setdefault(unit.id, now + WAX_SETS_IN):
+            del self.wax_sets_at[unit.id]
+            unit.quest = unit.quest.after_wax_has_set()
+            self.progressed.append(unit)
 
     def set_hp(self, unit: Unit, hp: int) -> None:
         unit.hp = max(0, min(hp, unit.stats.max_hp))
@@ -480,7 +490,7 @@ class World:
             quest = unit.quest.after_drill(hit.slot)
             if quest != unit.quest:
                 unit.quest = quest
-                self.drilled.append(unit)
+                self.progressed.append(unit)
 
     def _wound(self, target: Unit, unit: Unit, damage: int, now: float) -> None:
         damage = min(damage, target.hp)

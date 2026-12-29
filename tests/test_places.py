@@ -164,7 +164,7 @@ class HeraclesTest(unittest.TestCase):
 
     def test_nobody_walks_through_him(self) -> None:
         self.assertIn(HERACLES_TILE, FOREST.blocked)
-        self.assertTrue([tile for tile in reachable(FOREST.blocked) if can_talk(tile, "heracles")])
+        self.assertTrue([tile for tile in reachable(FOREST.blocked) if can_talk(tile, "heracles", Quest())])
 
     def test_the_meeting_is_not_forgotten_on_the_island(self) -> None:
         quest = self.player.quest.after_talk().after_sailing("island")

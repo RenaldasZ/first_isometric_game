@@ -70,7 +70,7 @@ from client.world.wolf import Wolf
 from shared.forest import CLEARING, FEATHERS, ICARUS_TILE, PATHS, POST_TILE, WAX_TILE, WOLF_DEN
 from shared.places import PLACES
 from shared.profile import MAX_CHARACTERS
-from shared.quests import HEAVE_TIME, LIFT_LEVEL, LIFT_TIME, PICK_TIME, STROKE_TIME, Quest, blow_time, gather_time, picking_place, wax_time
+from shared.quests import HEAVE_TIME, LIFT_LEVEL, LIFT_TIME, PICK_TIME, STROKE_TIME, Quest, blow_time, gather_time, picking_place, place_of, wax_time
 from shared.skills import SKILLS, Skill, skill_of
 from shared.units import SLAM_REACH, distance, in_reach
 from shared.world import (
@@ -95,6 +95,7 @@ COLLAR_VIEW = 1.8  # map tiles from top to bottom, when the camera is close to t
 FLOOD_VIEW = 25.0  # the same, when it shows the wave
 CARRIED_VIEW = 12.0  # and when the second wave takes the player
 FLOOD_GLANCE_TIME = 3.5  # seconds
+FLIGHT_VIEW = 9.5  # tiles from top to bottom, while Icarus flies
 FAR_SHORE = (12.0, 12.0)  # tile; the wave comes from there
 DRIFT_FOLLOWED = 0.6  # how much of the way in the water the camera goes too
 DRIFT_AGAIN_AFTER = 1.0  # seconds, if the server has not answered
@@ -671,7 +672,7 @@ class GameScene(Entity):
         elif player:
             self.feather_work.refresh(self.state.quest, self.characters.get(self.state.client_id))
             self.bee_work.refresh(self.state, camera.position + camera.forward * CAMERA_DISTANCE)
-            self.forest.open_up(to_3d(*player.position, height=0.9))
+            self.forest.open_up(self.icarus.flight.seen_place or to_3d(*player.position, height=0.9))
             self.has_seen_clearing |= distance(player.position, CLEARING) < CLEARING_SEEN_FROM
         if not self.stone.is_being_lifted and not self.collar.is_waiting:
             self.shown_quest = self.state.quest
@@ -871,8 +872,10 @@ class GameScene(Entity):
             if quest.seeks_wax:
                 is_taking = self.bee_work.is_ready_to_take(player) or time.monotonic() < self.hands_free_at
                 return None if is_taking else to_3d(*WAX_TILE, height=2.3)
-            if quest.has_all_feathers or quest.brings_wax:
-                return to_3d(*ICARUS_TILE, height=1.9)
+            if self.icarus.flight.is_on:
+                return None
+            if quest.has_all_feathers or quest.brings_wax or quest.icarus in ("ready", "flown"):
+                return to_3d(*place_of("icarus", quest), height=1.9)
             return None if quest.has_met_icarus else character.position + Vec3(0, character.height + 0.5, 0)
         if self.state.is_hunted:
             character = next((c for c in self.characters.values() if c.unit is self.state.boss), None)
@@ -882,7 +885,7 @@ class GameScene(Entity):
         if quest.awaits_cyclops:
             return None
         if quest.can_sail:
-            return None if quest.icarus == "waxed" else to_3d(*self.voyage.middle_of_boat(self.state.place), height=1.5)
+            return None if quest.icarus == "seen" else to_3d(*self.voyage.middle_of_boat(self.state.place), height=1.5)
         if quest.stage == "told" or quest.can_lift(player.level):
             return self.stone.place + Vec3(0, self.stone.HEIGHT + 0.7, 0)
         if self.collar.leader and self._beaten_leader():  # he fell, but the player was not near
@@ -1232,14 +1235,19 @@ class GameScene(Entity):
                 x, y = x + drift.x * DRIFT_FOLLOWED, y - drift.z * DRIFT_FOLLOWED
             part = 0.5 + 0.5 * self.flood.closer
             self.glanced_at = tuple(shore + (place - shore) * part for shore, place in zip(FAR_SHORE, (x, y)))
+        is_flying = not self.is_on_island and self.icarus is not None and self.icarus.flight.is_watched
+        if is_flying:
+            self.glanced_at = self.icarus.flight.looks_at(player.position)
         change = time.dt / (FLOOD_GLANCE_TIME if self.flood.is_undisturbed else GLANCE_TIME)
-        looks_away = self.attack.shows_sea or beaten or self.flood.is_watched
+        looks_away = self.attack.shows_sea or beaten or self.flood.is_watched or is_flying
         self.glance = clamp(self.glance + (change if looks_away else -change), 0, 1)
         part = self.glance ** 2 * (3 - 2 * self.glance)  # starts and stops gently
         if beaten or self.flood.is_watched:
             wide = FLOOD_VIEW + (CARRIED_VIEW - FLOOD_VIEW) * self.flood.closer
             self.special_view = min(COLLAR_VIEW, self.usual_view) if beaten else max(wide, self.usual_view)
-        self._change_view(bool(beaten) or self.flood.is_watched, change)
+        if is_flying:
+            self.special_view = max(FLIGHT_VIEW, self.usual_view)
+        self._change_view(bool(beaten) or self.flood.is_watched or is_flying, change)
         (x, y), (far_x, far_y) = self._between_fighters(player, enemy), self.glanced_at
         self._look_at((x + (far_x - x) * part, y + (far_y - y) * part))
 

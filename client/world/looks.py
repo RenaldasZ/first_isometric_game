@@ -65,7 +65,7 @@ class Look:
 # Heads, clothes and hair. A model does not need to have all of them.
 ALL_PARTS = {
     "plain_head", "head", "face", "hair", "short_hair", "beard", "tunic", "skirt", "belt", "cape", "pins", "veil",
-    "lion",
+    "lion", "broken_rod", "new_feathers",
 }
 
 Color = tuple[float, float, float]
@@ -156,9 +156,9 @@ LOOKS: dict[Kind, Look] = {
         make_weapon=make_long_club, attack="stab", attack_hits_at=8 / 24, is_held_firmly=True, armed_idle="idle_heracles",
     ),
     "icarus": Look(
-        # He makes wings in the forest. There he always sits, see icarus.py.
+        # He makes wings in the forest. There he sits or lies in a bush, see icarus.py.
         scale=1.0, model=ICARUS_MODEL, skin=(0.56, 0.29, 0.165), cloth=(0.31, 0.27, 0.19), trim=(0.12, 0.066, 0.034),
-        hair=(0.150, 0.088, 0.044), wears=("face", "short_hair", "tunic", "wings", "skirt", "belt"), height=1.72, seen_height=1.0,
+        hair=(0.150, 0.088, 0.044), wears=("face", "short_hair", "tunic", "wings", "broken_rod", "new_feathers", "skirt", "belt"), height=1.72, seen_height=1.0,
         make_weapon=None, attack="stab", attack_hits_at=8 / 24,
     ),
 }

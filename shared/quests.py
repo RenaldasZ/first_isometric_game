@@ -6,7 +6,7 @@ Every player has their own progress; the server checks and saves it.
 from dataclasses import dataclass, replace
 from typing import Literal
 
-from shared.forest import FEATHERS, HERACLES_TILE, ICARUS_TILE, WAX_TILE
+from shared.forest import BUSH_TILE, FEATHERS, HERACLES_TILE, ICARUS_TILE, WAX_TILE
 from shared.profile import Profile
 from shared.units import GIFTS, Weapon, distance
 from shared.world import (
@@ -29,6 +29,7 @@ STICKING_TIME = 0.55  # seconds to stick a sword into the ground, or to pull it 
 HEAVE_TIME = 3.6  # seconds of trying to lift the stone
 GATHER_TIME = 2.05  # seconds to take a feather from the ground and put it behind the belt
 WAX_TIME = 2.6  # seconds to break off a piece of wax in the hollow and put it behind the belt
+WAX_SETS_IN = 25.0  # seconds until the wings of Icarus hold together
 LIFT_TIME = 8.2  # seconds to lift it, take the gift and raise it
 DRILLS = 3  # how many times each of the two strong blows has to hit the post before Heracles is content
 LIFT_LEVEL = 4  # nobody weaker can lift it
@@ -61,8 +62,9 @@ WolfHunt = Literal["none", "hunting", "beaten", "told"]
 # beaten: the player has to tell Heracles; told: he knows.
 LycaonHunt = Literal["none", "met", "beaten", "told"]
 
-# met: he has told who he is and waits for feathers; feathered: he has got them and waits for wax; waxed: he has everything.
-IcarusTask = Literal["none", "met", "feathered", "waxed"]
+# met: he has told who he is and waits for feathers; feathered: he has got them and waits for wax; waxed: he has everything, but the wax
+# has to set; ready: it has set; flown: he has flown and fallen into a bush; seen: he has told what he saw from above.
+IcarusTask = Literal["none", "met", "feathered", "waxed", "ready", "flown", "seen"]
 
 
 @dataclass(frozen=True)
@@ -257,11 +259,24 @@ class Quest:
     def after_taking_wax(self) -> "Quest":
         return replace(self, has_wax=True) if self.seeks_wax else self
 
+    @property
+    def awaits_wings(self) -> bool:
+        return self.icarus == "waxed"
+
+    def after_wax_has_set(self) -> "Quest":
+        return replace(self, icarus="ready") if self.awaits_wings else self
+
+    @property
+    def is_icarus_in_bush(self) -> bool:
+        return self.icarus in ("flown", "seen")
+
     def _after_icarus(self) -> "Quest":
         if self.seeks_icarus:
             return replace(self, icarus="met")
         if self.brings_wax:
             return replace(self, icarus="waxed")
+        if self.icarus in ("ready", "flown"):
+            return replace(self, icarus="flown" if self.icarus == "ready" else "seen")
         return replace(self, icarus="feathered") if self.has_all_feathers else self
 
     # --- The cyclops ---
@@ -345,14 +360,19 @@ def weapon_of(quest: Quest, profile: Profile) -> Weapon | None:
     return "pitchfork" if quest.has_pitchfork else None
 
 
-def can_talk(tile: Tile, speaker: SpeakerName) -> bool:
+def place_of(speaker: SpeakerName, quest: Quest) -> Tile:
+    """Where this player finds them."""
+    return BUSH_TILE if speaker == "icarus" and quest.is_icarus_in_bush else SPEAKERS[speaker][1]
+
+
+def can_talk(tile: Tile, speaker: SpeakerName, quest: Quest) -> bool:
     """The player has to be in the same place too."""
-    return distance(tile, SPEAKERS[speaker][1]) <= TALK_DISTANCE
+    return distance(tile, place_of(speaker, quest)) <= TALK_DISTANCE
 
 
-def who_listens(tile: Tile, place: PlaceName) -> SpeakerName | None:
+def who_listens(tile: Tile, quest: Quest) -> SpeakerName | None:
     """With whom somebody on this tile talks."""
-    return next((name for name, (where, _) in SPEAKERS.items() if where == place and can_talk(tile, name)), None)
+    return next((name for name, (where, _) in SPEAKERS.items() if where == quest.place and can_talk(tile, name, quest)), None)
 
 
 def can_take_pitchfork(tile: Tile) -> bool:

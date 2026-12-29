@@ -187,7 +187,7 @@ class LessonTest(unittest.TestCase):
         self.assertEqual(self.pupil.quest.drills, (0, 0))
         self.strike_post(0)
         self.assertEqual(self.pupil.quest.drills, (1, 0))
-        self.assertEqual([unit.id for unit in self.world.drilled], [self.pupil.id])
+        self.assertEqual([unit.id for unit in self.world.progressed], [self.pupil.id])
 
     def test_progress_is_remembered(self) -> None:
         quest = Quest("returned", place="forest", has_met_heracles=True, lesson="practice", drills=(2, 1))

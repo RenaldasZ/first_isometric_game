@@ -333,8 +333,27 @@ ICARUS_GETS_WAX: Conversation = (
     (ICARUS, "Kai sulips. Vaškas nemėgsta skubos."),
 )
 
-ICARUS_LATER: tuple[Conversation, ...] = (
+ICARUS_WAITS_FOR_WINGS: tuple[Conversation, ...] = (
     ((ICARUS, "Dar lipa. Pirštais neliesk."),),
+    ((ICARUS, "(papučia ant vaško) Tuoj."),),
+)
+
+ICARUS_FLIES: Conversation = (
+    (ICARUS, "Tėvas sakė: per žemai neskrisk, sušlapsi. Per aukštai neskrisk, saulė ištirpdys vašką."),
+    (HERO, "O tu?"),
+    (ICARUS, "O aš tik pažiūrėsiu."),
+)
+
+ICARUS_HAS_SEEN: Conversation = (
+    (ICARUS, "Mačiau! Jūrą! Visą!"),
+    (HERO, "Ikarai. O mišką?"),
+    (ICARUS, "Ai, taip. Tako gale yra ola. Prie jos ganosi avys, kiekviena kaip jautis."),
+    (HERO, "Kas jas gano?"),
+    (ICARUS, "Nemačiau. Bet olos durys – akmuo, didesnis už laivą. Ir kažkas jį nustumia."),
+)
+
+ICARUS_IN_BUSH: tuple[Conversation, ...] = (
+    ((ICARUS, "Krūmas visai patogus. Dar pagulėsiu."),),
     (
         (HERO, "Ar skaudėjo?"),
         (ICARUS, "Skristi? Nė kiek."),

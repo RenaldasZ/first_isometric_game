@@ -30,7 +30,7 @@ from hero_work import rake_gently  # noqa: E402
 from heracles_moves import make_club_moves  # noqa: E402
 from heracles_outfit import dress_heracles  # noqa: E402
 from heroine_outfit import dress  # noqa: E402
-from icarus_moves import make_sitting  # noqa: E402
+from icarus_moves import make_flight, make_sitting  # noqa: E402
 from icarus_outfit import dress_icarus  # noqa: E402
 
 HERO_HEIGHT = 1.75  # in map tiles
@@ -124,7 +124,7 @@ imported = [item for item in bpy.data.objects if item not in before]
 walker = next(item for item in imported if item.type == "ARMATURE")
 first, last = (int(frame) for frame in walker.animation_data.action.frame_range)
 scene = bpy.context.scene
-names = [bone.name for bone in armature.data.bones if not bone.name.endswith(("Wing", "Lap"))]  # parents come before their children
+names = [bone.name for bone in armature.data.bones if not bone.name.endswith(("Wing", "Fan", "Lap"))]  # parents come before their children
 
 
 def rotation(matrix):
@@ -245,7 +245,7 @@ if who == "aithra":
 if who == "heracles":
     moves |= make_club_moves(poser)
 if who == "icarus":
-    moves |= make_sitting(poser)
+    moves |= make_sitting(poser) | make_flight(poser)
 if who != "heroine":  # only players fight
     moves = {name: move for name, move in moves.items() if name not in hero_skills.NAMES}
 for item in parts:

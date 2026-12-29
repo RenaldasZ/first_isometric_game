@@ -2,13 +2,14 @@ import unittest
 from dataclasses import replace
 
 from client.core.state import GameState
+from client.scenes.flight import DETOURS, KEEPS_AWAY, TAKES_OFF, Curve
 from client.story.tasks import task_text
 from server.world import World
-from shared.forest import CLEARING, FEATHERS, FOREST_TREES, HERACLES_TILE, ICARUS_TILE, PATHS, distance_to_line, distance_to_stream
+from shared.forest import BUSH_TILE, CLEARING, FEATHERS, FOREST_TREES, HERACLES_TILE, ICARUS_TILE, PATHS, distance_to_line, distance_to_stream
 from shared.pathfinding import find_path
 from shared.places import FOREST
 from shared.profile import Profile
-from shared.quests import Quest, can_talk
+from shared.quests import WAX_SETS_IN, Quest, can_talk
 from shared.units import distance
 
 SEEKING = Quest(
@@ -45,7 +46,7 @@ class IcarusTest(unittest.TestCase):
         self.player.position = HERACLES_TILE[0], HERACLES_TILE[1] + 1
         self.assertFalse(self.world.talk(self.player))
         self.assertFalse(self.player.quest.has_met_icarus)
-        self.assertFalse(can_talk(self.player.position, "icarus"))
+        self.assertFalse(can_talk(self.player.position, "icarus", self.player.quest))
 
     def test_nobody_talks_with_him_from_the_island(self) -> None:
         self.player.quest = replace(SEEKING, place="island")
@@ -58,7 +59,43 @@ class IcarusTest(unittest.TestCase):
         self.assertEqual(task_text(replace(GATHERING, feathers=(True,) * 5), 5, False, False), "Grįžk pas Ikarą")
         self.assertEqual(task_text(FEATHERED, 5, False, False), "Paimk vaško iš drevės prie vilkų tako")
         self.assertEqual(task_text(replace(FEATHERED, has_wax=True), 5, False, False), "Grįžk pas Ikarą")
-        self.assertEqual(task_text(replace(FEATHERED, icarus="waxed", has_wax=True), 5, False, False), "")
+        self.assertEqual(task_text(replace(FEATHERED, icarus="waxed", has_wax=True), 5, False, False), "Palauk, kol sulips Ikaro sparnai")
+        self.assertEqual(task_text(replace(FEATHERED, icarus="ready", has_wax=True), 5, False, False), "Grįžk pas Ikarą")
+        self.assertEqual(task_text(replace(FEATHERED, icarus="flown", has_wax=True), 5, False, False), "Pasitik Ikarą")
+        self.assertEqual(task_text(replace(FEATHERED, icarus="seen", has_wax=True), 5, False, False), "")
+
+    def test_he_flies_when_the_wax_has_set(self) -> None:
+        self.player.quest = replace(FEATHERED, has_wax=True)
+        self.assertTrue(self.world.talk(self.player))
+        self.world.tick(100.0)
+        self.assertFalse(self.world.talk(self.player))
+        self.world.tick(100.0 + WAX_SETS_IN - 1)
+        self.assertEqual(self.player.quest.icarus, "waxed")
+        self.world.tick(100.0 + WAX_SETS_IN)
+        self.assertEqual(self.player.quest.icarus, "ready")
+        self.assertEqual(self.world.progressed, [self.player])
+        self.assertTrue(self.world.talk(self.player))
+        self.assertEqual(self.player.quest.icarus, "flown")
+
+    def test_after_the_flight_he_lies_in_a_bush(self) -> None:
+        self.player.quest = replace(FEATHERED, has_wax=True, icarus="flown")
+        self.player.position = ICARUS_TILE[0], ICARUS_TILE[1] - 1
+        self.assertFalse(self.world.talk(self.player))
+        self.player.position = BUSH_TILE[0], BUSH_TILE[1] - 1
+        self.assertTrue(find_path(NEAR_HIM, self.player.position, FOREST.blocked))
+        self.assertTrue(self.world.talk(self.player))
+        self.assertEqual(self.player.quest.icarus, "seen")
+        self.assertFalse(self.world.talk(self.player))
+
+    def test_he_runs_around_the_player(self) -> None:
+        for x in range(ICARUS_TILE[0] - 2, 40):
+            for y in range(ICARUS_TILE[1] - 2, ICARUS_TILE[1] + 3):
+                start = ICARUS_TILE[0], ICARUS_TILE[1] + 0.33
+                ways = [Curve([(*start, 0), *via, TAKES_OFF]) for via in DETOURS]
+                if (x, y) not in FOREST.blocked and distance((x, y), start) > KEEPS_AWAY:
+                    free = [w for w in ways if min(distance(p[:2], (x, y)) for p in w.places) > KEEPS_AWAY]
+                    self.assertTrue(free, (x, y))
+                    self.assertGreater(min(distance(p[:2], tree) for p in free[0].places for tree in FOREST_TREES), 0.7)
 
     def test_every_feather_can_be_reached(self) -> None:
         for x, y in FEATHERS:

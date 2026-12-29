@@ -1,7 +1,12 @@
 """Icarus: curly hair, a short tunic that leaves one shoulder bare, and the wings he makes himself.
 
 The wings are folded on his back: two wooden rods on each side, feathers tied to them, and lumps of wax
-over the knots. They are not finished, so many feathers are missing.
+over the knots. They are not finished, so many feathers are missing. Five of them are a part of their own:
+the player brings them. The broken end of a rod is a part of its own too, because then he mends it.
+
+A wing opens like a fan. The inner rod turns at the back, the outer one at the bend. Every row of feathers follows
+two bones, one at each end of its rod: near the first end a feather points where the first one tells, near the last
+end where the last one does, and its root never leaves the rod.
 
 Used by convert_heroine.py, runs inside Blender. x = to his left, y = backward, z = up, in map tiles.
 The wings are painted like the lion skin of Heracles: red = tone from black over brown and golden to white.
@@ -18,7 +23,9 @@ from mathutils import Vector
 WAIST, HEM = 1.03, 0.62
 ONLY_HEAD, ON_BACK = {"Head": 1}, {"Spine2": 1}
 WOOD, WAX, TIP, GREY, WHITE = 0.44, 0.70, 0.0, 0.84, 0.98  # tones
-WING_BONES = {1: "LeftWing", -1: "RightWing"}
+SIDES = {1: "Left", -1: "Right"}
+BROKEN_AT = 11  # which point of the outer rod
+NEW_FEATHERS = {1: (4, 9), -1: (3, 6, 10)}  # their places on the outer rod
 rng = random.Random(12)
 
 
@@ -82,6 +89,8 @@ class Wings:
     def __init__(self, person):
         self.person, self.part = person, Part("wings")
         self.moves_with = ON_BACK  # what is added now
+        self.joints = {}  # name of a bone: its place and its parent
+        self.outer_rods = {}
         self.back = max(self.behind(x, z) for x in (-0.09, 0.01, 0.09) for z in (1.25, 1.33, 1.40))
 
     def root(self, side):
@@ -166,53 +175,91 @@ class Wings:
         for one, two in zip(rows, rows[1:]):
             self.part.faces += [(one[j], one[j + 1], two[j + 1], two[j]) for j in range(4)]
 
-    def row_of_feathers(self, line, ways, count, long, wide, missing, tone, out):
-        """Feathers side by side along a rod. ways: where the first and the last one point. missing: which are not there yet."""
+    def row_of_feathers(self, line, fans, ways, count, long, wide, missing, tone, out):
+        """Feathers side by side along a rod. ways: where the first and the last one point. missing: which are not there yet.
+
+        fans: the bones at both ends of the rod."""
+        first, last = (self.joints[fan][0] for fan in fans)
         for n in range(count):
             t = (n + 0.5) / count
             if n in missing:
                 continue
             at = t * (len(line) - 1)
             k = min(int(at), len(line) - 2)
-            root = line[k].lerp(line[k + 1], at - k) + Vector((0, out + 0.0035 * (n % 2), 0))
+            on_rod = line[k].lerp(line[k + 1], at - k)
+            share = min(max((on_rod - first).dot(last - first) / (last - first).length_squared, 0), 1)
+            root = on_rod + Vector((0, out + 0.0035 * (n % 2), 0))
             way = ways[0].lerp(ways[1], t) + Vector((rng.gauss(0, 0.035), rng.gauss(0, 0.02), 0))
             size = long[0] + (long[1] - long[0]) * t
             self.feather(root, way, Vector((rng.gauss(0, 0.12), 1, 0.05)), size * rng.uniform(0.95, 1.05), wide, tone + rng.gauss(0, 0.03),
-                         tip=rng.choice((TIP, TIP, 0.12)), bend=rng.gauss(0, 0.03))
+                         tip=rng.choice((TIP, TIP, 0.12)), bend=rng.gauss(0, 0.03), weights={fans[0]: 1 - share, fans[1]: share})
 
     def add_wing(self, side, missing_long, missing_short, is_broken=False):
         """side: 1 = left. Both rods meet above the shoulder, and the long feathers hang from the outer one."""
         y = self.back
-        self.moves_with = {WING_BONES[side]: 1}
+        name = SIDES[side]
+        on_inner, on_outer = {f"{name}Wing": 1}, {f"{name}OuterWing": 1}
+        self.moves_with = on_inner
         root, bend = self.root(side), Vector((side * 0.265, y + 0.105, 1.575))
         end = Vector((side * 0.315, y + 0.135, 0.93))
         inner = bent_line([root, root.lerp(bend, 0.5) + Vector((side * 0.012, 0.004, -0.012)), bend], 6)
         outer = bent_line([bend, bend.lerp(end, 0.4) + Vector((side * 0.030, 0.012, 0)), end], 8)
+        self.outer_rods[side] = outer
+        inner_fans, outer_fans = (f"{name}RootFan", f"{name}BendFan"), (f"{name}FirstFan", f"{name}LastFan")
+        self.joints |= {
+            f"{name}Wing": (root, "Spine2"), inner_fans[0]: (root, f"{name}Wing"), inner_fans[1]: (bend, f"{name}Wing"),
+            f"{name}OuterWing": (bend, f"{name}Wing"), outer_fans[0]: (bend, f"{name}OuterWing"), outer_fans[1]: (end, f"{name}OuterWing"),
+        }
         self.rod(inner, 0.0125, WOOD)
+        self.moves_with = on_outer
         if is_broken:  # the end hangs on the cord
-            cut = 11
+            cut = BROKEN_AT
             self.rod(outer[: cut + 1], 0.0105, WOOD)
+            whole, self.part = self.part, Part("broken_rod")
+            self.broken_rod = self.part
             broken = outer[cut] + Vector((side * 0.004, 0.012, 0.018))
             self.rod([broken + (p - outer[cut]) * 0.9 + Vector((side * 0.55 * (outer[cut].z - p.z), 0, 0)) for p in outer[cut:]], 0.0095, WOOD)
             self.winding(outer[cut], outer[cut + 1] - outer[cut], 0.0125, 6)
+            self.part = whole
         else:
             self.rod(outer, 0.0105, WOOD)
-        self.rod([root.lerp(bend, 0.55), outer[7]], 0.0075, WOOD - 0.06)  # holds the two rods apart
+        self.rod([root.lerp(bend, 0.55), outer[7]], 0.0075, WOOD - 0.06, [on_inner, on_outer])  # holds the two rods apart
         self.winding(bend, outer[1] - outer[0], 0.0145, 7)
-        self.winding(root, inner[1] - inner[0], 0.0150, 5)
         self.winding(outer[7], outer[8] - outer[7], 0.0125, 4)
+        self.moves_with = on_inner
+        self.winding(root, inner[1] - inner[0], 0.0150, 5)
         self.lump(bend + Vector((0, 0.012, 0.004)), 0.018)
 
         down = Vector((side * 0.02, 0.05, -1))
-        self.row_of_feathers(outer, (down + Vector((-side * 0.16, 0, 0)), down + Vector((side * 0.16, 0, 0))), 14,
+        self.row_of_feathers(outer, outer_fans, (down + Vector((-side * 0.16, 0, 0)), down + Vector((side * 0.16, 0, 0))), 14,
                              (0.66, 0.60), 0.036, missing_long, WHITE, 0.012)
-        self.row_of_feathers(inner, (down + Vector((-side * 0.03, 0, 0)), down + Vector((-side * 0.14, 0, 0))), 9,
+        self.row_of_feathers(inner, inner_fans, (down + Vector((-side * 0.03, 0, 0)), down + Vector((-side * 0.14, 0, 0))), 9,
                              (0.44, 0.64), 0.036, missing_long, GREY, 0.012)
-        for line, count, long in ((outer[:14], 15, (0.24, 0.20)), (inner, 11, (0.19, 0.24))):  # short ones over them
-            self.row_of_feathers(line, (down, down + Vector((side * 0.05, 0, 0))), count, long, 0.026, missing_short, WHITE, 0.026)
-        for line, places in ((outer, (3, 5, 9)), (inner, (3, 7))):
+        for line, fans, count, long in ((outer[:14], outer_fans, 15, (0.24, 0.20)), (inner, inner_fans, 11, (0.19, 0.24))):  # short ones over them
+            self.row_of_feathers(line, fans, (down, down + Vector((side * 0.05, 0, 0))), count, long, 0.026, missing_short, WHITE, 0.026)
+        for line, moves_with, places in ((outer, on_outer, (3, 5, 9)), (inner, on_inner, (3, 7))):
+            self.moves_with = moves_with
             for k in places:
                 self.lump(line[k] + Vector((rng.gauss(0, 0.003), 0.020, -0.008)), rng.uniform(0.008, 0.013))
+
+    def add_new_feathers(self):
+        """Those that the player has found, and the mended rod. They are a part of their own, so the game can hide them until then."""
+        self.part = Part("new_feathers")
+        self.moves_with, rod = {"RightOuterWing": 1}, self.outer_rods[-1]
+        self.rod(rod[BROKEN_AT:], 0.0105, WOOD)
+        self.rod([p + Vector((0, 0.017, 0)) for p in rod[BROKEN_AT - 2: BROKEN_AT + 3]], 0.0070, WOOD - 0.10)  # a splint
+        for k in (BROKEN_AT - 1, BROKEN_AT + 1):
+            self.winding(rod[k] + Vector((0, 0.007, 0)), rod[k + 1] - rod[k], 0.0190, 6)
+        for side, places in NEW_FEATHERS.items():
+            fans = f"{SIDES[side]}FirstFan", f"{SIDES[side]}LastFan"
+            down = Vector((side * 0.02, 0.05, -1))
+            ways = down + Vector((-side * 0.16, 0, 0)), down + Vector((side * 0.16, 0, 0))
+            self.row_of_feathers(self.outer_rods[side], fans, ways, 14, (0.66, 0.60), 0.036, set(range(14)) - set(places), WHITE, 0.012)
+            for n in places:
+                self.moves_with = {f"{SIDES[side]}OuterWing": 1}
+                rod = self.outer_rods[side]
+                self.lump(rod[round((n + 0.5) / 14 * (len(rod) - 1))] + Vector((0, 0.018, -0.006)), 0.012)
+        return self.part
 
     def lifted(self, path, half):
         """The same line, but a strap of this width along it is nowhere under the skin."""
@@ -285,8 +332,10 @@ def make_wings(person, armature):
     wings.add_stuck_feathers(Head(person))
     wings.add_wing(1, missing_long={4, 9, 10}, missing_short={5, 9})
     wings.add_wing(-1, missing_long={2, 3, 6, 9, 10, 11}, missing_short={3, 6, 7, 11, 12}, is_broken=True)
+    finished = wings.part
+    new_feathers = wings.add_new_feathers()
     add_wing_bones(armature, wings)
-    return wings.part
+    return finished, wings.broken_rod, new_feathers
 
 
 def add_wing_bones(armature, wings):
@@ -294,10 +343,10 @@ def add_wing_bones(armature, wings):
     bpy.context.view_layer.objects.active = armature
     bpy.ops.object.mode_set(mode="EDIT")
     bones = armature.data.edit_bones
-    for side, name in WING_BONES.items():
+    for name, (place, parent) in wings.joints.items():  # parents come first
         bone = bones.new(f"mixamorig:{name}")
-        bone.head, bone.tail = to_armature @ wings.root(side), to_armature @ (wings.root(side) + Vector((0, 0, 0.1)))
-        bone.parent = bones["mixamorig:Spine2"]
+        bone.head, bone.tail = to_armature @ place, to_armature @ (place + Vector((0, 0, 0.1)))
+        bone.parent = bones[f"mixamorig:{parent}"]
     bpy.ops.object.mode_set(mode="OBJECT")
     bpy.context.view_layer.update()
 
@@ -311,7 +360,7 @@ def dress_icarus(human, armature):
     parts = [
         make_body(person, joints, HEM, WAIST, inside_tunic),
         make_face(person, brow_hairs=280, brow_width=0.0026, brow_arch=1.0, brow_height=0.0215, brow_drop=0.0010),
-        make_curls(person), make_top(person, inside_tunic, WAIST), make_wings(person, armature),
+        make_curls(person), make_top(person, inside_tunic, WAIST), *make_wings(person, armature),
     ]
     finished = [part.finish(human, armature) for part in parts]
     skirt, belt = make_skirt(person.trunk_tree, center_y, human, armature, WAIST, HEM, loose=0.75)

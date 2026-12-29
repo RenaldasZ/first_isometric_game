@@ -7,7 +7,8 @@ from client.story.conversations import Conversation
 from client.ui.conversation_window import ConversationWindow
 from client.world.character import Character
 from client.world.cleanup import destroy_all
-from shared.quests import SPEAKERS, Quest, SpeakerName, can_talk
+from shared.quests import SPEAKERS, TALK_DISTANCE, Quest, SpeakerName
+from shared.units import distance
 
 
 class Speaker:
@@ -42,7 +43,7 @@ class Speaker:
         return self.window is not None
 
     def is_near(self, player: Unit) -> bool:
-        return player.is_alive and can_talk(player.tile, self.who)
+        return player.is_alive and distance(player.tile, self.unit.tile) <= TALK_DISTANCE
 
     def refresh(self, player: Unit | None, quest: Quest, is_hunted: bool) -> None:
         """is_hunted means that a cyclops came for this player."""
