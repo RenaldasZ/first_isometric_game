@@ -62,6 +62,34 @@ AROUND_KEYS = {
     37: AROUND_PAST, 43: dict(AROUND_PAST, heading=126), 60: AROUND_GUARD,
 }
 
+# He lifts a rock with his left hand, carries it to the shoulder and throws it far; the club stays in the right one.
+# palm: where the left palm looks; the rock lies on it. thumb: where its thumb points.
+# See ROCK_TAKEN, AIMS_AT and THROW in shared/polyphemus.py: frames 18, 30 and 48.
+EMPTY = dict(
+    HANGS, hips=(0, 0, 0), lean=0, twist=0, nod=0, yaw=0, left_out=6, right_out=6, left_heel=0, right_heel=0,
+    palm=(-1, 0, 0.1), thumb=(0, 0, 1), closed=0.45,
+)
+STOOPS = dict(
+    EMPTY, hips=(0.03, -0.42, -0.08), lean=58, twist=-10, nod=-14, left_foot=(0.12, 0, 0.06), right_foot=(-0.12, 0, -0.10), left_out=20, right_out=18, right_heel=22,
+    left=(0.42, 0.39, 0.44), palm=(-0.92, 0.38, 0), thumb=(0.55, 0.65, 0.4), right=(-0.46, 0.63, 0.06), aim=(-0.50, 0.10, 0.85), closed=0.25,
+)
+SHOULDERS = dict(
+    STOOPS, hips=(0, -0.08, -0.02), lean=-2, twist=12, nod=2, right_heel=0, left_foot=(0.10, 0, -0.08), right_foot=(-0.09, 0, 0.14),
+    left=(0.44, 1.26, 0.10), palm=(-0.10, 1, 0.05), thumb=(-0.6, 0, -0.7), right=(-0.46, 0.98, 0.26), aim=(-0.20, 0.35, 0.90),
+)
+WINDS_UP = dict(
+    SHOULDERS, hips=(0.03, -0.12, -0.12), lean=-15, twist=36, nod=4, yaw=16, left_foot=(0.12, 0, -0.16), right_foot=(-0.09, 0, 0.24),
+    left=(0.50, 1.36, -0.24), palm=(-0.05, 0.92, 0.38), right=(-0.30, 1.16, 0.44), aim=(-0.20, 0.62, 0.75),
+)
+THROWS = dict(
+    SHOULDERS, hips=(-0.02, -0.10, 0.12), lean=20, twist=-26, nod=-4, yaw=-8, left_foot=(0.12, 0, -0.16), right_foot=(-0.09, 0, 0.28), left_heel=30,
+    left=(0.14, 1.58, 0.66), palm=(0, 0.40, 0.92), right=(-0.54, 0.98, -0.02), aim=(-0.40, 0.10, 0.90),
+)
+FOLLOWS = dict(
+    THROWS, hips=(-0.02, -0.16, 0.18), lean=36, twist=-40, nod=-12, left_heel=40, left=(-0.04, 0.98, 0.78), palm=(-0.2, -0.75, 0.6), thumb=(-0.7, 0.2, 0.3),
+)
+THROW_KEYS = {1: EMPTY, 14: STOOPS, 18: STOOPS, 30: SHOULDERS, 40: WINDS_UP, 43: WINDS_UP, 48: THROWS, 54: FOLLOWS, 70: EMPTY}
+
 # Beaten, he lets the club go and sits down on the ground. Later he gets up the same way. closed: 1 = the arms rest on the knees.
 STAGGERS = dict(HANGS, hips=(0.02, -0.10, -0.05), lean=22, nod=26, right=(-0.44, 0.86, 0.18), left=(0.20, 1.02, 0.30), left_foot=(0.08, 0, 0.10), right_foot=(-0.08, 0, -0.06))
 SINKS = dict(
@@ -104,6 +132,15 @@ def make_giant_moves(poser: Poser, walk) -> dict[str, object]:
             stick = poser.thumb_way("Left").lerp(way, hands["closed"])
             poser.put_hand("Left", place, tuple(stick), elbow=(1, 0.0, 0.0), closed=hands["closed"], thumb=1)
 
+    def throw(hands):
+        poser.put_hand("Right", hands["right"], tuple(Vector(hands["aim"]).normalized()), elbow=(-1, -0.4, -0.3), thumb=0)
+        palm = Vector(hands["palm"]).normalized()
+        thumb = Vector(hands["thumb"])
+        poser.put_hand(
+            "Left", hands["left"], tuple((thumb - palm * thumb.dot(palm)).normalized()), elbow=(1, -0.7, -0.3), closed=hands["closed"], thumb=1,
+            palm_way=tuple(palm), patient=True,
+        )
+
     def swing_around(hands):
         middle = (poser.place("LeftArm") + poser.place("RightArm")) / 2
         middle += _level(hands["at"], 0) * hands["out"] - Vector((0, hands["down"], 0))
@@ -140,6 +177,7 @@ def make_giant_moves(poser: Poser, walk) -> dict[str, object]:
         "walk_club": walk_with_club(),
         "take_club": poser.make("take_club", TAKE_KEYS, hold_club),
         "pound": poser.make("pound", POUND_KEYS, hold_club),
+        "throw": poser.make("throw", THROW_KEYS, throw),
         "sweep_around": poser.make("sweep_around", AROUND_KEYS, swing_around),
         "sit_down": poser.make("sit_down", SIT_KEYS, sit),
         "idle_giant": stand_like_recorded(poser, "idle_giant", rest),

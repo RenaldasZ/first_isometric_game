@@ -25,7 +25,7 @@ from shared.quests import (
     FOOD_HEALING, HEAVE_TIME, LIFT_TIME, PICK_TIME, STICKING_TIME, STROKE_TIME, blow_time as time_to_blow, gather_time as time_to_gather,
     wax_time as time_to_take_wax,
 )
-from shared.polyphemus import GIANT_BLOWS
+from shared.polyphemus import GIANT_SKILLS
 from shared.skills import Skill, skill_of
 from shared.units import PEACEFUL, ROAR_TIME, SLAM_DELAY
 
@@ -423,7 +423,7 @@ class Character(Entity):
         if self.unit.skills_made != self.seen_skills:
             self.seen_skills = self.unit.skills_made
             is_giant = self.unit.kind == "polyphemus"
-            skill = GIANT_BLOWS[self.unit.skill_slot] if is_giant else skill_of(self.held, self.unit.skill_slot)
+            skill = GIANT_SKILLS[self.unit.skill_slot] if is_giant else skill_of(self.held, self.unit.skill_slot)
             if skill and self.look.skills:
                 self._start_blow(self.look.skills[self.unit.skill_slot].animation, skill)
                 for seconds in skill.hits_at:
@@ -654,8 +654,8 @@ class Character(Entity):
         look = self._skill_look
         weapons = self.weapon.pair if self.look.has_two else (self.weapon,)
         for trail, weapon in zip(self.trails, weapons):
-            points = look.trail if look else (Vec3(0, 0, 0), Vec3(0, 1, 0))
-            is_quick = look is not None and self.attack_time < self.skill.time and self.attack_amount > 0.9
+            points = look.trail if look and look.trail else (Vec3(0, 0, 0), Vec3(0, 1, 0))
+            is_quick = look is not None and look.trail is not None and self.attack_time < self.skill.time and self.attack_amount > 0.9
             trail.follow(weapon, *points, is_quick_blow=is_quick)
 
     def _lunge(self) -> float:

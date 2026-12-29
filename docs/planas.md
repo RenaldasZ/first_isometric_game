@@ -103,8 +103,9 @@ Po kiekvieno žingsnio žaidimas veikia, ir jį galima išbandyti.
 - [ ] **6. Polifemas.** Tekstas parašytas (`docs/istorija.md`), išvaizda padaryta.
       Pieva po uola, ola ir užduotis „Apžiūrėk olą tako gale“ jau yra.
       Pievoje ganosi ir bliauna šešios avys. Įėjus į olą sutemsta, įkrenta malkos, pareina avys ir Polifemas,
-      jis akmeniu užrita angą ir prakalbina žaidėją. Pirma kovos dalis jau yra: jis pasiima kuoką
-      ir daužo ja, o nugalėtas atsisėda ir atveria angą. Toliau: antra dalis (akmenys), trečia dalis (dūmai),
+      jis akmeniu užrita angą ir prakalbina žaidėją. Dvi kovos dalys jau yra: jis pasiima kuoką
+      ir daužo ja, o netekęs pusės gyvybių mėto uolas, nuo kurių subyra stulpai. Nugalėtas atsisėda ir atveria angą.
+      Toliau: trečia dalis (dūmai; tada dalių ribas dalinti į tris, žr. `THROWS_BELOW` faile `shared/polyphemus.py`),
       pokalbis po kovos ir išplaukimas į Kretą su Ikaru.
 
 ## Ką dar reikia sutarti

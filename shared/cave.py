@@ -12,6 +12,9 @@ EMBERS: Area = (20, 19, 2, 2)  # the fire of a giant
 PILLARS: tuple[Area, ...] = ((15, 15, 2, 2), (25, 15, 2, 2), (15, 24, 2, 2), (25, 23, 2, 2))
 MILK_PAILS: tuple[Tile, ...] = ((20, 13), (21, 13), (22, 13), (21, 14))
 CHEESE_RACK: Area = (17, 13, 2, 1)
+ROCK_PILES: dict[Tile, tuple[float, float]] = {  # where he stands when he takes a rock to throw: the middle of the pile
+    (23, 14): (23.6, 12.7), (29, 20): (31.1, 20.4), (20, 26): (20.4, 28.3),
+}
 CLUB_TILE: Tile = (16, 17)  # his club leans on the pillar behind it
 
 

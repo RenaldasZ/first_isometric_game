@@ -288,6 +288,7 @@ class CaveEvent(BaseModel):
     type: Literal["cave"] = "cave"
     stage: Stage
     seconds: float
+    broken_pillars: list[int] = []
 
 
 class InitEvent(BaseModel):
@@ -347,6 +348,23 @@ class SkillEvent(BaseModel):
     id: str
     slot: int
     way: tuple[float, float]
+
+
+class RockEvent(BaseModel):
+    """Polyphemus has a rock in his hand, and now he knows where he will throw it."""
+
+    type: Literal["rock"] = "rock"
+    id: str
+    end: tuple[float, float]  # on the map
+    hits_pillar: bool  # then it hurts nobody
+    flies_for: float  # seconds, after it leaves his hand
+
+
+class PillarEvent(BaseModel):
+    """A rock has broken one of the pillars in the cave."""
+
+    type: Literal["pillar"] = "pillar"
+    pillar: int
 
 
 class SlamEvent(BaseModel):

@@ -5,12 +5,14 @@ from math import cos, degrees, pi, sin
 from ursina import Entity, Vec3, camera, color
 
 from client.world.campfire import add_fire_light
+from client.world.cleanup import destroy_all, set_enabled
 from client.world.directions import rotation_along
 from client.world.firewood import Firewood
 from client.world.light import PLAYER_VIEW, SUN_VIEW
 from client.world.meadow import STONE_SIZE, make_door_stone
 from client.world.meshes import MeshBuilder, smooth_normals, surface_mesh
 from client.world.pieces import RgbColor, add_box, add_rock, add_stick
+from client.world.rocks import Rubble, add_rock_piles
 from client.world.rock_wall import ROCK, add_wall, inside_arch, roughness, steps
 from client.world.shaders import pillar_shader, plain_shader, stone_shader, terrain_shader, wood_shader
 from client.world.shapes import flat_square, lathe, to_3d
@@ -69,6 +71,17 @@ class Cave(Entity):
         away = STONE_ROLLS * (1 - closed)
         self.stone.position = Vec3(STONE_X, STONE_SIZE.y - 0.12, -OPENING_Y - away)
         self.stone.children[0].rotation_z = degrees(away / STONE_SIZE.y)
+
+    def show_pillars(self, broken: set[int], is_new: bool) -> None:
+        """is_new: the player sees it break, and has not just come in."""
+        for i in broken.difference(self.rubble):
+            self.rubble[i] = Rubble(self, self.pillars[i].position, PILLAR_HEIGHT, seed=i, is_old=not is_new)
+        for i in set(self.rubble).difference(broken):  # a new evening
+            destroy_all(self.rubble.pop(i))
+        for i, pillar in enumerate(self.pillars):
+            set_enabled(pillar, i not in broken)
+        for rubble in self.rubble.values():
+            rubble.refresh()
 
     # --- The rock ---
 
@@ -142,6 +155,7 @@ class Cave(Entity):
         for pillar, (x, y, width, height) in zip(self.pillars, PILLARS):
             pillar.position = Vec3(x + width / 2, 0, -(y + height / 2))
             pillar.set_shader_input("home", pillar.position)
+        self.rubble: dict[int, Rubble] = {}  # by the number of the broken pillar
 
     def _add_stones(self) -> None:
         """Along the wall, and small spikes that dripping water has made."""
@@ -156,6 +170,7 @@ class Cave(Entity):
             if abs(abs(angle) - pi) > 0.24:
                 place = _around(angle, away, size * 0.3)
                 add_rock(rocks, rng, place, size, 10)
+        add_rock_piles(self)
         for _ in range(26):
             angle = rng.uniform(-pi, pi)
             if abs(abs(angle) - pi) > 0.35 and _wall_height(angle) > 1.5:

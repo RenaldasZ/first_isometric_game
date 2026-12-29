@@ -53,6 +53,11 @@ ROOMY = [  # where a sheep can lie down: not on the way to the opening, and with
 ]
 
 
+REFUGES: tuple[Tile, ...] = (  # where the sheep go when he begins to throw: from there they never close his way to the rocks
+    (21, 17), (22, 21), (16, 22), (18, 15), (18, 18), (13, 23), (27, 17), (24, 25),
+)
+
+
 def _toward(start: Tile, end: Tile) -> Direction:
     """The first step of the straight way."""
     step = tuple((b > a) - (b < a) for a, b in zip(start, end))
@@ -104,10 +109,12 @@ class Homecoming:
         self.giant: Walker | None = None
         self.fighter: Polyphemus | None = None  # the same giant, from the moment when he has his club
         self.heard: set[str] = set()  # ids of the players who have read what he says
+        self._have_hidden = False  # the sheep, from the rocks
         self._is_empty = True
 
     def event(self, now: float) -> CaveEvent:
-        return CaveEvent(stage=self.stage, seconds=0 if self._is_empty else max(now - self.began_at, 0))
+        broken = sorted(self.fighter.broken_pillars) if self.fighter else []
+        return CaveEvent(stage=self.stage, seconds=0 if self._is_empty else max(now - self.began_at, 0), broken_pillars=broken)
 
     def hear(self, player: Unit) -> None:
         if self.stage == "home":
@@ -155,6 +162,9 @@ class Homecoming:
 
     def _fight(self, now: float) -> list[Unit]:
         self.fighter.think(now)
+        if self.fighter.throws and not self._have_hidden:
+            self._have_hidden = True
+            self._hide_sheep()
         if self.fighter.unwanted_sheep:
             self._send_away(self.fighter.unwanted_sheep)
             self.fighter.unwanted_sheep = None
@@ -170,12 +180,18 @@ class Homecoming:
         walker = next(walker for walker in self.sheep if walker.unit.id == sheep_id)
         others = [other.goal for other in self.sheep if other is not walker]
         players = [unit.position for unit in self.world.units.values() if unit.kind == "player"]
-        places = [
+        places = [tile for tile in REFUGES if tile not in others] if self._have_hidden else [
             tile for tile in ROOMY
             if all(distance(tile, goal) >= SHEEP_APART_AT_LEAST for goal in (*others, HIS_TILE))
         ]
         if places:
             walker.goal = max(places, key=lambda tile: min(distance(tile, player) for player in players))
+
+    def _hide_sheep(self) -> None:
+        free = list(REFUGES)
+        for walker in self.sheep:
+            walker.goal = min(free, key=lambda tile: distance(tile, walker.unit.position))
+            free.remove(walker.goal)
 
     def _go_to_fire(self, passed: float, now: float) -> None:
         self.fighter.go_to(HIS_TILE, now, is_patient=passed < SITS_FOR + LONGEST_WAY)
@@ -221,7 +237,7 @@ class Homecoming:
 
     def _empty(self) -> None:
         """Everybody has left."""
-        self._is_empty = True
+        self._is_empty, self._have_hidden = True, False
         self.fighter = None
         self.heard.clear()
         if self.stage == "day":

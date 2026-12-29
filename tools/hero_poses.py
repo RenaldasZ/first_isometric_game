@@ -459,7 +459,7 @@ class Poser:
             part = (frame - before) / (after - before) if after > before else 0
             part = part * part * (3 - 2 * part)
             values = {k: _mix(keys[before][k], keys[after][k], part) for k in keys[before]}
-            hands = {k: values.pop(k) for k in ("left", "right", "closed", "tilt", "at_lips", "grips", "gift", "arm", "far", "side", "aim", "apart", "lower", "heading", "rise", "out", "at", "down", "wide") if k in values}
+            hands = {k: values.pop(k) for k in ("left", "right", "closed", "tilt", "at_lips", "grips", "gift", "arm", "far", "side", "aim", "apart", "lower", "heading", "rise", "out", "at", "down", "wide", "palm", "thumb") if k in values}
             self.pose(**values)
             hold(hands)
             self.save(frame)

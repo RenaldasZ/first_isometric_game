@@ -76,7 +76,7 @@ shared/
 ├── forest.py           # map of the forest: trees, paths, the stream, the bridge and the meadow by the cave
 ├── cave.py             # map of the cave: its walls, pillars, embers, milk pails and cheeses
 ├── homecoming.py       # the stages of the evening when Polyphemus comes home, and which tiles they close
-├── polyphemus.py       # the two blows of his club: strength, area and pauses
+├── polyphemus.py       # the blows of his club and the rocks: strength, area and pauses, and which pillar stops a rock
 ├── profile.py          # a player's name, looks and keepsake, and what may be chosen
 ├── chat.py             # rules for messages between players
 ├── account.py          # what a good password is
@@ -101,7 +101,7 @@ server/
 ├── bees.py             # whom the bees sting, and when they stop
 ├── flock.py            # the sheep in the meadow by the cave: they graze, walk a little and keep apart
 ├── homecoming.py       # Polyphemus comes home: firewood, his sheep, the stone, his club, and the morning after the fight
-├── polyphemus.py       # how he fights: where he stands, whom he strikes, and how he spares his sheep
+├── polyphemus.py       # how he fights: where he stands, whom he strikes, when he throws rocks, and how he spares his sheep
 ├── pack.py             # the wolves of the forest: they surround a player and attack in turn
 ├── lycaon.py           # when Lycaon comes after his pack, how he fights and when he leaves
 ├── invasion.py         # when he comes from the sea, and who has beaten him
@@ -160,6 +160,7 @@ client/
 │   ├── forest_trees.py     # tall oaks and pines, and the hollow tree of the bees
 │   ├── meadow.py           # the rock with the opening of the cave, flowers, and the huge stone
 │   ├── rock_wall.py        # the shape and the look of high walls of rock
+│   ├── rocks.py            # rocks that Polyphemus throws, their piles, and a pillar that breaks
 │   ├── cave.py             # the inside of the cave
 │   ├── firewood.py         # the logs that Polyphemus throws into it
 │   ├── undergrowth.py      # ferns, dry leaves, mushrooms and mossy stones
@@ -212,7 +213,7 @@ client/
 │   ├── voyage.py           # sailing between the island and the forest
 │   ├── doorway.py          # walking into the cave and out of it
 │   ├── homecoming.py       # the evening in the cave: darkness, firewood, the rolling stone and the first words of Polyphemus
-│   ├── polyphemus.py       # the fight with him: his club, the red signs, dust and sounds, and how he sits down beaten
+│   ├── polyphemus.py       # the fight with him: his club, the rocks, the red signs, dust and sounds, and how he sits down beaten
 │   ├── flood.py            # the sea goes silent, and a wave comes at the end of the story
 │   └── hay_work.py         # which hay the player rakes
 └── ui/
@@ -260,7 +261,7 @@ tools/heracles_moves.py     # how he stands with his club
 tools/icarus_outfit.py      # curls, a tunic over one shoulder and unfinished wings
 tools/icarus_moves.py       # how he sits under a tree, flies and falls
 tools/polyphemus_outfit.py  # Polyphemus: his one eye, hair, beard and sheepskin
-tools/polyphemus_moves.py   # how he stands, rolls the stone, takes his club, strikes with it and sits down
+tools/polyphemus_moves.py   # how he stands, rolls the stone, takes his club, strikes with it, throws rocks and sits down
 tools/hero_skills.py        # the six strong blows
 tools/hero_moves.py         # standing, running, working and fighting, the same for both
 tools/convert_boar.py       # makes the boar from "Bristled Wild Boar" by iRahulRajput (Sketchfab, CC BY 4.0)

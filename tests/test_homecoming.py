@@ -3,17 +3,17 @@ from dataclasses import replace
 from unittest.mock import patch
 
 from client.core.state import GameState
-from server.homecoming import DUSK_LASTS, LONGEST_TALK, LOOKS_AROUND_FOR, PLACES, SHORTEST_TALK, Homecoming
+from server.homecoming import DUSK_LASTS, LONGEST_TALK, LOOKS_AROUND_FOR, PLACES, REFUGES, SHORTEST_TALK, Homecoming
 from server.messages import InitEvent
-from server.polyphemus import SPARES_SHEEP_FOR, STRIKES_AT_MOST_FROM, TIGHT, WAITS_AT, Polyphemus
+from server.polyphemus import ROCKS_AT_FIRST, SPARES_SHEEP_FOR, STRIKES_AT_MOST_FROM, TIGHT, WAITS_AT, Polyphemus
 from server.world import World
-from shared.cave import CAVE_SPAWN
+from shared.cave import CAVE_BLOCKED, CAVE_SPAWN, ROCK_PILES, from_wall
 from shared.homecoming import (
     CLUB_LASTS, CLUB_SIDE, FIREWOOD, HIS_TILE, LANE, ROLL_TIME, SETS_OFF, SITS_FOR, STAGES, STONE_TILE, has_come,
 )
 from shared.levels import POLYPHEMUS_XP
 from shared.places import CAVE
-from shared.polyphemus import GIANT_BLOWS, GIANT_HP_FOR_EACH_HELPER, POUND, SWEEP
+from shared.polyphemus import GIANT_BLOWS, GIANT_HP_FOR_EACH_HELPER, POUND, SWEEP, THROW, THROWS_BELOW, middle_of_pillar, pillar_on_way
 from shared.profile import Profile
 from shared.quests import Quest
 from shared.units import STATS, distance
@@ -189,7 +189,7 @@ class HomecomingTest(CaveTestCase):
         self.assertEqual(state.living_enemies, {})
 
 
-class FightTest(CaveTestCase):
+class FightTestCase(CaveTestCase):
     """The same cave, but now the players really have to beat him."""
 
     def setUp(self) -> None:
@@ -217,6 +217,8 @@ class FightTest(CaveTestCase):
         self.world.swing = note
         return slots
 
+
+class FightTest(FightTestCase):
     def test_he_waits_until_everybody_has_read(self) -> None:
         jonas, _ = self.enter()
         ona, _ = self.enter("Ona")
@@ -378,6 +380,152 @@ class FightTest(CaveTestCase):
         self.run_time(0.1)
         self.assertIsNone(self.homecoming.fighter)
         self.assertEqual(self.homecoming.heard, set())
+
+
+class RocksTest(FightTestCase):
+    """The second part of the fight."""
+
+    def begin(self, *names: str):
+        giant, *players = super().begin(*names)
+        self.world.set_hp(giant, round(giant.stats.max_hp * THROWS_BELOW) - 50)
+        for player in players:
+            player.stats = replace(player.stats, max_hp=100000)
+            player.hp = 100000
+        return giant, *players
+
+    def note(self, kind: str) -> list:
+        """Every message of this kind that is sent from now on."""
+        found, take = [], self.world.take_events
+
+        def look():
+            events = take()
+            found.extend(event for event in events if event.type == kind)
+            return events
+
+        self.world.take_events = look
+        return found
+
+    def throw_at(self, tile):
+        """He stands at the southern pile, and the player at this tile. Returns the place where the rock falls, and the lost HP."""
+        giant, player = self.begin()
+        fighter, rocks = self.homecoming.fighter, self.note("rock")
+        self.run_time(8)  # the sheep hide
+        giant.position = fighter.pile = (20, 26)
+        fighter.things_done, fighter.rock, fighter.aims_at, fighter.busy_until = 0, None, None, self.now
+        player.position = tile
+        rocks.clear()
+        while not rocks:
+            self.run_time(0.05)
+        player.hp = 100000
+        while fighter.rock:
+            self.run_time(0.05)
+        return rocks[0], 100000 - player.hp
+
+    def test_he_does_not_throw_too_early(self) -> None:
+        giant, player = super().begin()
+        player.stats = replace(player.stats, max_hp=100000)
+        player.hp = 100000
+        slots = self.swings()
+        rocks = self.note("rock")
+        self.run_time(30)
+        self.assertTrue(slots)
+        self.assertEqual(rocks, [])
+
+    def test_clients_know_where_every_rock_falls(self) -> None:
+        self.begin()
+        rocks, skills = self.note("rock"), self.note("skill")
+        seen = []
+
+        def every():
+            rock = self.states[0].rock
+            if rock and (not seen or rock is not seen[-1]):
+                seen.append(rock)
+            if skills and skills[-1].slot != THROW:
+                self.assertIsNone(rock)
+
+        self.run_time(60, every)
+        self.assertEqual([rock.end for rock in seen], [rock.end for rock in rocks])
+
+    def test_he_goes_to_the_piles_and_throws(self) -> None:
+        giant, player = self.begin()
+        rocks, places = self.note("rock"), set()
+        every = lambda: places.add(giant.position) if self.homecoming.fighter.aims_at else None
+        self.run_time(80, every)
+        self.assertLessEqual(places, set(ROCK_PILES))
+        self.assertGreater(len(places), 1)
+        self.assertGreater(len(rocks), 2 * ROCKS_AT_FIRST)
+
+    def test_whoever_stands_still_gets_hurt_by_a_rock(self) -> None:
+        rock, lost = self.throw_at((21, 22))
+        self.assertFalse(rock.hits_pillar)
+        self.assertGreater(lost, 0)
+
+    def test_a_pillar_saves_the_player_and_breaks(self) -> None:
+        behind = (14, 23)
+        self.assertEqual(pillar_on_way((20, 26), behind, ()), 2)
+        rock, lost = self.throw_at(behind)
+        self.assertTrue(rock.hits_pillar)
+        self.assertEqual(rock.end, middle_of_pillar(2))
+        self.assertEqual(lost, 0)
+        self.assertEqual((self.homecoming.fighter.broken_pillars, self.states[0].broken_pillars), ({2}, {2}))
+        _, late = self.enter("Ona")
+        self.assertEqual(late.broken_pillars, {2})
+        self.assertIsNone(pillar_on_way((20, 26), behind, {2}))
+        for state in self.states:
+            self.world.remove(state.client_id)
+        self.run_time(0.1)
+        _, state = self.enter("Petras")
+        self.assertEqual(state.broken_pillars, set())
+
+    def test_from_every_pile_somebody_can_hide(self) -> None:
+        for pile in ROCK_PILES:
+            hidden = {pillar_on_way(pile, tile, ()) for tile in CAVE_FREE if tile != pile}
+            self.assertGreaterEqual(len(hidden - {None}), 3, pile)
+
+    def test_rocks_do_not_fall_on_sheep_or_into_walls(self) -> None:
+        giant, player = self.begin()
+        rocks = self.note("rock")
+        for sheep in self.kinds("sheep") * 2:
+            player.position = min((tile for tile in CAVE_FREE if tile not in sheep.body | giant.body), key=lambda tile: distance(tile, sheep.position))
+            before = len(rocks)
+            self.run_time(12)
+            for rock in rocks[before:]:
+                self.assertTrue(rock.hits_pillar or tuple(map(round, rock.end)) not in CAVE_BLOCKED or rock.end in ROCK_PILES.values(), rock)
+        self.assertGreater(len(rocks), 5)
+
+    def test_sheep_do_not_close_his_way(self) -> None:
+        self.assertLessEqual(set(REFUGES), {tile for tile in CAVE_FREE})
+        giant, player = self.begin()
+        self.run_time(15)
+        fighter = self.homecoming.fighter
+        self.assertEqual(len({walker.goal for walker in self.homecoming.sheep}), len(PLACES))
+        self.assertLessEqual({unit.position for unit in self.kinds("sheep")}, set(REFUGES))
+        player.position = (12, 23)
+        self.assertLessEqual(set(ROCK_PILES), fighter._reachable())
+
+    def test_he_throws_at_everybody_in_turn(self) -> None:
+        self.begin("Jonas", "Ona", "Petras")
+        self.run_time(60)
+        shares = self.homecoming.fighter.rocks_for.values()
+        self.assertEqual(len(shares), 3)
+        self.assertLessEqual(max(shares) - min(shares), 1)
+
+    def test_a_rock_of_the_beaten_hurts_nobody(self) -> None:
+        giant, player = self.begin()
+        while not self.homecoming.fighter.rock:
+            self.run_time(0.05)
+        self.world.set_hp(giant, 1)
+        health = player.hp
+        self.run_time(4)
+        self.assertEqual(self.homecoming.stage, "beaten")
+        self.assertGreaterEqual(player.hp, health)
+
+    def test_the_piles_lie_by_the_wall(self) -> None:
+        for (x, y), (pile_x, pile_y) in ROCK_PILES.items():
+            self.assertNotIn((x, y), TIGHT)
+            self.assertIn((int(pile_x), int(pile_y)), CAVE_BLOCKED)
+            self.assertGreater(from_wall(pile_x, pile_y), 0)
+            self.assertLess(distance((x + 0.5, y + 0.5), (pile_x, pile_y)), 3)
 
 
 if __name__ == "__main__":

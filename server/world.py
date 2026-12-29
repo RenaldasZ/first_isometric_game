@@ -261,6 +261,15 @@ class World:
         unit.skill_hits = [SkillHit(now + seconds, slot, skill, way) for seconds in skill.hits_at]
         self.events.append(SkillEvent(id=unit.id, slot=slot, way=way))
 
+    def throw(self, unit: Unit, slot: int, way: Way) -> None:
+        """He bends down for a rock. way: where it lies. Later server/polyphemus.py tells where it falls."""
+        self.events.append(SkillEvent(id=unit.id, slot=slot, way=way))
+
+    def land_rock(self, unit: Unit, skill: Skill, place: Way, now: float) -> None:
+        for target in list(self.units.values()):
+            if target.kind == "player" and target.is_alive and distance(target.position, place) <= skill.reach:
+                self._wound(target, unit, round(random.randint(*unit.stats.damage) * skill.strength), now)
+
     def slam(self, unit: Unit, now: float) -> None:
         """Strike the ground. Whoever is still near when the blow lands gets hurt."""
         unit.keep_hands_busy(now, SLAM_DELAY + unit.attack_pause)

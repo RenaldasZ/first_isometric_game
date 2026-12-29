@@ -17,7 +17,7 @@ class SkillLook:
     """How a strong blow from shared/skills.py is shown. The movement is made to hit exactly when the server says so."""
 
     animation: str  # see tools/hero_skills.py
-    trail: tuple[Vec3, Vec3]  # two points of the weapon that leave a trace in the air
+    trail: tuple[Vec3, Vec3] | None = None  # two points of the weapon that leave a trace in the air
     whirls: tuple[float, float] | None = None  # seconds: from when until when the whole body turns around once
     is_flat: bool = False  # an axe that goes sideways: its blades lie flat
 
@@ -172,7 +172,7 @@ LOOKS: dict[Kind, Look] = {
         hair=(0.075, 0.056, 0.042), wears=("face", "hair", "beard", "fleece", "belt"), has_rough_skin=True,
         make_weapon=make_tree_club, attack="stab", attack_hits_at=8 / 24, armed_idle="idle_giant", armed_walk="walk_club",
         has_heavy_steps=True, is_held_firmly=True, comes_unarmed=True, whoosh_pitch=0.5,
-        skills=(SkillLook("pound", (Vec3(0, 0.5, 0), Vec3(0, 1, 0))), SkillLook("sweep_around", (Vec3(0, 0.5, 0), Vec3(0, 1, 0)))),
+        skills=(SkillLook("pound", (Vec3(0, 0.5, 0), Vec3(0, 1, 0))), SkillLook("sweep_around", (Vec3(0, 0.5, 0), Vec3(0, 1, 0))), SkillLook("throw")),
     ),
 }
 

@@ -29,6 +29,15 @@ class ChatMessage:
     time: float = field(default_factory=time.monotonic)
 
 
+@dataclass(frozen=True, eq=False)
+class FlyingRock:
+    """What the server tells about a rock while it is still in the hand of Polyphemus."""
+
+    end: tuple[float, float]  # on the map
+    hits_pillar: bool
+    flies_for: float  # seconds
+
+
 class GameState:
     """The client's copy of the world, kept in sync by server messages."""
 
@@ -41,6 +50,8 @@ class GameState:
         self.chat: deque[ChatMessage] = deque(maxlen=MESSAGES_KEPT)  # the oldest one is the first
         self.cave_stage: Stage = "day"  # what happens in the cave, if the player is there
         self.cave_stage_began_at = 0.0
+        self.broken_pillars: set[int] = set()  # in the cave
+        self.rock: FlyingRock | None = None  # the one that Polyphemus throws now, when he has already aimed
         self._unanswered_moves = 0
 
     @property
@@ -198,6 +209,12 @@ class GameState:
                     unit.attack(target)
             case "skill" if unit and unit is not self.player:
                 unit.use_skill(message["slot"], tuple(message["way"]))
+                if unit.kind == "polyphemus":
+                    self.rock = None  # where the new one will fall is not known yet
+            case "rock" if unit:
+                self.rock = FlyingRock(tuple(message["end"]), message["hits_pillar"], message["flies_for"])
+            case "pillar":
+                self.broken_pillars.add(message["pillar"])
             case "slam" if unit:
                 unit.slams_made += 1
             case "hunt" if unit:
@@ -235,6 +252,7 @@ class GameState:
 
     def _change_cave(self, message: dict) -> None:
         self.cave_stage = message["stage"]
+        self.broken_pillars = set(message.get("broken_pillars", ()))
         self.cave_stage_began_at = time.monotonic() - message["seconds"]
 
     def _apply_move(self, unit: Unit, tile: Tile) -> None:

@@ -1,11 +1,11 @@
 """The fight with Polyphemus as the player sees it: he takes the club from the pillar, the ground shows in red where
-he will strike, and, beaten, he lets the club go and sits down. The rules are in server/polyphemus.py.
+he will strike, rocks fly and break pillars, and, beaten, he lets the club go and sits down. The rules are in server/polyphemus.py.
 """
 from math import atan2, degrees, sin
 
 from ursina import Entity, Vec3, clamp, color, time
 
-from client.core.state import GameState
+from client.core.state import FlyingRock, GameState
 from client.core.unit import Unit
 from client.world.bodies import show_moment
 from client.world.cave import CLUB_LENGTH, Cave
@@ -13,10 +13,12 @@ from client.world.character import Character
 from client.world.cleanup import destroy_all, set_enabled
 from client.world.directions import rotation_along, turn_toward
 from client.world.effects import DUST, STEP_DUST, STONES, CameraShake, DangerCircle, Flying, Wave
+from client.world.rocks import ROCK_SIZE, Rock
 from client.world.shapes import to_3d
 from client.world.sounds import sounds
+from shared.cave import ROCK_PILES
 from shared.homecoming import CLUB_TAKEN, COMES_BACK, SITS_FOR, TAKES_CLUB, has_come
-from shared.polyphemus import GIANT_BLOWS, POUND
+from shared.polyphemus import AIMS_AFTER, GIANT_BLOWS, POUND, ROCK, ROCK_TAKEN
 from shared.units import distance
 
 BLENDS_IN = 0.35  # seconds
@@ -27,6 +29,8 @@ LETS_GO_AT = 0.45  # seconds from the beginning of "beaten"
 CLUB_FALLS_IN = 0.55
 CLUB_THICK = 0.16  # tiles from the ground to the middle of the club that lies on it
 BREATHES = 0.035  # seconds of the "sit_down" movement, there and back
+PALM = 0.40  # tiles from his palm to the middle of the rock
+ROLLS_FROM = 0.15  # seconds from the start of the throw until the rock comes out of the pile
 FEELS_FROM, FEELS_UNTIL = 4.0, 14.0  # tiles: the shaking gets weaker with the distance
 
 
@@ -64,6 +68,11 @@ class PolyphemusFight:
         self.fallen_club: FallingClub | None = None
         self.giant: Character | None = None
         self.is_fighting = False
+        self.rock: Rock | None = None  # in his hand or in the air
+        self.rock_sign = DangerCircle(ROCK.reach)
+        self.aimed: FlyingRock | None = None  # where this rock will fall
+        self.throws_seen = 0
+        self.knows_pillars = False
 
     def refresh(self, state: GameState, cave: Cave, giant: Character | None, seconds: float) -> dict[str, float]:
         """seconds: since the stage began. Returns the movements that he makes now, for Character.acting."""
@@ -77,6 +86,9 @@ class PolyphemusFight:
         if self.fallen_club:
             self.fallen_club.refresh()
         self._show_blow(state)
+        self._show_rock(state, cave)
+        cave.show_pillars(state.broken_pillars, is_new=self.knows_pillars)
+        self.knows_pillars = True
         if not giant:
             return {}
         if stage == "fight":
@@ -84,11 +96,13 @@ class PolyphemusFight:
         return {"take_club": self._take(stage, giant, seconds), "sit_down": self._sit(stage, giant, seconds)}
 
     def remove(self) -> None:
-        for thing in (*self.signs, *((self.fallen_club.club,) if self.fallen_club else ())):
+        for thing in (*self.signs, self.rock_sign, *((self.rock,) if self.rock else ()), *((self.fallen_club.club,) if self.fallen_club else ())):
             destroy_all(thing)
 
     def threatens(self, player: Unit) -> bool:
         """Will the blow that has already begun hit this place?"""
+        if self.rock_sign.enabled and self.aimed and distance(self.aimed.end, player.tile) <= ROCK.reach:
+            return True
         if not self._is_swinging:
             return False
         unit = self.giant.unit
@@ -97,7 +111,7 @@ class PolyphemusFight:
     @property
     def _is_swinging(self) -> bool:
         giant = self.giant
-        return bool(self.is_fighting and giant and giant.skill and giant.attack_time < giant.skill.hits_at[0])
+        return bool(self.is_fighting and giant and giant.skill in GIANT_BLOWS and giant.attack_time < giant.skill.hits_at[0])
 
     def _give_club(self, stage: str, cave: Cave, giant: Character | None, seconds: float) -> None:
         """From the pillar to his hand, and from there to the ground."""
@@ -137,7 +151,8 @@ class PolyphemusFight:
     def _watch(self, state: GameState, giant: Character) -> None:
         """Between the blows he looks at the nearest player."""
         unit = giant.unit
-        if unit.is_moving or giant.skill and giant.attack_time < giant.skill.time:
+        is_beginning = giant.seen_skills != unit.skills_made
+        if unit.is_moving or is_beginning or giant.skill and giant.attack_time < giant.skill.time:
             return
         players = [other for other in state.units.values() if other.kind == "player" and other.is_alive]
         if players:
@@ -156,6 +171,8 @@ class PolyphemusFight:
         if not giant or not self.is_fighting:
             return
         for blow in giant.take_landed_hits():
+            if blow is ROCK:
+                continue  # it hurts where it falls
             place = self._middle(giant)
             away = distance(state.player.position, giant.unit.position) if state.player else FEELS_UNTIL
             nearness = clamp((FEELS_UNTIL - away) / (FEELS_UNTIL - FEELS_FROM), 0, 1)
@@ -169,6 +186,64 @@ class PolyphemusFight:
                 Flying(STEP_DUST, giant.position + giant.forward * 2.4 + Vec3(0, 0.1, 0))
                 sounds.play("whoosh", place, pitch=0.42)
                 self.shake.add(0.06 * nearness)
+
+    def _show_rock(self, state: GameState, cave: Cave) -> None:
+        giant = self.giant
+        throws = giant is not None and giant.skill is ROCK
+        # His figure begins a blow one frame later than the message comes; until then it still shows the old one.
+        if throws and self.is_fighting and giant.seen_skills != self.throws_seen:
+            self.throws_seen = giant.seen_skills
+            if giant.attack_time < ROCK.hits_at[0]:  # somebody who has just come in may be too late to see it
+                self._forget_rock()
+                self.rock = Rock(cave, self.throws_seen, self.shake)
+        rock = self.rock
+        if not rock:
+            return
+        if rock.start is None:
+            if not throws or not self.is_fighting:
+                rock.drop()
+            else:
+                self._hold_rock(rock, state, giant)
+        rock.fly()
+        if self.aimed and not self.aimed.hits_pillar and self.is_fighting:
+            whole = ROCK.hits_at[0] - AIMS_AFTER + self.aimed.flies_for
+            passed = ROCK.hits_at[0] - AIMS_AFTER + rock.seconds if rock.start is not None else giant.attack_time - AIMS_AFTER
+            self.rock_sign.show(to_3d(*self.aimed.end), clamp(passed / whole, 0, 1))
+        else:
+            set_enabled(self.rock_sign, False)
+        if rock.has_landed:
+            self._forget_rock()
+
+    def _hold_rock(self, rock: Rock, state: GameState, giant: Character) -> None:
+        """From the pile to his palm, and with it until he lets it go."""
+        self.aimed = state.rock
+        if self.aimed:
+            (x, y), (end_x, end_y) = giant.unit.position, self.aimed.end
+            giant.unit.looks_toward = (end_x - x, end_y - y)
+        palm = Vec3(*rock.parent.getRelativePoint(giant.other_hand, (0, 0, 0)))
+        way = Vec3(*rock.parent.getRelativeVector(giant.other_hand, (1, 0, 0))).normalized()
+        held = palm + way * PALM
+        part = clamp((giant.attack_time - ROLLS_FROM) / (ROCK_TAKEN - ROLLS_FROM), 0, 1)
+        if part < 1:
+            x, y = ROCK_PILES.get(giant.unit.tile, giant.unit.position)
+            pile = Vec3(x, ROCK_SIZE, -y)
+            forward = Vec3(*giant.forward)
+            before_him = giant.position + forward * 1.15 + Vec3(-forward.z, 0, forward.x) * 0.35
+            rock.position = pile + (before_him - pile) * part
+            rock.y = ROCK_SIZE * (1 - part) + ROCK_SIZE * 0.6 * part
+            blend = clamp((part - 0.8) / 0.2, 0, 1)
+            rock.position += (held - rock.position) * blend
+            rock.rotation_x = 220 * part
+        else:
+            rock.position = held
+        if self.aimed and giant.attack_time >= ROCK.hits_at[0]:
+            rock.let_go(self.aimed.end, self.aimed.hits_pillar, self.aimed.flies_for)
+
+    def _forget_rock(self) -> None:
+        if self.rock:
+            destroy_all(self.rock)
+        self.rock = self.aimed = None
+        set_enabled(self.rock_sign, False)
 
     @staticmethod
     def _middle(giant: Character) -> Vec3:
