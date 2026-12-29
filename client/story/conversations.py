@@ -10,6 +10,8 @@ AITHRA = "Aitra"
 CYCLOPS = "Ciklopas"
 HERACLES = "Heraklis"
 ICARUS = "Ikaras"
+POLYPHEMUS = "Polifemas"
+VOICE = "Balsas"  # of Polyphemus, until he says who he is
 STRANGER = "Nepažįstamasis"  # Heracles or Icarus, until they say who they are
 
 Conversation = tuple[tuple[str, str], ...]
@@ -379,4 +381,15 @@ AITHRA_LATER: tuple[Conversation, ...] = (
     ),
     ((AITHRA, "Pailsėk. Šiandien padarei daugiau, nei drįsčiau prašyti."),),
     ((AITHRA, "Toli neik. Ir nuo kranto laikykis atokiau."),),
+)
+
+# He has closed the cave and counts his sheep. There are six of them, see PLACES in server/homecoming.py.
+POLYPHEMUS_COUNTS: Conversation = (
+    (VOICE, "Penkios, šešios... (pauosto) Septynios."),
+    (HERO, "Aš ne avis."),
+    (VOICE, "Matau. Avys nevaikšto su ginklu."),
+    (HERO, "Tai tu išvarei vilkus."),
+    (VOICE, "Jie ėdė mano avis. O tu ko atėjai?"),
+    (HERO, "Pažiūrėti, kas vaikšto naktimis."),
+    (POLYPHEMUS, "Polifemas. Pažiūrėjai."),
 )

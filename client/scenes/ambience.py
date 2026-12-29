@@ -49,15 +49,15 @@ class Ambience:
         for name in ISLAND_LOOPS:
             sounds.keep_playing(name, 0)
 
-    def refresh_cave(self, place: Vec3) -> None:
-        """It is quiet there: only the fire crackles, and birds are heard through the opening."""
+    def refresh_cave(self, place: Vec3, dusk: float) -> None:
+        """It is quiet there: only the fire crackles, and in the day birds are heard through the opening."""
         for name in (*FOREST_LOOPS, *ISLAND_LOOPS, "waves"):
             if name not in ("fire", "forest_birds"):
                 sounds.keep_playing(name, 0)
         here = place.x, -place.z
         fire, opening = (EMBERS[0] + EMBERS[2] / 2, EMBERS[1] + EMBERS[3] / 2), (CENTER[0] - HALF_LENGTH, OPENING_Y)
         sounds.keep_playing("fire", EMBERS_LOUD * max(1 - distance(here, fire) / FIRE_HEARD, 0) ** 1.5)
-        sounds.keep_playing("forest_birds", BIRDS_IN_CAVE * max(1 - distance(here, opening) / BIRDS_HEARD, 0) ** 1.5)
+        sounds.keep_playing("forest_birds", (1 - dusk) * BIRDS_IN_CAVE * max(1 - distance(here, opening) / BIRDS_HEARD, 0) ** 1.5)
 
     def refresh_island(self, place: Vec3, storm: float, night: float, hush: float, burning: float) -> None:
         """place: what the camera looks at. storm: its strength, night: how dark it is, hush: before the big wave,

@@ -9,7 +9,7 @@ from server.app import create_app
 from server.game import Game
 from server.storage import Storage
 from server.world import World
-from shared.cave import CHEESE_RACK, EMBERS, MILK_PAILS, PILLARS, from_wall
+from shared.cave import CHEESE_RACK, CLUB_TILE, EMBERS, MILK_PAILS, PILLARS, from_wall
 from shared.forest import CAVE_DOOR, DOOR_STONE
 from shared.pathfinding import find_path
 from shared.places import CAVE, FOREST, ISLAND, PLACES
@@ -40,7 +40,7 @@ class CaveMapTest(unittest.TestCase):
         self.assertGreater(len(free), 120)  # enough for a fight
 
     def test_things_stand_inside_it(self) -> None:
-        tiles = {tile for area in (EMBERS, CHEESE_RACK, *PILLARS) for tile in tiles_of(area)} | {*MILK_PAILS}
+        tiles = {tile for area in (EMBERS, CHEESE_RACK, *PILLARS) for tile in tiles_of(area)} | {*MILK_PAILS, CLUB_TILE}
         for x, y in tiles:
             self.assertGreater(from_wall(x + 0.5, y + 0.5), 0, (x, y))
             self.assertIn((x, y), CAVE.blocked)

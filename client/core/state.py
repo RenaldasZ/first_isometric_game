@@ -7,6 +7,7 @@ from client.core.sheep_unit import SheepUnit
 from client.core.unit import Unit
 from shared.bees import GATHERING_TIME, Swarm
 from shared.forest import FEATHERS
+from shared.homecoming import Stage, closed_tiles, is_way_out_free, room_of_giant
 from shared.places import PLACES, Place
 from shared.profile import Profile
 from shared.quests import Quest, wax_time
@@ -38,6 +39,8 @@ class GameState:
         self.xp = 0  # the local player's experience
         self.swarms: dict[str, Swarm] = {}  # by the id of the player whom the bees chase
         self.chat: deque[ChatMessage] = deque(maxlen=MESSAGES_KEPT)  # the oldest one is the first
+        self.cave_stage: Stage = "day"  # what happens in the cave, if the player is there
+        self.cave_stage_began_at = 0.0
         self._unanswered_moves = 0
 
     @property
@@ -48,7 +51,22 @@ class GameState:
     @property
     def blocked(self) -> frozenset[Tile]:
         """Where the local player cannot walk now."""
-        return self.place.blocked.union(*(unit.body for unit in self.units.values() if isinstance(unit, SheepUnit)))
+        sheep = [unit.body for unit in self.units.values() if isinstance(unit, SheepUnit)]
+        giants = [room_of_giant(unit.tile) for unit in self.units.values() if unit.kind == "polyphemus"]
+        return self.place.blocked.union(closed_tiles(self.cave_stage), *sheep, *giants)
+
+    @property
+    def is_door_shut(self) -> bool:
+        return not is_way_out_free(self.cave_stage)
+
+    @property
+    def cave_stage_lasts(self) -> float:
+        """Seconds."""
+        return time.monotonic() - self.cave_stage_began_at
+
+    @property
+    def polyphemus(self) -> Unit | None:
+        return next((unit for unit in self.units.values() if unit.kind == "polyphemus"), None)
 
     @property
     def player(self) -> Unit | None:
@@ -137,6 +155,9 @@ class GameState:
                 self.xp = message["xp"]
                 self._unanswered_moves = 0
                 self.swarms = {}
+                self._change_cave(message.get("cave") or {"stage": "day", "seconds": 0})
+            case "cave":
+                self._change_cave(message)
             case "progress":
                 self.quest = self._read_quest(message["quest"])
                 self.xp = message["xp"]
@@ -150,7 +171,7 @@ class GameState:
             case "move" if isinstance(unit, BeastUnit):
                 unit.walk_to(tuple(message["position"]), message["gait"])
             case "move" if isinstance(unit, SheepUnit):
-                unit.walk_to(tuple(message["position"]), message["direction"])
+                unit.walk_to(tuple(message["position"]), message["direction"], message["gait"])
             case "scrape" if unit and message["target_id"] in self.units:
                 unit.scrape(self.units[message["target_id"]])
             case "charge" if unit:
@@ -205,6 +226,10 @@ class GameState:
                 self.swarms.pop(message["id"], None)
             case "hp" if unit:
                 unit.hp = message["hp"]
+
+    def _change_cave(self, message: dict) -> None:
+        self.cave_stage = message["stage"]
+        self.cave_stage_began_at = time.monotonic() - message["seconds"]
 
     def _apply_move(self, unit: Unit, tile: Tile) -> None:
         if unit is not self.player:

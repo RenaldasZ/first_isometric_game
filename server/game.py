@@ -13,6 +13,7 @@ from server.attempts import Attempts
 from server.bees import Bees
 from server.flock import Flock
 from server.herd import Herd
+from server.homecoming import Homecoming
 from server.invasion import Invasion
 from server.messages import (
     AttackRequest, BlowRequest, ChangePasswordRequest, CharacterInfo, CharactersEvent, CreateRequest, DeleteRequest,
@@ -82,6 +83,7 @@ class Game:
         self.herd = Herd(self.island) if has_enemies else None
         self.pack = Pack(self.worlds["forest"]) if has_enemies else None
         self.flock = Flock(self.worlds["forest"]) if has_enemies else None
+        self.homecoming = Homecoming(self.worlds["cave"]) if has_enemies else None
         self.bees = Bees(self.worlds["forest"])
         self.connections: dict[WebSocket, Connection] = {}
         self.attempts = Attempts()
@@ -244,8 +246,10 @@ class Game:
         unit = world.add_player(profile, unit_id, quest, xp, world.place.door if is_on_foot else None)
         self._send_events()  # tell the others before the new player starts to listen
         connection.unit, connection.world = unit, world
+        in_cave = self.homecoming is not None and world is self.homecoming.world
         connection.send(InitEvent(
             client_id=unit.id, units={u.id: u.info() for u in world.units.values()}, quest=quest, xp=xp,
+            cave=self.homecoming.event(time.monotonic()) if in_cave else None,
         ))
 
     # --- In the game ---
@@ -334,6 +338,8 @@ class Game:
         self.bees.think(now)
         if self.flock:
             self.flock.think(now)
+        if self.homecoming:
+            self.homecoming.think(now)
         changed = list(winners)
         for world in self.worlds.values():
             changed += world.progressed

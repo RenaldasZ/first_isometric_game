@@ -100,10 +100,11 @@ Po kiekvieno žingsnio žaidimas veikia, ir jį galima išbandyti.
       Ikaras iškrenta iš medžio, sėdi po juo ir pasakoja apie tėvą. Penkios plunksnos prie upelio ir vaškas
       iš drevės su bitėmis irgi jau yra. Vaškui sulipus jis skrenda, krinta į krūmą
       ir papasakoja apie olą tako gale.
-- [ ] **6. Polifemas.** Tekstas parašytas (`docs/istorija.md`), išvaizda padaryta (žaidime jo dar nėra).
+- [ ] **6. Polifemas.** Tekstas parašytas (`docs/istorija.md`), išvaizda padaryta.
       Pieva po uola, ola ir užduotis „Apžiūrėk olą tako gale“ jau yra.
-      Pievoje ganosi ir bliauna šešios avys. Toliau: kova iš trijų dalių,
-      pokalbis ir išplaukimas į Kretą su Ikaru.
+      Pievoje ganosi ir bliauna šešios avys. Įėjus į olą sutemsta, įkrenta malkos, pareina avys ir Polifemas,
+      jis akmeniu užrita angą ir prakalbina žaidėją. Toliau: kova iš trijų dalių (tada nebereikės ryto po minutės,
+      žr. `NIGHT_LASTS` faile `server/homecoming.py`), pokalbis po jos ir išplaukimas į Kretą su Ikaru.
 
 ## Ką dar reikia sutarti
 

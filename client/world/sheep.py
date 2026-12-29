@@ -48,6 +48,7 @@ class Sheep(Animal):
 
     def _choose_movement(self) -> str:
         if self.unit.is_moving:
+            self.body.setPlayRate(self.unit.stats.speed / WALK_ANIMATION_SPEED, "walk")
             return "walk"
         now = time.monotonic()
         if now >= self.bleats_at:

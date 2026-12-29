@@ -75,6 +75,7 @@ shared/
 ├── places.py           # the island, the forest and the cave: where players begin, the boat, doors, blocked tiles
 ├── forest.py           # map of the forest: trees, paths, the stream, the bridge and the meadow by the cave
 ├── cave.py             # map of the cave: its walls, pillars, embers, milk pails and cheeses
+├── homecoming.py       # the stages of the evening when Polyphemus comes home, and which tiles they close
 ├── profile.py          # a player's name, looks and keepsake, and what may be chosen
 ├── chat.py             # rules for messages between players
 ├── account.py          # what a good password is
@@ -98,6 +99,7 @@ server/
 ├── herd.py             # brings the boars and their leader, and gives the reward for them
 ├── bees.py             # whom the bees sting, and when they stop
 ├── flock.py            # the sheep in the meadow by the cave: they graze, walk a little and keep apart
+├── homecoming.py       # Polyphemus comes home: firewood, his sheep, the stone, and the morning after
 ├── pack.py             # the wolves of the forest: they surround a player and attack in turn
 ├── lycaon.py           # when Lycaon comes after his pack, how he fights and when he leaves
 ├── invasion.py         # when he comes from the sea, and who has beaten him
@@ -157,6 +159,7 @@ client/
 │   ├── meadow.py           # the rock with the opening of the cave, flowers, and the huge stone
 │   ├── rock_wall.py        # the shape and the look of high walls of rock
 │   ├── cave.py             # the inside of the cave
+│   ├── firewood.py         # the logs that Polyphemus throws into it
 │   ├── undergrowth.py      # ferns, dry leaves, mushrooms and mossy stones
 │   ├── feathers.py         # feathers on the third path, and by the stream, and leaves that fall from the tree of Icarus
 │   ├── sea.py              # the water around the island, also in a flood
@@ -206,6 +209,7 @@ client/
 │   ├── passage.py          # what every way to another place shares: the dark screen while it is made ready
 │   ├── voyage.py           # sailing between the island and the forest
 │   ├── doorway.py          # walking into the cave and out of it
+│   ├── homecoming.py       # the evening in the cave: darkness, firewood, the rolling stone and the first words of Polyphemus
 │   ├── flood.py            # the sea goes silent, and a wave comes at the end of the story
 │   └── hay_work.py         # which hay the player rakes
 └── ui/
@@ -232,7 +236,7 @@ assets/models/heroine.glb   # model of the women, made by tools/convert_heroine.
 assets/models/aithra.glb    # model of Aithra, made by the same script
 assets/models/heracles.glb  # and of Heracles
 assets/models/icarus.glb    # and of Icarus with his wings
-assets/models/polyphemus.glb # model of Polyphemus, made by tools/convert_heroine.py; not in the game yet
+assets/models/polyphemus.glb # model of Polyphemus, made by tools/convert_heroine.py
 assets/textures/            # surfaces, made by tools/make_textures.py
 assets/sounds/              # made by tools/make_sounds.py, mostly from recordings of bigsoundbank.com (CC0)
 assets/fonts/               # Alegreya for reading, Cinzel for names and titles (free, OFL license)
@@ -253,7 +257,7 @@ tools/heracles_moves.py     # how he stands with his club
 tools/icarus_outfit.py      # curls, a tunic over one shoulder and unfinished wings
 tools/icarus_moves.py       # how he sits under a tree, flies and falls
 tools/polyphemus_outfit.py  # Polyphemus: his one eye, hair, beard and sheepskin
-tools/polyphemus_moves.py   # how he stands with his club
+tools/polyphemus_moves.py   # how he stands with his club, and how he rolls the stone
 tools/hero_skills.py        # the six strong blows
 tools/hero_moves.py         # standing, running, working and fighting, the same for both
 tools/convert_boar.py       # makes the boar from "Bristled Wild Boar" by iRahulRajput (Sketchfab, CC BY 4.0)

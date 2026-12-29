@@ -124,11 +124,39 @@ def add_meadow_flowers(parent: Entity) -> None:
     leaf_entity(parent, mesh).hide(SUN_VIEW)  # too small for a visible shadow
 
 
+def make_door_stone():
+    """A thick round slab, broken and worn at the edges."""
+    rings, sides = 44, 72
+    vertices, triangles, colors = [], [], []
+    for i in range(rings + 1):
+        up = pi * i / rings
+        for j in range(sides):
+            around = 2 * pi * j / sides
+            # The poles of this ball are its flat sides.
+            way = Vec3(sin(up) * cos(around), sin(up) * sin(around), cos(up))
+            flat = (abs(way.x) ** 2.3 + abs(way.y) ** 2.3 + abs(way.z) ** 2.3) ** (-1 / 2.3)
+            bumps = 0.93 + 0.16 * (smooth_noise(way.x * 2.2 + 9, way.y * 2.2 + way.z * 1.4 + 9, 21) - 0.5)
+            bumps += 0.05 * (smooth_noise(way.x * 7 + 30, way.y * 7 - way.z * 5 + 30, 22) - 0.5)
+            vertices.append(Vec3(way.x * STONE_SIZE.x, way.y * STONE_SIZE.y, way.z * STONE_SIZE.z) * flat ** 0.6 * bumps)
+    for i in range(rings):
+        for j in range(sides):
+            a, b = i * sides + j, i * sides + (j + 1) % sides
+            triangles += [a, a + sides, b, b, a + sides, b + sides]
+    normals = smooth_normals(vertices, triangles)
+    for place, normal in zip(vertices, normals):
+        shade = 0.80 + 0.35 * smooth_noise(place.x * 1.7 + 5, place.y * 1.7 + 5, 23)
+        moss = min(max(normal.y * 1.1 - 0.25 + 0.7 * (smooth_noise(place.x * 2 + 7, place.y * 2 + 7, 24) - 0.5), 0), 0.8)
+        colors.append(color.rgba(*((r * 1.12 + (g - r * 1.12) * moss) * shade for r, g in zip(ROCK, MOSS)), 1))
+    mesh = MeshBuilder()
+    mesh.add(vertices, normals, colors, triangles)
+    return mesh.build()
+
+
 class DoorStone(Entity):
     """Only a giant could move it. It closes the cave, or leans on the rock beside the opening."""
 
     def __init__(self, parent: Entity) -> None:
-        super().__init__(parent=parent, model=self._make(), shader=stone_shader)
+        super().__init__(parent=parent, model=make_door_stone(), shader=stone_shader)
         self._is_open: bool | None = None
         self.show_open(False)
 
@@ -141,31 +169,3 @@ class DoorStone(Entity):
             self.position, self.rotation = Vec3(x, STONE_SIZE.y - 0.22, -(DOOR_STONE[1] + 0.12)), Vec3(13, -16, 14)
         else:
             self.position, self.rotation = Vec3(CAVE_X + 0.15, STONE_SIZE.y - 0.25, -(_foot(CAVE_X) - 0.75)), Vec3(5, 0, 0)
-
-    @staticmethod
-    def _make():
-        """A thick round slab, broken and worn at the edges."""
-        rings, sides = 44, 72
-        vertices, triangles, colors = [], [], []
-        for i in range(rings + 1):
-            up = pi * i / rings
-            for j in range(sides):
-                around = 2 * pi * j / sides
-                # The poles of this ball are its flat sides.
-                way = Vec3(sin(up) * cos(around), sin(up) * sin(around), cos(up))
-                flat = (abs(way.x) ** 2.3 + abs(way.y) ** 2.3 + abs(way.z) ** 2.3) ** (-1 / 2.3)
-                bumps = 0.93 + 0.16 * (smooth_noise(way.x * 2.2 + 9, way.y * 2.2 + way.z * 1.4 + 9, 21) - 0.5)
-                bumps += 0.05 * (smooth_noise(way.x * 7 + 30, way.y * 7 - way.z * 5 + 30, 22) - 0.5)
-                vertices.append(Vec3(way.x * STONE_SIZE.x, way.y * STONE_SIZE.y, way.z * STONE_SIZE.z) * flat ** 0.6 * bumps)
-        for i in range(rings):
-            for j in range(sides):
-                a, b = i * sides + j, i * sides + (j + 1) % sides
-                triangles += [a, a + sides, b, b, a + sides, b + sides]
-        normals = smooth_normals(vertices, triangles)
-        for place, normal in zip(vertices, normals):
-            shade = 0.80 + 0.35 * smooth_noise(place.x * 1.7 + 5, place.y * 1.7 + 5, 23)
-            moss = min(max(normal.y * 1.1 - 0.25 + 0.7 * (smooth_noise(place.x * 2 + 7, place.y * 2 + 7, 24) - 0.5), 0), 0.8)
-            colors.append(color.rgba(*((r * 1.12 + (g - r * 1.12) * moss) * shade for r, g in zip(ROCK, MOSS)), 1))
-        mesh = MeshBuilder()
-        mesh.add(vertices, normals, colors, triangles)
-        return mesh.build()

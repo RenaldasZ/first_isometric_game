@@ -36,6 +36,9 @@ CAVE_SUN_HEIGHT = 23.0  # degrees
 CAVE_SUN = Vec3(-0.98, 0, -0.20) * cos(radians(CAVE_SUN_HEIGHT)) + Vec3(0, sin(radians(CAVE_SUN_HEIGHT)), 0)
 CAVE_LIGHT: Tint = (0.80, 0.82, 0.72)
 CAVE_SKY: Tint = (0.20, 0.21, 0.24)
+CAVE_NIGHT_SKY: Tint = (0.15, 0.16, 0.22)
+CAVE_MOON = Vec4(1.7, 2.5, 4.2, 14)  # through the opening, until the stone closes it
+EMBERS_AT_NIGHT = 0.9  # so much brighter they seem
 # (part of the evening, color of the sun or the moon, color of the sky). At noon both are 1, see SUN and SKY in shaders.py.
 EVENING: tuple[tuple[float, Tint, Tint], ...] = (
     (0.00, (1.00, 1.00, 1.00), (1.00, 1.00, 1.00)),
@@ -70,6 +73,8 @@ CAVE_LAMPS = Lamps(  # the window is the opening
 class Daylight:
     def __init__(self) -> None:
         self.night = 0.0  # 0 = day, 1 = night
+        self.cave_dusk = 0.0  # the same in the cave: there the evening comes with its master
+        self.cave_closed = 0.0  # 1 = no light comes through the opening
         self.place: PlaceName = "island"
         self.lamps = 0.0  # how strongly the fire and the window shine
         # Shadows are only drawn inside this box, so their detail is not wasted on the open sea.
@@ -80,8 +85,11 @@ class Daylight:
         builtins.base.cam.node().setCameraMask(PLAYER_VIEW)
         self.go_to("island")
 
-    def refresh(self, is_night: bool) -> None:
+    def refresh(self, is_night: bool, cave_dusk: float = 0.0, cave_closed: float = 0.0) -> None:
         """The night comes slowly. After it, the day is here at once."""
+        if (cave_dusk, cave_closed) != (self.cave_dusk, self.cave_closed):
+            self.cave_dusk, self.cave_closed = cave_dusk, cave_closed
+            self._light_up()
         if is_night and self.night < 1:
             self.night = min(self.night + time.dt / EVENING_TIME, 1.0)
             self._light_up()
@@ -105,9 +113,7 @@ class Daylight:
             self._box.scale = Vec3(width + 2 * SHADOW_MARGIN, 5, GRID_HEIGHT + 2 * SHADOW_MARGIN)
         lamps = CAVE_LAMPS if place == "cave" else ISLAND_LAMPS
         scene.setShaderInput("fire_place", lamps.fire)
-        scene.setShaderInput("fire_light", lamps.fire_light)
         scene.setShaderInput("window_place", lamps.window)
-        scene.setShaderInput("window_light", lamps.window_light)
         scene.setShaderInput("land", (PLACES[place].width, GRID_HEIGHT))
         self._light_up()
         self._sun.update_bounds(self._box)
@@ -118,9 +124,17 @@ class Daylight:
             case "forest":
                 to_light, light, sky = FOREST_SUN, FOREST_LIGHT, FOREST_SKY
             case "cave":
-                to_light, light, sky = CAVE_SUN, CAVE_LIGHT, CAVE_SKY
+                red = 1 - 0.5 * self.cave_dusk  # of the evening
+                to_light = CAVE_SUN
+                light = tuple(part * (1 - self.cave_dusk) * color for part, color in zip(CAVE_LIGHT, (1, red, red * red)))
+                sky = tuple(day + (night - day) * self.cave_dusk for day, night in zip(CAVE_SKY, CAVE_NIGHT_SKY))
             case _:
                 to_light, (light, sky) = way_to_light(self.night), tints(self.night)
+        lamps, dusk = (CAVE_LAMPS, self.cave_dusk) if self.place == "cave" else (ISLAND_LAMPS, 0.0)
+        scene.setShaderInput("fire_light", _brighter(lamps.fire_light, 1 + EMBERS_AT_NIGHT * dusk))
+        scene.setShaderInput("window_light", _brighter(
+            lamps.window_light * (1 - dusk) + CAVE_MOON * dusk if dusk else lamps.window_light, 1 - self.cave_closed if self.place == "cave" else 1,
+        ))
         first, last = LAMPS_LIT
         self.lamps = 1.0 if self.place == "cave" else clamp((self.night - first) / (last - first), 0, 1)
         self._sun.look_at(-to_light)
@@ -130,6 +144,11 @@ class Daylight:
         scene.setShaderInput("lamps", self.lamps)
         scene.setShaderInput("mist", float(self.place == "forest"))
         scene.setShaderInput("mist_color", MIST_COLOR)
+
+
+def _brighter(lamp: Vec4, times: float) -> Vec4:
+    """The last number says how far it reaches."""
+    return Vec4(lamp[0] * times, lamp[1] * times, lamp[2] * times, lamp[3])
 
 
 def way_to_light(night: float) -> Vec3:

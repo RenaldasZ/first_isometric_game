@@ -25,6 +25,8 @@ from client.scenes.garden_work import GardenWork
 from client.scenes.hay_work import HayWork
 from client.scenes.heavy_stone import HeavyStone
 from client.scenes.heracles import Heracles
+from client.scenes.homecoming import VIEW as HOMECOMING_VIEW
+from client.scenes.homecoming import Homecoming
 from client.scenes.icarus import Icarus
 from client.scenes.inscription import Inscription
 from client.scenes.pitchfork import Pitchfork
@@ -42,7 +44,7 @@ from client.ui.lettering import load_fonts
 from client.ui.pointer import Pointer
 from client.ui.sign_in import ChangePasswordWindow, PasswordWindow, SignInWindow
 from client.ui.skill_slots import KEYS
-from client.world.bodies import prepare_bodies
+from client.world.bodies import prepare_bodies, prepare_body
 from client.world.beast import Beast
 from client.world.boar import Boar, BoarLeader, prepare_boars
 from client.world.boat import Boat
@@ -85,6 +87,8 @@ from shared.world import (
 ATTACK_STANDSTILL = 0.4  # seconds the player stands still after starting an attack, if AFTER_BLOW does not say otherwise
 CAMERA_DISTANCE = 60  # tiles from the player
 VIEW_DEPTH = 200  # tiles from the camera
+VIEW_DEPTH = 200  # tiles from the camera, which is 60 tiles away from the player
+VIEW_DEPTH = 200  # tiles from the camera, which is 60 tiles away from the player
 RETRY_DELAY = 2.0  # seconds
 HERD_SIZE = 5  # boars that are usually on the island
 PACK_SIZE = 4  # wolves in the forest
@@ -148,6 +152,8 @@ class GameScene(Entity):
         camera.orthographic = True
         # The usual depth of 10000 is not exact enough for thin things: eyelids and eyebrows would flicker.
         camera.orthographic_lens.set_near_far(1, VIEW_DEPTH)
+        camera.clip_plane_far = VIEW_DEPTH  # the usual 10000 is not exact enough for eyelids and eyebrows
+        camera.clip_plane_far = VIEW_DEPTH  # the usual 10000 is not exact enough for eyelids and eyebrows
         camera.fov = ZOOM_START
         camera.rotation = (30, -45, 0)
         self._look_at((GRID_WIDTH / 2, GRID_HEIGHT / 2))
@@ -170,6 +176,7 @@ class GameScene(Entity):
         self.sheep_made = 0
         self.post: Post | None = None  # the same
         self.cave: Cave | None = None  # the same
+        self.is_giant_made = False
         self.shown_place: PlaceName = "island"
         self.has_seen_clearing = False
         self.voyage = Voyage(on_leave=network.send_sail, prepare=self._prepare_place)
@@ -177,6 +184,7 @@ class GameScene(Entity):
         self.ambience = Ambience()
         self.effects: dict[str, CyclopsEffects] = {}
         self.attack = CyclopsAttack()
+        self.homecoming = Homecoming(self.shake)
         self.fight_view = (0.0, 0.0)  # how far the camera moved from the player toward the enemy
         self.glance = 0.0  # 0: the camera is at the player, 1: at the cyclops who comes ashore
         self.glanced_at: tuple[float, float] = SPAWN_TILE
@@ -263,7 +271,15 @@ class GameScene(Entity):
             self.cave = Cave()
         elif not self.cave.is_grown:
             self.cave.grow()
-        return self.cave.is_grown
+        elif not self.is_giant_made:
+            self.is_giant_made = True
+            prepare_body("polyphemus")
+        elif self.sheep_made < FLOCK_SIZE:  # those of the meadow have the same bodies
+            self.sheep_made += 1
+            Sheep.prepare(self.sheep_made)
+        else:
+            return True
+        return False
 
     def _make_part_of_forest(self) -> bool:
         if not self.forest:
@@ -286,7 +302,9 @@ class GameScene(Entity):
         elif self.sheep_made < FLOCK_SIZE:
             self.sheep_made += 1
             Sheep.prepare(self.sheep_made)
-        return self.sheep_made == FLOCK_SIZE
+        else:
+            return True
+        return False
 
     @property
     def speakers(self) -> tuple[Speaker, ...]:
@@ -468,6 +486,8 @@ class GameScene(Entity):
         self.closeness = 0.0
         self.attack.stop_talking()
         self.attack = CyclopsAttack()
+        self.homecoming.stop_talking()
+        self.homecoming = Homecoming(self.shake)
         self.state = GameState()
         self._match_characters_to_units()
         self.storm.stop()
@@ -502,7 +522,7 @@ class GameScene(Entity):
     @property
     def is_talking(self) -> bool:
         return any(
-            part.is_talking for part in (*self.speakers, self.attack, self.inscription, self.collar, self.flood)
+            part.is_talking for part in (*self.speakers, self.attack, self.homecoming, self.inscription, self.collar, self.flood)
         )
 
     @property
@@ -532,6 +552,9 @@ class GameScene(Entity):
             return
         if self.attack.is_talking:
             self.attack.press(key)
+            return
+        if self.homecoming.is_talking:
+            self.homecoming.press(key)
             return
         if self.flood.is_talking:
             self.flood.press(key)
@@ -688,6 +711,7 @@ class GameScene(Entity):
             self._control_player(player)
 
         self._match_characters_to_units()
+        self.doorway.is_shut = self.state.is_door_shut
         for passage in (self.voyage, self.doorway):
             passage.refresh(player, self.state.place, self.state.quest)
         if self.is_on_island:
@@ -699,6 +723,9 @@ class GameScene(Entity):
         self.collar.refresh(self.state, is_busy=self.is_talking)
         self.flood.refresh(self.state, is_dark=self.daylight.night == 1, is_busy=self.is_talking)
         self._end_chapter()
+        if self.shown_place == "cave":
+            giant = next((c for c in self.people.values() if c.unit.kind == "polyphemus"), None)
+            self.homecoming.refresh(self.state, self.cave, giant, is_busy=self.is_talking and not self.homecoming.is_talking)
         hovered_enemy = self._hovered_enemy()
         for character in self.characters.values():
             character.is_highlighted = character is hovered_enemy
@@ -725,7 +752,7 @@ class GameScene(Entity):
             self._follow(player)
         self._show_effects()
         self._sound_world()
-        self.daylight.refresh(self.state.quest.is_night)
+        self.daylight.refresh(self.state.quest.is_night, self.homecoming.dusk, self.homecoming.closed)
 
         speaker_under_mouse = self._speaker_under_mouse()
         for speaker in self.speakers:
@@ -1254,7 +1281,7 @@ class GameScene(Entity):
                 middle, self.storm.strength, self.daylight.night, self.flood.hush, self.campfire.burning
             )
         elif not self.is_in_forest:
-            self.ambience.refresh_cave(middle)
+            self.ambience.refresh_cave(middle, self.homecoming.dusk)
         else:
             quest = self.state.quest
             self.ambience.refresh_forest(middle, quest.lesson == "learned" and quest.wolf_hunt == "none")
@@ -1299,8 +1326,11 @@ class GameScene(Entity):
         is_flying = self.is_in_forest and self.icarus is not None and self.icarus.flight.is_watched
         if is_flying:
             self.glanced_at = self.icarus.flight.looks_at(player.position)
+        is_homecoming = self.shown_place == "cave" and self.homecoming.is_watched
+        if is_homecoming:
+            self.glanced_at = self.homecoming.looks_at(player, self.state.polyphemus)
         change = time.dt / (FLOOD_GLANCE_TIME if self.flood.is_undisturbed else GLANCE_TIME)
-        looks_away = self.attack.shows_sea or beaten or self.flood.is_watched or is_flying
+        looks_away = self.attack.shows_sea or beaten or self.flood.is_watched or is_flying or is_homecoming
         self.glance = clamp(self.glance + (change if looks_away else -change), 0, 1)
         part = self.glance ** 2 * (3 - 2 * self.glance)  # starts and stops gently
         if beaten or self.flood.is_watched:
@@ -1308,7 +1338,9 @@ class GameScene(Entity):
             self.special_view = min(COLLAR_VIEW, self.usual_view) if beaten else max(wide, self.usual_view)
         if is_flying:
             self.special_view = max(FLIGHT_VIEW, self.usual_view)
-        self._change_view(bool(beaten) or self.flood.is_watched or is_flying, change)
+        if is_homecoming:
+            self.special_view = max(HOMECOMING_VIEW, self.usual_view)
+        self._change_view(bool(beaten) or self.flood.is_watched or is_flying or is_homecoming, change)
         (x, y), (far_x, far_y) = self._between_fighters(player, enemy), self.glanced_at
         self._look_at((x + (far_x - x) * part, y + (far_y - y) * part))
 

@@ -8,6 +8,7 @@ from panda3d.core import Filename
 from client.world.looks import ALL_PARTS, MODELS, Look, look_of
 from client.world.shaders import character_shader
 from shared.profile import Profile
+from shared.units import Kind
 
 
 def _part_between(now: float, before: float, after: float) -> float:
@@ -43,6 +44,12 @@ def prepare_bodies() -> None:
     for gender in MODELS:
         look = look_of("player", Profile("", gender=gender))
         put_away(take_body(look), look)
+
+
+def prepare_body(kind: Kind) -> None:
+    """The same for one who is met later."""
+    look = look_of(kind, None)
+    put_away(take_body(look), look)
 
 
 def show_moment(body: Actor, animation: str, seconds: float) -> None:

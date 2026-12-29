@@ -12,6 +12,7 @@ EMBERS: Area = (20, 19, 2, 2)  # the fire of a giant
 PILLARS: tuple[Area, ...] = ((15, 15, 2, 2), (25, 15, 2, 2), (15, 24, 2, 2), (25, 23, 2, 2))
 MILK_PAILS: tuple[Tile, ...] = ((20, 13), (21, 13), (22, 13), (21, 14))
 CHEESE_RACK: Area = (17, 13, 2, 1)
+CLUB_TILE: Tile = (16, 17)  # his club leans on the pillar behind it
 
 
 def wall_distance(angle: float) -> float:
@@ -30,5 +31,5 @@ def from_wall(x: float, y: float) -> float:
 
 CAVE_BLOCKED = frozenset(  # nobody can walk here
     {(x, y) for x in range(GRID_WIDTH) for y in range(GRID_HEIGHT) if from_wall(x + 0.5, y + 0.5) < FROM_WALL}
-    | tiles_of(EMBERS) | tiles_of(CHEESE_RACK) | {tile for pillar in PILLARS for tile in tiles_of(pillar)} | {*MILK_PAILS} | OUTSIDE
+    | tiles_of(EMBERS) | tiles_of(CHEESE_RACK) | {tile for pillar in PILLARS for tile in tiles_of(pillar)} | {*MILK_PAILS, CLUB_TILE} | OUTSIDE
 )

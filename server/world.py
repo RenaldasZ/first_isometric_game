@@ -12,6 +12,7 @@ from server.messages import (
 )
 from shared.flock import body_of
 from shared.forest import FEATHERS, POST_TILE
+from shared.homecoming import room_of_giant
 from shared.levels import FEATHER_XP, PILE_XP, VEGETABLE_XP, WAX_XP, level_of, xp_for_fight
 from shared.places import ISLAND, Door, Place, other_side
 from shared.profile import Profile
@@ -29,6 +30,7 @@ from shared.world import DIRECTION_VECTORS, Direction, Tile, in_bounds, neighbor
 PLAYER_RESPAWN = 3.0  # seconds
 SPAWN_SPACING = 2  # tiles between players who appear at the same time
 SPAWN_ROWS = 4
+FAR_ENOUGH = 4  # tiles, to find a free one
 REST_BEFORE_HEALING = 5.0  # seconds without being hit
 HEAL_PAUSE = 1.0
 CLOCK_TOLERANCE = 0.1  # seconds an attack may arrive early because of the network
@@ -61,6 +63,7 @@ class Unit:
     quest: Quest = Quest()  # only matters for players
     xp: int = 0  # the same
     appears_at: Tile | None = None  # if it is not home
+    looks: Direction = "down"  # when it appears
     comes_through: Door | None = None  # the player has just come into this place on foot
     extra_hp: int = 0
     stats: Stats = field(init=False)
@@ -92,6 +95,8 @@ class Unit:
     @property
     def body(self) -> frozenset[Tile]:
         """The tiles that it takes."""
+        if self.kind == "polyphemus":
+            return room_of_giant(self.position)
         return body_of(self.position, self.direction) if self.kind == "sheep" else frozenset({self.position})
 
     @property
@@ -117,7 +122,7 @@ class Unit:
 
     def reset(self) -> None:
         self.position = self.appears_at or self.home
-        self.direction = "down"
+        self.direction = self.looks
         self.hp = self.stats.max_hp
         self.strike = None
         self.skill_hits = []
@@ -145,6 +150,8 @@ class World:
         self.wax_sets_at: dict[str, float] = {}  # id of a player: when the wings of their Icarus are ready
         self.wax_thieves: list[Unit] = []  # players who have just taken wax; server/bees.py chases them
         self.chased_by_bees: set[str] = set()  # ids of players
+        self.closed: frozenset[Tile] = frozenset()  # where players cannot walk for some time, see server/homecoming.py
+        self.is_door_shut = False
 
     def take_events(self) -> list[BaseModel]:
         events, self.events = self.events, []
@@ -187,18 +194,26 @@ class World:
         return True
 
     def _blocked_for(self, unit: Unit) -> frozenset[Tile]:
-        """Players cannot walk through sheep. Sheep themselves look where they go, see server/flock.py."""
+        """Players cannot walk through sheep and a giant. Those look themselves where they go, see server/flock.py."""
         if unit.kind != "player":
             return self.place.blocked
-        return self.place.blocked.union(*(other.body for other in self.units.values() if other.kind == "sheep"))
+        return self.place.blocked.union(self.closed, *(other.body for other in self.units.values() if other.kind in PEACEFUL))
 
-    def wade(self, unit: Unit, direction: Direction) -> None:
-        """A step in the sea, outside the map, where only monsters go."""
+    def close(self, tiles: frozenset[Tile], is_door_shut: bool) -> None:
+        """From now on players cannot walk there. Those who are there step aside."""
+        self.closed, self.is_door_shut = tiles, is_door_shut
+        for unit in self.units.values():
+            if unit.kind == "player" and unit.position in tiles:
+                unit.position = self._free_tile_near(unit.position, unit)
+                self.events.append(MoveEvent(id=unit.id, position=unit.position, direction=unit.direction))
+
+    def wade(self, unit: Unit, direction: Direction, gait: Gait = "walk") -> None:
+        """A step outside the map, where only monsters go: in the sea, or in the opening of the cave."""
         x, y = unit.position
         dx, dy = DIRECTION_VECTORS[direction]
         unit.position = (x + dx, y + dy)
         unit.direction = direction
-        self.events.append(MoveEvent(id=unit.id, position=unit.position, direction=direction))
+        self.events.append(MoveEvent(id=unit.id, position=unit.position, direction=direction, gait=gait))
 
     def attack(self, unit: Unit, target_id: str, now: float) -> bool:
         target = self.units.get(target_id)
@@ -414,7 +429,7 @@ class World:
 
     def pass_door(self, unit: Unit) -> bool:
         """Go into the cave, or out of it."""
-        if not unit.is_alive or not self.place.is_by_door(unit.position):
+        if not unit.is_alive or self.is_door_shut or not self.place.is_by_door(unit.position):
             return False
         return self._change_place(unit, unit.quest.after_door(self.place.door.leads_to))
 
@@ -542,8 +557,8 @@ class World:
         """This one, or the closest where nobody stands."""
         taken = {tile for unit in self.units.values() if unit is not newcomer for tile in unit.body}
         x, y = middle
-        near = [(x + dx, y + dy) for dx in range(-2, 3) for dy in range(-2, 3)]
-        free = [tile for tile in near if self.place.is_free(tile) and tile not in taken]
+        near = [(x + dx, y + dy) for dx in range(-FAR_ENOUGH, FAR_ENOUGH + 1) for dy in range(-FAR_ENOUGH, FAR_ENOUGH + 1)]
+        free = [tile for tile in near if self.place.is_free(tile) and tile not in taken | self.closed]
         return min(free, key=lambda tile: distance(tile, middle), default=middle)
 
     def _free_spawn_tile(self, newcomer: Unit) -> Tile:

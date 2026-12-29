@@ -7,10 +7,10 @@ from shared.levels import DAMAGE_PER_LEVEL, HP_PER_LEVEL
 from shared.profile import Keepsake, Profile
 from shared.world import Tile
 
-Kind = Literal["player", "cyclops", "boar", "boar_leader", "wolf", "lycaon", "aithra", "heracles", "icarus", "sheep"]
+Kind = Literal["player", "cyclops", "boar", "boar_leader", "wolf", "lycaon", "aithra", "heracles", "icarus", "sheep", "polyphemus"]
 Gait = Literal["walk", "trot", "run"]
 Weapon = Literal["pitchfork", "trident", "axe", "swords"]  # of players
-PEACEFUL: frozenset[Kind] = frozenset({"sheep"})  # animals that nobody can hurt
+PEACEFUL: frozenset[Kind] = frozenset({"sheep", "polyphemus"})  # nobody can hurt them; there is no fight with Polyphemus yet
 
 
 @dataclass(frozen=True)
@@ -63,6 +63,10 @@ STATS: dict[Kind, Stats] = {
     "sheep": Stats(
         max_hp=100, speed=0.65, damage=(0, 0), reach=1.0, attack_pause=1.0, strike_delay=0.5
     ),
+    # He comes home with his sheep, see server/homecoming.py.
+    "polyphemus": Stats(
+        max_hp=1000, speed=2.0, damage=(0, 0), reach=2.0, attack_pause=1.0, strike_delay=0.5
+    ),
 }
 
 # The cyclops and Lycaon also strike the ground. It hurts everyone around them, but there is time to run away.
@@ -104,6 +108,7 @@ GAITS: dict[Kind, dict[Gait, float]] = {
     "boar_leader": _BOAR_GAITS,
     "wolf": _WOLF_GAITS,
     "lycaon": _WOLF_GAITS,
+    "sheep": {"walk": STATS["sheep"].speed, "trot": 1.25},  # quick steps, when they are driven home
 }
 
 # What only the leader does.

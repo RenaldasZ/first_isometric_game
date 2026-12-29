@@ -9,7 +9,7 @@ from client.world.bodies import follow_joint, let_go, loop, put_away, show_momen
 from client.world.castaway import Castaway, shaft_way
 from client.world.cleanup import destroy_all, set_enabled
 from client.world.directions import rotation_along, turn_toward
-from client.world.effects import GLORY, Flying, Wave
+from client.world.effects import GLORY, STEP_DUST, Flying, Wave
 from client.world.feathers import STANDING_FEATHER, make_feather
 from client.world.health_bar import HealthBar, show_number
 from client.world.looks import AFTER_BLOW, SkillLook, look_of
@@ -26,7 +26,7 @@ from shared.quests import (
     wax_time as time_to_take_wax,
 )
 from shared.skills import Skill, skill_of
-from shared.units import ROAR_TIME, SLAM_DELAY
+from shared.units import PEACEFUL, ROAR_TIME, SLAM_DELAY
 
 # Tiles per second at which the feet of the hero do not slide. Someone smaller takes shorter steps.
 WALK_ANIMATION_SPEED = 1.8
@@ -309,7 +309,7 @@ class Character(Entity):
         self._hold_shell()
         self._hold_find()
 
-        set_enabled(self.ring, self.unit.is_alive and not is_wading and not self.castaway.is_helpless)
+        set_enabled(self.ring, self.unit.is_alive and not is_wading and not self.castaway.is_helpless and self.unit.kind not in PEACEFUL)
         # The bar of a cyclops is big and at the top of the screen, see hud.py.
         is_fighting = self.unit.is_alive and self.peace_time < HEALTH_BAR_TIME and self.unit.kind == "player"
         self.health_bar.refresh(
@@ -681,7 +681,10 @@ class Character(Entity):
         self.standing_foot = foot
         if self.unit.is_moving and self.unit.is_alive:
             self.steps_made += 1
-            if not self.look.has_club:  # those of a cyclops: see cyclops_effects.py
+            if self.look.has_heavy_steps:
+                Flying(STEP_DUST, self.position + self.forward * 0.4 + Vec3(0, 0.1, 0))
+                sounds.play("boom", self.position, loudness=0.5, pitch=1.05)
+            elif not self.look.has_club:  # those of a cyclops: see cyclops_effects.py
                 sounds.play("step", self.position)
 
     def _change_weapon(self) -> None:

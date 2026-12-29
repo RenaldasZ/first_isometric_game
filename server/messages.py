@@ -8,6 +8,7 @@ from shared.account import is_easy_password, is_good_password
 from shared.chat import MESSAGE_LENGTH, clean_message
 from shared.profile import Profile, is_good_name
 from shared.forest import FEATHERS
+from shared.homecoming import Stage
 from shared.quests import Quest
 from shared.units import Gait, Kind, Weapon
 from shared.world import HAY_TILES, VEGETABLES, Direction, Tile
@@ -275,6 +276,14 @@ class UnitInfo(BaseModel):
     came_for: set[str] = set()  # the players for whom a cyclops came, or whom a pack hunts
 
 
+class CaveEvent(BaseModel):
+    """What happens in the cave now, see shared/homecoming.py. seconds: how long ago it began."""
+
+    type: Literal["cave"] = "cave"
+    stage: Stage
+    seconds: float
+
+
 class InitEvent(BaseModel):
     """Sent to a new player, and again when they come to another place, which the quest names.
 
@@ -286,6 +295,7 @@ class InitEvent(BaseModel):
     units: dict[str, UnitInfo]
     quest: Quest
     xp: int
+    cave: CaveEvent | None = None  # only for those who are there
 
 
 class ProgressEvent(BaseModel):

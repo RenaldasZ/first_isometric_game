@@ -7,7 +7,7 @@ from ursina import Entity, Vec3
 
 from client.config import AITHRA_MODEL, HERACLES_MODEL, HERO_MODEL, HEROINE_MODEL, ICARUS_MODEL, POLYPHEMUS_MODEL
 from client.world.swords import Swords
-from client.world.weapons import make_axe, make_club, make_long_club, make_tree_club, make_pitchfork, make_trident
+from client.world.weapons import make_axe, make_club, make_long_club, make_pitchfork, make_trident
 from shared.profile import Cloth, Gender, HairColor, HairStyle, Profile, Skin
 from shared.units import Kind, Weapon
 
@@ -54,6 +54,7 @@ class Look:
     trim_shine: float = 0.04
     mantle: tuple[float, float, float] | None = None  # cape and veil; None = the same as cloth
     has_one_eye: bool = False
+    has_heavy_steps: bool = False
     has_rough_skin: bool = False  # wrinkles and warts of a cyclops
     model: Path = HERO_MODEL
     height: float = 1.75  # of the model, in map tiles, before it is scaled
@@ -162,6 +163,13 @@ LOOKS: dict[Kind, Look] = {
         hair=(0.150, 0.088, 0.044), wears=("face", "short_hair", "tunic", "wings", "broken_rod", "new_feathers", "skirt", "belt"), height=1.72, seen_height=1.0,
         make_weapon=None, attack="stab", attack_hits_at=8 / 24,
     ),
+    "polyphemus": Look(
+        # The strongest of the cyclopes. His eye is a part of the model, see polyphemus_outfit.py. He comes home with
+        # empty hands: his club leans on the wall of the cave, see cave.py. With it he will stand as in "idle_giant".
+        scale=2.1, model=POLYPHEMUS_MODEL, skin=(0.40, 0.235, 0.145), cloth=(0.10, 0.045, 0.020), trim=(0.13, 0.066, 0.030),
+        hair=(0.075, 0.056, 0.042), wears=("face", "hair", "beard", "fleece", "belt"), has_rough_skin=True,
+        make_weapon=None, attack="stab", attack_hits_at=8 / 24, armed_idle="idle", has_heavy_steps=True,
+    ),
 }
 
 # The hero's father. He is not in the game yet: his look waits here for his part of the story.
@@ -169,13 +177,6 @@ POSEIDON_LOOK = Look(
     scale=1.15, skin=(0.56, 0.27, 0.145), cloth=(0.018, 0.13, 0.22), trim=(0.75, 0.46, 0.10),
     hair=(0.42, 0.37, 0.31), wears=("plain_head", "hair", "beard", "skirt", "belt", "cape", "pins"), trim_shine=0.5,
     make_weapon=make_trident, attack="stab", attack_hits_at=8 / 24,
-)
-
-# The strongest of the cyclopes. He is not in the game yet either. His eye is a part of the model, see polyphemus_outfit.py.
-POLYPHEMUS_LOOK = Look(
-    scale=2.1, model=POLYPHEMUS_MODEL, skin=(0.40, 0.235, 0.145), cloth=(0.10, 0.045, 0.020), trim=(0.13, 0.066, 0.030),
-    hair=(0.075, 0.056, 0.042), wears=("face", "hair", "beard", "fleece", "belt"), has_rough_skin=True,
-    make_weapon=make_tree_club, attack="stab", attack_hits_at=8 / 24, is_held_firmly=True, armed_idle="idle_giant",
 )
 
 

@@ -1,19 +1,23 @@
 """The inside of the cave of Polyphemus. There is no roof, so the camera can see it, but the sun shines only through the opening."""
 import random
-from math import cos, pi, sin
+from math import cos, degrees, pi, sin
 
 from ursina import Entity, Vec3, camera, color
 
 from client.world.campfire import add_fire_light
+from client.world.directions import rotation_along
+from client.world.firewood import Firewood
 from client.world.light import PLAYER_VIEW, SUN_VIEW
+from client.world.meadow import STONE_SIZE, make_door_stone
 from client.world.meshes import MeshBuilder, smooth_normals, surface_mesh
 from client.world.pieces import RgbColor, add_box, add_rock, add_stick
 from client.world.rock_wall import ROCK, add_wall, inside_arch, roughness, steps
 from client.world.shaders import pillar_shader, plain_shader, stone_shader, terrain_shader, wood_shader
-from client.world.shapes import flat_square, lathe
+from client.world.shapes import flat_square, lathe, to_3d
 from client.world.terrain import smooth_noise
 from client.world.undergrowth import add_dry_leaves
-from shared.cave import CENTER, CHEESE_RACK, EMBERS, HALF_LENGTH, MILK_PAILS, OPENING_Y, PILLARS, from_wall, wall_distance
+from client.world.weapons import make_tree_club
+from shared.cave import CENTER, CHEESE_RACK, CLUB_TILE, EMBERS, HALF_LENGTH, MILK_PAILS, OPENING_Y, PILLARS, from_wall, wall_distance
 
 HIGH, LOW = 5.4, 0.42  # tiles: the wall on the far side, and the one near the camera, which must not hide anything
 OPENING_HALF_WIDTH, OPENING_HEIGHT, OPENING_DEPTH = 1.75, 4.2, 6.0
@@ -22,6 +26,12 @@ WALL_ROWS, TOP_ROWS = 38, 7
 TOP_REACH = 45.0  # tiles of black rock around the hall
 FLOOR_DETAIL = 0.5
 PILLAR_HEIGHT = 3.0
+STONE_X = OPENING_X - 0.95  # the middle of the stone, when the opening is closed
+STONE_ROLLS = 3.0  # tiles; before that only its edge is seen beside the opening. In one push it goes as far as his hands
+CLUB_SIZE, CLUB_LENGTH = 2.1, 2.1  # as in his hand, and tiles from there to the thick end, which is on the ground
+CLUB_LEANS = Vec3(-0.34, 1.0, 0.62).normalized()  # from the ground to the pillar
+# (part of the dusk, the color of what is outside)
+OUTSIDE: tuple[tuple[float, RgbColor], ...] = ((0.0, (0.80, 0.90, 0.80)), (0.45, (0.80, 0.46, 0.24)), (0.75, (0.20, 0.17, 0.25)), (1.0, (0.10, 0.15, 0.27)))
 WET: RgbColor = (0.50, 0.50, 0.48)
 OLD_WOOD: RgbColor = (0.50, 0.41, 0.31)
 MILK, CHEESE = (0.95, 0.92, 0.84), ((0.88, 0.76, 0.48), (0.82, 0.68, 0.40), (0.90, 0.82, 0.60))
@@ -33,7 +43,7 @@ class Cave(Entity):
     def __init__(self) -> None:
         super().__init__()
         self.random = random.Random(41)  # the same cave for every player
-        self._steps = [self._add_floor, self._add_walls, self._add_opening, self._add_pillars, self._add_stones, self._add_dairy, self._add_embers]
+        self._steps = [self._add_floor, self._add_walls, self._add_opening, self._add_pillars, self._add_stones, self._add_dairy, self._add_embers, self._add_evening]
 
     @property
     def is_grown(self) -> bool:
@@ -45,6 +55,20 @@ class Cave(Entity):
     def open_up(self, place: Vec3) -> None:
         """Let the player be seen through the pillars. place: the middle of the player."""
         self.setShaderInput("watched", place)
+
+    def show_outside(self, dusk: float) -> None:
+        """dusk: 0 = day, 1 = night."""
+        for (start, before), (end, after) in zip(OUTSIDE, OUTSIDE[1:]):
+            if dusk <= end:
+                part = (dusk - start) / (end - start)
+                self.outside.color = color.rgb(*(a + (b - a) * part for a, b in zip(before, after)))
+                return
+
+    def show_stone(self, closed: float) -> None:
+        """closed: 0 = it stands beside the opening, 1 = nobody can get out."""
+        away = STONE_ROLLS * (1 - closed)
+        self.stone.position = Vec3(STONE_X, STONE_SIZE.y - 0.12, -OPENING_Y - away)
+        self.stone.children[0].rotation_z = degrees(away / STONE_SIZE.y)
 
     # --- The rock ---
 
@@ -191,6 +215,18 @@ class Cave(Entity):
             add_fire_light(fire, flat_square(size, size), glow=1, position=(0, height, -size / 2), rotation_x=90)
         for x, z, size in ((-0.18, 0.10, 0.40), (0.22, -0.02, 0.50), (0.0, -0.24, 0.34)):
             add_fire_light(fire, flat_square(size, size * 1.25), glow=0, position=(x, 0.08, z), rotation_y=camera.rotation_y)
+
+
+    def _add_evening(self) -> None:
+        """What is needed when he comes home, see client/scenes/homecoming.py, and his club."""
+        self.stone = Entity(parent=self, rotation_y=90)
+        Entity(parent=self.stone, model=make_door_stone(), shader=stone_shader)
+        self.show_stone(0.0)
+        self.firewood = Firewood(self)
+        club = make_tree_club(self)
+        club.scale *= CLUB_SIZE
+        club.position = to_3d(*CLUB_TILE) + CLUB_LEANS * CLUB_LENGTH
+        club.rotation = rotation_along(-CLUB_LEANS)
 
 
 def _around(angle: float, away: float, height: float) -> Vec3:

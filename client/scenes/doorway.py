@@ -10,8 +10,10 @@ class Doorway(Passage):
     dark_time = 1.0
     key_hint = {"cave": "E: eiti į olą", "forest": "E: išeiti į pievą"}
 
+    is_shut = False  # by a stone, or somebody big is just coming in
+
     def is_open(self, place: Place, quest: Quest) -> bool:
-        return place.door is not None and quest.after_door(place.door.leads_to) != quest
+        return place.door is not None and not self.is_shut and quest.after_door(place.door.leads_to) != quest
 
     def is_near(self, player: Unit, place: Place, quest: Quest) -> bool:
         return self.is_open(place, quest) and place.is_by_door(player.tile)
