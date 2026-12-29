@@ -100,7 +100,8 @@ Po kiekvieno žingsnio žaidimas veikia, ir jį galima išbandyti.
       iš drevės su bitėmis irgi jau yra. Vaškui sulipus jis skrenda, krinta į krūmą
       ir papasakoja apie olą tako gale.
 - [ ] **6. Polifemas.** Tekstas parašytas (`docs/istorija.md`), išvaizda padaryta (žaidime jo dar nėra).
-      Pieva po uola, ola ir užduotis „Apžiūrėk olą tako gale“ jau yra. Toliau: avys, kova iš trijų dalių,
+      Pieva po uola, ola ir užduotis „Apžiūrėk olą tako gale“ jau yra.
+      Avies modelis su judesiais paruoštas (žaidime jo dar nėra). Toliau: banda pievoje, kova iš trijų dalių,
       pokalbis ir išplaukimas į Kretą su Ikaru.
 
 ## Ką dar reikia sutarti

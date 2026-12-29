@@ -11,7 +11,8 @@ from mathutils import Vector
 from mathutils.geometry import convex_hull_2d
 from mathutils.kdtree import KDTree
 
-from boar_body import BONES, PICTURE, choose
+from animal_bones import choose
+from boar_body import BONES, PICTURE
 from scars import bake_places, distance_to, paint_scar, scar_line, soft
 
 EAR_LEFT_WHOLE = 0.5  # the rest of the left ear was torn off long ago

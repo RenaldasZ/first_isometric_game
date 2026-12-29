@@ -222,6 +222,7 @@ assets/models/boar.glb      # the wild boar, made by tools/convert_boar.py
 assets/models/boar_leader.glb  # the leader of the herd, made by the same tool
 assets/models/wolf.glb      # the wolf, made by tools/convert_wolf.py
 assets/models/lycaon.glb    # Lycaon, the leader of the pack, made by the same tool
+assets/models/sheep.glb     # a sheep of Polyphemus, made by tools/convert_sheep.py; not in the game yet
 assets/models/heroine.glb   # model of the women, made by tools/convert_heroine.py
 assets/models/aithra.glb    # model of Aithra, made by the same script
 assets/models/heracles.glb  # and of Heracles
@@ -253,6 +254,11 @@ tools/convert_boar.py       # makes the boar from "Bristled Wild Boar" by iRahul
 tools/boar_body.py          # its smaller body, tusks and bones
 tools/boar_leader.py        # what the leader has: mane, scars, long tusks and a bronze collar
 tools/boar_moves.py         # its walking, running, digging, charging and falling
+tools/convert_sheep.py      # makes the sheep from "Sheep" by kenchoo (Sketchfab, CC BY 4.0), who used "Nz Inbred Sheep" by MightyGangsta13 (CC BY 4.0)
+tools/sheep_body.py         # its smoother body and where its bones are
+tools/sheep_moves.py        # its standing, grazing and walking
+tools/animal_bones.py       # puts bones into the boar and the sheep
+tools/animal_moves.py       # how the legs of both find the ground
 tools/convert_wolf.py       # makes the wolf from "Gray Wolf (Northwestern Wolf) Rigged, Animated" by Animal Animator (animalanimator.com, CC BY 4.0)
 tools/wolf_body.py          # its smaller body and fewer tufts of hair
 tools/wolf_leader.py        # makes old Lycaon of it: a mane, grey fur, scars, a torn ear and the eyes of a man

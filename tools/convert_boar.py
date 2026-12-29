@@ -15,9 +15,11 @@ from pathlib import Path
 import bpy
 
 sys.path.append(str(Path(__file__).parent))
-from boar_body import add_bones, add_tusks, load, simplify  # noqa: E402
+from animal_bones import add_bones  # noqa: E402
+from animal_moves import FPS  # noqa: E402
+from boar_body import BONES, THICK, add_tusks, load, simplify  # noqa: E402
 from boar_leader import add_collar, add_mane, grow, hang_on_skin, paint  # noqa: E402
-from boar_moves import FPS, make_moves  # noqa: E402
+from boar_moves import make_moves  # noqa: E402
 from export_model import export  # noqa: E402
 
 words = sys.argv[sys.argv.index("--") + 1:]
@@ -34,7 +36,7 @@ if is_leader:
     worn = [add_tusks(left=1.75, right=1.6, broken_at=0.6), collar, *plates]
 else:
     worn = [add_tusks()]
-armature = add_bones(body, *worn)
+armature = add_bones(body, BONES, THICK, *worn)
 if is_leader:
     hang_on_skin(collar, body, *plates)
 moves = make_moves(armature, body, is_leader)
