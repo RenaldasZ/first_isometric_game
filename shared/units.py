@@ -7,8 +7,11 @@ from shared.levels import DAMAGE_PER_LEVEL, HP_PER_LEVEL
 from shared.profile import Keepsake, Profile
 from shared.world import Tile
 
-Kind = Literal["player", "cyclops", "boar", "boar_leader", "aithra"]
+Kind = Literal["player", "cyclops", "boar", "boar_leader", "wolf", "lycaon", "aithra", "heracles", "icarus", "sheep", "polyphemus"]
+Gait = Literal["walk", "trot", "run"]
 Weapon = Literal["pitchfork", "trident", "axe", "swords"]  # of players
+PEACEFUL: frozenset[Kind] = frozenset({"sheep"})  # nobody can hurt them
+SOLID: frozenset[Kind] = frozenset({"sheep", "polyphemus"})  # nobody can walk through them
 
 
 @dataclass(frozen=True)
@@ -37,13 +40,37 @@ STATS: dict[Kind, Stats] = {
     "boar_leader": Stats(
         max_hp=700, speed=0.9, damage=(22, 30), reach=1.5, attack_pause=1.0, strike_delay=0.5
     ),
+    # It leaps, see server/pack.py, and whoever is near gets bitten.
+    "wolf": Stats(
+        max_hp=110, speed=0.95, damage=(15, 21), reach=1.5, attack_pause=1.2, strike_delay=0.5
+    ),
+    # The leader of the wolves, see server/lycaon.py.
+    "lycaon": Stats(
+        max_hp=850, speed=0.95, damage=(18, 25), reach=2.0, attack_pause=1.2, strike_delay=0.5
+    ),
     # She does not fight.
     "aithra": Stats(
         max_hp=100, speed=2.4, damage=(0, 0), reach=1.0, attack_pause=1.0, strike_delay=0.5
     ),
+    # He teaches, but nobody fights with him.
+    "heracles": Stats(
+        max_hp=1000, speed=2.4, damage=(0, 0), reach=1.0, attack_pause=1.0, strike_delay=0.5
+    ),
+    # He only sits and talks.
+    "icarus": Stats(
+        max_hp=100, speed=2.4, damage=(0, 0), reach=1.0, attack_pause=1.0, strike_delay=0.5
+    ),
+    # It only grazes, see server/flock.py.
+    "sheep": Stats(
+        max_hp=100, speed=0.65, damage=(0, 0), reach=1.0, attack_pause=1.0, strike_delay=0.5
+    ),
+    # He comes home with his sheep, see server/homecoming.py. His blows are in shared/polyphemus.py.
+    "polyphemus": Stats(
+        max_hp=1400, speed=2.0, damage=(30, 40), reach=2.0, attack_pause=1.0, strike_delay=0.5
+    ),
 }
 
-# The cyclops also strikes the ground. It hurts everyone around him, but there is time to run away.
+# The cyclops and Lycaon also strike the ground. It hurts everyone around them, but there is time to run away.
 SLAM_REACH = 2.6  # tiles
 SLAM_DELAY = 1.3  # seconds from the start until it hits
 SLAM_DAMAGE = (32, 42)
@@ -53,10 +80,7 @@ RAGE_BELOW = 0.5  # share of HP
 RAGE_PAUSE = 0.7  # an angry cyclops waits only this part of the usual pause between attacks
 
 # An angry boar scrapes the ground, chooses a straight line, and a moment later runs along it.
-RUN_SPEED = 3.4  # tiles per second, when it comes closer or goes home
-CHARGE_SPEED = 7.0
 SCRAPE_TIME = 0.6  # seconds until it chooses the line
-CHARGE_WARNING = 0.8  # seconds from then until it runs
 
 
 @dataclass(frozen=True)
@@ -64,17 +88,35 @@ class Charging:
     half_width: float  # tiles from the line in which a charge hurts; one step straight aside is enough
     in_a_row: int  # after this many charges it is dizzy, if the last one was a miss
     dizzy_time: float  # seconds
+    speed: float = 7.0  # tiles per second
+    warning: float = 0.8  # seconds from choosing the line until it runs
+    runs_past: float = 3.0  # tiles behind the player, if it misses
+    shortest: float = 4.0  # tiles
 
 
 CHARGING: dict[Kind, Charging] = {
     "boar": Charging(half_width=0.6, in_a_row=1, dizzy_time=2.0),
     "boar_leader": Charging(half_width=0.85, in_a_row=3, dizzy_time=3.2),
+    "wolf": Charging(half_width=0.55, in_a_row=1, dizzy_time=1.3, speed=8.0, warning=0.5, runs_past=1.5, shortest=2.5),
+    "lycaon": Charging(half_width=0.7, in_a_row=2, dizzy_time=2.6, speed=8.5, warning=0.8, runs_past=1.5, shortest=3.5),
+}
+
+# How fast animals move, in tiles per second. Other units always move at the speed from STATS.
+_BOAR_GAITS: dict[Gait, float] = {"walk": STATS["boar"].speed, "run": 3.4}
+_WOLF_GAITS: dict[Gait, float] = {"walk": STATS["wolf"].speed, "trot": 2.6, "run": 4.8}
+GAITS: dict[Kind, dict[Gait, float]] = {
+    "boar": _BOAR_GAITS,
+    "boar_leader": _BOAR_GAITS,
+    "wolf": _WOLF_GAITS,
+    "lycaon": _WOLF_GAITS,
+    "sheep": {"walk": STATS["sheep"].speed, "trot": 1.25},  # quick steps, when they are driven home
 }
 
 # What only the leader does.
 CALLS_BELOW = 0.5  # share of HP; then he calls other boars to help
 CALL_TIME = 1.9  # seconds
 LEADER_HP_FOR_EACH_HELPER = 400  # he becomes stronger at once when one more player attacks him
+LYCAON_HP_FOR_EACH_HELPER = 450  # and Lycaon too
 
 # How each thing from the basket changes a player.
 KEEPSAKE_BONUSES: dict[Keepsake, dict[str, float]] = {

@@ -2,7 +2,7 @@ from heapq import heappop, heappush
 from math import inf, sqrt
 
 from shared.world import (
-    BLOCKED_TILES, DIRECTION_VECTORS, GRID_HEIGHT, GRID_WIDTH, Direction, Tile, neighbor,
+    BLOCKED_TILES, DIRECTION_VECTORS, GRID_HEIGHT, WIDEST, Direction, Tile, neighbor,
 )
 
 DIAGONAL_COST = sqrt(2)
@@ -48,7 +48,7 @@ def find_path(start: Tile, goal: Tile, blocked: frozenset[Tile] = BLOCKED_TILES)
 
 
 def _free_tiles(blocked: frozenset[Tile]) -> list[Tile]:
-    tiles = ((x, y) for x in range(GRID_WIDTH) for y in range(GRID_HEIGHT))
+    tiles = ((x, y) for x in range(WIDEST) for y in range(GRID_HEIGHT))
     return [tile for tile in tiles if tile not in blocked]
 
 

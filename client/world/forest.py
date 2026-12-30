@@ -2,14 +2,15 @@
 import random
 from math import cos, hypot, pi, sin
 
-from panda3d.core import ColorBlendAttrib
+from panda3d.core import ColorBlendAttrib, NodePath
 from ursina import Entity, Mesh, Vec3, camera, color
 
 from client.world.boat import Boat
 from client.world.forest_ground import forest_earth, forest_grass, forest_height
-from client.world.forest_trees import Tree, add_shadow, make_oak, make_pine
+from client.world.forest_trees import Tree, add_shadow, make_hollow_oak, make_oak, make_pine
 from client.world.grass import Grass
 from client.world.light import FOREST_SUN, PLAYER_VIEW, SUN_VIEW
+from client.world.meadow import DoorStone, add_meadow_flowers, add_rock_with_cave, rock_top
 from client.world.meshes import MeshBuilder, surface_mesh
 from client.world.pieces import add_box, add_rock, add_stick
 from client.world.plants import leaf_entity
@@ -19,18 +20,20 @@ from client.world.shapes import to_3d
 from client.world.terrain import WATER_LEVEL, distance_outside_map
 from client.world.undergrowth import add_dry_leaves, add_mossy_rock, add_mushroom, make_fern
 from shared.forest import (
-    BOULDERS, BRIDGE, CLEARING, CLEARING_SIZE, FALLEN_TREE, FOREST_BOAT, FOREST_TREES, SHORE, STREAM,
-    distance_to_paths, distance_to_stream, is_for_trees,
+    BEE_TREE, BOULDERS, BRIDGE, CLEARING, CLEARING_SIZE, FALLEN_TREE, FOREST_BOAT, FOREST_TREES, MEADOW, MEADOW_SIZE, SHORE, STREAM,
+    distance_to_paths, distance_to_stream, is_for_trees, rock_foot,
 )
-from shared.world import GRID_HEIGHT, GRID_WIDTH
+from shared.world import GRID_HEIGHT, WIDEST
 
 MARGIN = 24  # tiles of land that are seen around the map
 DETAIL, NEAR = 0.5, 6  # tiles between the points of the ground, and how far outside the map they are so close
 GRASS_MARGIN = 10
 OAKS, PINES = 4, 3  # different ones; all trees are their copies
-OUTER_TREES = 230
+OUTER_TREES = 205
+ROCK_TREES = ((44.6, 0.42), (46.4, 0.22), (51.2, 0.36), (53.6, 0.16), (56.5, 0.40), (59.5, 0.2))  # x, and how far behind the edge; pines on the rock
 SHADOWS_FROM = 12  # tiles outside the map
-FERNS, LEAVES = 210, 5200
+REGION = 12  # tiles; what grows in the same region is left out of the picture together when nothing of it is seen
+FERNS, LEAVES = 270, 6800
 SHAFTS = 16
 SHAFT_LENGTH = 9.0
 
@@ -42,7 +45,7 @@ def _axis(length: int) -> list[float]:
 
 
 def _points() -> tuple[list[float], list[float]]:
-    return _axis(GRID_WIDTH), [-y for y in _axis(GRID_HEIGHT)]
+    return _axis(WIDEST), [-y for y in _axis(GRID_HEIGHT)]
 
 
 class Forest(Entity):
@@ -56,12 +59,14 @@ class Forest(Entity):
         super().__init__()
         self.random = random.Random(31)  # the same forest for every player
         self._heights: dict[tuple[float, float], float] = {}
+        self._regions: dict[tuple[int, int], NodePath] = {}
         self._oaks: list[Tree] = []
         self._pines: list[Tree] = []
         self._steps = [
             self._add_ground, self._add_water, self._add_grass,
-            *[self._make_oak] * OAKS, *[self._make_pine] * PINES, self._add_trees,
+            *[self._make_oak] * OAKS, *[self._make_pine] * PINES, self._add_trees, self._add_bee_tree,
             self._add_undergrowth, self._add_stones, self._add_bridge, self._add_fallen_tree, self._add_light_shafts,
+            lambda: add_rock_with_cave(self), lambda: add_meadow_flowers(self), self._add_door_stone,
         ]
         self.boat = Boat(FOREST_BOAT, turn=128, parent=self)
 
@@ -102,10 +107,17 @@ class Forest(Entity):
         show_tide(water, CALM)
 
     def _add_grass(self) -> None:
-        Grass(self, forest_grass, GRASS_MARGIN, detail=2)
+        Grass(self, forest_grass, GRASS_MARGIN, detail=2, map_width=WIDEST)
 
     def _on_ground(self, x: float, y: float) -> Vec3:
         return Vec3(x, forest_height(x, -y), -y)
+
+    def _add_place(self, name: str, x: float, y: float) -> NodePath:
+        """Where a copy of a tree or of a fern will stand. The computer checks a few regions much faster than all of the copies."""
+        region = int(x // REGION), int(y // REGION)
+        if region not in self._regions:
+            self._regions[region] = self.attachNewNode("region")
+        return self._regions[region].attachNewNode(name)
 
     # --- Trees ---
 
@@ -123,15 +135,35 @@ class Forest(Entity):
         places = [(x + 0.5, y + 0.5) for x, y in FOREST_TREES] + self._outer_places()
         for x, y in places:
             tree, size = rng.choice(oaks if rng.random() < 0.55 else pines), rng.uniform(0.85, 1.18)
-            place = self.attachNewNode("tree")
+            place = self._add_place("tree", x, y)
             place.setPos(self._on_ground(x, y))
             place.setH(rng.uniform(0, 360))
             place.setScale(size)
             place.hide(SUN_VIEW)
             tree.shape.instanceTo(place)
-            if distance_outside_map(x, -y) < SHADOWS_FROM:
+            if distance_outside_map(x, -y, WIDEST) < SHADOWS_FROM:
                 add_shadow(shadows, rng, tree, self._on_ground(x, y), size)
+        for x, part in ROCK_TREES:
+            tree, size = rng.choice(pines), rng.uniform(0.6, 0.85)
+            place = self._add_place("tree", x, rock_foot(min(x, 59)))
+            place.setPos(rock_top(x, part) - Vec3(0, 0.15, 0))
+            place.setH(rng.uniform(0, 360))
+            place.setScale(size)
+            place.hide(SUN_VIEW)
+            tree.shape.instanceTo(place)
+            add_shadow(shadows, rng, tree, rock_top(x, part), size)
         seen_by_sun = Entity(parent=self, model=shadows.build(), shader=plain_shader, double_sided=True)
+        seen_by_sun.set_shader_input("shine", 0.0)
+        seen_by_sun.hide(PLAYER_VIEW)
+
+    def _add_bee_tree(self) -> None:
+        rng, place = random.Random(6), self._on_ground(BEE_TREE[0] + 0.5, BEE_TREE[1] + 0.5)
+        tree, shadow = make_hollow_oak(rng), MeshBuilder()
+        tree.shape.parent = self
+        tree.shape.position = place
+        tree.shape.hide(SUN_VIEW)
+        add_shadow(shadow, rng, tree, place, 1.0)
+        seen_by_sun = Entity(parent=self, model=shadow.build(), shader=plain_shader, double_sided=True)
         seen_by_sun.set_shader_input("shine", 0.0)
         seen_by_sun.hide(PLAYER_VIEW)
 
@@ -139,8 +171,8 @@ class Forest(Entity):
         """Around the map. Near the lower corner of the screen there are fewer, because they would hide the map."""
         rng, places = self.random, []
         for _ in range(9000):
-            x, y = rng.uniform(-MARGIN, GRID_WIDTH + MARGIN), rng.uniform(-MARGIN, GRID_HEIGHT + MARGIN)
-            away = distance_outside_map(x, -y)
+            x, y = rng.uniform(-MARGIN, WIDEST + MARGIN), rng.uniform(-MARGIN, GRID_HEIGHT + MARGIN)
+            away = distance_outside_map(x, -y, WIDEST)
             apart = 2.3 if min(x, y) < 0 else 3.2
             if away < 0.8 or not is_for_trees(x, y):
                 continue
@@ -157,26 +189,44 @@ class Forest(Entity):
         ferns = [make_fern(self, rng) for _ in range(4)]
         planted = 0
         while planted < FERNS:
-            x, y = rng.uniform(-4, GRID_WIDTH + 4), rng.uniform(-4, GRID_HEIGHT + 4)
+            x, y = rng.uniform(-4, WIDEST + 4), rng.uniform(-4, GRID_HEIGHT + 4)
             in_light = hypot(x - CLEARING[0], y - CLEARING[1]) < CLEARING_SIZE - 0.5
+            in_light |= hypot(x - MEADOW[0], y - MEADOW[1]) < MEADOW_SIZE or y < rock_foot(x) + 0.3
             if x + y < 16 or in_light or distance_to_paths(x, y) < 1.4 or distance_to_stream(x, y) < 1.4:
                 continue
             for _ in range(rng.randint(1, 4)):  # they grow in groups
-                place = self.attachNewNode("fern")
+                place = self._add_place("fern", x, y)
                 place.setPos(self._on_ground(x + rng.gauss(0, 0.45), y + rng.gauss(0, 0.45)))
                 place.setH(rng.uniform(0, 360))
                 place.setScale(rng.uniform(0.6, 1.15))
-                rng.choice(ferns).instanceTo(place)
+                rng.choice(ferns).copyTo(place)
                 planted += 1
         for fern in ferns:
             fern.detachNode()
+        self._join_ferns()
 
         spots = []
         while len(spots) < LEAVES:
-            x, y = rng.uniform(-6, GRID_WIDTH + 6), rng.uniform(-6, GRID_HEIGHT + 6)
-            if x + y > 15 and distance_to_stream(x, y) > 1.2:
+            x, y = rng.uniform(-6, WIDEST + 6), rng.uniform(-6, GRID_HEIGHT + 6)
+            if x + y > 15 and distance_to_stream(x, y) > 1.2 and hypot(x - MEADOW[0], y - MEADOW[1]) > MEADOW_SIZE - 1 and y > rock_foot(x):
                 spots.append(self._on_ground(x, y))
         add_dry_leaves(self, rng, spots)
+
+    def _join_ferns(self) -> None:
+        """To send 270 ferns to the graphics card one by one takes longer than to draw them, so make one shape of all in a region.
+
+        The sun sees the whole map at once, so for it all of them are one shape.
+        """
+        for_sun = self.attachNewNode("shadows of ferns")
+        for region in self._regions.values():
+            joined = region.attachNewNode("ferns")
+            for fern in region.findAllMatches("fern"):
+                fern.reparentTo(joined)
+            joined.flattenStrong()
+            joined.copyTo(for_sun)
+            joined.hide(SUN_VIEW)
+        for_sun.flattenStrong()
+        for_sun.hide(PLAYER_VIEW)
 
     def _add_stones(self) -> None:
         rng = self.random
@@ -261,6 +311,9 @@ class Forest(Entity):
             add_mushroom(mushrooms, self._on_ground(spot_x, spot_y), rng.uniform(0.8, 1.6), rng.choice(((0.62, 0.36, 0.20), (0.76, 0.58, 0.36))))
         leaf_entity(self, mushrooms)
 
+    def _add_door_stone(self) -> None:
+        self.door_stone = DoorStone(self)
+
     # --- Light ---
 
     def _add_light_shafts(self) -> None:
@@ -270,7 +323,7 @@ class Forest(Entity):
         vertices, uvs, triangles = [], [], []
         places = [(CLEARING[0] + rng.gauss(0, 3.2), CLEARING[1] + rng.gauss(0, 3.2)) for _ in range(SHAFTS // 2)]
         while len(places) < SHAFTS:
-            x, y = rng.uniform(6, GRID_WIDTH), rng.uniform(6, GRID_HEIGHT)
+            x, y = rng.uniform(6, WIDEST), rng.uniform(6, GRID_HEIGHT)
             if x + y > 19 and distance_to_paths(x, y) < 2.5:
                 places.append((x, y))
         for i, (x, y) in enumerate(places):

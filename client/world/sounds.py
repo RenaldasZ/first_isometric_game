@@ -38,6 +38,7 @@ INFOS = {
     "whoosh": SoundInfo(0.50, 16),
     "hit": SoundInfo(0.95, 18),
     "fall": SoundInfo(0.50, 18),
+    "crack": SoundInfo(0.65, 22),
     "wade": SoundInfo(0.95, 90, versions=4),
     "dread": SoundInfo(0.85, 1000),
     "boom": SoundInfo(0.90, 40),
@@ -47,6 +48,13 @@ INFOS = {
     "stone": SoundInfo(0.55, 18),
     "grunt": SoundInfo(0.30, 11, versions=3),
     "snort": SoundInfo(0.60, 16, versions=3),
+    "howl": SoundInfo(0.50, 60, versions=4),
+    "growl": SoundInfo(0.60, 16, versions=5),
+    "yelp": SoundInfo(0.40, 18),
+    "bleat_low": SoundInfo(0.22, 26, versions=3),
+    "bleat_middle": SoundInfo(0.29, 26, versions=4),
+    "bleat_high": SoundInfo(0.20, 26, versions=2),
+    "bee": SoundInfo(0.45, 12, versions=5),
     "gift": SoundInfo(0.90, 30, is_reward=True),
     "thunder": SoundInfo(0.38, 1000),
     "gulls": SoundInfo(0.16, 1000, versions=3),
@@ -55,7 +63,7 @@ INFOS = {
     "sea_voice": SoundInfo(0.75, 1000),
 }
 LOOPS = {  # and their loudness
-    "waves": 0.30, "fire": 0.45, "storm": 0.18, "night": 0.14, "forest_birds": 0.22, "stream": 0.30,
+    "waves": 0.30, "fire": 0.45, "storm": 0.18, "night": 0.14, "forest_birds": 0.22, "stream": 0.30, "bees": 0.55,
 }
 
 
@@ -75,6 +83,7 @@ class SoundBox:
     _files: dict[str, list[list[AudioSound]]] = field(default_factory=dict)  # name: versions: copies
     _loops: dict[str, Loop] = field(default_factory=dict)
     _waiting: list[tuple[float, tuple]] = field(default_factory=list)  # when, and what to play
+    _fading: dict[AudioSound, float] = field(default_factory=dict)  # and how much quieter each becomes in a second
     _ear: Vec3 = field(default_factory=Vec3)  # the place that the camera looks at
     _heard_at: float = 0.0
     _hush: float = 0.0
@@ -113,10 +122,18 @@ class SoundBox:
             return
         copies = random.choice(self._files[name])
         sound = next((copy for copy in copies if copy.status() != AudioSound.PLAYING), copies[0])
+        self._fading.pop(sound, None)
         sound.setVolume(volume)
         uneven = 0.0 if info.is_reward else UNEVEN
         sound.setPlayRate(pitch * random.uniform(1 - uneven, 1 + uneven))
         sound.play()
+
+    def fade_out(self, name: str, seconds: float = 0.8) -> None:
+        """Whoever made this sound has been disturbed."""
+        for copies in self._files.get(name, ()):
+            for sound in copies:
+                if sound.status() == AudioSound.PLAYING and sound not in self._fading:
+                    self._fading[sound] = sound.getVolume() / seconds
 
     def keep_playing(self, name: str, loudness: float) -> None:
         """For the loops: how loud this one should be from now on, from 0 to 1."""
@@ -126,7 +143,8 @@ class SoundBox:
     def refresh(self, ear: Vec3) -> None:
         """Every frame. ear: the place on the map that the camera looks at."""
         now = time.monotonic()
-        change = min(now - self._heard_at, 0.1) / FADE_TIME
+        passed = min(now - self._heard_at, 0.1)
+        change = passed / FADE_TIME
         self._heard_at, self._ear = now, ear
         if now > self._hushed_until:
             self._hush = 0.0
@@ -134,6 +152,11 @@ class SoundBox:
         self._waiting = [(when, what) for when, what in self._waiting if when > now]
         for what in ready:
             self.play(*what)
+        for sound, speed in list(self._fading.items()):
+            sound.setVolume(max(sound.getVolume() - speed * passed, 0))
+            if sound.getVolume() == 0 or sound.status() != AudioSound.PLAYING:
+                sound.stop()
+                del self._fading[sound]
         for loop in self._loops.values():
             wanted = loop.wanted * (1 - self._hush) if self.is_on else 0.0
             loop.now += min(max(wanted - loop.now, -change), change)
@@ -173,6 +196,7 @@ class SoundBox:
         return [sound for versions in self._files.values() for copies in versions for sound in copies]
 
     def _stop_short_ones(self) -> None:
+        self._fading.clear()
         for sound in self._short_ones():
             sound.stop()
 

@@ -26,9 +26,9 @@ def smooth_noise(x: float, y: float, seed: int = 0) -> float:
     return (a * (1 - fx) + b * fx) * (1 - fy) + (c * (1 - fx) + d * fx) * fy
 
 
-def distance_outside_map(x: float, z: float) -> float:
-    """0 on the map, growing with the distance from its edge."""
-    dx = max(-x, x - GRID_WIDTH, 0)
+def distance_outside_map(x: float, z: float, width: int = GRID_WIDTH) -> float:
+    """0 on the map (of the island, if its width is not given), growing with the distance from its edge."""
+    dx = max(-x, x - width, 0)
     dz = max(z, -GRID_HEIGHT - z, 0)
     return hypot(dx, dz)
 

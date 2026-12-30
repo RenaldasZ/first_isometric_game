@@ -1,21 +1,24 @@
 """The tall trees of the forest: oaks with wide crowns and straight pines."""
 import random
 from dataclasses import dataclass
-from math import cos, pi, sin
+from math import cos, exp, hypot, pi, remainder, sin
 
 from panda3d.core import TransparencyAttrib
 from ursina import Entity, Vec3, color
 
-from client.world.meshes import MeshBuilder
+from client.world.meshes import MeshBuilder, smooth_normals
 from client.world.pieces import RgbColor, add_stick
-from client.world.plants import add_leaves, random_vector
+from client.world.plants import add_leaves, leaf_entity, random_vector
 from client.world.shaders import crown_shader, trunk_shader
+from client.world.wax import add_comb
 
 OAK_BARK: RgbColor = (0.47, 0.45, 0.40)
 PINE_BARK: RgbColor = (0.60, 0.47, 0.38)
 OAK_LEAVES: tuple[RgbColor, ...] = ((0.36, 0.49, 0.19), (0.43, 0.53, 0.20), (0.31, 0.45, 0.21))
 PINE_LEAVES: tuple[RgbColor, ...] = ((0.23, 0.38, 0.23), (0.27, 0.41, 0.22))
 SIDES = 10
+HOLLOW = Vec3(0.40, 1.20, 0)  # the middle of the hole in the tree of the bees, from the foot of the tree. It looks to the right
+HOLLOW_WIDTH, HOLLOW_HEIGHT, HOLLOW_DEPTH = 0.17, 0.27, 0.26  # half of the first two; tiles
 
 
 @dataclass
@@ -44,6 +47,33 @@ def make_oak(rng: random.Random) -> Tree:
             add_stick(wood, [middle + (end - middle) * rng.random(), twig], [0.05, 0.015], OAK_BARK, 5)
         _add_cloud(leaves, rng, end, Vec3(1.15, 0.72, 1.15) * rng.uniform(0.85, 1.12), 400, tint, (0.085, 0.14), (0.042, 0.066))
     return Tree(_join(wood, leaves, 1.1), fork.y, [(end, Vec3(1.15, 0.72, 1.15)) for end in ends])
+
+
+def make_hollow_oak(rng: random.Random) -> Tree:
+    """Old and thick, with dry branches, few leaves and a hole where bees live."""
+    wood, leaves, tint = MeshBuilder(), MeshBuilder(), OAK_LEAVES[2]
+    fork = Vec3(0.10, 2.9, 0.05)
+    _add_hollow_trunk(wood, rng, fork)
+    ends = []
+    for i in range(6):
+        angle = 0.5 + 2 * pi * i / 6 + rng.uniform(-0.3, 0.3)
+        reach, rise = rng.uniform(1.1, 1.7), rng.uniform(1.0, 2.2)
+        end = fork + Vec3(cos(angle) * reach, rise, sin(angle) * reach)
+        middle = fork + (end - fork) * 0.5 + Vec3(0, -0.15, 0) + random_vector(rng) * 0.12
+        add_stick(wood, [fork - Vec3(0, 0.25, 0), middle, end], [0.20, 0.12, 0.03], OAK_BARK, 7)
+        for _ in range(3):
+            add_stick(wood, [middle + (end - middle) * rng.random(), end + random_vector(rng) * 0.5], [0.05, 0.012], OAK_BARK, 5)
+        if i != 1:  # one branch is dry
+            ends.append(end)
+            _add_cloud(leaves, rng, end, Vec3(0.95, 0.62, 0.95), 260, tint, (0.085, 0.14), (0.042, 0.066))
+    stump = Vec3(-0.30, 2.0, -0.25)  # of a branch that a storm has broken
+    add_stick(wood, [stump * 0.8 + Vec3(0, 0.3, 0), stump + Vec3(-0.35, 0.35, -0.2)], [0.13, 0.09], OAK_BARK, 7)
+    tree = Tree(_join(wood, leaves, 1.1), fork.y, [(end, Vec3(0.95, 0.62, 0.95)) for end in ends])
+    combs = MeshBuilder()
+    for aside, down in ((-0.075, 0.02), (0.0, -0.03), (0.075, 0.01)):  # they hang from the upper edge, side by side
+        add_comb(combs, HOLLOW + Vec3(-0.13, 0.07 + down, aside), Vec3(1, 0, 0), Vec3(0, 1, 0), 9, 10)
+    leaf_entity(tree.shape, combs)
+    return tree
 
 
 def make_pine(rng: random.Random) -> Tree:
@@ -108,6 +138,42 @@ def _add_trunk(mesh: MeshBuilder, rng: random.Random, top: Vec3, low: float, hig
             a, b = i * SIDES + side, i * SIDES + (side + 1) % SIDES
             triangles += [a, a + SIDES, b, b, a + SIDES, b + SIDES]
     mesh.add(vertices, normals, [_mossy(tint, v.y) for v in vertices], triangles)
+
+
+def _add_hollow_trunk(mesh: MeshBuilder, rng: random.Random, top: Vec3) -> None:
+    """Like the others, but with many more points, so there can be a hole with a swollen edge in it."""
+    sides, steps = 56, 64
+    phase = rng.uniform(0, 2 * pi)
+    vertices, colors, triangles = [], [], []
+    for step in range(steps + 1):
+        part = (step / steps) ** 1.25
+        height = top.y * part
+        center = top * part + Vec3(0, 0, 0.05 * sin(part * pi * 2))
+        radius = 0.43 - 0.13 * part
+        roots = 0.55 * max(1 - height / 0.6, 0) ** 2
+        for side in range(sides):
+            angle = 2 * pi * side / sides
+            bumps = 1 + 0.05 * sin(3 * angle + phase + height) + 0.025 * sin(9 * angle + 3 * height + phase)
+            bumps += roots * (0.65 + 0.6 * sin(5 * angle + phase))
+            away = hypot((height - HOLLOW.y) / HOLLOW_HEIGHT, remainder(angle, 2 * pi) * radius / HOLLOW_WIDTH)  # 1 = the edge
+            deep = 1 - _smooth(0.72, 1.0, away)
+            lip = 0.045 * exp(-((away - 1.18) / 0.22) ** 2)
+            outward = Vec3(cos(angle), 0, sin(angle))
+            vertices.append(center + outward * (radius * bumps + lip - HOLLOW_DEPTH * deep) - Vec3(0, 0.12 if step == 0 else 0, 0))
+            dark = 1 - 0.93 * deep
+            tint = _mossy(OAK_BARK, height)
+            colors.append(color.rgba(tint[0] * dark, tint[1] * dark * (1 - 0.1 * deep), tint[2] * dark * (1 - 0.2 * deep), 1))
+    for i in range(steps):
+        for side in range(sides):
+            a, b = i * sides + side, i * sides + (side + 1) % sides
+            triangles += [a, a + sides, b, b, a + sides, b + sides]
+    mesh.add(vertices, smooth_normals(vertices, triangles), colors, triangles)
+
+
+def _smooth(low: float, high: float, value: float) -> float:
+    """From 0 to 1, without corners."""
+    part = min(max((value - low) / (high - low), 0), 1)
+    return part * part * (3 - 2 * part)
 
 
 def _mossy(tint: RgbColor, height: float):

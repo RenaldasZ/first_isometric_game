@@ -6,7 +6,7 @@ from server.world import SPAWN_ROWS, SPAWN_SPACING, World
 from shared.pathfinding import find_path
 from shared.profile import Profile
 from shared.world import (
-    BLOCKED_TILES, DIRECTION_VECTORS, DIRECTIONS, GRID_HEIGHT, GRID_WIDTH, HOUSE, SPAWN_TILE, TREE_TILE,
+    BLOCKED_TILES, DIRECTION_VECTORS, DIRECTIONS, FREE_TILES, GRID_HEIGHT, GRID_WIDTH, HOUSE, SPAWN_TILE, TREE_TILE,
     neighbor, tiles_of,
 )
 
@@ -68,7 +68,7 @@ class WorldTest(unittest.TestCase):
                 if target and target not in reached:
                     reached.add(target)
                     waiting.append(target)
-        self.assertEqual(len(reached), GRID_WIDTH * GRID_HEIGHT - len(BLOCKED_TILES))
+        self.assertEqual(len(reached), len(FREE_TILES))
 
     def test_village_leaves_room_for_players_and_the_cyclops(self):
         size = SPAWN_SPACING * (SPAWN_ROWS - 1) + 1

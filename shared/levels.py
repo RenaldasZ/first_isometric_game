@@ -5,8 +5,13 @@ FIRST_STEP = 100  # experience from level 1 to 2; every next step is longer by t
 VEGETABLE_XP = 10  # for each one
 PILE_XP = 10  # for each gathered pile of hay
 CYCLOPS_XP = 200  # for everyone who has really fought with him, however many they are
+FEATHER_XP = 20  # for each one
+WAX_XP = 40
 BOAR_XP = 30  # the same for a wild boar
 LEADER_XP = 250  # and for the leader of the boars
+WOLF_XP = 45  # and for a wolf
+LYCAON_XP = 350  # and for the leader of the wolves
+POLYPHEMUS_XP = 450
 FAIR_SHARE = 0.1  # of its HP; whoever took away less than this gets a smaller part of the experience
 
 HP_PER_LEVEL = 12

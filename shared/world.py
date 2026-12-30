@@ -2,7 +2,7 @@
 from typing import Literal, get_args
 
 Tile = tuple[int, int]
-PlaceName = Literal["island", "forest"]  # see places.py; this file is about the island and what is common to both
+PlaceName = Literal["island", "forest", "cave"]  # see places.py; this file is about the island and what is common to both
 Direction = Literal[
     "up", "down", "left", "right",
     "up_left", "up_right", "down_left", "down_right",
@@ -10,6 +10,7 @@ Direction = Literal[
 
 GRID_WIDTH = 40
 GRID_HEIGHT = 40
+WIDEST = 56  # tiles: the forest is wider than the other places, see places.py
 SPAWN_TILE: Tile = (5, 5)
 TREE_TILE: Tile = (GRID_WIDTH // 2, GRID_HEIGHT // 2)
 AITHRA_TILE: Tile = (19, 22)  # she stands by the tree
@@ -40,12 +41,14 @@ def tiles_of(area: Area) -> set[Tile]:
     return {(x + i, y + j) for i in range(width) for j in range(height)}
 
 
+OUTSIDE = frozenset((x, y) for x in range(GRID_WIDTH, WIDEST) for y in range(GRID_HEIGHT))  # of the narrower places
 BLOCKED_TILES = frozenset(  # nobody can walk here
     {TREE_TILE, AITHRA_TILE, FIRE_TILE, GARDEN_JAR, BASKET_TILE, SHELL_TILE, *HAY_TILES}
     | tiles_of(HOUSE) | tiles_of(BOAT) | tiles_of(STONE)
     | {tile for bed in GARDEN_BEDS for tile in tiles_of(bed)}
     | {tile for (x, y), is_along_x in LOGS
        for tile in tiles_of((x, y, 2, 1) if is_along_x else (x, y, 1, 2))}
+    | OUTSIDE
 )
 FREE_TILES = tuple(
     (x, y) for x in range(GRID_WIDTH) for y in range(GRID_HEIGHT) if (x, y) not in BLOCKED_TILES
@@ -65,7 +68,8 @@ DIRECTION_VECTORS: dict[Direction, Tile] = {
 
 
 def in_bounds(tile: Tile) -> bool:
-    return 0 <= tile[0] < GRID_WIDTH and 0 <= tile[1] < GRID_HEIGHT
+    """On the map of the widest place. In the others, the rest of it is blocked."""
+    return 0 <= tile[0] < WIDEST and 0 <= tile[1] < GRID_HEIGHT
 
 
 def neighbor(tile: Tile, direction: Direction, blocked: frozenset[Tile] = BLOCKED_TILES) -> Tile | None:

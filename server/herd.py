@@ -11,7 +11,7 @@ from math import inf
 from server.boar import Boar
 from server.boar_leader import BoarLeader
 from server.world import Unit, World
-from shared.levels import BOAR_XP, LEADER_XP, xp_for_fight
+from shared.levels import BOAR_XP, LEADER_XP
 from shared.units import distance
 from shared.world import Tile
 
@@ -58,7 +58,7 @@ class Herd:
                 self.boars.remove(boar)
                 self.bodies[boar.unit.id] = now + BODY_TIME
                 self.missing.append(now + RETURN_TIME)
-                winners += self._reward(boar.unit, BOAR_XP)
+                winners += self.world.reward(boar.unit, BOAR_XP)
         return winners
 
     # --- The leader ---
@@ -74,7 +74,7 @@ class Herd:
                 self._send_help(leader.unit)
         elif leader.unit.id not in self.bodies:
             self.bodies[leader.unit.id] = now + LEADER_BODY_TIME
-            winners = self._reward(leader.unit, LEADER_XP)
+            winners = self.world.reward(leader.unit, LEADER_XP)
             for unit in winners:
                 unit.quest = unit.quest.after_beating_leader()
             return winners
@@ -165,9 +165,3 @@ class Herd:
                 self.world.remove(unit_id)
                 if self.leader and self.leader.unit.id == unit_id:
                     self.leader = None
-
-    def _reward(self, fallen: Unit, xp: int) -> list[Unit]:
-        winners = [unit for unit in self.world.units.values() if unit.id in fallen.lost_to]
-        for unit in winners:
-            self.world.give_xp(unit, xp_for_fight(fallen.lost_to[unit.id], fallen.stats.max_hp, xp))
-        return winners

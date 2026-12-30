@@ -25,6 +25,10 @@ class Woman:
         self.groups = [{self.names[g.group]: g.weight for g in v.groups} for v in human.data.vertices]
         self.faces = [tuple(p.vertices) for p in human.data.polygons]
         self.skin = self.faces_of("body")
+        self.look_again()
+
+    def look_again(self):
+        """Learn everything that depends on where the points are."""
         self.normals = [Vector() for _ in self.points]
         for face in self.faces:
             a, b, c = (self.points[i] for i in face[:3])
@@ -81,7 +85,8 @@ def inside_top(p):
     return min(neckline - p.z, armhole - x, p.z - WAIST + 0.04)
 
 
-def make_body(woman, joints, hem):
+def make_body(woman, joints, hem, waist=WAIST, inside=inside_top):
+    """inside: how far under the clothes a point above the waist is."""
     part = Part("body")
     top = max(woman.points[i].z for i in woman.of("body"))
     nose = min(
@@ -99,7 +104,7 @@ def make_body(woman, joints, hem):
         p = woman.points[i]
         if woman.arm(i) > 0.2:
             return False
-        return hem + 0.08 < p.z < WAIST or (p.z >= WAIST and inside_top(p) > 0.025)
+        return hem + 0.08 < p.z < waist or (p.z >= waist and inside(p) > 0.025)
 
     copies = {}
     for face in woman.skin:
@@ -423,12 +428,15 @@ def add_front_locks(part, head):
 
 # --- Tunic ---
 
-def make_top(woman):
-    """The upper half of the tunic. Like the hero's, its edges are cut out by the shader."""
+def make_top(woman, inside=inside_top, waist=WAIST, reach=0.22):
+    """The upper half of the tunic. Like the hero's, its edges are cut out by the shader.
+
+    inside: how far inside its edges a point is. reach: how far to the side it can go; sleeves need more.
+    """
     part = Part("tunic")
     faces = [
         f for f in woman.faces_of("helper-tights")
-        if max(inside_top(woman.points[i]) for i in f) > -0.03 and abs(woman.points[f[0]].x) < 0.22
+        if max(inside(woman.points[i]) for i in f) > -0.03 and abs(woman.points[f[0]].x) < reach
     ]
     # Every square is divided into 9, so there is enough cloth for folds.
     positions = {i: woman.points[i].copy() for f in faces for i in f}
@@ -454,13 +462,13 @@ def make_top(woman):
         outward = Vector((p.x, p.y - spine_y, 0)).normalized()
         on_shoulder = smooth(1.21, 1.31, p.z)
         angle = atan2(p.y - spine_y, p.x)
-        full = smooth(WAIST + 0.015, WAIST + 0.08, p.z) * (1 - on_shoulder)
+        full = smooth(waist + 0.015, waist + 0.08, p.z) * (1 - on_shoulder)
         fold = sin(angle * 24 + 1.2 * sin(angle * 3)) * 0.5 + 0.5
         loose = p + outward * (0.005 + 0.007 * full + 0.007 * fold * full)
         if (loose - spot).dot(normal) < 0.007:
             loose += normal * (0.007 - (loose - spot).dot(normal))
         place = loose.lerp(spot + normal * 0.009, on_shoulder)
-        edge = min(max(0.5 + inside_top(p) * 6, 0), 1)
+        edge = min(max(0.5 + inside(p) * 6, 0), 1)
         made[key] = part.add(place, (edge, 1 - 0.6 * full * (1 - fold), TUNIC, 0), woman.bones_near(p))
         return made[key]
 

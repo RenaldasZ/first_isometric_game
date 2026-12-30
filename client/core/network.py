@@ -95,6 +95,9 @@ class Network:
     def send_attack(self, target_id: str) -> bool:
         return self._send({"type": "attack", "target_id": target_id})
 
+    def send_skill(self, slot: int, way: tuple[float, float]) -> bool:
+        return self._send({"type": "skill", "slot": slot, "way": way})
+
     def send_talk(self) -> bool:
         return self._send({"type": "talk"})
 
@@ -103,6 +106,12 @@ class Network:
 
     def send_rake(self, pile: int) -> bool:
         return self._send({"type": "rake", "pile": pile})
+
+    def send_gather(self, feather: int) -> bool:
+        return self._send({"type": "gather", "feather": feather})
+
+    def send_wax(self) -> bool:
+        return self._send({"type": "wax"})
 
     def send_pick(self, vegetable: int) -> bool:
         return self._send({"type": "pick", "vegetable": vegetable})
@@ -115,6 +124,15 @@ class Network:
 
     def send_drift(self) -> bool:
         return self._send({"type": "drift"})
+
+    def send_heard(self) -> bool:
+        return self._send({"type": "heard"})
+
+    def send_depart(self) -> bool:
+        return self._send({"type": "depart"})
+
+    def send_door(self) -> bool:
+        return self._send({"type": "door"})
 
     def send_sail(self) -> bool:
         return self._send({"type": "sail"})

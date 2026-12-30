@@ -3,10 +3,16 @@
 Every line is (who, words). HERO is the player.
 """
 from shared.quests import Stage
+from shared.units import Weapon
 
 HERO = "HERO"
 AITHRA = "Aitra"
 CYCLOPS = "Ciklopas"
+HERACLES = "Heraklis"
+ICARUS = "Ikaras"
+POLYPHEMUS = "Polifemas"
+VOICE = "Balsas"  # of Polyphemus, until he says who he is
+STRANGER = "Nepažįstamasis"  # Heracles or Icarus, until they say who they are
 
 Conversation = tuple[tuple[str, str], ...]
 
@@ -109,7 +115,7 @@ AITHRA_SEES_SWORDS: Conversation = (
     *_NEWS_FROM_SOUTH,
 )
 
-BOAR_LEADER = "Šernų vadas"  # over his HP
+BOAR_LEADER, LYCAON = "Šernų vadas", "Likaonas"  # over their HP
 COLLAR_FOUND: Conversation = (
     ("Antkaklis", "(sena bronza, giliai įsirėžusi į kailį. Ant jos iškalta ietis)"),
     (HERO, "Grandinė nutraukta. Kažkas jį laikė pririštą."),
@@ -178,6 +184,200 @@ AITHRA_RETURNED: tuple[Conversation, ...] = (
     ),
 )
 
+# In the clearing of the forest.
+HERACLES_MEETS: Conversation = (
+    (STRANGER, "Girdžiu tave nuo pat tilto. Šernai vaikšto tyliau."),
+    (HERO, "Tas kailis... Čia juk liūtas?"),
+    (STRANGER, "Nemėjos. Strėlės nuo jo atšokdavo, tai teko plikomis rankomis."),
+    (HERO, "Tu Heraklis!"),
+    (HERACLES, "(atsiremia į vėzdą) Taip mane vadina. O tu iš salos, kur guli tas akmuo."),
+    (HERO, "Iš kur žinai?"),
+    (HERACLES, "Iš ginklo. Tesėjas irgi atėjo pas mane su tuo, ką rado po juo."),
+    (HERACLES, "Kautis jį mokiau čia pat, šitoje laukymėje."),
+    (HERO, "Jis išplaukė į Kretą. Noriu jį surasti."),
+    (HERACLES, "Kretoje vien noro neužteks. Parodyk, kaip laikai ginklą."),
+    (HERACLES, "(ilgai žiūri) Kaip šakes."),
+    (HERO, "Iki šiol ir buvo šakės."),
+    (HERACLES, "Nieko. Tesėjas pirmą dieną užsimetė kardą sau ant kojos."),
+    (HERACLES, "Kai būsi pasiruošęs, ateik. Išmokysiu smogti taip, kad girdėtų visas miškas."),
+)
+
+# The lesson. Every weapon has its own two blows, see shared/skills.py.
+HERACLES_TEACHES: dict[Weapon, Conversation] = {
+    "trident": (
+        (HERO, "Išmokyk mane."),
+        (HERACLES, "Trišakis. Ilgas ginklas, o tu juo baksnoji lyg į šieną."),
+        (HERACLES, "Pirmas smūgis: žengi iš visos kojos, ir dantys pasiekia tą, kuris jaučiasi saugus. Klavišas Q."),
+        (HERACLES, "Antras: suki kotą plačiai, nuo dešinės iki kairės. Kas stovi priešais, tas atsigula. Klavišas R."),
+        (HERO, "Kaip dalgiu."),
+        (HERACLES, "Kaip dalgiu. Matai stulpą? Po tris kartus kiekvienu."),
+    ),
+    "axe": (
+        (HERO, "Išmokyk mane."),
+        (HERACLES, "Geras kirvis. O tu juo skaldai malkas."),
+        (HERACLES, "Pirmas smūgis: kirsk ne žemyn, o aplink save. Vienas mostas, keli priešai. Klavišas Q."),
+        (HERACLES, "Antras: užsimok iš už nugaros ir trenk į žemę visu svoriu. Klavišas R."),
+        (HERO, "O jei nepataikysiu?"),
+        (HERACLES, "Žemė didelė. Matai stulpą? Po tris kartus kiekvienu."),
+    ),
+    "swords": (
+        (HERO, "Išmokyk mane."),
+        (HERACLES, "Du kalavijai, o kerti vis vienu. Kam tada nešiojiesi antrą?"),
+        (HERACLES, "Pirmas smūgis: abu iš karto, kryžmai, ir tuoj pat atgal. Klavišas Q."),
+        (HERACLES, "Antras: ištiesk rankas ir apsisuk ant vienos kojos. Klavišas R."),
+        (HERO, "Man susisuks galva."),
+        (HERACLES, "Priešams labiau. Matai stulpą? Po tris kartus kiekvienu."),
+    ),
+}
+HERACLES_WAITS: Conversation = (
+    (HERACLES, "Stulpas dar stovi. Q ir R, po tris kartus. Tarp smūgių atsikvėpk."),
+)
+HERACLES_PRAISES: Conversation = (
+    (HERO, "Po tris kartus."),
+    (HERACLES, "(apžiūri stulpą) Šitas matė Tesėją. Dabar turi ir tavo randų."),
+    (HERO, "Vadinasi, moku?"),
+    (HERACLES, "Moki smogti. Kada smogti, išmokys tie, kurie smogia atgal."),
+)
+
+HERACLES_ON_WOLVES: Conversation = (
+    (HERO, "Kas ten kaukia?"),
+    (HERACLES, "Likaono gauja. Kadaise jis buvo karalius."),
+    (HERO, "O dabar?"),
+    (HERACLES, "Dabar alkanas. Vienas vilkas tavęs bijo. Keturi – ne."),
+    (HERACLES, "Neleisk jiems tavęs apsupti. Kai vienas pritupia, trauk į šoną ir smok."),
+    (HERO, "Kur juos rasti?"),
+    (HERACLES, "(mosteli vėzdu) Iš laukymės eina du takai. Eik ne tuo, kur guli medis, o kitu, tolyn nuo tilto."),
+)
+HERACLES_HUNT_WAITS: Conversation = (
+    (HERACLES, "Takas tolyn nuo tilto. Ne tas, kur guli medis. Jei bus per sunku, bėk čia, taip toli jie nesiveja."),
+)
+HERACLES_AFTER_HUNT: Conversation = (
+    (HERO, "Keturi. Daugiau nekaukia."),
+    (HERACLES, "Ar buvo tarp jų žilas?"),
+    (HERO, "Nebuvo."),
+    (HERACLES, "(ilgai žiūri į miško gilumą) Tada pailsėk. Ir ginklo toli nedėk."),
+)
+HERACLES_AFTER_LYCAON: Conversation = (
+    (HERO, "Buvo ir žilas."),
+    (HERACLES, "(apžiūri tave nuo galvos iki kojų) Likaonas. O tu stovi ant savo kojų. Gerai."),
+    (HERO, "Jo akys žmogaus."),
+    (HERACLES, "Karaliaus. Dzeusas jas paliko, kad matytų, kuo tapo."),
+    (HERO, "Kai atsigulė, į mane nė nepažiūrėjo. Žiūrėjo į miško gilumą."),
+    (HERACLES, "Piktai?"),
+    (HERO, "Ne. Kaip tas, kuris bijo grįžti namo."),
+    (HERO, "Jie ne medžiojo. Jie bėgo."),
+    (HERACLES, "(ilgai tyli) Nuo to, kas vaikšto naktimis."),
+    (HERO, "Tu jį matei?"),
+    (HERACLES, "Tik pėdą. Atsiguliau į ją, ir dar liko vietos."),
+    (HERO, "Tai kaip jį rasti?"),
+    (HERACLES, "Ne iš čia. Pro tokius medžius nieko nematyti. Reikia akių aukščiau."),
+)
+
+# When the player already knows him, he says one of these, in turn.
+HERACLES_LATER: tuple[Conversation, ...] = (
+    (
+        (HERO, "Ar yra trečias smūgis?"),
+        (HERACLES, "Yra. Vadinasi bėgti. Kartais jis geriausias."),
+    ),
+    (
+        (HERO, "Koks buvo Tesėjas?"),
+        (HERACLES, "Užsispyręs. Krisdavo ir keldavosi, kol pavargdavau aš."),
+    ),
+    (
+        (HERO, "Ar tas kailis nesunkus?"),
+        (HERACLES, "Sunkus. Užtat niekas nesiginčija."),
+    ),
+    (
+        (HERO, "Ką veiki šitame miške?"),
+        (HERACLES, "(įsiklauso)"),
+        (HERACLES, "Naktimis čia vaikšto kažkas didelis. Laukiu, kol prieis arčiau."),
+    ),
+)
+
+ICARUS_MEETS: Conversation = (
+    (STRANGER, "Matei? Sakyk, kad matei!"),
+    (HERO, "Kaip nukritai?"),
+    (STRANGER, "Kaip skridau! (pagalvoja) Nukritau tik gale."),
+    (HERO, "Kas tu?"),
+    (ICARUS, "Ikaras. O čia sparnai. Buvo."),
+    (HERO, "Kam tau sparnai?"),
+    (ICARUS, "Kretoje liko mano tėvas. Karalius Minas jo neišleidžia, nes jis pastatė labirintą."),
+    (HERO, "Į Kretą išplaukė ir mano brolis. Tesėjas."),
+    (ICARUS, "(nustoja šypsotis) Ar jis atsargus?"),
+    (HERO, "Užsispyręs."),
+    (ICARUS, "Tada jis jau viduje."),
+    (HERO, "O iš viršaus pamatytum, kas čia vaikšto naktimis?"),
+    (ICARUS, "Pamatyčiau. Kaip manai, kodėl miegu medyje? Tik reikia plunksnų ir vaško."),
+    (ICARUS, "Plunksnų rasi prie upelio, ten ilsisi gervės."),
+)
+
+ICARUS_WAITS: Conversation = ((ICARUS, "Plunksnų rasi prie upelio, ten ilsisi gervės."),)
+
+ICARUS_GETS_FEATHERS: Conversation = (
+    (HERO, "Penkios. Daugiau nebuvo."),
+    (ICARUS, "(pasuka plunksną prieš saulę) Gervės. Jos perskrenda jūrą."),
+    (HERO, "Tai jau skrisi?"),
+    (ICARUS, "Dar reikia vaško. Be jo čia tik pagalvė."),
+    (ICARUS, "Vaškas – drevėje, prie vilkų tako."),
+    (HERO, "O bitės?"),
+    (ICARUS, "Bitės irgi ten. Bėk prie upelio, vandens jos nemėgsta."),
+)
+
+ICARUS_WAITS_FOR_WAX: Conversation = (
+    (ICARUS, "Vaškas – drevėje, prie vilkų tako. Bitės irgi ten."),
+    (ICARUS, "Bėk prie upelio, vandens jos nemėgsta."),
+)
+
+ICARUS_GETS_WAX: Conversation = (
+    (HERO, "Štai vaškas. Bitės prašė perduoti linkėjimų."),
+    (ICARUS, "(pauosto) Medumi kvepia. Bus geri sparnai."),
+    (HERO, "Kada skrisi?"),
+    (ICARUS, "Kai sulips. Vaškas nemėgsta skubos."),
+)
+
+ICARUS_WAITS_FOR_WINGS: tuple[Conversation, ...] = (
+    ((ICARUS, "Dar lipa. Pirštais neliesk."),),
+    ((ICARUS, "(papučia ant vaško) Tuoj."),),
+)
+
+ICARUS_FLIES: Conversation = (
+    (ICARUS, "Tėvas sakė: per žemai neskrisk, sušlapsi. Per aukštai neskrisk, saulė ištirpdys vašką."),
+    (HERO, "O tu?"),
+    (ICARUS, "O aš tik pažiūrėsiu."),
+)
+
+ICARUS_HAS_SEEN: Conversation = (
+    (ICARUS, "Mačiau! Jūrą! Visą!"),
+    (HERO, "Ikarai. O mišką?"),
+    (ICARUS, "Ai, taip. Tako gale yra ola. Prie jos ganosi avys, kiekviena kaip jautis."),
+    (HERO, "Kas jas gano?"),
+    (ICARUS, "Nemačiau. Bet olos durys – akmuo, didesnis už laivą. Ir kažkas jį nustumia."),
+)
+
+ICARUS_IN_BUSH: tuple[Conversation, ...] = (
+    ((ICARUS, "Krūmas visai patogus. Dar pagulėsiu."),),
+    (
+        (HERO, "Ar skaudėjo?"),
+        (ICARUS, "Skristi? Nė kiek."),
+    ),
+)
+
+# To those who have been let go before.
+POLYPHEMUS_LETS_GO_AGAIN: Conversation = ((POLYPHEMUS, "Eik. Ir uždaryk vartelius. Avys išbėgios."),)
+
+# He waits by the boat.
+ICARUS_SAILS: Conversation = (
+    (ICARUS, "Tai kas ten ganė avis?"),
+    (HERO, "Mano brolis."),
+    (ICARUS, "(ilgai žiūri į kailį) Didelė jūsų šeima."),
+    (HERO, "Plauki su manimi į Kretą?"),
+    (ICARUS, "Plaukti? (pažiūri į sparnus) Na gerai. Šįkart."),
+)
+
+ICARUS_BY_BOAT: tuple[Conversation, ...] = (((ICARUS, "Jūra neskuba. Ir mes ne."),),)
+
+SECOND_CHAPTER_ENDS = "Antro skyriaus pabaiga"
+
 CHAPTER_ENDS = ("Jūra tave atnešė. Jūra tave ir pasiėmė.", "Pirmojo skyriaus pabaiga")
 
 # When there is no work, she says one of these, in turn.
@@ -197,4 +397,44 @@ AITHRA_LATER: tuple[Conversation, ...] = (
     ),
     ((AITHRA, "Pailsėk. Šiandien padarei daugiau, nei drįsčiau prašyti."),),
     ((AITHRA, "Toli neik. Ir nuo kranto laikykis atokiau."),),
+)
+
+# He has closed the cave and counts his sheep. There are six of them, see PLACES in server/homecoming.py.
+POLYPHEMUS_COUNTS: Conversation = (
+    (VOICE, "Penkios, šešios... (pauosto) Septynios."),
+    (HERO, "Aš ne avis."),
+    (VOICE, "Matau. Avys nevaikšto su ginklu."),
+    (HERO, "Tai tu išvarei vilkus."),
+    (VOICE, "Jie ėdė mano avis. O tu ko atėjai?"),
+    (HERO, "Pažiūrėti, kas vaikšto naktimis."),
+    (POLYPHEMUS, "Polifemas. Pažiūrėjai."),
+)
+
+# He is beaten and sits on the ground.
+LOWERS_WEAPON = "(nuleidžia ginklą) Vadinasi, ir mano."
+POLYPHEMUS_TELLS: Conversation = (
+    (POLYPHEMUS, "(pauosto) Jūra. Tu kvepi jūra."),
+    (HERO, "Mane atnešė banga."),
+    (POLYPHEMUS, "O mane banga paliko. Čia, ant akmenų."),
+    (HERO, "Kas tavo tėvas?"),
+    (POLYPHEMUS, "Tas pats, kuris siunčia bangas. Poseidonas."),
+    (HERO, LOWERS_WEAPON),
+    (POLYPHEMUS, "Jus jis paslėpė. O manęs – ne."),
+    (HERO, "Gal manė, kad tau slėptis nereikia."),
+    (POLYPHEMUS, "Buvau mažas. Kaip avis."),
+    (POLYPHEMUS, "Buvo atėjęs vienas, su ietimi. Klausė, kur jūros vaikai."),
+    (HERO, "Ką pasakei?"),
+    (POLYPHEMUS, "Kad nežinau. Tada ir nežinojau."),
+)
+
+# He has opened the cave, and it is morning.
+GIVES_FLEECE = "Jūra plati. Irklų neužteks. (numeta avies kailį) Burei."
+POLYPHEMUS_LETS_GO: Conversation = (
+    (POLYPHEMUS, "Kur dabar?"),
+    (HERO, "Į Kretą. Ten mūsų brolis. Tesėjas."),
+    (POLYPHEMUS, GIVES_FLEECE),
+    (HERO, "O avis?"),
+    (POLYPHEMUS, "Sena buvo. Geras kailis. Vėją laiko."),
+    (HERO, "Ačiū, broli."),
+    (POLYPHEMUS, "(patyli) Eik. Ir uždaryk vartelius. Avys išbėgios."),
 )

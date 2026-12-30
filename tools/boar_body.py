@@ -7,6 +7,8 @@ from math import cos, pi, sin
 import bpy
 from mathutils import Vector
 
+from animal_bones import choose
+
 SIZE = 0.9  # the downloaded boar is 1.9 tiles long
 FEET = -0.546  # where the ground is in the downloaded model
 TRIANGLES = 16_000
@@ -43,11 +45,12 @@ for _side, _x in (("left", 1), ("right", -1)):
         f"{_side}_back_hoof": (f"{_side}_back_shin", spot(0.14 * _x, 0.735, -0.44), spot(0.14 * _x, 0.67, -0.54)),
     }
 
-
-def choose(item) -> None:
-    bpy.ops.object.select_all(action="DESELECT")
-    item.select_set(True)
-    bpy.context.view_layer.objects.active = item
+# How thick the body is around a bone, in tiles.
+THICK = {name: thick * SIZE for name, thick in {
+    "hips": 0.22, "spine": 0.25, "chest": 0.26, "neck": 0.21, "head": 0.15, "tail": 0.035, "tail_end": 0.03,
+    "ear": 0.05, "blade": 0.11, "arm": 0.09, "forearm": 0.055, "front_shin": 0.04, "front_hoof": 0.05,
+    "thigh": 0.13, "calf": 0.075, "back_shin": 0.045, "back_hoof": 0.05,
+}.items()}
 
 
 def load(source: str):
@@ -162,76 +165,3 @@ def add_tusks(left: float = 1.0, right: float = 1.0, broken_at: float = 1.0):
         polygon.use_smooth = True
     tusks.vertex_groups.new(name="head").add(range(len(points)), 1, "REPLACE")
     return tusks
-
-
-def add_bones(body, *worn):
-    """worn: the tusks and other things that already know their bone."""
-    data = bpy.data.armatures.new("bones")
-    armature = bpy.data.objects.new("bones", data)
-    bpy.context.collection.objects.link(armature)
-    choose(armature)
-    bpy.ops.object.mode_set(mode="EDIT")
-    for name, (parent, start, end) in BONES.items():
-        bone = data.edit_bones.new(name)
-        bone.head, bone.tail = start, end
-        if parent:
-            bone.parent = data.edit_bones[parent]
-    bpy.ops.object.mode_set(mode="OBJECT")
-    _give_to_bones(body)
-    for item in (body, *worn):
-        item.parent = armature
-        item.modifiers.new("Bones", "ARMATURE").object = armature
-    return armature
-
-
-def _distance(point: Vector, start: Vector, end: Vector) -> float:
-    way = end - start
-    part = min(max((point - start).dot(way) / way.length_squared, 0), 1)
-    return (point - start - way * part).length
-
-
-# How thick the body is around a bone. A point belongs to the bone that it is deepest in.
-THICK = {
-    "hips": 0.22, "spine": 0.25, "chest": 0.26, "neck": 0.21, "head": 0.15, "tail": 0.035, "tail_end": 0.03,
-    "ear": 0.05, "blade": 0.11, "arm": 0.09, "forearm": 0.055, "front_shin": 0.04, "front_hoof": 0.05,
-    "thigh": 0.13, "calf": 0.075, "back_shin": 0.045, "back_hoof": 0.05,
-}
-
-
-def _give_to_bones(body) -> None:
-    """Every point follows the bones near it. The closest four are enough for the graphics card."""
-    groups = {name: body.vertex_groups.new(name=name) for name in BONES}
-    shares = []
-    for vertex in body.data.vertices:
-        near = {}
-        for name, (_, start, end) in BONES.items():
-            side, _, part = name.partition("_")
-            is_paired = side in ("left", "right")
-            if is_paired and vertex.co.x * (1 if side == "left" else -1) < 0:
-                continue  # legs never pull the other side
-            thick = THICK[part if is_paired else name] * SIZE
-            near[name] = (thick / max(_distance(vertex.co, start, end), 0.004)) ** 5
-        shares.append(near)
-
-    # Neighbours share their bones, so joints bend softly.
-    neighbours = [[] for _ in body.data.vertices]
-    for edge in body.data.edges:
-        a, b = edge.vertices
-        neighbours[a].append(b)
-        neighbours[b].append(a)
-    shares = [{name: value / sum(near.values()) for name, value in near.items()} for near in shares]
-    for _ in range(5):
-        smoother = []
-        for i, near in enumerate(shares):
-            mixed = {name: value * 0.5 for name, value in near.items()}
-            for other in neighbours[i]:
-                for name, value in shares[other].items():
-                    mixed[name] = mixed.get(name, 0) + value * 0.5 / len(neighbours[i])
-            smoother.append(mixed)
-        shares = smoother
-    for i, near in enumerate(shares):
-        best = sorted(near.items(), key=lambda pair: -pair[1])[:4]
-        whole = sum(value for _, value in best)
-        for name, value in best:
-            if value / whole > 0.01:
-                groups[name].add([i], value / whole, "REPLACE")

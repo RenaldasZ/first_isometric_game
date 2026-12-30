@@ -1,10 +1,11 @@
 import random
 import unittest
 
-from client.core.boar_unit import BoarUnit
+from client.core.beast_unit import BeastUnit
 from client.core.state import GameState
 from client.core.unit import Unit as SeenUnit
-from server.boar import Boar, charge_end, distance_to_line
+from server.boar import Boar
+from server.charger import charge_end, distance_to_line
 from server.herd import HERD_SIZE, HOMES, OUT_OF_SIGHT, PATIENCE, RETURN_TIME, Herd
 from server.messages import ChargeEvent, DazeEvent, GoreEvent, ScrapeEvent
 from server.world import Unit, World
@@ -12,7 +13,7 @@ from shared.levels import BOAR_XP
 from shared.pathfinding import find_path
 from shared.profile import Profile
 from shared.quests import Quest
-from shared.units import CHARGE_WARNING, CHARGING, RUN_SPEED, STATS, distance
+from shared.units import CHARGING, GAITS, STATS, distance
 from shared.world import AITHRA_TILE, FREE_TILES, HAY_TILES, SPAWN_TILE
 
 HOME = (11, 32)
@@ -228,7 +229,7 @@ class SeenBoarTest(unittest.TestCase):
 
     def setUp(self) -> None:
         self.state = GameState()
-        self.boar, self.player = BoarUnit((10, 30), kind="boar"), SeenUnit((13, 30))
+        self.boar, self.player = BeastUnit((10, 30), kind="boar"), SeenUnit((13, 30))
         self.state.client_id = "me"
         self.state.units = {"b": self.boar, "me": self.player}
 
@@ -250,7 +251,7 @@ class SeenBoarTest(unittest.TestCase):
         self.tell("charge", end=(16, 30))
         self.assertTrue(self.boar.threatens((13, 30)))
         self.assertFalse(self.boar.threatens((13, 31)) or self.boar.threatens((8, 30)))
-        self.run_time(CHARGE_WARNING - 0.1)
+        self.run_time(CHARGING["boar"].warning - 0.1)
         self.assertEqual(self.boar.position, (10, 30))
         self.run_time(0.6)
         self.assertTrue(self.boar.is_charging)
@@ -261,15 +262,15 @@ class SeenBoarTest(unittest.TestCase):
 
     def test_hit(self) -> None:
         self.tell("charge", end=(16, 30))
-        self.run_time(CHARGE_WARNING + 0.3)
+        self.run_time(CHARGING["boar"].warning + 0.3)
         self.tell("gore", target_id="me", position=(12, 30))
         self.assertIsNone(self.boar.line)
         self.run_time(1)
         self.assertEqual((self.boar.position, self.boar.gores_made), ((12, 30), 1))
 
     def test_walking_and_dying(self) -> None:
-        self.tell("move", position=(11, 30), runs=True)
-        self.assertEqual(self.boar.stats.speed, RUN_SPEED)
+        self.tell("move", position=(11, 30), gait="run")
+        self.assertEqual(self.boar.stats.speed, GAITS["boar"]["run"])
         self.run_time(0.4)
         self.assertEqual(self.boar.position, (11, 30))
         self.tell("charge", end=(16, 30))

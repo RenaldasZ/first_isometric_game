@@ -1,14 +1,17 @@
 """JSON messages exchanged with clients. A unit is a player or an enemy."""
+from math import hypot
 from typing import Literal
 
-from pydantic import BaseModel, Field, TypeAdapter, field_validator, model_validator
+from pydantic import BaseModel, Field, FiniteFloat, TypeAdapter, field_validator, model_validator
 
 from shared.account import is_easy_password, is_good_password
 from shared.chat import MESSAGE_LENGTH, clean_message
 from shared.profile import Profile, is_good_name
+from shared.forest import FEATHERS
+from shared.homecoming import Stage
 from shared.quests import Quest
-from shared.units import Kind, Weapon
-from shared.world import HAY_TILES, VEGETABLES, Direction, Tile
+from shared.units import Gait, Kind, Weapon
+from shared.world import HAY_TILES, VEGETABLES, Direction, PlaceName, Tile
 
 
 # --- Client -> server ---
@@ -105,10 +108,31 @@ class AttackRequest(BaseModel):
     target_id: str
 
 
+class SkillRequest(BaseModel):
+    """One of the two strong blows, see shared/skills.py. way: where the player looks."""
+
+    type: Literal["skill"]
+    slot: Literal[0, 1]
+    way: tuple[FiniteFloat, FiniteFloat]
+
+    @field_validator("way")
+    @classmethod
+    def check_way(cls, way: tuple[float, float]) -> tuple[float, float]:
+        if not 0.01 < hypot(*way) < 1000:
+            raise ValueError("not a direction")
+        return way
+
+
 class TalkRequest(BaseModel):
-    """A conversation with Aithra has ended."""
+    """A conversation has ended: with whoever is near, see who_listens in shared/quests.py."""
 
     type: Literal["talk"]
+
+
+class HeardRequest(BaseModel):
+    """The player has read what Polyphemus says before the fight, or after it."""
+
+    type: Literal["heard"]
 
 
 class TakeRequest(BaseModel):
@@ -122,6 +146,13 @@ class PickRequest(BaseModel):
 
     type: Literal["pick"]
     vegetable: int = Field(ge=0, lt=len(VEGETABLES))
+
+
+class GatherRequest(BaseModel):
+    """Take one of the feathers by the stream."""
+
+    type: Literal["gather"]
+    feather: int = Field(ge=0, lt=len(FEATHERS))
 
 
 class EatRequest(BaseModel):
@@ -164,9 +195,27 @@ class DriftRequest(BaseModel):
 
 
 class SailRequest(BaseModel):
-    """Take the boat to the other place."""
+    """Take the boat over the sea."""
 
     type: Literal["sail"]
+
+
+class DepartRequest(BaseModel):
+    """The player and Icarus have sailed away to Crete. Only their own client shows it."""
+
+    type: Literal["depart"]
+
+
+class DoorRequest(BaseModel):
+    """Go into the cave, or out of it."""
+
+    type: Literal["door"]
+
+
+class WaxRequest(BaseModel):
+    """Reach into the hollow tree."""
+
+    type: Literal["wax"]
 
 
 class RakeRequest(BaseModel):
@@ -179,8 +228,9 @@ class RakeRequest(BaseModel):
 Request = (
     HelloRequest | SignInRequest | RegisterRequest | ChangePasswordRequest | SignOutRequest
     | CreateRequest | PlayRequest | DeleteRequest
-    | MoveRequest | AttackRequest | TalkRequest | TakeRequest | RakeRequest | PickRequest | EatRequest
-    | SayRequest | BlowRequest | HeaveRequest | DriftRequest | SailRequest
+    | MoveRequest | AttackRequest | SkillRequest | TalkRequest | TakeRequest | RakeRequest | PickRequest | EatRequest
+    | GatherRequest | WaxRequest
+    | SayRequest | BlowRequest | HeaveRequest | DriftRequest | SailRequest | DepartRequest | DoorRequest | HeardRequest
 )
 request_parser: TypeAdapter[Request] = TypeAdapter(Request)
 
@@ -193,6 +243,7 @@ class CharacterInfo(BaseModel):
     is_playing: bool  # in the game right now, in another window
     weapon: Weapon | None
     level: int
+    place: PlaceName  # the client makes it ready before the player enters
 
 
 class SignedOutEvent(BaseModel):
@@ -235,7 +286,17 @@ class UnitInfo(BaseModel):
     profile: Profile | None = None  # only players have one
     weapon: Weapon | None = None  # new players have empty hands; enemies do not need it
     level: int = 1  # enemies do not have levels
-    came_for: set[str] = set()  # the players for whom a cyclops came
+    came_for: set[str] = set()  # the players for whom a cyclops came, or whom a pack hunts
+
+
+class CaveEvent(BaseModel):
+    """What happens in the cave now, see shared/homecoming.py. seconds: how long ago it began."""
+
+    type: Literal["cave"] = "cave"
+    stage: Stage
+    seconds: float
+    broken_pillars: list[int] = []
+    is_smoky: bool = False  # Polyphemus has struck the fire and sees nothing
 
 
 class InitEvent(BaseModel):
@@ -249,6 +310,7 @@ class InitEvent(BaseModel):
     units: dict[str, UnitInfo]
     quest: Quest
     xp: int
+    cave: CaveEvent | None = None  # only for those who are there
 
 
 class ProgressEvent(BaseModel):
@@ -276,7 +338,7 @@ class MoveEvent(BaseModel):
     id: str
     position: Tile
     direction: Direction
-    runs: bool = False  # only boars both walk and run
+    gait: Gait = "walk"  # only matters for animals
 
 
 class AttackEvent(BaseModel):
@@ -285,6 +347,38 @@ class AttackEvent(BaseModel):
     type: Literal["attack"] = "attack"
     id: str
     target_id: str
+
+
+class SkillEvent(BaseModel):
+    """A player started a strong blow."""
+
+    type: Literal["skill"] = "skill"
+    id: str
+    slot: int
+    way: tuple[float, float]
+
+
+class RockEvent(BaseModel):
+    """Polyphemus has a rock in his hand, and now he knows where he will throw it."""
+
+    type: Literal["rock"] = "rock"
+    id: str
+    end: tuple[float, float]  # on the map
+    hits_pillar: bool  # then it hurts nobody
+    flies_for: float  # seconds, after it leaves his hand
+
+
+class PillarEvent(BaseModel):
+    """A rock has broken one of the pillars in the cave."""
+
+    type: Literal["pillar"] = "pillar"
+    pillar: int
+
+
+class SmokeEvent(BaseModel):
+    """Polyphemus has struck the fire. From now on he sees nothing."""
+
+    type: Literal["smoke"] = "smoke"
 
 
 class SlamEvent(BaseModel):
@@ -399,6 +493,35 @@ class RakeEvent(BaseModel):
     type: Literal["rake"] = "rake"
     id: str
     pile: int
+
+
+class GatherEvent(BaseModel):
+    """A player takes a feather from the ground. Everyone has their own feathers."""
+
+    type: Literal["gather"] = "gather"
+    id: str
+    feather: int
+
+
+class WaxEvent(BaseModel):
+    """A player takes wax from the hollow tree, and bees begin to chase them, see shared/bees.py."""
+
+    type: Literal["wax"] = "wax"
+    id: str
+
+
+class StingEvent(BaseModel):
+    """A bee has stung this player. How much HP is left comes in another message."""
+
+    type: Literal["sting"] = "sting"
+    id: str
+
+
+class CalmEvent(BaseModel):
+    """The bees do not chase this player any more."""
+
+    type: Literal["calm"] = "calm"
+    id: str
 
 
 class PickEvent(BaseModel):

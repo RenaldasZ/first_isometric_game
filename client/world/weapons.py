@@ -133,3 +133,28 @@ def make_club(parent: Entity) -> Entity:
     club.set_shader_input("grain_size", 0.3)
     club.double_sided = True
     return club
+
+
+def make_long_club(parent: Entity) -> Entity:
+    """For Heracles: it reaches the ground from his hand, so he can lean on it."""
+    club = make_club(parent)
+    club.scale_y = 1.08
+    return club
+
+
+def make_tree_club(parent: Entity) -> Entity:
+    """For Polyphemus: a whole young olive tree with the stumps of its branches."""
+    club = make_club(parent)
+    club.scale = (1.35, 1.25, 1.35)
+    for height, turn, long in ((0.36, 20, 0.10), (0.47, 200, 0.12), (0.55, 95, 0.09), (0.63, 310, 0.11), (0.72, 150, 0.08)):
+        stump = Entity(
+            parent=club, model=lathe([(0, 0), (0.034, 0), (0.026, long * 0.5), (0.022, long), (0, long + 0.006)], 9),
+            y=height, rotation=(0, turn, 0), shader=wood_shader,
+        )
+        stump.model.colors = [color.rgba(0.56, 0.49, 0.42, 1)] * len(stump.model.vertices)
+        stump.model.generate()
+        stump.rotation_x = 58  # out of the trunk and toward its thick end
+        stump.position += stump.up * 0.02
+        stump.set_shader_input("grain_size", 0.2)
+        stump.double_sided = True
+    return club

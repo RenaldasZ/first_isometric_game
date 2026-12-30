@@ -1,11 +1,13 @@
 """The morning's work (vegetables, then the pitchfork and hay), the cyclops who comes after it, the heavy stone,
-and the leader of the boars.
+the leader of the boars, and in the forest the lesson of Heracles, the wolves, Lycaon, the meeting with Icarus, the cave he saw
+and the way to Crete.
 
 Every player has their own progress; the server checks and saves it.
 """
 from dataclasses import dataclass, replace
 from typing import Literal
 
+from shared.forest import BUSH_TILE, FEATHERS, HERACLES_TILE, ICARUS_TILE, SHORE_TILE, WAX_TILE
 from shared.profile import Profile
 from shared.units import GIFTS, Weapon, distance
 from shared.world import (
@@ -13,6 +15,10 @@ from shared.world import (
 )
 
 TALK_DISTANCE = 2.3  # tiles
+SpeakerName = Literal["aithra", "heracles", "icarus"]
+SPEAKERS: dict[SpeakerName, tuple[PlaceName, Tile]] = {  # who talks, and where they are
+    "aithra": ("island", AITHRA_TILE), "heracles": ("forest", HERACLES_TILE), "icarus": ("forest", ICARUS_TILE),
+}
 RAKE_DISTANCE = 1.5
 TAKE_DISTANCE = 1.5
 BLOW_DISTANCE = 1.0  # not from a corner
@@ -22,8 +28,13 @@ PICK_TIME = 2.2  # seconds to pull out one vegetable and throw it into the baske
 BLOW_TIME = 2.8  # seconds to take the shell, blow into it and put it back
 STICKING_TIME = 0.55  # seconds to stick a sword into the ground, or to pull it out
 HEAVE_TIME = 3.6  # seconds of trying to lift the stone
+GATHER_TIME = 2.05  # seconds to take a feather from the ground and put it behind the belt
+WAX_TIME = 2.6  # seconds to break off a piece of wax in the hollow and put it behind the belt
+WAX_SETS_IN = 25.0  # seconds until the wings of Icarus hold together
 LIFT_TIME = 8.2  # seconds to lift it, take the gift and raise it
+DRILLS = 3  # how many times each of the two strong blows has to hit the post before Heracles is content
 LIFT_LEVEL = 4  # nobody weaker can lift it
+WOLVES = 4  # how many of them have to be beaten; a whole pack
 FOOD_HEALING = 60  # HP from Aithra's bundle of bread and cheese
 
 # new: has not talked to Aithra yet; picking: gathers vegetables in the garden;
@@ -41,6 +52,23 @@ Stage = Literal[
 ]
 
 
+# What Heracles teaches. practice: the player already knows the strong blows and tries them on the post;
+# learned: he has seen enough.
+Lesson = Literal["none", "practice", "learned"]
+
+# After the lesson. hunting: Heracles has shown the way to the wolves; beaten: the player has to tell him; told: he knows.
+WolfHunt = Literal["none", "hunting", "beaten", "told"]
+
+# The leader of the wolves. met: he has come for this player and has to be beaten;
+# beaten: the player has to tell Heracles; told: he knows.
+LycaonHunt = Literal["none", "met", "beaten", "told"]
+
+# met: he has told who he is and waits for feathers; feathered: he has got them and waits for wax; waxed: he has everything, but the wax
+# has to set; ready: it has set; flown: he has flown and fallen into a bush; seen: he has told what he saw from above;
+# aboard: he has agreed to sail to Crete; departed: they have sailed away, and the second chapter is over.
+IcarusTask = Literal["none", "met", "feathered", "waxed", "ready", "flown", "seen", "aboard", "departed"]
+
+
 @dataclass(frozen=True)
 class Quest:
     stage: Stage = "new"
@@ -48,6 +76,17 @@ class Quest:
     picked: tuple[bool, ...] = (False,) * len(VEGETABLES)  # which vegetables are in the basket
     has_food: bool = False  # the bundle from Aithra; when it is eaten, she gives a new one
     place: PlaceName = "island"  # where the player is; see places.py
+    has_met_heracles: bool = False
+    lesson: Lesson = "none"
+    drills: tuple[int, int] = (0, 0)  # how many times each strong blow has hit the post
+    wolf_hunt: WolfHunt = "none"
+    wolves_beaten: int = 0
+    lycaon: LycaonHunt = "none"
+    icarus: IcarusTask = "none"
+    feathers: tuple[bool, ...] = (False,) * len(FEATHERS)  # which ones the player has found
+    has_wax: bool = False  # from the hollow tree
+    has_seen_cave: bool = False  # has been inside
+    knows_father: bool = False  # Polyphemus has told whose children they are
 
     @property
     def has_pitchfork(self) -> bool:
@@ -85,7 +124,7 @@ class Quest:
     def after_taking_pitchfork(self) -> "Quest":
         return replace(self, stage="raking") if self.stage == "fetching" else self
 
-    # --- Aithra ---
+    # --- Conversations ---
 
     @property
     def gets_more_food(self) -> bool:
@@ -95,11 +134,15 @@ class Quest:
         """
         return not self.has_food and self.stage in ("fetching", "raking", "done", "told", "growing", "gifted", "warned", "returned")
 
-    def after_talk(self, is_hunted: bool = False) -> "Quest":
-        """What changes when a conversation with Aithra ends.
+    def after_talk(self, is_hunted: bool = False, speaker: SpeakerName | None = None) -> "Quest":
+        """What changes when a conversation ends. speaker: with whom; None = with Aithra or Heracles, whoever is in this place.
 
-        is_hunted: a cyclops came for this player. She gives no new food until he is gone.
+        is_hunted: a cyclops came for this player. Aithra gives no new food until he is gone.
         """
+        if speaker == "icarus":
+            return self._after_icarus()
+        if self.place == "forest":
+            return self._after_heracles()
         if self.gets_more_food and not is_hunted:
             return replace(self, has_food=True)
         match self.stage:
@@ -119,6 +162,180 @@ class Quest:
                 return replace(self, stage="warned")
             case _:
                 return self
+
+    # --- The lesson of Heracles ---
+
+    @property
+    def knows_skills(self) -> bool:
+        return self.lesson != "none"
+
+    @property
+    def is_drilled(self) -> bool:
+        return all(count >= DRILLS for count in self.drills)
+
+    def _after_heracles(self) -> "Quest":
+        if not self.has_met_heracles:
+            return replace(self, has_met_heracles=True)
+        if self.lesson == "none":
+            return replace(self, lesson="practice")
+        if self.lesson == "practice" and self.is_drilled:
+            return replace(self, lesson="learned")
+        if self.lesson == "learned" and self.wolf_hunt == "none":
+            return replace(self, wolf_hunt="hunting")
+        if self.lycaon == "beaten":
+            return replace(self, lycaon="told")
+        if self.wolf_hunt == "beaten" and self.lycaon == "none":
+            return replace(self, wolf_hunt="told")
+        return self
+
+    def after_drill(self, slot: int) -> "Quest":
+        """A strong blow has hit the post. slot: which one, 0 or 1."""
+        if self.lesson != "practice":
+            return self
+        first, second = (min(count + (i == slot), DRILLS) for i, count in enumerate(self.drills))
+        return replace(self, drills=(first, second))
+
+    # --- The wolves ---
+
+    @property
+    def meets_wolves(self) -> bool:
+        """Heracles has told about them. They leave everyone else in peace."""
+        return self.wolf_hunt != "none"
+
+    def after_beating_wolf(self) -> "Quest":
+        if self.wolf_hunt != "hunting":
+            return self
+        beaten = self.wolves_beaten + 1
+        return replace(self, wolves_beaten=beaten, wolf_hunt="beaten" if beaten >= WOLVES else "hunting")
+
+    # --- Lycaon ---
+
+    @property
+    def awaits_lycaon(self) -> bool:
+        """The whole pack is beaten, but its leader is not."""
+        return self.wolf_hunt in ("beaten", "told") and self.lycaon in ("none", "met")
+
+    def after_meeting_lycaon(self) -> "Quest":
+        return replace(self, lycaon="met") if self.awaits_lycaon else self
+
+    def after_beating_lycaon(self) -> "Quest":
+        return replace(self, lycaon="beaten") if self.awaits_lycaon else self
+
+    # --- Icarus ---
+
+    @property
+    def knows_third_path(self) -> bool:
+        """The story of Lycaon is over. Before that, nobody sees Icarus or his feathers."""
+        return self.lycaon == "told"
+
+    @property
+    def has_met_icarus(self) -> bool:
+        return self.icarus != "none"
+
+    @property
+    def seeks_icarus(self) -> bool:
+        return self.knows_third_path and not self.has_met_icarus
+
+    @property
+    def gathers_feathers(self) -> bool:
+        return self.icarus == "met" and not all(self.feathers)
+
+    @property
+    def has_all_feathers(self) -> bool:
+        """And Icarus does not know it yet."""
+        return self.icarus == "met" and all(self.feathers)
+
+    def can_gather(self, feather: int) -> bool:
+        return self.gathers_feathers and not self.feathers[feather]
+
+    def after_gathering(self, feather: int) -> "Quest":
+        return replace(self, feathers=tuple(was or i == feather for i, was in enumerate(self.feathers)))
+
+    @property
+    def seeks_wax(self) -> bool:
+        return self.icarus == "feathered" and not self.has_wax
+
+    @property
+    def brings_wax(self) -> bool:
+        """And Icarus has not got it yet."""
+        return self.icarus == "feathered" and self.has_wax
+
+    def after_taking_wax(self) -> "Quest":
+        return replace(self, has_wax=True) if self.seeks_wax else self
+
+    @property
+    def awaits_wings(self) -> bool:
+        return self.icarus == "waxed"
+
+    def after_wax_has_set(self) -> "Quest":
+        return replace(self, icarus="ready") if self.awaits_wings else self
+
+    @property
+    def is_icarus_in_bush(self) -> bool:
+        return self.icarus == "flown" or self.icarus == "seen" and not self.knows_father
+
+    def _after_icarus(self) -> "Quest":
+        if self.seeks_icarus:
+            return replace(self, icarus="met")
+        if self.brings_wax:
+            return replace(self, icarus="waxed")
+        if self.icarus in ("ready", "flown"):
+            return replace(self, icarus="flown" if self.icarus == "ready" else "seen")
+        if self.seeks_companion:
+            return replace(self, icarus="aboard")
+        return replace(self, icarus="feathered") if self.has_all_feathers else self
+
+    # --- The cave ---
+
+    @property
+    def can_enter_cave(self) -> bool:
+        """Icarus has seen it from above. Before that, a stone closes it."""
+        return self.icarus in ("seen", "aboard", "departed")
+
+    @property
+    def seeks_cave(self) -> bool:
+        return self.can_enter_cave and not self.has_seen_cave
+
+    @property
+    def left_cave_early(self) -> bool:
+        """Has been there, but has not heard everything yet."""
+        return self.has_seen_cave and not self.knows_father and self.place != "cave"
+
+    def after_story(self) -> "Quest":
+        return replace(self, knows_father=True)
+
+    def after_door(self, leads_to: PlaceName) -> "Quest":
+        """Into the cave, or out of it: the way out is never closed."""
+        if leads_to == "cave" and not self.can_enter_cave:
+            return self
+        return replace(self, place=leads_to, has_seen_cave=self.has_seen_cave or leads_to == "cave")
+
+    # --- To Crete ---
+
+    @property
+    def has_fleece(self) -> bool:
+        """Polyphemus gives it when he lets the player go. It becomes the sail of the boat."""
+        return self.knows_father and self.place != "cave" and not self.has_departed
+
+    @property
+    def is_icarus_on_shore(self) -> bool:
+        return self.knows_father
+
+    @property
+    def seeks_companion(self) -> bool:
+        """Nobody sails to Crete alone."""
+        return self.knows_father and self.icarus == "seen"
+
+    @property
+    def can_depart(self) -> bool:
+        return self.icarus == "aboard" and self.place == "forest"
+
+    @property
+    def has_departed(self) -> bool:
+        return self.icarus == "departed"
+
+    def after_departure(self) -> "Quest":
+        return replace(self, icarus="departed") if self.can_depart else self
 
     # --- The cyclops ---
 
@@ -201,8 +418,21 @@ def weapon_of(quest: Quest, profile: Profile) -> Weapon | None:
     return "pitchfork" if quest.has_pitchfork else None
 
 
-def can_talk(tile: Tile) -> bool:
-    return distance(tile, AITHRA_TILE) <= TALK_DISTANCE
+def place_of(speaker: SpeakerName, quest: Quest) -> Tile:
+    """Where this player finds them."""
+    if speaker == "icarus" and quest.is_icarus_on_shore:
+        return SHORE_TILE
+    return BUSH_TILE if speaker == "icarus" and quest.is_icarus_in_bush else SPEAKERS[speaker][1]
+
+
+def can_talk(tile: Tile, speaker: SpeakerName, quest: Quest) -> bool:
+    """The player has to be in the same place too."""
+    return distance(tile, place_of(speaker, quest)) <= TALK_DISTANCE
+
+
+def who_listens(tile: Tile, quest: Quest) -> SpeakerName | None:
+    """With whom somebody on this tile talks."""
+    return next((name for name, (where, _) in SPEAKERS.items() if where == quest.place and can_talk(tile, name, quest)), None)
 
 
 def can_take_pitchfork(tile: Tile) -> bool:
@@ -212,6 +442,20 @@ def can_take_pitchfork(tile: Tile) -> bool:
 def blow_time(weapon: Weapon | None) -> float:
     """Whoever has a sword in each hand must first put one of them away, and then take it again."""
     return BLOW_TIME + (2 * STICKING_TIME if weapon == "swords" else 0)
+
+
+def gather_time(weapon: Weapon | None) -> float:
+    """The same is true for a feather."""
+    return GATHER_TIME + (1.3 if weapon == "swords" else 0)
+
+
+def wax_time(weapon: Weapon | None) -> float:
+    """And for wax."""
+    return WAX_TIME + (1.3 if weapon == "swords" else 0)
+
+
+def can_reach_wax(tile: Tile) -> bool:
+    return tile == WAX_TILE
 
 
 def can_reach_shell(tile: Tile) -> bool:

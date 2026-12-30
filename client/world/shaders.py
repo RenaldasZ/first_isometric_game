@@ -6,7 +6,7 @@ bumps and shine in a small `surface` function.
 from panda3d.core import Shader, ShaderAttrib
 
 from client.world.terrain import WATER_LEVEL
-from shared.world import FIRE_TILE, GRID_HEIGHT, GRID_WIDTH, HOUSE
+from shared.world import GRID_HEIGHT, GRID_WIDTH
 
 # The shape of a wave, see sea.py.
 WAVE_STEEP = 0.9  # tiles from the dry land to the top of the wave
@@ -57,13 +57,15 @@ in vec4 transform_weight;
 in uvec4 transform_index;
 uniform float walking;  // 0 = standing, 1 = walking
 """
-_BEND_BY_BONES = """
+_FOLLOW_BONES = """
     mat4 bones = p3d_TransformTable[transform_index.x] * transform_weight.x
                + p3d_TransformTable[transform_index.y] * transform_weight.y
                + p3d_TransformTable[transform_index.z] * transform_weight.z
                + p3d_TransformTable[transform_index.w] * transform_weight.w;
     position = bones * position;
     normal = mat3(bones) * normal;
+"""
+_BEND_BY_BONES = _FOLLOW_BONES + """
     // Alpha of the cape says how loosely it hangs. Walking makes it fly back a little.
     if (abs(p3d_Color.b - 3.0 / 8.0) < 0.05) {
         float flutter = sin(osg_FrameTime * (2.0 + 5.0 * walking) + position.y * 5.0 + position.x * 4.0);
@@ -125,8 +127,11 @@ uniform vec3 light_tint;  // 1 at noon
 uniform vec3 sky_tint;
 uniform float burning;    // 0 = water has put out the campfire, and the lamp in the house too, see campfire.py
 uniform float lamps;      // how strongly the campfire and the window of the house shine
-const vec3 FIRE_PLACE = vec3(%(fire_x)s, 0.75, %(fire_z)s);
-const vec3 WINDOW_PLACE = vec3(%(window_x)s, 1.15, %(window_z)s);
+uniform vec3 fire_place;     // every place has its own fire and window, see light.py
+uniform vec4 fire_light;     // its color, and how far it reaches
+uniform vec3 window_place;
+uniform vec4 window_light;
+uniform vec2 land;        // how wide and high the map of this place is
 uniform vec3 lantern_place;  // the lantern of Aithra, see lantern.py
 uniform vec3 lantern_light;  // black = there is none
 uniform float storm;      // 0 = sunny, 1 = dark clouds; both numbers come from storm.py
@@ -207,8 +212,8 @@ void main() {
     light += vec3(0.75, 0.88, 1.15) * lightning * (0.4 + 1.6 * max(dot(n, to_light), 0.0));
     if (lamps > 0.0) {
         float flicker = 0.86 + 0.28 * noise(vec2(osg_FrameTime * 2.5, 3.0));
-        light += lamplight(FIRE_PLACE, vec3(5.2, 2.1, 0.62) * lamps * burning * flicker, 9.0, n);
-        light += lamplight(WINDOW_PLACE, vec3(2.4, 1.15, 0.42) * lamps * burning, 5.0, n);
+        light += lamplight(fire_place, fire_light.rgb * lamps * burning * flicker, fire_light.a, n);
+        light += lamplight(window_place, window_light.rgb * lamps * burning, window_light.a, n);
     }
     if (lantern_light.r > 0.0) light += lamplight(lantern_place, lantern_light, 7.0, n);
     vec3 half_way = normalize(to_light + TO_CAMERA);
@@ -218,7 +223,7 @@ void main() {
 
     if (mist > 0.0) {
         vec2 p = world_position.xz;
-        float away = length(max(vec2(max(-p.x, p.x - %(map_width)s.0), max(p.y, -p.y - %(map_height)s.0)), 0.0));
+        float away = length(max(vec2(max(-p.x, p.x - land.x), max(p.y, -p.y - land.y)), 0.0));
         color = mix(color, mist_color, mist * (1.0 - exp(-pow(away / 11.0, 2.0))));
     }
 
@@ -292,6 +297,12 @@ Surface surface() {
             n = bumped(n, skin.r * 0.0065 * rough_skin);
             shine = 0.16;
         }
+    } else if (material > 7.5) {  // the skin of a lion: from black over brown and golden to white
+        color = mix(vec3(0.012, 0.009, 0.008), vec3(0.066, 0.036, 0.018), smoothstep(0.0, 0.24, along));
+        color = mix(color, vec3(0.37, 0.20, 0.07), smoothstep(0.24, 0.62, along));
+        color = mix(color, vec3(0.58, 0.42, 0.24), smoothstep(0.62, 0.86, along));
+        color = mix(color, vec3(0.80, 0.74, 0.60), smoothstep(0.86, 1.0, along));
+        color *= (0.70 + 0.60 * vertex_color.g) * (0.80 + 0.40 * noise(local_position.xy * vec2(90.0, 30.0)));
     } else if (material > 6.5) {  // eyes: the white, the iris, a reflection and the black middle
         vec3 iris = mix(vec3(0.030, 0.014, 0.006), vec3(0.24, 0.115, 0.042), smoothstep(0.0, 0.45, vertex_color.g));
         color = along < 0.25 ? vec3(0.46, 0.43, 0.40) : along < 0.75 ? iris : along < 0.95 ? vec3(0.85) : vec3(0.008);
@@ -415,6 +426,11 @@ _TRUNK = _OPENING + _WOOD.replace("{\n", """{
     // Branches go away together with their leaves. The trunk stays, because players have to walk around it.
     float stays = mix(max(kept(vec2(1.5, 1.6)), 0.25), kept(vec2(5.2, 3.6)), smoothstep(1.0, 3.2, local_position.y));
     if (hash(gl_FragCoord.xy) > stays) discard;
+""", 1)
+
+# The pillars of the cave do not hide the player either.
+_PILLAR = _OPENING + _LOOSE_STONE.replace("Surface surface() {\n", """Surface surface() {
+    if (hash(gl_FragCoord.xy) > max(kept(vec2(1.3, 1.5)), 0.30)) discard;
 """, 1)
 
 # Terrain vertex color: red = how grassy, green = how wet, blue = 0 for sand, 1 for dark earth.
@@ -653,6 +669,66 @@ void main() {
 }
 """
 
+# Smoke of the fire in the cave, see smoke.py. The normal holds three numbers that are different for each cloud.
+_SMOKE_VERTEX = """#version 150
+uniform mat4 p3d_ModelViewProjectionMatrix;
+uniform float osg_FrameTime;
+uniform vec3 to_right;  // of the screen
+uniform vec3 to_up;
+in vec4 p3d_Vertex;
+in vec3 p3d_Normal;
+in vec2 p3d_MultiTexCoord0;
+out vec2 corner;
+out vec2 own;
+out float thick;
+out float lit;  // by the fire
+
+void main() {
+    vec3 n = p3d_Normal;
+    float age = fract(osg_FrameTime * 0.065 + n.x);
+    float up = 0.5 + 2.6 * (1.0 - exp(-4.0 * age));
+    float away = 0.25 + 8.0 * pow(age, 1.15) * (0.45 + 0.75 * n.y);
+    float turn = 6.283 * n.z + 0.9 * age;
+    vec3 center = vec3(cos(turn) * away, up * (0.6 + 0.6 * n.y) * (1.0 - 0.35 * age), sin(turn) * away * 0.85);
+    float size = 0.45 + 2.2 * sqrt(age);
+    float roll = (n.y - 0.5) * osg_FrameTime * 0.25 + n.z * 6.283;
+    corner = p3d_MultiTexCoord0;
+    vec2 place = mat2(cos(roll), sin(roll), -sin(roll), cos(roll)) * p3d_Vertex.xy * size;
+    own = n.yz * 40.0;
+    thick = smoothstep(0.0, 0.10, age) * (1.0 - smoothstep(0.55, 1.0, age));
+    lit = exp(-away / 3.2);
+    gl_Position = p3d_ModelViewProjectionMatrix * vec4(center + to_right * place.x + to_up * place.y, 1.0);
+}
+"""
+_SMOKE_FRAGMENT = """#version 150
+uniform float strength;
+uniform vec3 sky_tint;
+in vec2 corner;
+in vec2 own;
+in float thick;
+in float lit;
+out vec4 fragment_color;
+
+float random_at(vec2 p) {
+    return fract(sin(dot(p, vec2(127.1, 311.7))) * 43758.5453);
+}
+
+float noise(vec2 p) {
+    vec2 i = floor(p), f = fract(p);
+    f = f * f * (3.0 - 2.0 * f);
+    return mix(mix(random_at(i), random_at(i + vec2(1, 0)), f.x), mix(random_at(i + vec2(0, 1)), random_at(i + vec2(1, 1)), f.x), f.y);
+}
+
+void main() {
+    float away = length(corner);
+    if (away > 1.0) discard;
+    float torn = 0.6 * noise(corner * 2.0 + own) + 0.4 * noise(corner * 5.5 + own);
+    float alpha = smoothstep(1.0, 0.1, away) * smoothstep(0.22, 0.75, torn) * thick * strength * 0.46;
+    vec3 color = vec3(0.60, 0.58, 0.56) * sky_tint + vec3(0.50, 0.25, 0.11) * lit;
+    fragment_color = vec4(color, alpha);
+}
+"""
+
 # Fireflies, see fireflies.py. A vertex is a corner of the light, its normal is where the firefly lives.
 _FIREFLY_VERTEX = """#version 150
 uniform mat4 p3d_ModelViewProjectionMatrix;
@@ -689,6 +765,59 @@ void main() {
 }
 """
 
+# Bees, see swarm.py. The normal holds three numbers that are different for each one.
+_BEE_VERTEX = """#version 150
+uniform mat4 p3d_ModelViewProjectionMatrix;
+uniform float osg_FrameTime;
+uniform vec3 to_right;  // of the screen
+uniform vec3 to_up;
+uniform vec3 trail;
+uniform float strength;
+uniform float spread;
+in vec4 p3d_Vertex;
+in vec3 p3d_Normal;
+in vec2 p3d_MultiTexCoord0;
+out vec2 corner;
+out float beat;
+
+vec3 way(float t, vec3 own) {
+    return vec3(
+        sin(t + own.y * 40.0) + 0.6 * sin(2.3 * t + own.z * 17.0),
+        0.7 * sin(1.3 * t + own.z * 31.0) + 0.3 * sin(3.1 * t + own.y * 9.0),
+        cos(0.9 * t + own.x * 50.0) + 0.6 * cos(1.9 * t + own.y * 23.0)
+    ) * (0.35 + 0.65 * own.z);
+}
+
+void main() {
+    vec3 own = p3d_Normal;
+    float t = osg_FrameTime * (2.6 + 2.0 * own.y);
+    vec3 center = way(t, own) * spread + trail * own.y;
+    vec3 moves = way(t + 0.05, own) - way(t, own) - trail * 0.1;
+    float looks = dot(moves, to_right) < 0.0 ? -1.0 : 1.0;  // the head goes first
+    float seen = step(own.x, strength - 0.001);
+    corner = p3d_MultiTexCoord0;
+    beat = own.z;
+    gl_Position = p3d_ModelViewProjectionMatrix * vec4(center + (to_right * p3d_Vertex.x * looks + to_up * p3d_Vertex.y) * seen, 1.0);
+}
+"""
+_BEE_FRAGMENT = """#version 150
+in vec2 corner;
+in float beat;
+out vec4 fragment_color;
+
+void main() {
+    vec2 body = (corner - vec2(0.0, -0.15)) / vec2(0.72, 0.30);
+    float inside = 1.0 - smoothstep(0.80, 1.0, length(body));
+    float dark = max(smoothstep(0.30, 0.42, body.x), smoothstep(0.1, 0.5, sin(body.x * 11.0 + 1.5)));  // head and stripes
+    vec3 color = mix(vec3(0.80, 0.47, 0.10), vec3(0.09, 0.055, 0.03), dark);
+    vec2 wing = (corner - vec2(-0.12, 0.38)) / vec2(0.42, 0.42);
+    float wings = (1.0 - smoothstep(0.6, 1.0, length(wing))) * (0.30 + 0.20 * beat);
+    float alpha = max(inside, wings);
+    if (alpha < 0.02) discard;
+    fragment_color = vec4(mix(vec3(0.86, 0.88, 0.90), color, inside), alpha);
+}
+"""
+
 # Rain covers the whole screen, in front of the world and behind the texts.
 _RAIN_FRAGMENT = """#version 150
 uniform float osg_FrameTime;
@@ -722,21 +851,11 @@ void main() {
 """
 
 
-def _place_of(tile: tuple[float, float], name: str) -> dict[str, float]:
-    return {f"{name}_x": tile[0] + 0.5, f"{name}_z": -tile[1] - 0.5}
-
-
-LAMP_PLACES = {
-    **_place_of(FIRE_TILE, "fire"),
-    **_place_of((HOUSE[0] + HOUSE[2] / 2 + 0.4, HOUSE[1] + HOUSE[3] - 0.1), "window"),
-}
-
-
 def _make(surface: str, inputs: str = "", change: str = "") -> Shader:
     return Shader.make(
         Shader.SL_GLSL,
         vertex=_VERTEX % {"inputs": inputs, "change": change},
-        fragment=_FRAGMENT % {"surface": surface, "map_width": GRID_WIDTH, "map_height": GRID_HEIGHT, **LAMP_PLACES},
+        fragment=_FRAGMENT % {"surface": surface},
     )
 
 
@@ -750,11 +869,32 @@ blade_shader = _make(_BLADE, _GROW_INPUTS, _GROW + _SWAY)
 leaf_shader = _make(_LEAF, change=_SWAY)
 crown_shader = _make(_CROWN, change=_SWAY)
 trunk_shader = _make(_TRUNK)
+pillar_shader = _make(_PILLAR)
 light_shaft_shader = Shader.make(Shader.SL_GLSL, vertex=_FIRE_VERTEX, fragment=_LIGHT_SHAFT_FRAGMENT)
 fire_shader = Shader.make(Shader.SL_GLSL, vertex=_FIRE_VERTEX, fragment=_FIRE_FRAGMENT)
 firefly_shader = Shader.make(Shader.SL_GLSL, vertex=_FIREFLY_VERTEX, fragment=_FIREFLY_FRAGMENT)
+bee_shader = Shader.make(Shader.SL_GLSL, vertex=_BEE_VERTEX, fragment=_BEE_FRAGMENT)
+smoke_shader = Shader.make(Shader.SL_GLSL, vertex=_SMOKE_VERTEX, fragment=_SMOKE_FRAGMENT)
 burst_shader = Shader.make(Shader.SL_GLSL, vertex=_BURST_VERTEX, fragment=_BURST_FRAGMENT)
 rain_shader = Shader.make(Shader.SL_GLSL, vertex=_FIRE_VERTEX, fragment=_RAIN_FRAGMENT)
+
+# Tufts of hair: flat pieces, from which everything between the hairs is cut out.
+_HAIR_INPUTS = _FUR_INPUTS + """
+out vec3 hair_color;
+"""
+_HAIR = """
+uniform sampler2D p3d_Texture0;
+uniform float flash;
+in vec2 picture_place;
+in vec3 hair_color;
+
+Surface surface() {
+    vec4 hair = texture(p3d_Texture0, picture_place);
+    if (hair.a < 0.35) discard;
+    vec3 color = mix(hair.rgb * hair_color * 1.15, vec3(1.6, 0.5, 0.35), flash * 0.7);
+    return Surface(color, world_normal, 0.05, 14.0, 1.0);
+}
+"""
 
 # Bending characters by their bones on the graphics card instead of the processor
 # saves about 5 ms per frame for every character on screen.
@@ -763,4 +903,7 @@ character_shader = ShaderAttrib.make(
 ).setFlag(ShaderAttrib.F_hardware_skinning, True)
 fur_shader = ShaderAttrib.make(
     _make(_FUR, _FUR_INPUTS, "picture_place = p3d_MultiTexCoord0;" + _BEND_BY_BONES)
+).setFlag(ShaderAttrib.F_hardware_skinning, True)
+hair_shader = ShaderAttrib.make(
+    _make(_HAIR, _HAIR_INPUTS, "picture_place = p3d_MultiTexCoord0; hair_color = p3d_Color.rgb;" + _FOLLOW_BONES)
 ).setFlag(ShaderAttrib.F_hardware_skinning, True)

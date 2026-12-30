@@ -1,8 +1,11 @@
 # Žaidimo istorija
 
-Antras juodraštis. Viską galima keisti.
+Trečias juodraštis. Viską galima keisti.
 
-Ženklai: **[mitas]** – taip pasakoja senovės graikų mitai, **[mūsų]** – sugalvota žaidimui.
+Ženklai: **[mitas]** – taip pasakoja senovės graikų mitai, **[mūsų]** – sugalvota žaidimui,
+**[dar nėra]** – sugalvota, bet žaidime dar nepadaryta.
+
+Ką tiksliai sako senovės šaltiniai, surašyta faile [zinios.md](zinios.md).
 
 ## Trumpai
 
@@ -24,7 +27,14 @@ Kai salą randa ciklopas, slėptis nebėra kur. Tu imi šakes ir išeini Tesėjo
 | **Tesėjas** | Vyresnis brolis. Pirmas pakėlė akmenį ir išplaukė | [mitas], kad yra kitų vaikų brolis saloje – [mūsų] |
 | **Poseidonas** | Tėvas, jūrų dievas. Duoda galių, bet ne už dyką | [mitas] |
 | **Heraklis** | Mokytojas. Tesėjas nuo vaikystės žavėjosi jo žygiais | [mitas], kad moko – [mūsų] |
+| **Likaonas** | Karalius, kurį Dzeusas pavertė vilku. Miško gaujos vadas | [mitas], kad gyvena šiame miške – [mūsų] |
 | **Ikaras** | Smalsus draugas. Jo tėvas Dedalas pastatė labirintą | [mitas], kad draugas – [mūsų] |
+| **Polifemas** | Ciklopas, gano avis. Tavo brolis | [mitas], kad kovoja su tavimi ir kad avys kaip jaučiai – [mūsų] |
+| **Minas** | Kretos karalius. Nepaaukojo Poseidonui jo atsiųsto jaučio | [mitas] |
+| **Ariadnė** | Mino duktė, padeda labirinte. Minotauras – jos brolis | [mitas], kad moko šokti per jautį – [mūsų] |
+| **Dedalas** | Ikaro tėvas, pastatė labirintą | [mitas] |
+| **Amfitritė** | Poseidono žmona. Pasitinka jūros dugne | [mitas] |
+| **Minotauras** | Žmogus jaučio galva. Tikrasis vardas – Asterijas | [mitas], kad nori žvaigždžių – [mūsų] |
 | **Arėjas** | Karo dievas, pagrindinis priešas | [mitas], kad kursto pabaisas – [mūsų] |
 
 ## Kas nutiko prieš žaidimą
@@ -36,12 +46,13 @@ Kai salą randa ciklopas, slėptis nebėra kur. Tu imi šakes ir išeini Tesėjo
 3. Arėjas teismo Poseidonui neatleido ir prisiekė sunaikinti visus jo vaikus. **[mūsų]**
 4. Poseidonas negalėjo apginti visų, todėl naktimis bangos ėmė nešti kūdikius į Sferiją.
    Aitra juos priėmė, užaugino kartu su savo sūnumi ir pažadėjo jūrai tylėti. **[mūsų]**
-5. Po sunkiu akmeniu buvo paslėptas kardas ir sandalai. Tesėjas akmenį pakėlė. **[mitas]**
-   Jis pasiėmė kardą, išplaukė ieškoti tėvo ir negrįžo. **[mūsų]**
+5. Po sunkiu akmeniu Aigėjas paslėpė kardą ir sandalus. Tesėjas akmenį pakėlė. **[mitas]**
+   Jis pasiėmė kardą, iš salos išplaukė tiesiai į Kretą ir negrįžo. **[mūsų]**
+   Mite jis pirma sausuma nueina pas Aigėją į Atėnus ir tik iš ten plaukia į Kretą.
 
 ## 1 skyrius. Sala
 
-*Šį skyrių kuriame pirmą. Sala, alyvmedis, ciklopas ir šakės jau yra žaidime.*
+*Visas šis skyrius jau yra žaidime.*
 
 **0. Naktis, kai tave atnešė banga.** *Čia žaidėjas susikuria personažą.*
 Tamsu, audra rimsta. Aitra su žibintu randa ant kranto pintinę.
@@ -213,41 +224,457 @@ Po šių žodžių ateina antra banga, didesnė už pirmą. Ji užgesina laužą
 
 Rytą pabundi ant tolimo miško kranto. Prie jo stovi valtis: ja galima grįžti į salą ir vėl plaukti į mišką.
 
+*Grįžus į salą:*
+
 > **Aitra:** Tu čia! Visą naktį ieškojau krante.
 >
-> **Tu:** Banga mane pasiėmė. Ir grąžino.
+> **Tu:** Banga mane nunešė. Bet aš grįžau.
 >
-> **Aitra:** Vadinasi, dar ne laikas.
+> **Aitra:** Matau valtį. Vadinasi, dar išplauksi.
+
+> **Tu:** Girdėjau balsą iš bangų.
+>
+> **Aitra:** *(ilgai tyli)* Tesėjas jį irgi girdėjo. Naktį prieš išplaukdamas.
 
 ## 2 skyrius. Miškas
 
-- **Heraklis** moko kautis: čia atsiranda pirmieji sugebėjimai (Q, W). Jis pasakoja, kad mokė ir Tesėją.
-- **Ikaras** kuria sparnus ir pasakoja apie labirintą, kurį pastatė jo tėvas.
-- **Bosas: Polifemas**, ciklopų vyriausiasis. Mituose jis yra Poseidono ir nimfos Tosos sūnus. **[mitas]**
-- **Posūkis:** Polifemas pasako, kad jų tėvas tas pats. Kovojai su savo broliu. **[mūsų]**
+*Jau žaidime: miškas, Heraklis, jo pamoka, vilkai, Likaonas ir Ikaras.*
 
-  > **Polifemas:** Jus jis paslėpė. O manęs – ne.
+**1. Nepažįstamasis.** Takas nuo kranto veda per tiltą į laukymę. Ten stovi didelis vyras su vėzdu.
+Kas jis, žaidėjas atspėja iš Nemėjos liūto kailio. **[mitas]**
+
+> **Nepažįstamasis:** Girdžiu tave nuo pat tilto. Šernai vaikšto tyliau.
+>
+> **Tu:** Tas kailis... Čia juk liūtas?
+>
+> **Nepažįstamasis:** Nemėjos. Strėlės nuo jo atšokdavo, tai teko plikomis rankomis.
+>
+> **Tu:** Tu Heraklis!
+>
+> **Heraklis:** Taip mane vadina. O tu iš salos, kur guli tas akmuo.
+
+Heraklis pažįsta ginklą: Tesėjas irgi atėjo pas jį su tuo, ką rado po akmeniu, ir mokėsi kautis šioje laukymėje. **[mūsų]**
+
+> **Tu:** Jis išplaukė į Kretą. Noriu jį surasti.
+>
+> **Heraklis:** Kretoje vien noro neužteks. Parodyk, kaip laikai ginklą. *(ilgai žiūri)* Kaip šakes.
+>
+> **Tu:** Iki šiol ir buvo šakės.
+
+**2. Pamoka.** Heraklis išmoko po du stiprius smūgius kiekvienam ginklui. Žaidėjas juos išbando į šiaudinį stulpą:
+
+| Ginklas | Pirmas smūgis | Antras smūgis |
+|---|---|---|
+| **Trišakis** | Gilus dūris | Šienapjūtė |
+| **Dviašmenis kirvis** | Platus kirtis | Žemės skėlimas |
+| **Du trumpi kalavijai** | Žirklės | Viesulas |
+
+> **Heraklis:** *(apžiūri stulpą)* Šitas matė Tesėją. Dabar turi ir tavo randų.
+>
+> **Tu:** Vadinasi, moku?
+>
+> **Heraklis:** Moki smogti. Kada smogti, išmokys tie, kurie smogia atgal.
+
+*Vėliau Heraklis užsimena, kad naktimis miške vaikšto „kažkas didelis“. Tai užuomina apie Polifemą.*
+
+**3. Vilkai.** Karalius Likaonas įžeidė Dzeusą, ir šis pavertė jį vilku. **[mitas]**
+Ovidijus rašo, kad ir vilko pavidalu jam liko žili plaukai ir tos pačios akys. **[mitas]**
+Dabar jis su gauja gyvena miško gilumoje. **[mūsų]**
+
+> **Tu:** Kas ten kaukia?
+>
+> **Heraklis:** Likaono gauja. Kadaise jis buvo karalius.
+>
+> **Tu:** O dabar?
+>
+> **Heraklis:** Dabar alkanas. Vienas vilkas tavęs bijo. Keturi – ne. Neleisk jiems tavęs apsupti. Kai vienas pritupia, trauk į šoną ir smok.
+>
+> **Tu:** Kur juos rasti?
+>
+> **Heraklis:** *(mosteli vėzdu)* Iš laukymės eina du takai. Eik ne tuo, kur guli medis, o kitu, tolyn nuo tilto.
+
+*Vilkai apsupa ir puola paeiliui. Čia pirmą kartą iš tikrųjų prireikia Heraklio smūgių.*
+
+> **Tu:** Keturi. Daugiau nekaukia.
+>
+> **Heraklis:** Ar buvo tarp jų žilas?
+>
+> **Tu:** Nebuvo.
+>
+> **Heraklis:** *(ilgai žiūri į miško gilumą)* Tada pailsėk. Ir ginklo toli nedėk.
+
+Paskutinis išeina pats Likaonas: didžiausias, žilas, žmogaus akimis. Nugalėtas jis nepuola, tik pažiūri į miško gilumą.
+
+> **Tu:** Buvo ir žilas.
+>
+> **Heraklis:** *(apžiūri tave nuo galvos iki kojų)* Likaonas. O tu stovi ant savo kojų. Gerai.
+>
+> **Tu:** Jo akys žmogaus.
+>
+> **Heraklis:** Karaliaus. Dzeusas jas paliko, kad matytų, kuo tapo.
+>
+> **Tu:** Kai atsigulė, į mane nė nepažiūrėjo. Žiūrėjo į miško gilumą.
+>
+> **Heraklis:** Piktai?
+>
+> **Tu:** Ne. Kaip tas, kuris bijo grįžti namo. Jie ne medžiojo. Jie bėgo.
+>
+> **Heraklis:** *(ilgai tyli)* Nuo to, kas vaikšto naktimis.
+>
+> **Tu:** Tu jį matei?
+>
+> **Heraklis:** Tik pėdą. Atsiguliau į ją, ir dar liko vietos.
+>
+> **Tu:** Tai kaip jį rasti?
+>
+> **Heraklis:** Ne iš čia. Pro tokius medžius nieko nematyti. Reikia akių aukščiau.
+
+*Taip vilkai nuveda prie Polifemo: jis išvijo juos iš jų urvų.* **[mūsų]**
+
+**4. Ikaras.** *Visa ši dalis jau yra žaidime.* Trečias takas prasideda už nuvirtusio medžio. Ant jo mėtosi plunksnos.
+Traška šakos, krinta lapai, o po medžiu sėdi plunksnomis aplipęs vaikinas.
+
+> **Nepažįstamasis:** Matei? Sakyk, kad matei!
+>
+> **Tu:** Kaip nukritai?
+>
+> **Nepažįstamasis:** Kaip skridau! *(pagalvoja)* Nukritau tik gale.
+>
+> **Tu:** Kas tu?
+>
+> **Ikaras:** Ikaras. O čia sparnai. Buvo.
+>
+> **Tu:** Kam tau sparnai?
+>
+> **Ikaras:** Kretoje liko mano tėvas. Karalius Minas jo neišleidžia, nes jis pastatė labirintą. **[mitas]**
+>
+> **Tu:** Į Kretą išplaukė ir mano brolis. Tesėjas.
+>
+> **Ikaras:** *(nustoja šypsotis)* Ar jis atsargus?
+>
+> **Tu:** Užsispyręs.
+>
+> **Ikaras:** Tada jis jau viduje.
+>
+> **Tu:** O iš viršaus pamatytum, kas čia vaikšto naktimis?
+>
+> **Ikaras:** Pamatyčiau. Kaip manai, kodėl miegu medyje? Tik reikia plunksnų ir vaško.
+>
+> **Ikaras:** Plunksnų rasi prie upelio, ten ilsisi gervės.
+
+*Žaidėjas surenka penkias plunksnas ir grįžta.*
+
+> **Tu:** Penkios. Daugiau nebuvo.
+>
+> **Ikaras:** *(pasuka plunksną prieš saulę)* Gervės. Jos perskrenda jūrą.
+>
+> **Tu:** Tai jau skrisi?
+>
+> **Ikaras:** Dar reikia vaško. Be jo čia tik pagalvė.
+>
+> **Ikaras:** Vaškas – drevėje, prie vilkų tako.
+>
+> **Tu:** O bitės?
+>
+> **Ikaras:** Bitės irgi ten. Bėk prie upelio, vandens jos nemėgsta.
+
+*Žaidėjas paima vaško. Bitės gelia, kol jis pasiekia upelį:
+čia pravers trečias Heraklio smūgis, bėgti.*
+
+> **Tu:** Štai vaškas. Bitės prašė perduoti linkėjimų.
+>
+> **Ikaras:** *(pauosto)* Medumi kvepia. Bus geri sparnai.
+>
+> **Tu:** Kada skrisi?
+>
+> **Ikaras:** Kai sulips. Vaškas nemėgsta skubos.
+
+*Vėliau, kai sparnai sulipę:*
+
+> **Ikaras:** Tėvas sakė: per žemai neskrisk, sušlapsi. Per aukštai neskrisk, saulė ištirpdys vašką. **[mitas]**
+>
+> **Tu:** O tu?
+>
+> **Ikaras:** O aš tik pažiūrėsiu.
+
+*Įsibėga, pakyla virš medžių, dingsta ir po kelių akimirkų nukrinta į krūmą.*
+
+> **Ikaras:** Mačiau! Jūrą! Visą!
+>
+> **Tu:** Ikarai. O mišką?
+>
+> **Ikaras:** Ai, taip. Tako gale yra ola. Prie jos ganosi avys, kiekviena kaip jautis.
+>
+> **Tu:** Kas jas gano?
+>
+> **Ikaras:** Nemačiau. Bet olos durys – akmuo, didesnis už laivą. Ir kažkas jį nustumia.
+
+*Mite Minas uždaro abu, kai Tesėjas jau pabėgęs. Sparnus padaro Dedalas, ir abu išskrenda kartu.
+Čia Ikaras miške vienas ir kuria juos pats, kad išvaduotų tėvą.* **[mūsų]**
+
+**5. Polifemas.** *[jau žaidime]* Stipriausias iš ciklopų. Mituose jis yra Poseidono ir nimfos Toosos sūnus,
+gyvena oloje ir gano avis. **[mitas]**
+
+Takas baigiasi pieva po uola. Joje ganosi avys, kiekviena kaip jautis. Olos anga atvira, šalia stovi didžiulis akmuo.
+Viduje rusena laužas, sustatyti kibirai pieno ir sūriai. **[mitas]**
+
+*Žaidėjui įėjus, sutemsta. Pro angą su trenksmu įkrenta malkos **[mitas]**. Šešios avys sueina vidun, paskui jas kažkas
+didelis, ir akmuo užrita angą. Jo kuoka stovi oloje, atremta į stulpą.*
+
+> **Balsas:** Penkios, šešios... *(pauosto)* Septynios.
+>
+> **Tu:** Aš ne avis.
+>
+> **Balsas:** Matau. Avys nevaikšto su ginklu.
+>
+> **Tu:** Tai tu išvarei vilkus.
+>
+> **Balsas:** Jie ėdė mano avis. O tu ko atėjai?
+>
+> **Tu:** Pažiūrėti, kas vaikšto naktimis.
+>
+> **Polifemas:** Polifemas. Pažiūrėjai. *(paima kuoką)*
+
+*Kova vyksta uždaroje oloje, pabėgti nėra kur:*
+
+| Dalis | Ką daro Polifemas | Ką daro žaidėjas |
+|---|---|---|
+| **1. Kuoka** | Lėtai ir plačiai daužo kuoka | Traukiasi iš raudono rato, kaip nuo salos ciklopo |
+| **2. Akmenys** | Atsitraukia ir mėto uolas. Mite jis taip mėtė į Odisėjo laivą **[mitas]** | Slepiasi už olos stulpų. Pataikius stulpas subyra |
+| **3. Dūmai** | Supykęs trenkia į laužą, ir dūmai graužia jo vienintelę akį. Jis nemato, tik klauso | Stovi, ir jis praeina pro šalį. Bėga, ir jis smogia ten, kur girdi žingsnius |
+
+*Avių jis netrenkia, todėl šalia avies saugiau. Žaidėjas tai turi pastebėti pats.* **[mūsų]**
+
+Nugalėtas jis atsisėda prie sienos ir numeta kuoką.
+
+> **Polifemas:** *(pauosto)* Jūra. Tu kvepi jūra.
+>
+> **Tu:** Mane atnešė banga.
+>
+> **Polifemas:** O mane banga paliko. Čia, ant akmenų.
+>
+> **Tu:** Kas tavo tėvas?
+>
+> **Polifemas:** Tas pats, kuris siunčia bangas. Poseidonas.
+>
+> **Tu:** *(nuleidžia ginklą)* Vadinasi, ir mano.
+>
+> **Polifemas:** Jus jis paslėpė. O manęs – ne.
+>
+> **Tu:** Gal manė, kad tau slėptis nereikia.
+>
+> **Polifemas:** Buvau mažas. Kaip avis.
+>
+> **Polifemas:** Buvo atėjęs vienas, su ietimi. Klausė, kur jūros vaikai.
+>
+> **Tu:** Ką pasakei?
+>
+> **Polifemas:** Kad nežinau. Tada ir nežinojau.
+
+*Taip žaidėjas pirmą kartą išgirsta Poseidono vardą. Ieties ženklą jis jau matė ant šerno antkaklio,
+bet Arėjo vardas dar neištariamas.* **[mūsų]**
+
+*Polifemas nustumia akmenį. Lauke rytas. Jis lieka gyvas, nes mite jo dar laukia Odisėjas.* **[mitas]**
+
+> **Polifemas:** Kur dabar?
+>
+> **Tu:** Į Kretą. Ten mūsų brolis. Tesėjas.
+>
+> **Polifemas:** Jūra plati. Irklų neužteks. *(numeta avies kailį)* Burei.
+>
+> **Tu:** O avis?
+>
+> **Polifemas:** Sena buvo. Geras kailis. Vėją laiko.
+>
+> **Tu:** Ačiū, broli.
+>
+> **Polifemas:** *(patyli)* Eik. Ir uždaryk vartelius. Avys išbėgios.
+
+**6. Į Kretą.** *[jau žaidime]* Polifemas duoda avies kailį burei: pirmą kartą padeda brolis, o ne tėvas. **[mūsų]**
+Prie kranto stovi valtis, o Ikaras nori išvaduoti savo tėvą.
+
+> **Ikaras:** Tai kas ten ganė avis?
+>
+> **Tu:** Mano brolis.
+>
+> **Ikaras:** *(ilgai žiūri į kailį)* Didelė jūsų šeima.
+>
+> **Tu:** Plauki su manimi į Kretą?
+>
+> **Ikaras:** Plaukti? *(pažiūri į sparnus)* Na gerai. Šįkart.
+
+*Valtis su avikailio bure išplaukia. Ekranas užtemsta: „Antro skyriaus pabaiga“.*
+
+*Kol trečio skyriaus nėra, žaidėjas vėl atsiduria krante, o Ikaras laukia prie valties.*
+
+> **Ikaras:** Jūra neskuba. Ir mes ne.
 
 ## 3 skyrius. Labirintas
 
-- Karalius **Minas** nepatiki, kad esi Poseidono vaikas, ir įmeta žiedą į jūrą. Tau reikia nerti.
-  Mite taip išbandomas Tesėjas. **[mitas]**
-- Jūros dugne **pirmą kartą pamatai Poseidoną** ir gauni pirmą galią. **[mūsų]**
+*Šio skyriaus žaidime dar nėra.*
 
-  > **Tu:** Kur buvai visus tuos metus?
-  >
-  > **Poseidonas:** Kiekvienoje bangoje, prie kurios užmigai.
+**1. Krantas.** Valtis priplaukia vakare. Ant kalvos raudonos kolonos ir didžiuliai akmeniniai ragai.
+Ikaras toliau neina, nes sargybiniai jį pažįsta. **[mūsų]**
 
-- **Ariadnė** duoda siūlų kamuolį, kad rastum kelią atgal. **[mitas]**
-- Labirinte randi **sužeistą Tesėją**. **[mūsų]**
+> **Ikaras:** Toliau be manęs. Mano veidą čia žino.
+>
+> **Tu:** Ką padarei?
+>
+> **Ikaras:** Išėjau neatsiklausęs. Rask mano tėvą. Jis ten, kur kas nors kala.
 
-  > **Tesėjas:** Rašiau juk – neikit paskui mane.
-  >
-  > **Tu:** Tai reikėjo nerašyti, kur plauki.
+**2. Minas.** Sosto salė.
 
-- **Bosas: Minotauras.** Minas nepaaukojo Poseidonui jo atsiųsto jaučio, ir taip atsirado ši pabaisa. **[mitas]**
-- **Posūkis:** Minotaurą įveikiate jūs, bet miestas skanduoja tik Tesėjo vardą.
-  Štai kodėl mituose apie jus nė žodžio. **[mūsų]**
+> **Minas:** Ko ieškai?
+>
+> **Tu:** Brolio. Tesėjo.
+>
+> **Minas:** O tėvas, žinoma, Poseidonas. *(atsidūsta)* Dar vienas.
+>
+> **Tu:** Tai tiesa.
+>
+> **Minas:** Jis sakė tą patį. *(nusimauna žiedą ir meta pro langą į jūrą)* Tėvas padės surasti. **[mitas]**
+
+**3. Dugnas.** Neri, o delfinai rodo kelią. **[mitas]** Prie rūmų pasitinka Amfitritė, Poseidono žmona. **[mitas]**
+
+> **Amfitritė:** Turi jo akis. Kaip ir visi.
+>
+> **Tu:** Tu pyksti?
+>
+> **Amfitritė:** Ant jo. Ne ant tavęs. *(paduoda žiedą)* Eik. Jis bijo šito pokalbio labiau už tave.
+
+Iš tamsos pasirodo Poseidonas. **[mūsų]**
+
+> **Tu:** Kur buvai visus tuos metus?
+>
+> **Poseidonas:** Kiekvienoje bangoje, prie kurios užmigai.
+>
+> **Tu:** Polifemas irgi miegojo prie jūros.
+>
+> **Poseidonas:** Jis stiprus.
+>
+> **Tu:** Jis buvo mažas.
+>
+> **Poseidonas:** *(ilgai tyli)* Taip.
+>
+> **Poseidonas:** Imk bangą. Pašauksi, ir ji ateis. Bet ją išgirsiu ne tik aš.
+>
+> **Tu:** O kas dar?
+>
+> **Poseidonas:** Tas, nuo kurio jus slėpiau.
+
+*Pirmoji galia – **Banga**: ji nubloškia priešus.* **[mūsų]**
+
+**4. Žiedas.**
+
+> **Minas:** *(ilgai suka žiedą)* Šlapias.
+>
+> **Tu:** Kur mano brolis?
+>
+> **Minas:** Labirinte. Įeik. Išeiti niekam nedraudžiu.
+
+**5. Jaučių kiemas.** Kretoje žmonės šokinėdavo per jaučius, tai matyti rūmų freskose. Čia laukia Ariadnė, Mino duktė.
+Ji išmoko **šuolio**: jautis bėga, o tu reikiamu metu peršoki. **[mūsų]**
+
+> **Ariadnė:** Nebėk nuo jo. Bėk į jį.
+>
+> **Tu:** Kas tai sugalvojo?
+>
+> **Ariadnė:** Kažkas, kas nespėjo pabėgti.
+
+Po trijų šuolių ji paduoda siūlų kamuolį. **[mitas]**
+
+> **Ariadnė:** Pririšk prie durų. Siūlą sugalvojo tas, kuris pastatė sienas.
+>
+> **Tu:** Kodėl man padedi?
+>
+> **Ariadnė:** Ten ir mano brolis.
+>
+> **Tu:** Kur?
+>
+> **Ariadnė:** Visi jį vadina Minotauru. Jo vardas Asterijas. **[mitas]** Jis niekada nematė žvaigždžių.
+
+**6. Dedalas.** Prie labirinto durų pro grotas girdėti kalimas.
+
+> **Tu:** Tu Dedalas? Ikaras laukia krante.
+>
+> **Dedalas:** *(nustoja kalti)* Sveikas?
+>
+> **Tu:** Sveikas. Turi sparnus.
+>
+> **Dedalas:** Iš ko?
+>
+> **Tu:** Iš plunksnų ir vaško.
+>
+> **Dedalas:** *(užsimerkia)* Tada paskubėk.
+
+**7. Labirintas.** Tamsu, šviečia tik fakelas. Siūlas rodo, kur jau eita. Kažkur už sienos girdėti sunkūs žingsniai.
+Gilumoje sėdi Tesėjas sužeista koja, o už jo slepiasi septyni vaikinai ir septynios merginos iš Atėnų.
+Juos Minas atidavė Minotaurui **[mitas]**, o Tesėjas liko jų saugoti. **[mūsų]**
+
+> **Tesėjas:** Rašiau juk – neikit paskui mane.
+>
+> **Tu:** Tai reikėjo nerašyti, kur plauki.
+>
+> **Tesėjas:** *(nusijuokia ir susiima už kojos)* Kaip mama?
+>
+> **Tu:** Sako, pusę ropių palikdavai žemėje.
+>
+> **Tesėjas:** Ji tau pasakė, kieno mes?
+>
+> **Tu:** Ne. Pasakė ciklopas.
+>
+> **Tesėjas:** Aš turiu du tėvus. Vienas paliko kardą, kitas – jūrą. O čia nepadėjo nė vienas.
+
+**8. Minotauras.** Minas nepaaukojo Poseidonui jo atsiųsto jaučio, ir taip atsirado ši pabaisa. **[mitas]**
+
+| Dalis | Ką daro jis | Ką darai tu |
+|---|---|---|
+| **1. Ragai** | Bėga tiesiai per salę | Peršoki, ir jis trenkiasi į sieną |
+| **2. Tamsa** | Užgesina fakelus | Žiūri į siūlą: jis virpa toje pusėje, iš kurios ateina |
+| **3. Žvaigždės** | Įsiutęs griauna stulpus, lubos įgriūva | Pašauki jį vardu, ir jis akimirkai sustoja |
+
+Nugalėtas jis atsigula po skyle lubose. Virš jos žvaigždės.
+
+> **Tu:** Asterijau.
+>
+> *(Jis pakelia galvą, žiūri į dangų ir nebeatsikelia.)*
+
+**9. Miestas.** Siūlas išveda visus. Atėniečiai pažįsta tik tą, kuris juos saugojo.
+Štai kodėl mituose apie tave nė žodžio. **[mūsų]**
+
+> **Minia:** Tesėjas! Tesėjas!
+>
+> **Tesėjas:** Ne aš! Klausykit, tai ne aš!
+>
+> **Tu:** Jie negirdi.
+>
+> **Tesėjas:** Aš žinosiu.
+>
+> **Tu:** Užteks.
+
+Ariadnė stovi atokiau.
+
+> **Ariadnė:** Ar jis...
+>
+> **Tu:** Matė žvaigždes.
+
+Minas tuščioje salėje:
+
+> **Tu:** Kodėl nepaaukojai to jaučio?
+>
+> **Minas:** Atėjo vyras su ietimi. Paklausė: kam atiduoti tokį gražų? **[mūsų]**
+
+*Tai Arėjas, bet vardo dar niekas neištaria.*
+
+**10. Išplaukimas.** Virš jūros praskrenda du: Dedalas ir Ikaras.
+
+> **Dedalas:** *(iš toli)* Žemiau, Ikarai!
+
+Tesėjas veža atėniečius namo.
+
+> **Tesėjas:** Burės juodos. Priminkit man jas pakeisti. **[mitas]**
+
+*Tu plauki į salą. Jūra ima suktis ratu, ir valtis dingsta sūkuryje. „Trečio skyriaus pabaiga“.*
 
 ## Tolesni skyriai (tik kryptis)
 
@@ -256,11 +683,11 @@ Sprendimas: Poseidono **sūkuriai** nuneša ne tik į kitą vietą, bet ir į ki
 
 | Skyrius | Vieta | Kas vyksta |
 |---|---|---|
-| 4 | Aleksandrija, Babilono sodai, švyturys | Aleksandras Makedonietis irgi laiko save dievo sūnumi. Ką jis dėl to paaukojo? |
+| 4 | Aleksandrija ir Babilonas | Aleksandras Makedonietis irgi laiko save dievo sūnumi. Ką jis dėl to paaukojo? Švyturį pastatė jau po jo mirties, o ar Babilono sodai tikrai buvo, neaišku |
 | 5 | Pompėja | Pirma akistata su **Arėju**. Paaiškėja, kas siuntė ciklopą. Jūs pralaimit |
-| 6 | Tvanas ir sūkuriai | Nojus gelbsti, ką gali. Poseidono, kurį romėnai vadina Neptūnu, jūra skandina nekaltus |
-| 7 | Maras | **Chimera**. Padeda **Belerofontas**, irgi vadinamas Poseidono sūnumi: dar vienas brolis |
-| 8 | Koliziejus, olimpinės žaidynės | Arėjas verčia Poseidono vaikus kautis tarpusavyje. Čia tinka žaidėjų kovos |
+| 6 | Tvanas ir sūkuriai | Nojus gelbsti, ką gali. Poseidono, kurį romėnai vadina Neptūnu, jūra skandina nekaltus. Nojus yra iš Biblijos, graikų mite išsigelbsti Deukalionas su Pira |
+| 7 | Maras | **Chimera**: spjaudo ugnį **[mitas]**, neša marą **[mūsų]**. Padeda **Belerofontas**, irgi vadinamas Poseidono sūnumi: dar vienas brolis |
+| 8 | Olimpinės žaidynės Olimpijoje, Koliziejus Romoje | Dvi skirtingos vietos ir skirtingi laikai. Arėjas verčia Poseidono vaikus kautis tarpusavyje. Čia tinka žaidėjų kovos |
 | 9 | Dar nesugalvota | |
 | 10 | Paskutinis mūšis | Visi ankstesni bosai kaip paprasti priešai, o gale – **Arėjas** |
 
@@ -272,3 +699,8 @@ Sprendimas: Poseidono **sūkuriai** nuneša ne tik į kitą vietą, bet ir į ki
 2. Kas yra tikroji žaidėjo motina? Tai gali būti paslaptis, kuri paaiškėja vėliau.
 3. Kokias galias ir kada duoda Poseidonas?
 4. Kas yra 9 skyriuje?
+5. Kas nutinka nugalėtam Likaonui: jis miršta, pabėga ar vėl tampa žmogumi?
+6. Ar Ikaras, kaip ir mite, vieną dieną pakils per aukštai?
+7. Kodėl Arėjas nekenčia Poseidono vaikų? Teismą jis juk laimėjo. Mite yra stipresnė priežastis: Poseidono sūnūs
+   Otas ir Efialtas trylika mėnesių laikė jį surištą bronziniame inde.
+8. Kas 6 skyriuje gelbstisi nuo tvano: Nojus ar Deukalionas? Antruoju atveju tvanas susijęs su Likaonu iš 2 skyriaus.

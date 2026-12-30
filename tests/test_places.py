@@ -9,12 +9,12 @@ from server.app import create_app
 from server.game import Game
 from server.storage import Storage
 from server.world import SPAWN_ROWS, World
-from shared.forest import BRIDGE, CLEARING, FOREST_TREES
+from shared.forest import BRIDGE, CLEARING, FOREST_TREES, HERACLES_TILE
 from shared.pathfinding import find_path
 from shared.places import FOREST, ISLAND, PLACES, other_side
 from shared.profile import Profile
-from shared.quests import Quest, Stage
-from shared.world import AITHRA_TILE, DIRECTIONS, FREE_TILES, GRID_HEIGHT, GRID_WIDTH, neighbor, tiles_of
+from shared.quests import Quest, Stage, can_talk
+from shared.world import AITHRA_TILE, DIRECTIONS, FREE_TILES, GRID_HEIGHT, WIDEST, neighbor, tiles_of
 from tests.test_multiplayer import create, hello
 
 
@@ -33,7 +33,7 @@ def reachable(blocked) -> set:
 
 class ForestMapTest(unittest.TestCase):
     def setUp(self) -> None:
-        self.free = {(x, y) for x in range(GRID_WIDTH) for y in range(GRID_HEIGHT)} - FOREST.blocked
+        self.free = {(x, y) for x in range(WIDEST) for y in range(GRID_HEIGHT)} - FOREST.blocked
 
     def test_everywhere_can_be_reached(self) -> None:
         self.assertEqual(reachable(FOREST.blocked), self.free)
@@ -77,7 +77,7 @@ class SailingTest(unittest.TestCase):
             self.assertEqual(player.id in world.units, stage != "returned")
 
     def test_there_and_back(self) -> None:
-        self.assertEqual({other_side(name) for name in PLACES}, set(PLACES))
+        self.assertEqual({other_side(name) for name in PLACES if PLACES[name].boat}, {"island", "forest"})
         quest = Quest("returned", has_food=True)
         self.assertEqual(quest.after_sailing("forest").after_sailing("island"), quest)
 
@@ -147,6 +147,36 @@ class TwoPlacesTest(unittest.TestCase):
             database.execute("UPDATE characters SET quest = ? WHERE id = ?", (json.dumps(old), character.id))
         quest = self.storage.characters_of("an account")[0].quest
         self.assertEqual((quest.stage, quest.place, quest.can_sail), ("returned", "island", True))
+
+
+class HeraclesTest(unittest.TestCase):
+    def setUp(self) -> None:
+        self.world = World(FOREST)
+        self.player = self.world.add_player(Profile("Jonas"), quest=Quest("returned", place="forest"))
+
+    def test_players_meet_him_only_when_they_are_near(self) -> None:
+        self.assertFalse(self.world.talk(self.player))
+        self.player.position = HERACLES_TILE[0], HERACLES_TILE[1] + 2
+        self.assertTrue(self.world.talk(self.player))
+        self.assertTrue(self.player.quest.has_met_heracles)
+        self.assertFalse(self.player.quest.knows_skills)  # that is another conversation
+        self.assertFalse(self.player.quest.has_food)  # only Aithra gives it
+
+    def test_nobody_walks_through_him(self) -> None:
+        self.assertIn(HERACLES_TILE, FOREST.blocked)
+        self.assertTrue([tile for tile in reachable(FOREST.blocked) if can_talk(tile, "heracles", Quest())])
+
+    def test_the_meeting_is_not_forgotten_on_the_island(self) -> None:
+        quest = self.player.quest.after_talk().after_sailing("island")
+        self.assertTrue(quest.has_met_heracles)
+        self.assertTrue(quest.after_talk().has_food)
+
+    def test_the_client_knows_about_it(self) -> None:
+        state = GameState()
+        me = {"kind": "player", "position": [5, 5], "direction": "down", "hp": 100, "weapon": "pitchfork"}
+        quest = {"stage": "returned", "strokes": [], "picked": [], "has_food": False, "place": "forest", "has_met_heracles": True}
+        state.apply_message({"type": "init", "client_id": "me", "units": {"me": me}, "quest": quest, "xp": 0})
+        self.assertTrue(state.quest.has_met_heracles)
 
 
 class ClientPlaceTest(unittest.TestCase):

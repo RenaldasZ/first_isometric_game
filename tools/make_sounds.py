@@ -6,6 +6,13 @@ Needs only Python and ffmpeg. Run from the project root:
 The recordings are by Joseph Sardin and others from https://bigsoundbank.com (CC0, free to use in games).
 The bears are by the U.S. National Park Service (Jennifer Jerrett, public domain in the USA):
 commons.wikimedia.org/wiki/File:Yellowstone_sound_library_-_Grizzly_Bears_Roar_-_001.mp3
+The wolves are by the U.S. National Park Service & MSU Acoustic Atlas / Jennifer Jerrett (public domain), saved as
+chorus.mp3: www.nps.gov/yell/learn/photosmultimedia/sounds-wolves.htm ("Chorus of Wolves").
+They growl with the voice of a dog, growl.mp3: freesound.org/s/479633 by craigsmith (CC0),
+and yelp with another one, yelp.mp3: freesound.org/s/163280 by TobiasKosmos (CC BY 4.0).
+The bees are by Felix Blume (CC0): hive.wav is freesound.org/s/568218, and bee.wav is freesound.org/s/569132.
+The sheep are all CC0: meadow.wav is freesound.org/s/210511 by Yuval, bleat.wav is freesound.org/s/428103 by Garuda1982,
+norway_3.wav and norway_4.wav are freesound.org/s/710298 and 710299 by michaelperfect.
 The numbers in RECORDINGS below are the numbers of the sounds there: bigsoundbank.com/UPLOAD/ogg/1253.ogg.
 
 A sound is a list of numbers from -1 to 1, RATE of them for every second: where the loudspeaker is at that moment.
@@ -41,6 +48,7 @@ LOOPS = {
     "night": ("1880.ogg", 248.75, 40.0, "highpass=200,lowpass=6500", 0.06),  # field crickets
     "forest_birds": ("2749.ogg", 135.0, 60.0, "highpass=500,lowpass=8000", 0.05),  # the calmer half of the recording
     "stream": ("0823.ogg", 20.0, 40.0, "highpass=120,lowpass=9000", 0.08),
+    "bees": ("hive.wav", 42.3, 7.2, "highpass=150,highpass=150,adeclick=t=4,alimiter=limit=0.5:level=0", 0.08),  # a quiet place without knocks
 }
 # The voices of the roar: file, start, how many times slower, how loud.
 ROAR_VOICES = (
@@ -53,6 +61,20 @@ ROAR_VOICES = (
 BOAR_VOICES = {
     "grunt": (("2106.ogg", 6.20, 0.42, 1.35), ("2106.ogg", 11.80, 0.36, 1.25), ("2106.ogg", 12.10, 0.50, 1.45)),
     "snort": (("grizzly.mp3", 2.25, 0.75, 1.55), ("grizzly.mp3", 2.60, 0.70, 1.70), ("0486.ogg", 2.10, 0.70, 1.35)),
+}
+# The voices of the wolves: file, starts, length, how many times lower, filters, and how long it swells and fades.
+WOLF_VOICES = {
+    "howl": ("chorus.mp3", (5.1, 20.6, 63.6, 75.0), 9.2, 1.0, "highpass=250,lowpass=2500", 1.0, 2.5),
+    "growl": ("growl.mp3", (18.05, 31.9, 36.6, 44.7, 56.85), 1.15, 1.2, "highpass=60,lowpass=5000", 0.15, 0.45),
+    "yelp": ("yelp.mp3", (0.17,), 0.42, 1.2, "highpass=250", 0.02, 0.2),
+}
+# Single bees that fly past: where each one starts, and how long it is.
+BEES = ("bee.wav", ((10.05, 2.1), (22.25, 1.3), (24.5, 1.6), (28.3, 1.1), (33.65, 1.1)), "highpass=150,highpass=150,adeclick=t=4")
+# Three voices of sheep: file, start and length of every bleat.
+SHEEP_VOICES = {
+    "bleat_low": (("bleat.wav", 0.82, 1.68), ("bleat.wav", 6.86, 1.30), ("bleat.wav", 10.46, 1.60)),
+    "bleat_middle": (("meadow.wav", 1.27, 1.25), ("meadow.wav", 6.00, 1.20), ("meadow.wav", 12.92, 1.02), ("meadow.wav", 21.56, 1.28)),
+    "bleat_high": (("norway_3.wav", 0.02, 1.45), ("norway_4.wav", 0.17, 1.60)),
 }
 JOIN = 2.0  # seconds in which the end of a loop turns into its beginning
 
@@ -196,6 +218,30 @@ def make_boar_voice(file: str, start: float, length: float, higher: float, flutt
     return fade(result, 0.008, 0.10)
 
 
+def make_wolf_voices() -> None:
+    for name, (file, starts, length, lower, filters, swells, fades) in WOLF_VOICES.items():
+        for number, start in enumerate(starts, 1):
+            voice = slower(to_mono(read(RECORDED / file, filters, start, length)), lower)
+            save(f"{name}_{number}" if len(starts) > 1 else name, as_loud_as(fade(voice, swells, fades)))
+
+
+def make_bees() -> None:
+    """Each one comes nearer and flies away."""
+    file, places, filters = BEES
+    for number, (start, length) in enumerate(places, 1):
+        bee = to_mono(read(RECORDED / file, filters, start, length))
+        near = [min(1.0, 2.2 * i / len(bee), 2 - 2 * i / len(bee)) for i in range(len(bee))]
+        save(f"bee_{number}", as_loud_as([value * sin(pi / 2 * part) ** 2 for value, part in zip(bee, near)]))
+
+
+def make_sheep_voices() -> None:
+    """Without the sharpest tones, and each one swells softly."""
+    for name, bleats in SHEEP_VOICES.items():
+        for number, (file, start, length) in enumerate(bleats, 1):
+            bleat = to_mono(read(RECORDED / file, "highpass=140,highpass=140,lowpass=5000", start, length))
+            save(f"{name}_{number}", as_loud_as(fade(bleat, 0.10, 0.35)))
+
+
 def make_shell() -> Sound:
     """A seashell is a horn: a warm tone that slides up while the breath gets stronger."""
     length = 1.5
@@ -294,6 +340,28 @@ def make_heavy_stone() -> Sound:
         wobble += (rng.uniform(-1, 1) - wobble) * 0.0006  # it catches and lets go
         result.append((deep + 0.35 * dry * min(abs(wobble) * 60, 1)) * sin(pi * t / length) ** 1.3)
     return fade(add_echo(result, ((0.13, 0.25), (0.29, 0.15)), 2.4), 0.05, 0.5)
+
+
+def make_crack() -> Sound:
+    """Icarus falls out of a tree: branches crack one after another, leaves rustle, and he lands on the grass.
+
+    All of it is from recordings: burning wood, a pulled out plant, hay and a fall.
+    """
+    result = [0.0] * int(3.0 * RATE)
+
+    def add(file: str, start: float, length: float, times: float, at: float, loudness: float, filters: str = "highpass=80") -> None:
+        piece = as_loud_as(fade(slower(to_mono(read(RECORDED / file, filters, start, length)), times), 0.002, length * times * 0.6), loudness)
+        for i, value in enumerate(piece, int(at * RATE)):
+            result[i] += value
+
+    for at, start, loudness in ((0.0, 7.12, 0.45), (0.20, 5.20, 0.35), (0.42, 10.35, 0.8), (0.55, 4.05, 0.7), (0.78, 6.90, 0.6), (0.95, 9.11, 0.5)):
+        add("0988.ogg", start, 0.10, 2.4, at, loudness)  # slower: thicker wood
+    for at, start, loudness in ((0.0, 7.45, 0.25), (0.40, 8.53, 0.6), (0.74, 3.30, 0.45), (0.98, 11.83, 0.4)):
+        add("0990.ogg", start, 0.30, 1.4, at, loudness)
+    for at, start, loudness in ((0.30, 2.75, 0.25), (0.75, 5.35, 0.35), (1.20, 6.05, 0.28), (1.70, 7.40, 0.14)):
+        add("0497.ogg", start, 0.60, 1.5, at, loudness, "highpass=150")
+    add("2452.ogg", 0.05, 0.65, 1.1, 1.33, 0.7, "lowpass=2500")
+    return result
 
 
 def make_wading(splash: Sound) -> list[Sound]:
@@ -420,7 +488,11 @@ def main() -> None:
     for name, voices in BOAR_VOICES.items():
         for number, voice in enumerate(voices, 1):
             save(f"{name}_{number}", as_loud_as(make_boar_voice(*voice, flutter=24 if name == "grunt" else 31)))
+    make_wolf_voices()
+    make_bees()
+    make_sheep_voices()
     save("shell", as_loud_as(make_shell()))
+    save("crack", as_loud_as(make_crack()))
     save("boom", as_loud_as(make_boom(), 0.9))
     save("stone", as_loud_as(make_heavy_stone()))
     save("level_up", *make_level_up(LEVEL_UP))

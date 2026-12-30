@@ -55,6 +55,7 @@ give the files in `GAME_CERTIFICATE` and `GAME_CERTIFICATE_KEY`.
   or try to lift the heavy stone when you are near. After the first chapter, also sail by boat to the forest and back
 - **F**: eat the bread and cheese from Aithra, which heals you once; she gives more
 - **Space** (hold): attack the nearest enemy in reach. Run out of the red circle before the cyclops strikes the ground!
+- **Q, R**: the two strong blows of your weapon. Heracles teaches them in the forest
 - **Enter**: write to everyone, on the island and in the forest; Enter again sends it, Esc closes the line
 - **Mouse wheel**: zoom
 - **M**: turn the sounds off or on
@@ -71,25 +72,38 @@ python -m unittest
 ```
 shared/
 ├── world.py            # map size, directions and movement rules used by both sides
-├── places.py           # the island and the forest: where players begin, the boat, blocked tiles
-├── forest.py           # map of the forest: trees, paths, the stream and the bridge
+├── places.py           # the island, the forest and the cave: where players begin, the boat, doors, blocked tiles
+├── forest.py           # map of the forest: trees, paths, the stream, the bridge and the meadow by the cave
+├── cave.py             # map of the cave: its walls, pillars, embers, milk pails and cheeses
+├── homecoming.py       # the stages of the evening when Polyphemus comes home, and which tiles they close
+├── polyphemus.py       # the blows of his club and the rocks: strength, area and pauses, which pillar stops a rock, and the smoke
 ├── profile.py          # a player's name, looks and keepsake, and what may be chosen
 ├── chat.py             # rules for messages between players
 ├── account.py          # what a good password is
+├── skills.py           # the two strong blows of each weapon: strength, area and pauses
+├── bees.py             # how the bees of the hollow tree chase whoever takes their wax
+├── flock.py            # how much room a sheep takes
 ├── units.py            # strength of players and enemies: HP, speed, damage, keepsake bonuses
 ├── levels.py           # experience: what gives it, and what every level adds
-├── quests.py           # the tasks: vegetables, the pitchfork, hay, the cyclops, the stone and the leader of the boars
+├── quests.py           # the tasks: vegetables, the pitchfork, hay, the cyclops, the stone, the leader of the boars and the wolves
 └── pathfinding.py      # A* search
 
 server/
 ├── main.py             # entrypoint
 ├── app.py              # WebSocket route
-├── game.py             # connects the worlds (the island and the forest) to the network, runs the clock
+├── game.py             # connects the worlds (the island, the forest and the cave) to the network, runs the clock
 ├── world.py            # one place and its rules: moving, fighting, dying, healing, coming back
 ├── enemy.py            # how the cyclops thinks
+├── charger.py          # what boars and wolves share: steps, and the attack along a straight line
 ├── boar.py             # how a boar thinks: graze, scrape the ground, charge
 ├── boar_leader.py      # what their leader does differently: three charges in a row, calling for help
 ├── herd.py             # brings the boars and their leader, and gives the reward for them
+├── bees.py             # whom the bees sting, and when they stop
+├── flock.py            # the sheep in the meadow by the cave: they graze, walk a little and keep apart
+├── homecoming.py       # Polyphemus comes home: firewood, his sheep, the stone, his club, and the talk and the morning after the fight
+├── polyphemus.py       # how he fights: where he stands, whom he strikes, when he throws rocks, what he hears in the smoke, and how he spares his sheep
+├── pack.py             # the wolves of the forest: they surround a player and attack in turn
+├── lycaon.py           # when Lycaon comes after his pack, how he fights and when he leaves
 ├── invasion.py         # when he comes from the sea, and who has beaten him
 ├── storage.py          # saves everyone's accounts and characters in a file
 ├── passwords.py        # turns passwords into something that can be saved safely
@@ -105,10 +119,11 @@ client/
 ├── core/                   # game rules on the client, no graphics
 │   ├── key.py              # remembers on this computer who has signed in
 │   ├── network.py          # WebSocket connection on a background thread
-│   ├── pace.py             # keeps the time between frames even
+│   ├── pace.py             # keeps the time between frames even, and Python from looking through the whole world
 │   ├── state.py            # local copy of the world, move prediction
 │   ├── unit.py             # a player or an enemy and its smooth movement
-│   ├── boar_unit.py        # a boar, which charges along a straight line
+│   ├── beast_unit.py        # a boar or a wolf, which attacks along a straight line
+│   ├── sheep_unit.py       # a sheep, which nobody can walk through
 │   └── input.py            # turns keys and clicks into steps
 ├── world/                  # things you see on the map
 │   ├── character.py        # animated 3D body of a player or an enemy
@@ -127,27 +142,45 @@ client/
 │   ├── campfire.py         # fire with logs to sit on
 │   ├── cradle.py           # the basket with the child
 │   ├── lantern.py          # the lantern of Aithra and its light
-│   ├── castaway.py         # the body carried by the wave, and getting up on the shore
+│   ├── castaway.py         # the body carried by the wave, getting up on the shore, and laying the weapon down
 │   ├── garden.py           # vegetable beds and a woven fence
 │   ├── vegetables.py       # single cabbages, onions and turnips, and the basket
+│   ├── animal.py           # what all 3D animals share: the body and its movements
+│   ├── beast.py            # what those that fight share: wounds, the red line
+│   ├── sheep.py            # the 3D sheep: grazing, looking around, walking, bleating
 │   ├── boar.py             # the 3D boar: grazing, charging, dizzy
+│   ├── wolf.py             # the 3D wolf: resting, snarling, leaping, biting
+│   ├── lycaon.py           # the 3D leader of the wolves: he howls, stands up like a man, and when beaten lies down
 │   ├── boat.py             # fishing boat on the beach
+│   ├── fleece.py           # the sheepskin: a roll, and the sail of the boat
 │   ├── hay.py              # loose hay that becomes neat stacks
 │   ├── pieces.py           # sticks, boxes, stones and jars to build things from
 │   ├── island.py           # ground, sea, rocks and ruins
 │   ├── forest.py           # everything that is seen in the forest
 │   ├── forest_ground.py    # how high, grassy and dark its land is
-│   ├── forest_trees.py     # tall oaks and pines
+│   ├── forest_trees.py     # tall oaks and pines, and the hollow tree of the bees
+│   ├── meadow.py           # the rock with the opening of the cave, flowers, and the huge stone
+│   ├── rock_wall.py        # the shape and the look of high walls of rock
+│   ├── rocks.py            # rocks that Polyphemus throws, their piles, and a pillar that breaks
+│   ├── smoke.py            # the smoke of the fire that Polyphemus has struck
+│   ├── cave.py             # the inside of the cave
+│   ├── firewood.py         # the logs that Polyphemus throws into it
 │   ├── undergrowth.py      # ferns, dry leaves, mushrooms and mossy stones
+│   ├── feathers.py         # feathers on the third path, and by the stream, and leaves that fall from the tree of Icarus
 │   ├── sea.py              # the water around the island, also in a flood
 │   ├── terrain.py          # how high and how grassy the land is at every place
 │   ├── grass.py            # blades of grass
 │   ├── plants.py           # bushes, cypresses, flowers, leaves
 │   ├── tree.py             # olive tree in the middle of the map
-│   ├── light.py            # sun, evening, moon and shadows
+│   ├── light.py            # sun, evening, moon, shadows, and the light inside the cave
 │   ├── fireflies.py        # small lights over the grass at night
+│   ├── swarm.py            # bees in the air
+│   ├── bush.py             # the bush into which Icarus falls
+│   ├── wax.py              # combs of wax, in the tree and in the hand
 │   ├── sounds.py           # plays sounds, quieter from far away
 │   ├── storm.py            # dark light, rain and lightning while a cyclops is here
+│   ├── post.py             # the straw post for practising in the forest
+│   ├── trail.py            # the pale trace of a weapon in the air
 │   ├── effects.py          # dust, drops, sparks, rings and a shaking camera
 │   ├── gift_light.py       # the light from under the heavy stone
 │   ├── textures.py         # loads the pictures of grass, sand, stone and wood
@@ -160,10 +193,17 @@ client/
 │   └── tasks.py            # what the player has to do now
 ├── scenes/
 │   ├── game_scene.py       # connects everything, camera
+│   ├── speaker.py          # someone who stands in one place and talks with the players
 │   ├── aithra.py           # the woman by the olive tree
+│   ├── heracles.py         # the man with a lion skin in the forest
+│   ├── icarus.py           # the young man with wings: falls out of a tree, sits under it, later lies in a bush, and at the end waits by the boat
+│   ├── feather_work.py     # the feathers of cranes by the stream, which Icarus needs
+│   ├── flight.py           # Icarus gets up, runs, flies away and falls into a bush
+│   ├── bee_work.py         # taking the wax, and the bees that chase the player to the stream
 │   ├── ambience.py         # waves, gulls, the campfire, the storm, forest birds and the stream
 │   ├── arrival.py          # the first night: a wave brings a basket, and Aithra finds it
 │   ├── cyclops_attack.py   # his coming from the sea and his last words
+│   ├── skill_effects.py    # what the strong blows of players shake and throw around
 │   ├── cyclops_effects.py  # what shakes, splashes and flies around him
 │   ├── garden_work.py      # which vegetable the player picks, and its way to the basket
 │   ├── pitchfork.py        # the pitchfork by the house
@@ -171,7 +211,14 @@ client/
 │   ├── heavy_stone.py      # the stone in the west: too heavy at first, later it turns over
 │   ├── inscription.py      # the words of Theseus under the stone
 │   ├── collar.py           # what the player finds on the beaten leader of the boars
+│   ├── entrance.py         # entering the game: the place is made part by part in the dark
+│   ├── passage.py          # what every way to another place shares: the dark screen while it is made ready
 │   ├── voyage.py           # sailing between the island and the forest
+│   ├── doorway.py          # walking into the cave and out of it
+│   ├── fleece_gift.py      # Polyphemus throws his sheepskin, and the player picks it up
+│   ├── departure.py        # the end of the second chapter: sailing away with Icarus
+│   ├── homecoming.py       # the evening in the cave: darkness, firewood, the rolling stone and everything that Polyphemus says
+│   ├── polyphemus.py       # the fight with him: his club, the rocks, the smoke, the red signs, dust and sounds, and how he sits down beaten
 │   ├── flood.py            # the sea goes silent, and a wave comes at the end of the story
 │   └── hay_work.py         # which hay the player rakes
 └── ui/
@@ -184,30 +231,66 @@ client/
     ├── conversation_window.py  # a conversation, line by line
     ├── pointer.py          # golden arrow that shows where to go
     ├── full_screen.py      # Alt+Enter or F11
+    ├── smooth_edges.py     # smooth edges of everything in the world, without tiring the graphics card
+    ├── loading.py          # black screen with a line while the game starts
     ├── curtain.py          # dark screen with a line of the story
+    ├── skill_slots.py      # the two strong blows and how long to wait for them
     └── hud.py              # status, your HP, HP of the cyclops, help
 
 assets/models/hero.glb      # model of the men and the cyclops, made by tools/convert_hero.py
 assets/models/boar.glb      # the wild boar, made by tools/convert_boar.py
 assets/models/boar_leader.glb  # the leader of the herd, made by the same tool
+assets/models/wolf.glb      # the wolf, made by tools/convert_wolf.py
+assets/models/lycaon.glb    # Lycaon, the leader of the pack, made by the same tool
+assets/models/sheep.glb     # a sheep of Polyphemus, made by tools/convert_sheep.py
 assets/models/heroine.glb   # model of the women, made by tools/convert_heroine.py
 assets/models/aithra.glb    # model of Aithra, made by the same script
+assets/models/heracles.glb  # and of Heracles
+assets/models/icarus.glb    # and of Icarus with his wings
+assets/models/polyphemus.glb # model of Polyphemus, made by tools/convert_heroine.py
+assets/models/minos.glb     # King Minos, made by the same script; not in the game yet
+assets/models/ariadne.glb   # and Ariadne, his daughter; not in the game yet
 assets/textures/            # surfaces, made by tools/make_textures.py
 assets/sounds/              # made by tools/make_sounds.py, mostly from recordings of bigsoundbank.com (CC0)
 assets/fonts/               # Alegreya for reading, Cinzel for names and titles (free, OFL license)
 tools/make_sounds.py        # cuts the recordings; mixes the roar; makes the seashell, the storm, the owl and others from nothing
+                            # wolves howl: National Park Service & MSU Acoustic Atlas / Jennifer Jerrett (public domain);
+                            # growl: craigsmith, freesound.org/s/479633 (CC0); yelp: "DogYelp.wav" by TobiasKosmos, freesound.org/s/163280 (CC BY 4.0, cut and made lower);
+                            # bees: Felix Blume, freesound.org/s/568218 and 569132 (CC0);
+                            # sheep: Yuval, Garuda1982 and michaelperfect, freesound.org/s/210511, 428103, 710298 and 710299 (CC0)
 tools/convert_hero.py       # Blender script (needs the MPFB extension too): Mixamo FBX -> game model
 tools/new_heads.py          # a head with a real face for the man
 tools/hero_outfit.py        # hair, beards and clothes
-tools/convert_heroine.py    # Blender script: women made with the MPFB extension -> game models
+tools/convert_heroine.py    # Blender script: people made with the MPFB extension -> game models
 tools/heroine_outfit.py     # her face, hair and clothes
 tools/aithra_outfit.py      # Aithra's long dress and veil
 tools/aithra_moves.py       # how she walks with the lantern and finds the basket
+tools/heracles_outfit.py    # his muscles, beard and the skin of the lion
+tools/heracles_moves.py     # how he stands with his club
+tools/icarus_outfit.py      # curls, a tunic over one shoulder and unfinished wings
+tools/icarus_moves.py       # how he sits under a tree, flies and falls
+tools/minos_outfit.py       # his robe, cloak, beard, crown and ring
+tools/ariadne_outfit.py     # her flounces, locks, golden band and ball of thread
+tools/jewels.py             # golden beads, rings and bands for both
+tools/polyphemus_outfit.py  # Polyphemus: his one eye, hair, beard and sheepskin
+tools/polyphemus_moves.py   # how he stands, rolls the stone, takes his club, strikes with it, throws rocks, rubs his eye, listens and sits down
+tools/hero_skills.py        # the six strong blows
 tools/hero_moves.py         # standing, running, working and fighting, the same for both
 tools/convert_boar.py       # makes the boar from "Bristled Wild Boar" by iRahulRajput (Sketchfab, CC BY 4.0)
 tools/boar_body.py          # its smaller body, tusks and bones
 tools/boar_leader.py        # what the leader has: mane, scars, long tusks and a bronze collar
 tools/boar_moves.py         # its walking, running, digging, charging and falling
+tools/convert_sheep.py      # makes the sheep from "Sheep" by kenchoo (Sketchfab, CC BY 4.0), who used "Nz Inbred Sheep" by MightyGangsta13 (CC BY 4.0)
+tools/sheep_body.py         # its smoother body and where its bones are
+tools/sheep_moves.py        # its standing, grazing, walking and bleating
+tools/animal_bones.py       # puts bones into the boar and the sheep
+tools/animal_moves.py       # how the legs of both find the ground
+tools/convert_wolf.py       # makes the wolf from "Gray Wolf (Northwestern Wolf) Rigged, Animated" by Animal Animator (animalanimator.com, CC BY 4.0)
+tools/wolf_body.py          # its smaller body and fewer tufts of hair
+tools/wolf_leader.py        # makes old Lycaon of it: a mane, grey fur, scars, a torn ear and the eyes of a man
+tools/scars.py              # paints the scars of both leaders, the boar and the wolf
+tools/wolf_moves.py         # its leap, being hurt and falling; the other movements came with the model
+tools/check.py              # before a commit: no passwords, no forgotten files, all tests pass
 tools/hero_death.py         # how everyone falls
 tools/hero_work.py          # raking, picking vegetables and taking the pitchfork, copied from recordings
 tools/hero_poses.py         # bends elbows and knees, keeps hands on the pitchfork
@@ -217,7 +300,7 @@ tools/follow_recording.py   # makes our people move the same way
 tools/export_model.py       # saves a finished model for the game
 tools/make_textures.py      # Blender script that makes the textures
 tools/make_fonts.py         # makes the fonts bolder
-docs/                       # the story and the plan, in Lithuanian
+docs/                       # the story, the plan and what ancient sources say, in Lithuanian
 tests/
 ```
 

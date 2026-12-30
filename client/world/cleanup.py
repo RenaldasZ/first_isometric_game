@@ -22,6 +22,15 @@ def set_shown(entity: Entity, wanted: bool) -> None:
         NodePath.hide(entity)
 
 
+def let_rest(entity: Entity) -> None:
+    """It and everything attached to it: Ursina need not ask it in every frame if it has something to do."""
+    for part in (entity, *entity.children):
+        if part is not entity:
+            let_rest(part)
+        elif not hasattr(part, "update") and not hasattr(part, "input") and not part.scripts:
+            part.ignore = True
+
+
 def set_enabled(entity: Entity, wanted: bool) -> None:
     """The same as entity.enabled = wanted, but costs nothing when it already is so."""
     if entity.enabled != wanted:

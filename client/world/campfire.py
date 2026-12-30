@@ -17,6 +17,15 @@ GLOW_SIZE = 3.4
 GOES_OUT_IN = 0.5  # seconds
 
 
+def add_fire_light(parent: Entity, model: Mesh, glow: float, **place) -> Entity:
+    """glow: 1 = the light on the ground, 0 = the flames."""
+    light = Entity(parent=parent, model=model, shader=fire_shader, double_sided=True, **place)
+    light.set_shader_input("glow", glow)
+    light.setDepthWrite(False)
+    light.hide(SUN_VIEW)
+    return light
+
+
 class Campfire(Entity):
     """A fire in a circle of stones, with logs to sit on."""
 
@@ -38,9 +47,9 @@ class Campfire(Entity):
         wood.set_shader_input("grain_size", 0.3)
 
         self.burning = 1.0  # 0 = water has put it out
-        self.flames = self._add_light(flat_square(*FLAME_SIZE), glow=0, position=(0, 0.04, 0), rotation_y=camera.rotation_y)
-        self.glow = self._add_light(
-            flat_square(GLOW_SIZE, GLOW_SIZE), glow=1, position=(0, 0.025, -GLOW_SIZE / 2), rotation_x=90
+        self.flames = add_fire_light(self, flat_square(*FLAME_SIZE), glow=0, position=(0, 0.04, 0), rotation_y=camera.rotation_y)
+        self.glow = add_fire_light(
+            self, flat_square(GLOW_SIZE, GLOW_SIZE), glow=1, position=(0, 0.025, -GLOW_SIZE / 2), rotation_x=90
         )
         for (x, y), is_along_x in LOGS:
             self._add_log(x, y, is_along_x)
@@ -66,13 +75,6 @@ class Campfire(Entity):
         for light in (self.flames, self.glow):
             set_enabled(light, self.burning > 0)
         scene.setShaderInput("burning", self.burning)
-
-    def _add_light(self, model: Mesh, glow: float, **place) -> Entity:
-        light = Entity(parent=self, model=model, shader=fire_shader, double_sided=True, **place)
-        light.set_shader_input("glow", glow)
-        light.setDepthWrite(False)
-        light.hide(SUN_VIEW)
-        return light
 
     def _add_log(self, x: int, y: int, is_along_x: bool) -> None:
         """Two tiles long. Built standing, because the grain of the wood runs upward, and then laid down."""

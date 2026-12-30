@@ -1,14 +1,18 @@
-"""The light of the day and of the night. In the evening the sun goes down, and then the moon lights the island.
+"""The light of every place, of the day and of the night. In the evening the sun goes down, and then the moon lights the island.
 
 The night is a part of one player's story, so only their own screen gets dark.
 """
 import builtins
+from dataclasses import dataclass
 from math import cos, radians, sin
 
 from panda3d.core import BitMask32, PandaNode
-from ursina import DirectionalLight, Entity, Vec3, clamp, scene, time
+from ursina import DirectionalLight, Entity, Vec3, Vec4, clamp, scene, time
 
-from shared.world import GRID_HEIGHT, GRID_WIDTH, PlaceName
+from shared.cave import EMBERS, HALF_LENGTH, OPENING_Y
+from shared.cave import CENTER as CAVE_CENTER
+from shared.places import PLACES
+from shared.world import FIRE_TILE, GRID_HEIGHT, HOUSE, PlaceName
 
 SHADOW_MARGIN = 5  # tiles around the map that also get shadows
 SUN_VIEW = BitMask32.bit(5)  # hide(SUN_VIEW) leaves something out of the shadows
@@ -27,6 +31,14 @@ FOREST_SUN = Vec3(-0.857, 0, -0.514) * cos(radians(FOREST_SUN_HEIGHT)) + Vec3(0,
 FOREST_LIGHT: Tint = (1.12, 1.02, 0.80)
 FOREST_SKY: Tint = (0.86, 1.02, 0.82)
 MIST_COLOR = Vec3(0.30, 0.42, 0.38)
+# In the cave the sun comes only through the opening. The rest is lit by the fire, and there it is dark.
+CAVE_SUN_HEIGHT = 23.0  # degrees
+CAVE_SUN = Vec3(-0.98, 0, -0.20) * cos(radians(CAVE_SUN_HEIGHT)) + Vec3(0, sin(radians(CAVE_SUN_HEIGHT)), 0)
+CAVE_LIGHT: Tint = (0.80, 0.82, 0.72)
+CAVE_SKY: Tint = (0.20, 0.21, 0.24)
+CAVE_NIGHT_SKY: Tint = (0.15, 0.16, 0.22)
+CAVE_MOON = Vec4(1.7, 2.5, 4.2, 14)  # through the opening, until the stone closes it
+EMBERS_AT_NIGHT = 0.9  # so much brighter they seem
 # (part of the evening, color of the sun or the moon, color of the sky). At noon both are 1, see SUN and SKY in shaders.py.
 EVENING: tuple[tuple[float, Tint, Tint], ...] = (
     (0.00, (1.00, 1.00, 1.00), (1.00, 1.00, 1.00)),
@@ -38,26 +50,46 @@ EVENING: tuple[tuple[float, Tint, Tint], ...] = (
 )
 
 
+@dataclass(frozen=True)
+class Lamps:
+    """Two small lights: a fire and a window. Each has a place, a color and how far it reaches."""
+
+    fire: Vec3
+    fire_light: Vec4
+    window: Vec3
+    window_light: Vec4
+
+
+ISLAND_LAMPS = Lamps(
+    Vec3(FIRE_TILE[0] + 0.5, 0.75, -FIRE_TILE[1] - 0.5), Vec4(5.2, 2.1, 0.62, 9),
+    Vec3(HOUSE[0] + HOUSE[2] / 2 + 0.9, 1.15, -HOUSE[1] - HOUSE[3] - 0.4), Vec4(2.4, 1.15, 0.42, 5),
+)
+CAVE_LAMPS = Lamps(  # the window is the opening
+    Vec3(EMBERS[0] + EMBERS[2] / 2, 0.9, -EMBERS[1] - EMBERS[3] / 2), Vec4(6.4, 2.3, 0.62, 15),
+    Vec3(CAVE_CENTER[0] - HALF_LENGTH - 2.2, 2.2, -OPENING_Y), Vec4(3.4, 3.9, 3.6, 14),
+)
+
+
 class Daylight:
     def __init__(self) -> None:
         self.night = 0.0  # 0 = day, 1 = night
-        self.is_in_forest = False
+        self.cave_dusk = 0.0  # the same in the cave: there the evening comes with its master
+        self.cave_closed = 0.0  # 1 = no light comes through the opening
+        self.place: PlaceName = "island"
         self.lamps = 0.0  # how strongly the fire and the window shine
         # Shadows are only drawn inside this box, so their detail is not wasted on the open sea.
-        self._box = Entity(
-            model="cube",
-            position=(GRID_WIDTH / 2, 0, -GRID_HEIGHT / 2),
-            scale=(GRID_WIDTH + 2 * SHADOW_MARGIN, 5, GRID_HEIGHT + 2 * SHADOW_MARGIN),
-        )
+        self._box = Entity(model="cube", scale_y=5)
         self._box.hide()
         self._sun = DirectionalLight(shadow_map_resolution=(4096, 4096))
         self._sun._light.setCameraMask(SUN_VIEW)
         builtins.base.cam.node().setCameraMask(PLAYER_VIEW)
-        self._sun.update_bounds(self._box)
-        self._light_up()
+        self.go_to("island")
 
-    def refresh(self, is_night: bool) -> None:
+    def refresh(self, is_night: bool, cave_dusk: float = 0.0, cave_closed: float = 0.0) -> None:
         """The night comes slowly. After it, the day is here at once."""
+        if (cave_dusk, cave_closed) != (self.cave_dusk, self.cave_closed):
+            self.cave_dusk, self.cave_closed = cave_dusk, cave_closed
+            self._light_up()
         if is_night and self.night < 1:
             self.night = min(self.night + time.dt / EVENING_TIME, 1.0)
             self._light_up()
@@ -71,22 +103,52 @@ class Daylight:
 
     def go_to(self, place: PlaceName) -> None:
         """Every place has its own light."""
-        self.is_in_forest = place == "forest"
+        self.place = place
+        if place == "cave":
+            size = 2 * HALF_LENGTH + 2 * SHADOW_MARGIN
+            self._box.position, self._box.scale = Vec3(CAVE_CENTER[0], 3, -CAVE_CENTER[1]), Vec3(size, 10, size)
+        else:
+            width = PLACES[place].width
+            self._box.position = Vec3(width / 2, 0, -GRID_HEIGHT / 2)
+            self._box.scale = Vec3(width + 2 * SHADOW_MARGIN, 5, GRID_HEIGHT + 2 * SHADOW_MARGIN)
+        lamps = CAVE_LAMPS if place == "cave" else ISLAND_LAMPS
+        scene.setShaderInput("fire_place", lamps.fire)
+        scene.setShaderInput("window_place", lamps.window)
+        scene.setShaderInput("land", (PLACES[place].width, GRID_HEIGHT))
         self._light_up()
+        self._sun.update_bounds(self._box)
 
     def _light_up(self) -> None:
         """All shaders of the world read these numbers."""
-        to_light = FOREST_SUN if self.is_in_forest else way_to_light(self.night)
-        light, sky = (FOREST_LIGHT, FOREST_SKY) if self.is_in_forest else tints(self.night)
+        match self.place:
+            case "forest":
+                to_light, light, sky = FOREST_SUN, FOREST_LIGHT, FOREST_SKY
+            case "cave":
+                red = 1 - 0.5 * self.cave_dusk  # of the evening
+                to_light = CAVE_SUN
+                light = tuple(part * (1 - self.cave_dusk) * color for part, color in zip(CAVE_LIGHT, (1, red, red * red)))
+                sky = tuple(day + (night - day) * self.cave_dusk for day, night in zip(CAVE_SKY, CAVE_NIGHT_SKY))
+            case _:
+                to_light, (light, sky) = way_to_light(self.night), tints(self.night)
+        lamps, dusk = (CAVE_LAMPS, self.cave_dusk) if self.place == "cave" else (ISLAND_LAMPS, 0.0)
+        scene.setShaderInput("fire_light", _brighter(lamps.fire_light, 1 + EMBERS_AT_NIGHT * dusk))
+        scene.setShaderInput("window_light", _brighter(
+            lamps.window_light * (1 - dusk) + CAVE_MOON * dusk if dusk else lamps.window_light, 1 - self.cave_closed if self.place == "cave" else 1,
+        ))
         first, last = LAMPS_LIT
-        self.lamps = clamp((self.night - first) / (last - first), 0, 1)
+        self.lamps = 1.0 if self.place == "cave" else clamp((self.night - first) / (last - first), 0, 1)
         self._sun.look_at(-to_light)
         scene.setShaderInput("to_light", to_light)
         scene.setShaderInput("light_tint", Vec3(*light))
         scene.setShaderInput("sky_tint", Vec3(*sky))
         scene.setShaderInput("lamps", self.lamps)
-        scene.setShaderInput("mist", float(self.is_in_forest))
+        scene.setShaderInput("mist", float(self.place == "forest"))
         scene.setShaderInput("mist_color", MIST_COLOR)
+
+
+def _brighter(lamp: Vec4, times: float) -> Vec4:
+    """The last number says how far it reaches."""
+    return Vec4(lamp[0] * times, lamp[1] * times, lamp[2] * times, lamp[3])
 
 
 def way_to_light(night: float) -> Vec3:

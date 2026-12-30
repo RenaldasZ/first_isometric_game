@@ -1,4 +1,5 @@
 """The animated 3D bodies of characters. The models are made by tools/convert_hero.py and convert_heroine.py."""
+import builtins
 from pathlib import Path
 
 from direct.actor.Actor import Actor
@@ -8,6 +9,7 @@ from panda3d.core import Filename
 from client.world.looks import ALL_PARTS, MODELS, Look, look_of
 from client.world.shaders import character_shader
 from shared.profile import Profile
+from shared.units import Kind
 
 
 def _part_between(now: float, before: float, after: float) -> float:
@@ -38,11 +40,28 @@ def take_body(look: Look) -> Actor:
     return body
 
 
+def send_to_graphics_card(body: Actor) -> None:
+    """Otherwise it happens in the first frame with this body, and that frame takes much longer."""
+    window = getattr(builtins.base, "win", None)
+    if window:  # tests have none
+        body.prepareScene(window.getGsg())
+
+
 def prepare_bodies() -> None:
     """Read every model before the game starts. Later it would stop the picture when someone joins."""
     for gender in MODELS:
-        look = look_of("player", Profile("", gender=gender))
-        put_away(take_body(look), look)
+        _prepare(look_of("player", Profile("", gender=gender)))
+
+
+def prepare_body(kind: Kind) -> None:
+    """The same for one who is met later."""
+    _prepare(look_of(kind, None))
+
+
+def _prepare(look: Look) -> None:
+    body = take_body(look)
+    send_to_graphics_card(body)
+    put_away(body, look)
 
 
 def show_moment(body: Actor, animation: str, seconds: float) -> None:

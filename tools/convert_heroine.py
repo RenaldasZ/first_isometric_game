@@ -1,4 +1,4 @@
-"""Make the models of the women: the heroine and Aithra. They are made with MPFB and walk like the hero.
+"""Make the models of the heroine, Aithra, Heracles, Icarus, Polyphemus, Minos and Ariadne. They are made with MPFB and walk like the hero.
 
 MPFB is a free Blender add-on, its people may be used in any game (CC0):
 https://extensions.blender.org/add-ons/mpfb/
@@ -6,6 +6,11 @@ https://extensions.blender.org/add-ons/mpfb/
 Run from the project root (Blender 4.2 with MPFB):
     blender -b --python tools/convert_heroine.py -- Walking.fbx assets/models/heroine.glb heroine
     blender -b --python tools/convert_heroine.py -- Walking.fbx assets/models/aithra.glb aithra
+    blender -b --python tools/convert_heroine.py -- Walking.fbx assets/models/heracles.glb heracles
+    blender -b --python tools/convert_heroine.py -- Walking.fbx assets/models/icarus.glb icarus
+    blender -b --python tools/convert_heroine.py -- Walking.fbx assets/models/polyphemus.glb polyphemus
+    blender -b --python tools/convert_heroine.py -- Walking.fbx assets/models/minos.glb minos
+    blender -b --python tools/convert_heroine.py -- Walking.fbx assets/models/ariadne.glb ariadne
 """
 import sys
 from math import radians
@@ -18,15 +23,24 @@ from bl_ext.user_default.mpfb.services.targetservice import TargetService
 from mathutils import Matrix, Quaternion, Vector
 
 sys.path.append(str(Path(__file__).parent))
+import hero_skills  # noqa: E402
 from aithra_moves import make_lantern_moves  # noqa: E402
 from aithra_outfit import dress_aithra  # noqa: E402
+from ariadne_outfit import dress_ariadne  # noqa: E402
 from export_model import export  # noqa: E402
 from hero_moves import HER_SWORD_RUN, make_moves  # noqa: E402
 from hero_poses import Poser  # noqa: E402
 from hero_work import rake_gently  # noqa: E402
+from heracles_moves import make_club_moves  # noqa: E402
+from heracles_outfit import dress_heracles  # noqa: E402
 from heroine_outfit import dress  # noqa: E402
+from icarus_moves import make_flight, make_sitting  # noqa: E402
+from icarus_outfit import dress_icarus  # noqa: E402
+from minos_outfit import dress_minos  # noqa: E402
+from polyphemus_moves import make_giant_moves  # noqa: E402
+from polyphemus_outfit import dress_polyphemus  # noqa: E402
 
-HEIGHT, HERO_HEIGHT = 1.65, 1.75  # in map tiles
+HERO_HEIGHT = 1.75  # in map tiles
 FEET_CLOSER = 0.075  # MPFB makes people with their legs apart
 BONE = "mixamorig:"
 
@@ -34,7 +48,7 @@ source, target, who = sys.argv[sys.argv.index("--") + 1:]
 for item in list(bpy.data.objects):
     bpy.data.objects.remove(item)
 
-# --- The woman ---
+# --- The person ---
 HER_SHAPE = {
     "gender": 0.0, "age": 0.5, "muscle": 0.32, "weight": 0.12, "proportions": 1.0, "height": 0.5,
     "cupsize": 0.48, "firmness": 0.8, "race": {"asian": 0.0, "caucasian": 1.0, "african": 0.0},
@@ -59,12 +73,67 @@ AITHRA_DETAILS = HER_DETAILS | {
     "eyes/l-eye-scale-incr": 0.4, "eyes/r-eye-scale-incr": 0.4, "nose/nose-point-up": 0.1, "nose/nose-greek-incr": 0.3,
     "cheek/l-cheek-bones-incr": 0.45, "cheek/r-cheek-bones-incr": 0.45, "mouth/mouth-angles-up": 0.3,
 }
-PEOPLE = {
-    "heroine": (HER_SHAPE, HER_DETAILS, dress),
-    "aithra": (AITHRA_SHAPE, AITHRA_DETAILS, dress_aithra),
+HERACLES_SHAPE = dict(HER_SHAPE, gender=1.0, age=0.70, muscle=1.0, weight=0.42, cupsize=0.5, firmness=0.5)
+HERACLES_DETAILS = {
+    "nose/nose-greek-incr": 0.4, "nose/nose-scale-horiz-incr": 0.2, "chin/chin-width-incr": 0.4, "chin/chin-bones-incr": 0.4,
+    "eyebrows/eyebrows-trans-forward": 0.7, "eyebrows/eyebrows-trans-down": 0.4, "eyebrows/eyebrows-angle-down": 0.5, "head/head-square": 0.4,
+    "eyes/l-eye-bag-decr": 0.3, "eyes/r-eye-bag-decr": 0.3, "neck/neck-scale-horiz-incr": 0.6, "neck/neck-scale-depth-incr": 0.4,
+    "torso/torso-muscle-pectoral-incr": 1.0, "torso/torso-muscle-dorsi-incr": 0.8, "torso/torso-vshape-incr": 0.5,
+    "torso/measure-shoulder-dist-incr": 0.4, "stomach/stomach-tone-incr": 1.0,
+    "arms/l-upperarm-muscle-incr": 0.8, "arms/r-upperarm-muscle-incr": 0.8,
+    "arms/l-upperarm-shoulder-muscle-incr": 0.6, "arms/r-upperarm-shoulder-muscle-incr": 0.6,
+    "arms/l-lowerarm-muscle-incr": 0.8, "arms/r-lowerarm-muscle-incr": 0.8,
+    "legs/l-lowerleg-muscle-incr": 0.5, "legs/r-lowerleg-muscle-incr": 0.5,
 }
-shape, details, put_on_clothes = PEOPLE[who]
-human = HumanService.create_human(macro_detail_dict=shape, scale=0.1 * HEIGHT / 1.61)
+ICARUS_SHAPE = dict(HER_SHAPE, gender=1.0, age=0.42, muscle=0.52, weight=0.28, cupsize=0.5, firmness=0.5)
+ICARUS_DETAILS = {
+    "eyes/l-eye-scale-incr": 0.45, "eyes/r-eye-scale-incr": 0.45, "eyes/l-eye-bag-decr": 0.6, "eyes/r-eye-bag-decr": 0.6,
+    "nose/nose-scale-horiz-decr": 0.25, "nose/nose-greek-incr": 0.2, "nose/nose-point-width-decr": 0.3, "nose/nose-point-up": 0.2,
+    "mouth/mouth-angles-up": 0.9, "mouth/mouth-lowerlip-volume-incr": 0.25, "head/head-oval": 0.35, "head/head-age-decr": 0.35,
+    "cheek/l-cheek-bones-incr": 0.3, "cheek/r-cheek-bones-incr": 0.3, "chin/chin-bones-incr": 0.2, "stomach/stomach-tone-incr": 0.4,
+}
+# A giant: a heavy belly, thick arms and neck, big hands and feet, and a head that is small for such a body.
+POLYPHEMUS_SHAPE = dict(HER_SHAPE, gender=1.0, age=0.74, muscle=0.95, weight=0.92, cupsize=0.5, firmness=0.4)
+POLYPHEMUS_DETAILS = {
+    "nose/nose-scale-horiz-incr": 0.9, "nose/nose-volume-incr": 0.7, "nose/nose-hump-incr": 0.5, "nose/nose-flaring-incr": 0.6,
+    "chin/chin-width-incr": 0.8, "chin/chin-bones-incr": 0.8, "chin/chin-prominent-incr": 0.4, "head/head-square": 0.7, "head/head-age-incr": 0.6,
+    "cheek/l-cheek-bones-incr": 0.7, "cheek/r-cheek-bones-incr": 0.7, "mouth/mouth-scale-horiz-incr": 0.6, "mouth/mouth-angles-down": 0.4,
+    "ears/l-ear-scale-incr": 0.6, "ears/r-ear-scale-incr": 0.6, "neck/neck-scale-horiz-incr": 1.0, "neck/neck-scale-depth-incr": 1.0,
+    "neck/neck-scale-vert-decr": 0.5, "torso/torso-muscle-pectoral-incr": 0.8, "torso/torso-muscle-dorsi-incr": 1.0,
+    "torso/torso-scale-depth-incr": 0.8, "torso/torso-scale-horiz-incr": 0.5, "torso/measure-shoulder-dist-incr": 0.9, "stomach/stomach-pregnant-incr": 0.40,
+    "arms/l-upperarm-muscle-incr": 1.0, "arms/r-upperarm-muscle-incr": 1.0, "arms/l-lowerarm-muscle-incr": 1.0, "arms/r-lowerarm-muscle-incr": 1.0,
+    "arms/l-upperarm-shoulder-muscle-incr": 1.0, "arms/r-upperarm-shoulder-muscle-incr": 1.0,
+    "hands/l-hand-scale-incr": 1.0, "hands/r-hand-scale-incr": 1.0, "hands/l-hand-fingers-diameter-incr": 0.8, "hands/r-hand-fingers-diameter-incr": 0.8,
+    "feet/l-foot-scale-incr": 0.8, "feet/r-foot-scale-incr": 0.8, "head/head-scale-vert-decr": 0.4, "head/head-scale-horiz-decr": 0.3,
+    "legs/l-lowerleg-muscle-incr": 0.8, "legs/r-lowerleg-muscle-incr": 0.8, "legs/l-upperleg-muscle-incr": 0.8, "legs/r-upperleg-muscle-incr": 0.8, "legs/measure-calf-circ-incr": 0.5, "feet/measure-ankle-circ-incr": 0.5,
+}
+# An old king who still stands straight: thin cheeks, a high nose, heavy eyebrows, and he does not smile.
+MINOS_SHAPE = dict(HER_SHAPE, gender=1.0, age=0.92, muscle=0.55, weight=0.40, cupsize=0.5, firmness=0.5)
+MINOS_DETAILS = {
+    "nose/nose-greek-incr": 0.5, "nose/nose-hump-incr": 0.45, "nose/nose-scale-horiz-decr": 0.2, "nose/nose-point-width-decr": 0.2,
+    "cheek/l-cheek-bones-incr": 0.6, "cheek/r-cheek-bones-incr": 0.6, "cheek/l-cheek-volume-decr": 0.5, "cheek/r-cheek-volume-decr": 0.5,
+    "chin/chin-bones-incr": 0.3, "chin/chin-prominent-incr": 0.2, "mouth/mouth-angles-down": 0.35, "head/head-oval": 0.3, "head/head-age-incr": 0.7,
+    "mouth/mouth-upperlip-volume-decr": 0.5, "mouth/mouth-lowerlip-volume-decr": 0.4, "eyes/l-eye-bag-incr": 0.4, "eyes/r-eye-bag-incr": 0.4,
+    "eyebrows/eyebrows-trans-forward": 0.5, "eyebrows/eyebrows-trans-down": 0.4, "eyebrows/eyebrows-angle-down": 0.25,
+    "torso/measure-shoulder-dist-incr": 0.3, "stomach/stomach-tone-incr": 0.3,
+}
+ARIADNE_SHAPE = dict(HER_SHAPE, muscle=0.30, weight=0.15)
+ARIADNE_DETAILS = HER_DETAILS | {
+    "nose/nose-greek-incr": 0.45, "nose/nose-point-up": 0.1, "nose/nose-scale-horiz-decr": 0.30, "eyes/l-eye-scale-incr": 0.6, "eyes/r-eye-scale-incr": 0.6,
+    "eyes/l-eye-corner2-up": 0.5, "eyes/r-eye-corner2-up": 0.5, "mouth/mouth-lowerlip-volume-incr": 0.45, "mouth/mouth-angles-up": 0.55,
+    "cheek/l-cheek-bones-incr": 0.5, "cheek/r-cheek-bones-incr": 0.5, "chin/chin-width-decr": 0.3,
+}
+PEOPLE = {  # shape, details, clothes, height in map tiles, and how high MPFB makes this shape
+    "heroine": (HER_SHAPE, HER_DETAILS, dress, 1.65, 1.61),
+    "aithra": (AITHRA_SHAPE, AITHRA_DETAILS, dress_aithra, 1.65, 1.61),
+    "heracles": (HERACLES_SHAPE, HERACLES_DETAILS, dress_heracles, 1.75, 1.736),
+    "icarus": (ICARUS_SHAPE, ICARUS_DETAILS, dress_icarus, 1.72, 1.66),
+    "polyphemus": (POLYPHEMUS_SHAPE, POLYPHEMUS_DETAILS, dress_polyphemus, 1.75, 1.736),
+    "minos": (MINOS_SHAPE, MINOS_DETAILS, dress_minos, 1.75, 1.736),
+    "ariadne": (ARIADNE_SHAPE, ARIADNE_DETAILS, dress_ariadne, 1.65, 1.61),
+}
+shape, details, put_on_clothes, HEIGHT, made_height = PEOPLE[who]
+human = HumanService.create_human(macro_detail_dict=shape, scale=0.1 * HEIGHT / made_height)
 for name, weight in details.items():
     file = Path(mpfb.__file__).parent / "data" / "targets" / f"{name}.target.gz"
     TargetService.load_target(human, str(file), weight=weight, name=name.split("/")[1])
@@ -96,7 +165,7 @@ imported = [item for item in bpy.data.objects if item not in before]
 walker = next(item for item in imported if item.type == "ARMATURE")
 first, last = (int(frame) for frame in walker.animation_data.action.frame_range)
 scene = bpy.context.scene
-names = [bone.name for bone in armature.data.bones]  # parents always come before their children
+names = [bone.name for bone in armature.data.bones if not bone.name.endswith(("Wing", "Fan", "Lap"))]  # parents come before their children
 
 
 def rotation(matrix):
@@ -214,6 +283,14 @@ poser = Poser(armature, scene, HEIGHT / HERO_HEIGHT)
 moves = make_moves(poser, first, rake_gently, HER_SWORD_RUN, FEET_CLOSER)
 if who == "aithra":
     moves |= make_lantern_moves(poser, walk)
+if who == "heracles":
+    moves |= make_club_moves(poser)
+if who == "icarus":
+    moves |= make_sitting(poser) | make_flight(poser)
+if who == "polyphemus":
+    moves |= make_giant_moves(poser, walk)
+if who != "heroine":  # only players fight
+    moves = {name: move for name, move in moves.items() if name not in hero_skills.NAMES}
 for item in parts:
     item.hide_viewport = False
 

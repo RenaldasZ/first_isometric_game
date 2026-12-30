@@ -8,6 +8,7 @@ from client.world.cleanup import destroy_all
 
 FADE_TIME = 0.8  # seconds
 DARK_TIME = 3.0
+DARK_AFTER = 1.1  # times fade_time: a little later than it gets dark
 SECOND_LINE_AFTER = 3.0  # seconds of darkness
 
 
@@ -33,6 +34,10 @@ class Curtain(Entity):
             self.line.y = 0.03
         self.line.alpha = self.second_line.alpha = 0
 
+    def wait(self) -> None:
+        """Stay dark for the whole dark_time from now on."""
+        self.age = min(self.age, DARK_AFTER * self.fade_time)
+
     def update(self) -> None:
         self.age += min(time.dt, 0.1)  # a slow frame must not skip the darkness
         closing = self.age / self.fade_time
@@ -41,7 +46,7 @@ class Curtain(Entity):
         self.line.alpha = clamp(min(closing, opening - 1), 0, 1)  # goes away before the picture comes back
         self.second_line.alpha = clamp(min(self.age - self.fade_time - SECOND_LINE_AFTER, opening - 1), 0, 1)
 
-        if self.when_dark and closing > 1.1:
+        if self.when_dark and closing > DARK_AFTER:
             when_dark, self.when_dark = self.when_dark, None
             when_dark()
         if self.when_opens and opening < 1:

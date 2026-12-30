@@ -4,7 +4,7 @@ from client.core.unit import Unit
 from shared.pathfinding import find_path
 from shared.places import ISLAND
 from shared.units import in_reach
-from shared.world import DIRECTION_VECTORS, Direction, Tile
+from shared.world import DIRECTION_VECTORS, Direction, Tile, neighbor
 
 VECTOR_DIRECTIONS = {vector: direction for direction, vector in DIRECTION_VECTORS.items()}
 
@@ -66,6 +66,8 @@ class MoveControls:
             return None
         if key_direction:
             return key_direction
+        if self._path and not neighbor(player.tile, self._path[0], self.blocked):
+            self._path = find_path(player.tile, self._goal, self.blocked)  # a sheep has come in the way
         return self._path.pop(0) if self._path else None
 
     def _without_release_gap(self, keys: Tile) -> Tile:

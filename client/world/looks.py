@@ -3,13 +3,32 @@ from collections.abc import Callable
 from dataclasses import dataclass, replace
 from pathlib import Path
 
-from ursina import Entity
+from ursina import Entity, Vec3
 
-from client.config import AITHRA_MODEL, HERO_MODEL, HEROINE_MODEL
+from client.config import (
+    AITHRA_MODEL,
+    ARIADNE_MODEL,
+    HERACLES_MODEL,
+    HERO_MODEL,
+    HEROINE_MODEL,
+    ICARUS_MODEL,
+    MINOS_MODEL,
+    POLYPHEMUS_MODEL,
+)
 from client.world.swords import Swords
-from client.world.weapons import make_axe, make_club, make_pitchfork, make_trident
+from client.world.weapons import make_axe, make_club, make_long_club, make_pitchfork, make_tree_club, make_trident
 from shared.profile import Cloth, Gender, HairColor, HairStyle, Profile, Skin
 from shared.units import Kind, Weapon
+
+
+@dataclass(frozen=True)
+class SkillLook:
+    """How a strong blow from shared/skills.py is shown. The movement is made to hit exactly when the server says so."""
+
+    animation: str  # see tools/hero_skills.py
+    trail: tuple[Vec3, Vec3] | None = None  # two points of the weapon that leave a trace in the air
+    whirls: tuple[float, float] | None = None  # seconds: from when until when the whole body turns around once
+    is_flat: bool = False  # an axe that goes sideways: its blades lie flat
 
 
 @dataclass(frozen=True)
@@ -30,18 +49,27 @@ class Look:
     has_blades: bool = False  # an axe: it is carried on the shoulder, and a blade must go first
     armed_idle: str = "idle_armed"  # names of the animations while holding the weapon
     armed_run: str = "run_armed"
+    armed_walk: str = "walk"
+    comes_unarmed: bool = False  # and takes the weapon later, see Character.holds_weapon
     lift: str = "lift"  # while the weapon comes from under the stone
     blow: str = "blow"  # into the seashell
+    gather: str = "gather"  # a feather from the ground
+    wax: str = "wax"  # from a hollow tree
     has_two: bool = False  # swords, see swords.py
     second_attack: str | None = None  # every other time, with the other hand
-    has_club: bool = False  # a weapon for one hand, and the blows that only a cyclops knows
+    skills: tuple[SkillLook, ...] = ()
+    is_held_firmly: bool = False  # a club: it moves as one with the hand
+    has_club: bool = False  # the blows that only a cyclops knows
     falls_in: float = 1.5  # seconds; someone big falls slower
     angry_skin: tuple[float, float, float] | None = None
     trim_shine: float = 0.04
     mantle: tuple[float, float, float] | None = None  # cape and veil; None = the same as cloth
     has_one_eye: bool = False
+    has_heavy_steps: bool = False
+    has_rough_skin: bool = False  # wrinkles and warts of a cyclops
     model: Path = HERO_MODEL
     height: float = 1.75  # of the model, in map tiles, before it is scaled
+    seen_height: float | None = None  # of someone who sits
     # Degrees. While raking, the pitchfork points a little to the side, so turn to have the hay in front of it.
     rake_turn: float = 0
     rake_slide: float = 0.30  # tiles; how much farther than FORK_LENGTH the right hand is from the prongs
@@ -50,6 +78,7 @@ class Look:
 # Heads, clothes and hair. A model does not need to have all of them.
 ALL_PARTS = {
     "plain_head", "head", "face", "hair", "short_hair", "beard", "tunic", "skirt", "belt", "cape", "pins", "veil",
+    "lion", "broken_rod", "new_feathers", "closed_eye", "ring", "thread",
 }
 
 Color = tuple[float, float, float]
@@ -83,15 +112,29 @@ CLOTH_COLORS: dict[Cloth, Color] = {
 # How a player with each weapon looks different from LOOKS.
 WEAPON_LOOKS: dict[Weapon, dict] = {
     "pitchfork": {},
-    "trident": {"make_weapon": make_trident},
+    "trident": {
+        "make_weapon": make_trident,
+        "skills": (
+            SkillLook("thrust", (Vec3(-0.13, 1.15, 0), Vec3(0.13, 1.15, 0))),
+            SkillLook("sweep", (Vec3(0, 0.85, 0), Vec3(0, 1.30, 0))),
+        ),
+    },
     "axe": {
         "make_weapon": make_axe, "attack": "chop", "attack_hits_at": 15.6 / 24,
         "whoosh_pitch": 0.72, "has_blades": True, "armed_idle": "idle_axe", "armed_run": "run_axe",
+        "skills": (
+            SkillLook("axe_swing", (Vec3(0, 0.25, 0), Vec3(0, 0.66, 0)), is_flat=True),
+            SkillLook("axe_split", (Vec3(0, 0.25, 0), Vec3(0, 0.66, 0))),
+        ),
     },
     "swords": {
         "make_weapon": Swords, "attack": "cut_right", "second_attack": "cut_left", "attack_hits_at": 10 / 24,
         "lunges_from": 1.6, "whoosh_pitch": 1.35, "has_two": True, "armed_idle": "idle_swords",
-        "armed_run": "run_swords", "lift": "lift_swords", "blow": "blow_swords",
+        "armed_run": "run_swords", "lift": "lift_swords", "blow": "blow_swords", "gather": "gather_swords", "wax": "wax_swords",
+        "skills": (
+            SkillLook("scissors", (Vec3(0, 0.22, 0), Vec3(0, 0.62, 0))),
+            SkillLook("whirl", (Vec3(0, 0.22, 0), Vec3(0, 0.62, 0)), whirls=(7 / 24, 21 / 24)),
+        ),
     },
 }
 
@@ -109,8 +152,8 @@ LOOKS: dict[Kind, Look] = {
         scale=1.6, skin=(0.30, 0.29, 0.17), cloth=(0.10, 0.05, 0.025), trim=(0.20, 0.13, 0.06),
         hair=(0.10, 0.07, 0.05), wears=("plain_head", "skirt", "belt"),
         make_weapon=make_club, attack="smash", attack_hits_at=18 / 24,
-        has_club=True, armed_idle="idle_club", whoosh_pitch=0.6, falls_in=2.6,
-        angry_skin=(0.42, 0.15, 0.085), has_one_eye=True,
+        is_held_firmly=True, has_club=True, armed_idle="idle_club", whoosh_pitch=0.6, falls_in=2.6,
+        angry_skin=(0.42, 0.15, 0.085), has_one_eye=True, has_rough_skin=True,
     ),
     "aithra": Look(
         # Once a princess, now a woman of the island: a long linen dress and a dark red veil with a golden edge.
@@ -119,6 +162,27 @@ LOOKS: dict[Kind, Look] = {
         wears=("face", "hair", "tunic", "skirt", "belt", "veil"),
         make_weapon=None, attack="stab", attack_hits_at=8 / 24,
     ),
+    "heracles": Look(
+        # The strongest of all people: a leather skirt, a club of olive wood and the skin of the Nemean lion.
+        scale=1.28, model=HERACLES_MODEL, skin=(0.50, 0.235, 0.125), cloth=(0.10, 0.045, 0.020), trim=(0.22, 0.12, 0.045),
+        hair=(0.055, 0.036, 0.025), wears=("face", "short_hair", "beard", "lion", "skirt", "belt"),
+        make_weapon=make_long_club, attack="stab", attack_hits_at=8 / 24, is_held_firmly=True, armed_idle="idle_heracles",
+    ),
+    "icarus": Look(
+        # He makes wings in the forest. There he sits or lies in a bush, see icarus.py.
+        scale=1.0, model=ICARUS_MODEL, skin=(0.56, 0.29, 0.165), cloth=(0.31, 0.27, 0.19), trim=(0.12, 0.066, 0.034),
+        hair=(0.150, 0.088, 0.044), wears=("face", "short_hair", "tunic", "wings", "broken_rod", "new_feathers", "skirt", "belt"), height=1.72, seen_height=1.0,
+        make_weapon=None, attack="stab", attack_hits_at=8 / 24,
+    ),
+    "polyphemus": Look(
+        # The strongest of the cyclopes. His eye is a part of the model, see polyphemus_outfit.py. He comes home with
+        # empty hands: his club leans on the pillar in the cave, see client/scenes/polyphemus.py.
+        scale=2.1, model=POLYPHEMUS_MODEL, skin=(0.40, 0.235, 0.145), cloth=(0.10, 0.045, 0.020), trim=(0.13, 0.066, 0.030),
+        hair=(0.075, 0.056, 0.042), wears=("face", "closed_eye", "hair", "beard", "fleece", "belt"), has_rough_skin=True,
+        make_weapon=make_tree_club, attack="stab", attack_hits_at=8 / 24, armed_idle="idle_giant", armed_walk="walk_club",
+        has_heavy_steps=True, is_held_firmly=True, comes_unarmed=True, whoosh_pitch=0.5,
+        skills=(SkillLook("pound", (Vec3(0, 0.5, 0), Vec3(0, 1, 0))), SkillLook("sweep_around", (Vec3(0, 0.5, 0), Vec3(0, 1, 0))), SkillLook("throw")),
+    ),
 }
 
 # The hero's father. He is not in the game yet: his look waits here for his part of the story.
@@ -126,6 +190,22 @@ POSEIDON_LOOK = Look(
     scale=1.15, skin=(0.56, 0.27, 0.145), cloth=(0.018, 0.13, 0.22), trim=(0.75, 0.46, 0.10),
     hair=(0.42, 0.37, 0.31), wears=("plain_head", "hair", "beard", "skirt", "belt", "cape", "pins"), trim_shine=0.5,
     make_weapon=make_trident, attack="stab", attack_hits_at=8 / 24,
+)
+
+# The king of Crete and his daughter. They wait here for the third chapter.
+MINOS_LOOK = Look(
+    # A white robe, a purple cloak and a golden crown with the horns of a bull. The ring is what he throws into the sea.
+    scale=1.0, model=MINOS_MODEL, skin=(0.52, 0.265, 0.15), cloth=(0.45, 0.40, 0.32), trim=(0.58, 0.35, 0.08),
+    hair=(0.30, 0.28, 0.26), mantle=(0.15, 0.020, 0.085), trim_shine=0.4,
+    wears=("face", "hair", "beard", "crown", "tunic", "jewels", "ring", "cape", "pins", "skirt", "belt"),
+    make_weapon=None, attack="stab", attack_hits_at=8 / 24,
+)
+ARIADNE_LOOK = Look(
+    # A skirt of flounces, black locks with golden beads, and a ball of thread at her belt.
+    scale=1.0, model=ARIADNE_MODEL, height=1.65, skin=(0.62, 0.34, 0.21), cloth=(0.040, 0.085, 0.165), trim=(0.58, 0.35, 0.08),
+    hair=(0.030, 0.022, 0.018), mantle=(0.48, 0.25, 0.065), trim_shine=0.4,
+    wears=("face", "hair", "tunic", "jewels", "thread", "skirt", "belt"),
+    make_weapon=None, attack="stab", attack_hits_at=8 / 24,
 )
 
 

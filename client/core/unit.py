@@ -2,7 +2,9 @@ import time
 from collections import deque
 from dataclasses import replace
 from math import hypot, sqrt
+from typing import Literal
 
+from shared.forest import BEE_TREE
 from shared.profile import Profile
 from shared.units import GIFTS, Kind, Stats, Weapon, is_enraged, stats_of
 from shared.world import DIRECTION_VECTORS, HEAVE_TILE, PITCHFORK_TILE, SHELL_TILE, Direction, Tile
@@ -40,15 +42,21 @@ class Unit:
         self.position: tuple[float, float] = tile
         self.looks_toward: tuple[float, float] = DIRECTION_VECTORS[direction]
         self.attacks_made = 0  # the drawn character plays an attack whenever this grows
+        self.skills_made = 0  # the same for the strong blows, see shared/skills.py
+        self.skill_slot = 0  # which of them was the last one: 0 or 1
         self.attack_distance = 0.0  # tiles to whoever is attacked
         self.strokes_made = 0  # the same, but for peaceful work with the pitchfork
         self.picks_made = 0  # and for pulling out vegetables
+        self.gathers_made = 0  # and for feathers and wax
+        self.gathered: Literal["feather", "wax", "fleece"] = "feather"  # which of them was the last one
+        self.stings_made = 0  # how many times bees have stung
         self.blows_made = 0  # and for blowing into the seashell
         self.heaves_made = 0  # and for trying to lift the stone
         self.lifts_made = 0  # and for really lifting it
-        self.came_for: set[str] = set()  # ids of the players for whom a cyclops came
+        self.came_for: set[str] = set()  # ids of the players for whom a cyclops came, or whom a pack hunts
         self.slams_made = 0  # and for what only a cyclops does
         self.roars_made = 0
+        self.added_hp = 0  # HP that came or went without a wound, see change_strength
         self.pace = 0.0  # 0 = stands, 1 = moves at full speed
         self._steps: deque[Tile] = deque()
         self._words = ""  # the last message
@@ -103,6 +111,11 @@ class Unit:
         self.attack_distance = hypot(target.position[0] - self.position[0], target.position[1] - self.position[1])
         self.attacks_made += 1
 
+    def use_skill(self, slot: int, way: tuple[float, float]) -> None:
+        self.looks_toward = way
+        self.skill_slot = slot
+        self.skills_made += 1
+
     def rake(self, tile: Tile) -> None:
         self._look_toward(tile)
         self.strokes_made += 1
@@ -110,6 +123,22 @@ class Unit:
     def pick(self, tile: Tile) -> None:
         self._look_toward(tile)
         self.picks_made += 1
+
+    def gather(self) -> None:
+        """The feather is always on the right side of the tile."""
+        self.looks_toward = (1, 0)
+        self.gathered = "feather"
+        self.gathers_made += 1
+
+    def pick_up_fleece(self) -> None:
+        """It lies in front of the player."""
+        self.gathered = "fleece"
+        self.gathers_made += 1
+
+    def take_wax(self) -> None:
+        self._look_toward(BEE_TREE)
+        self.gathered = "wax"
+        self.gathers_made += 1
 
     def blow(self) -> None:
         self._look_toward(SHELL_TILE)
@@ -134,6 +163,12 @@ class Unit:
         self.level = level
         self.stats = stats_of(self.kind, self.profile, level, self.weapon)
         self.hp = hp
+
+    def change_strength(self, hp: int, max_hp: int) -> None:
+        """More or fewer players fight with this enemy now."""
+        self.added_hp += hp - self.hp
+        self.hp = hp
+        self.stats = replace(self.stats, max_hp=max_hp)
 
     def look_at(self, other: "Unit") -> None:
         self._look_toward(other.position)

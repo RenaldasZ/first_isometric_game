@@ -1,4 +1,5 @@
-from math import acos, atan2, degrees, floor, hypot, pi, sin, sqrt
+from dataclasses import replace
+from math import acos, atan2, cos, degrees, floor, hypot, pi, radians, sin, sqrt
 
 from panda3d.core import TransparencyAttrib
 from ursina import Entity, Vec3, camera, clamp, color, scene, time
@@ -9,19 +10,26 @@ from client.world.bodies import follow_joint, let_go, loop, put_away, show_momen
 from client.world.castaway import Castaway, shaft_way
 from client.world.cleanup import destroy_all, set_enabled
 from client.world.directions import rotation_along, turn_toward
-from client.world.effects import GLORY, Flying, Wave
+from client.world.effects import GLORY, STEP_DUST, Flying, Wave
+from client.world.feathers import STANDING_FEATHER, make_feather
+from client.world.fleece import make_roll
 from client.world.health_bar import HealthBar, show_number
-from client.world.looks import AFTER_BLOW, look_of
+from client.world.looks import AFTER_BLOW, SkillLook, look_of
 from client.world.name_tag import NameTag
 from client.world.speech_bubble import SpeechBubble
 from client.world.shapes import ball, eyelid, foam, lit_shape, ring, to_3d
 from client.world.shell import ON_THE_STONE, make_shell
 from client.world.sounds import sounds
 from client.world.terrain import WATER_LEVEL, ground_height
+from client.world.trail import Trail
+from client.world.wax import make_wax
 from shared.quests import (
-    FOOD_HEALING, HEAVE_TIME, LIFT_TIME, PICK_TIME, STICKING_TIME, STROKE_TIME, blow_time as time_to_blow,
+    FOOD_HEALING, HEAVE_TIME, LIFT_TIME, PICK_TIME, STICKING_TIME, STROKE_TIME, blow_time as time_to_blow, gather_time as time_to_gather,
+    wax_time as time_to_take_wax,
 )
-from shared.units import ROAR_TIME, SLAM_DELAY
+from shared.polyphemus import GIANT_SKILLS
+from shared.skills import Skill, skill_of
+from shared.units import PEACEFUL, ROAR_TIME, SLAM_DELAY
 
 # Tiles per second at which the feet of the hero do not slide. Someone smaller takes shorter steps.
 WALK_ANIMATION_SPEED = 1.8
@@ -41,6 +49,13 @@ PICK_HOLDS, PICK_THROWS = 0.78, 1.85  # seconds: the hands hold the vegetable, a
 SHELL_TAKEN, SHELL_SOUNDS, SHELL_BACK = 0.36, 1.0, 2.40  # seconds: in the hand, at the lips, on the stone again
 SWORD_LEFT, SWORD_TAKEN = 0.46, 3.20  # seconds: the left sword stands in the ground, and is in the hand again
 SHELL_MOVES_IN = 0.16  # seconds between the stone and the hand, which is not always quite there
+FEATHER_TAKEN, FEATHER_HIDDEN = 0.50, 1.66  # seconds: in the hand, and behind the belt
+WAX_TAKEN, WAX_HIDDEN = 0.95, 2.14  # the same; before that it is still in the hollow
+FIND_MOVES_IN = 0.14
+ROLL_ON_BACK = {"male": Vec3(0, 0.02, -0.21), "female": Vec3(0, 0.02, -0.17)}  # the fleece behind the belt, seen from the hips
+ROLL_TILT = 8  # degrees
+GATHERED_AT = Vec3(-0.10, 0.20, 0.58)  # where the hand takes it, seen from the player; see FEATHER_IN_GROUND in tools/hero_moves.py
+SWORD_BACK = {"feather": 2.62, "wax": 3.08, "fleece": 2.62}  # seconds: after it, the left sword is in the hand again
 FORK_LEANS, FORK_BACK = (0.0, 0.33), (3.34, 3.60)  # seconds: it goes to the stone, and back to the hand
 STRAINS_FROM, STRAINS_UNTIL = 0.95, 2.40  # seconds: while trying to lift the stone
 # The pitchfork that leans on the stone: its lower end, and where it points. See AT_FORK in tools/hero_moves.py.
@@ -59,11 +74,14 @@ HEAVY_WOUND, HEAVY_PITCH = 40, 0.78  # so much lost HP sounds lower
 # The flat side of an axe looks this way, seen from the player: when it stands upright, and when it is carried or
 # used. Then one edge looks at the ground.
 BLADES_UPRIGHT, BLADES_DOWN = Vec3(0.25, 0, 1), Vec3(1, 0, 0)
+BLADES_FLAT = Vec3(0, 1, 0)  # one edge looks to the side
 TURN_SPEED = 11  # how quickly the body turns to a new direction
 LEAN_IN_TURNS = 0.035  # degrees to the side for every degree per second
 MOST_LEAN = 11  # degrees
 SETTLE_SPEED = 5  # how quickly the legs come to rest after running; the nearer to rest, the slower
 LAST_STEP_PACE = 0.65  # the legs do not move slower than this until they rest
+WHIRLS_AROUND = Vec3(-0.10, 0, 0.17)  # the left foot, on which the body turns in a whirl
+SKILL_TURNS = 4000  # the same as SHAFT_TURNS, for a strong blow, which is much quicker
 SHAFT_TURNS = 900  # degrees per second at most, so the shaft never jumps to a new direction
 # Tiles from the hand to the middle of an axe: from the right one while it lies on the shoulder, and from the left
 # one in a fight. SHAFT_END is measured from the same middle.
@@ -104,15 +122,19 @@ class Character(Entity):
         self.body.setShaderInput("flash", 0.0)
         self.body.setShaderInput("walking", 0.0)
         self.body.setShaderInput("trim_shine", self.look.trim_shine)
-        self.body.setShaderInput("rough_skin", float(self.look.has_one_eye))
+        self.body.setShaderInput("rough_skin", float(self.look.has_rough_skin))
 
         # Several animations play at once; the amounts say how much of each one is visible.
         speed = unit.stats.speed / self.look.scale
         runs = speed >= RUNS_FROM
-        self.moves = ("run", self.look.armed_run) if runs else ("walk", "walk")  # with empty hands, and armed
+        self.moves = ("run", self.look.armed_run) if runs else ("walk", self.look.armed_walk)  # with empty hands, and armed
         steps_speed = (RUN_ANIMATION_SPEED if runs else WALK_ANIMATION_SPEED) * self.look.height / HERO_HEIGHT
         self.move_rate = speed / steps_speed
         self.held = unit.weapon or "pitchfork"  # which weapon of a player is drawn
+        self.attack_now = self.look.attack  # the animation of the last blow
+        self.attack_shares = {self.look.attack: 1.0}  # when one blow follows another, both are visible for a moment
+        self.skill: Skill | None = None  # the last blow, if it was a strong one
+        self.hits_shown = 0  # how many of its hits have already landed
         self._learn_attack()
         for animation in (*set(self.moves), "idle", self.look.armed_idle):
             loop(self.body, animation)
@@ -134,6 +156,7 @@ class Character(Entity):
         self.dropped: tuple[Vec3, Vec3, float] | None = None  # the weapon: from where, its direction, seconds ago
         if not unit.is_alive:
             self.body.pose("die", self.body.getNumFrames("die") - 1)
+        self.holds_weapon = not self.look.comes_unarmed  # of a player: see take_time too
         self.move_amount = 0.0
         self.attack_amount = 0.0
         self.rake_amount = 0.0
@@ -143,6 +166,11 @@ class Character(Entity):
         self.blow_amount = 0.0
         self.blow_time = 99.0  # seconds since the player reached for the seashell
         self.shell: Entity | None = None  # made when it is needed
+        self.gather_amount = 0.0
+        self.gather_time = 99.0  # seconds since the player reached for a feather or for wax
+        self.finds: dict[str, Entity] = {}  # the feather, the wax and the fleece, made when they are needed
+        self.has_fleece = False  # behind the belt
+        self.fleece: Entity | None = None
         self.heave_amount = 0.0
         self.heave_time = 99.0  # seconds since the player began to lift the stone
         self.lift_amount = 0.0
@@ -151,7 +179,6 @@ class Character(Entity):
         self.take_time = 99.0  # seconds since the pitchfork was taken
         self.was_armed = unit.is_armed
         self.is_second = False  # the last attack was made with the left hand
-        self.second_amount = 0.0
         self.attack_time = 99.0  # seconds since the last attack started
         self.standing_foot = 0  # 0 or 1: which one landed last
         self.steps_made = 0
@@ -162,6 +189,9 @@ class Character(Entity):
         self.hand = follow_joint(self.body, "RightGrip")
         self.other_hand = follow_joint(self.body, "LeftGrip")
         self.weapon = self.look.make_weapon(self.figure) if self.look.make_weapon else None
+        if self.look.comes_unarmed:
+            self.weapon.enabled = False
+        self.trails = [Trail() for _ in range(2 if self.look.has_two else 1)] if unit.kind == "player" else []
         self.old_fork: Entity | None = None  # lies on the ground after the stone gave a better weapon
 
         # A ring on the ground tells units apart.
@@ -178,14 +208,17 @@ class Character(Entity):
         self.name_tag = NameTag(name, ring_color, unit.level if unit.profile else None) if name else None
 
         self.seen_attacks = unit.attacks_made
+        self.seen_skills = unit.skills_made
         self.seen_strokes = unit.strokes_made
         self.seen_picks = unit.picks_made
         self.seen_blows = unit.blows_made
+        self.seen_gathers = unit.gathers_made
+        self.seen_stings = unit.stings_made
         self.seen_heaves = unit.heaves_made
         self.seen_lifts = unit.lifts_made
         self.seen_slams = unit.slams_made
         self.seen_roars = unit.roars_made
-        self.seen_hp = unit.hp
+        self.seen_hp, self.seen_added_hp = unit.hp, unit.added_hp
         self.seen_level = unit.level
         self.peace_time = HEALTH_BAR_TIME  # seconds since the last attack or wound
         self.flash = 0.0
@@ -195,7 +228,7 @@ class Character(Entity):
 
     @property
     def height(self) -> float:
-        return self.look.height * self.look.scale
+        return (self.look.seen_height or self.look.height) * self.look.scale
 
     @property
     def half_width(self) -> float:
@@ -220,6 +253,17 @@ class Character(Entity):
     def shell_time(self) -> float:
         """Seconds since the hand began to reach for the shell. A sword must be put away before that."""
         return self.blow_time - (STICKING_TIME if self.look.has_two else 0)
+
+    @property
+    def find_time(self) -> float:
+        """The same as shell_time, for a feather and for wax."""
+        return self.gather_time - (13 / 24 if self.look.has_two else 0)
+
+    @property
+    def has_find(self) -> bool:
+        """Is the feather or the wax in the hand?"""
+        taken, hidden = (WAX_TAKEN, WAX_HIDDEN) if self.unit.gathered == "wax" else (FEATHER_TAKEN, FEATHER_HIDDEN)
+        return self.unit.is_alive and self.gather_amount > 0 and taken <= self.find_time < hidden
 
     @property
     def strain(self) -> float:
@@ -247,7 +291,8 @@ class Character(Entity):
     def refresh(self) -> None:
         """Move, turn and animate the character to match its unit."""
         place = to_3d(*self.unit.position)
-        place.y = ground_height(place.x, place.z)  # 0 on the map, lower for someone who comes from the sea
+        if self.unit.kind == "cyclops":
+            place.y = ground_height(place.x, place.z)  # 0 on the island, lower while he comes from the sea
         self.position = place + self.castaway.drift
         is_wading = place.y < WATER_LEVEL
         set_enabled(self.foam, is_wading)
@@ -266,13 +311,16 @@ class Character(Entity):
         self._show_anger()
         self._fall()
         self._blend_animations()
-        if self.weapon:
+        if self.weapon and self.holds_weapon:
             if self.attack_amount > 0 and not self.look.has_club:
-                show_moment(self.body, self._attacks[self.is_second], self.attack_time * self.attack_speed)
+                show_moment(self.body, self.attack_now, self.attack_time * self._attack_rate)
             self._hold_weapon()
+            self._leave_trail()
         self._hold_shell()
+        self._hold_find()
+        self._wear_fleece()
 
-        set_enabled(self.ring, self.unit.is_alive and not is_wading and not self.castaway.is_helpless)
+        set_enabled(self.ring, self.unit.is_alive and not is_wading and not self.castaway.is_helpless and self.unit.kind not in PEACEFUL and self.holds_weapon)
         # The bar of a cyclops is big and at the top of the screen, see hud.py.
         is_fighting = self.unit.is_alive and self.peace_time < HEALTH_BAR_TIME and self.unit.kind == "player"
         self.health_bar.refresh(
@@ -291,6 +339,8 @@ class Character(Entity):
     def remove(self) -> None:
         """Take the character out of the game."""
         self.health_bar.remove()
+        for trail in self.trails:
+            destroy_all(trail)
         if self.old_fork:
             destroy_all(self.old_fork)
         if self.name_tag:
@@ -309,13 +359,52 @@ class Character(Entity):
 
     @property
     def _attacks(self) -> tuple[str, ...]:
-        return (self.look.attack, self.look.second_attack) if self.look.second_attack else (self.look.attack,)
+        """Names of the animations of every blow with this weapon."""
+        second = (self.look.second_attack,) if self.look.second_attack else ()
+        return self.look.attack, *second, *(skill.animation for skill in self.look.skills)
+
+    @property
+    def _attack_rate(self) -> float:
+        """How quickly the last blow is played. Strong ones are made at the right speed."""
+        return 1.0 if self.skill else self.attack_speed
+
+    @property
+    def _skill_look(self) -> SkillLook | None:
+        return self.look.skills[self.unit.skill_slot] if self.skill else None
+
+    def stand_like(self, idle: str, walk: str) -> None:
+        """From now on it stands and walks with its weapon in another way."""
+        if (idle, walk) == (self.look.armed_idle, self.look.armed_walk):
+            return
+        for old in (self.look.armed_idle, self.look.armed_walk):
+            self.body.setControlEffect(old, 0.0)
+        self.look = replace(self.look, armed_idle=idle, armed_walk=walk)
+        self.moves = (self.moves[0], walk)
+        for animation in (idle, *self.moves):  # both walks begin together: the first one says when a foot lands
+            loop(self.body, animation)
+
+    def take_landed_hits(self) -> list[Skill]:
+        """The strong blow once for each of its hits that has landed since the last call."""
+        if not self.skill or not self.unit.is_alive:
+            return []
+        landed = sum(self.attack_time >= seconds for seconds in self.skill.hits_at)
+        new, self.hits_shown = landed - self.hits_shown, landed
+        return [self.skill] * new
+
+    def _start_blow(self, animation: str, skill: Skill | None) -> None:
+        self.attack_now, self.skill, self.hits_shown = animation, skill, 0
+        self.attack_time = 0.0
+        self.rake_time = 99.0
+        self.peace_time = 0.0
+        self.body.play(animation)
 
     def _learn_attack(self) -> None:
         """Every weapon has its own movement. It must hit at the moment when the server says so."""
         self.attack_speed = self.look.attack_hits_at / self.unit.stats.strike_delay
         for attack in self._attacks:
             self.body.setPlayRate(self.attack_speed, attack)
+        for skill in self.look.skills:
+            self.body.setPlayRate(1.0, skill.animation)
         self.body.setPlayRate(self.body.getDuration(self.look.blow) / time_to_blow(self.unit.weapon), self.look.blow)
         self.attack_length = self.body.getDuration(self.look.attack) / self.attack_speed
 
@@ -324,6 +413,7 @@ class Character(Entity):
         self.rake_time += time.dt
         self.pick_time += time.dt
         self.blow_time += time.dt
+        self.gather_time += time.dt
         self.heave_time += time.dt
         self.lift_time += time.dt
         self.take_time += time.dt
@@ -346,11 +436,16 @@ class Character(Entity):
         if self.unit.attacks_made != self.seen_attacks:
             self.seen_attacks = self.unit.attacks_made
             self.is_second = bool(self.look.second_attack) and not self.is_second and self.attack_time < NEW_FIGHT
-            self.attack_time = 0.0
-            self.rake_time = 99.0
-            self.peace_time = 0.0
-            self.body.play(self._attacks[self.is_second])
+            self._start_blow(self.look.second_attack if self.is_second else self.look.attack, None)
             self._sound_whoosh(self.unit.stats.strike_delay)
+        if self.unit.skills_made != self.seen_skills:
+            self.seen_skills = self.unit.skills_made
+            is_giant = self.unit.kind == "polyphemus"
+            skill = GIANT_SKILLS[self.unit.skill_slot] if is_giant else skill_of(self.held, self.unit.skill_slot)
+            if skill and self.look.skills:
+                self._start_blow(self.look.skills[self.unit.skill_slot].animation, skill)
+                for seconds in skill.hits_at:
+                    self._sound_whoosh(seconds)
         if self.unit.strokes_made != self.seen_strokes:
             self.seen_strokes = self.unit.strokes_made
             self.rake_time = 0.0
@@ -366,6 +461,13 @@ class Character(Entity):
             self.blow_time = 0.0
             self.body.play(self.look.blow)
             sounds.play("shell", self.position, after=SHELL_SOUNDS - self.shell_time)
+        if self.unit.gathers_made != self.seen_gathers:
+            self.seen_gathers = self.unit.gathers_made
+            self.gather_time = 0.0
+            is_wax = self.unit.gathered == "wax"
+            self.body.play(self.look.wax if is_wax else self.look.gather)
+            waits = (WAX_TAKEN - 0.25 if is_wax else FEATHER_TAKEN) + self.gather_time - self.find_time
+            sounds.play("hay", self.position, loudness=0.5, pitch=0.8 if is_wax else 1.3, after=waits)
         if self.unit.heaves_made != self.seen_heaves:
             self.seen_heaves = self.unit.heaves_made
             self.heave_time = 0.0
@@ -388,18 +490,22 @@ class Character(Entity):
         sounds.play("whoosh", self.position, pitch=pitch, after=max(hits_after - WHOOSH_PEAK / pitch, 0))
 
     def _notice_damage(self) -> None:
-        lost = self.seen_hp - self.unit.hp
-        self.seen_hp = self.unit.hp
+        lost = self.seen_hp - self.unit.hp + self.unit.added_hp - self.seen_added_hp
+        self.seen_hp, self.seen_added_hp = self.unit.hp, self.unit.added_hp
         if lost > 0:
             self.flash = 1.0
             self.peace_time = 0.0
-            sounds.play("hit", self.position, pitch=HEAVY_PITCH if lost >= HEAVY_WOUND else 1.0)
+            if self.unit.stings_made != self.seen_stings:
+                sounds.play("bee", self.position, pitch=1.15)
+            else:
+                sounds.play("hit", self.position, pitch=HEAVY_PITCH if lost >= HEAVY_WOUND else 1.0)
             # Different sides, so the numbers of two fighters do not cover each other.
             is_player = self.unit.kind == "player"
             show_number(
                 self.position + Vec3(0, self.height * 0.8, 0), str(lost),
                 PLAYER_HURT_COLOR if is_player else ENEMY_HURT_COLOR, side=-0.9 if is_player else 0.9,
             )
+        self.seen_stings = self.unit.stings_made
         if lost <= -FOOD_HEALING / 4 and self.unit.level == self.seen_level:  # resting heals slower, so this was food
             show_number(self.position + Vec3(0, self.height * 0.8, 0), f"+{-lost}", HP_COLOR, side=0.9)
             sounds.play("eat", self.position)
@@ -459,11 +565,14 @@ class Character(Entity):
         is_alive, is_moving = self.unit.is_alive, self.unit.is_moving
         self._move_legs(change)
         self.fall_amount = max(_closer(self.fall_amount, not is_alive, time.dt * 10), min(self.castaway.lying * 5, 1))
-        attacks = self.attack_time < self.attack_length and is_alive
+        length = self.body.getDuration(self.attack_now) if self.skill else self.attack_length
+        attacks = self.attack_time < length and is_alive
         after_blow = AFTER_BLOW.get(self.held) if self.unit.kind == "player" else None
         if after_blow and is_moving and self.attack_time > self.unit.stats.strike_delay + after_blow:
             attacks = False  # legs that run must be seen
-        self.second_amount = _closer(self.second_amount, self.is_second, time.dt / CHANGES_HANDS_IN)
+        if self.skill:
+            attacks = is_alive and self.attack_time < (self.skill.time if is_moving else length)
+        self._mix_attacks()
         self.attack_amount = _closer(self.attack_amount, attacks, change * 1.5 if attacks else change)
         # A little longer than one stroke, so there is no pause before the next one.
         rakes = self.rake_time < STROKE_TIME + 0.1 and is_alive and not is_moving
@@ -474,6 +583,10 @@ class Character(Entity):
         self.pick_amount = _closer(self.pick_amount, picks, change)
         blows = self.blow_time < time_to_blow(self.unit.weapon) and is_alive and not is_moving
         self.blow_amount = _closer(self.blow_amount, blows, change)
+        takes_wax = self.unit.gathered == "wax"
+        gather_length = (time_to_take_wax if takes_wax else time_to_gather)(self.unit.weapon)
+        gathers = self.gather_time < gather_length and is_alive and not is_moving
+        self.gather_amount = _closer(self.gather_amount, gathers, change)
         heaves = self.heave_time < HEAVE_TIME and is_alive and not is_moving
         self.heave_amount = _closer(self.heave_amount, heaves, change)
         lifts = self.lift_time < LIFT_TIME and is_alive and not is_moving
@@ -485,7 +598,8 @@ class Character(Entity):
         roars = self.roar_time < ROAR_TIME and is_alive
         self.roar_amount = _closer(self.roar_amount, roars, change)
         self.figure.rotation_y = self.look.rake_turn * self.rake_amount
-        self.figure.z = self._lunge()
+        self.figure.position = Vec3(0, 0, self._lunge())
+        self._whirl()
         if self.look.has_club:
             turned = clamp((self.fallen - KNEES_LAND) / (CHEST_LANDS - KNEES_LAND), 0, 1)
             self.figure.rotation_y = TURNS_AWAY * turned * turned * (3 - 2 * turned)
@@ -494,10 +608,13 @@ class Character(Entity):
         # The first ones take their part, the next ones share what is left.
         # The weapon is not in the hand yet.
         is_reaching = self.take_time < GRAB_TIME or not self.castaway.has_weapon
-        carries = self.unit.is_armed and self.look.make_weapon is not None and not is_reaching
+        carries = self.unit.is_armed and self.look.make_weapon is not None and self.holds_weapon and not is_reaching
         only_his = (("slam", self.slam_amount), ("roar", self.roar_amount)) if self.look.has_club else ()
+        only_players = (
+            (self.look.gather, 0 if takes_wax else self.gather_amount), (self.look.wax, self.gather_amount if takes_wax else 0),
+        ) if self.unit.kind == "player" else ()
         amounts = dict.fromkeys(
-            ("swept", "grab", "die", *dict(only_his), *self._attacks, "rake", "pick", self.look.blow, "heave", self.lift, "take", *self.moves,
+            ("swept", "grab", "die", *dict(only_his), *self._attacks, "rake", "pick", self.look.blow, *dict(only_players), "heave", self.lift, "take", *self.moves,
              "idle", self.look.armed_idle),
             0.0,
         )
@@ -508,10 +625,11 @@ class Character(Entity):
             ("grab", self.castaway.grab_amount),
             ("die", self.fall_amount),
             *only_his,
-            (self.look.attack, self.attack_amount),
+            ("attack", self.attack_amount),
             ("rake", self.rake_amount),
             ("pick", self.pick_amount),
             (self.look.blow, self.blow_amount),
+            *only_players,
             ("heave", self.heave_amount),
             (self.lift, self.lift_amount),
             ("take", self.take_amount),
@@ -520,17 +638,47 @@ class Character(Entity):
         ):
             amounts[name] = left * amount
             left -= amounts[name]
-        if self.look.second_attack:
-            both = amounts[self.look.attack]
-            amounts[self.look.attack] = both * (1 - self.second_amount)
-            amounts[self.look.second_attack] = both * self.second_amount
+        attack = amounts.pop("attack")
+        for name, share in self.attack_shares.items():
+            amounts[name] = attack * share
         for name, amount in amounts.items():
             self.body.setControlEffect(name, amount)
         self.castaway.float()
 
+    def _mix_attacks(self) -> None:
+        """Go over from one blow to the next one. When no blow is visible, there is nothing to go over from."""
+        change = time.dt / CHANGES_HANDS_IN if self.attack_amount > 0.05 else 1.0
+        if self.attack_now not in self.attack_shares:
+            self.attack_shares[self.attack_now] = 0.0
+        for name, share in self.attack_shares.items():
+            self.attack_shares[name] = _closer(share, name == self.attack_now, change)
+        whole = sum(self.attack_shares.values()) or 1.0
+        self.attack_shares = {name: share / whole for name, share in self.attack_shares.items()}
+
+    def _whirl(self) -> None:
+        """The whole body turns around the left foot."""
+        look = self._skill_look
+        if not look or not look.whirls or not self.attack_amount:
+            return
+        start, end = look.whirls
+        part = clamp((self.attack_time - start) / (end - start), 0, 1)
+        angle = -360 * part ** 1.2 * (1 + 0.2 * (1 - part))
+        self.figure.rotation_y = angle
+        x, z = WHIRLS_AROUND.x, WHIRLS_AROUND.z
+        turned = Vec3(x * cos(radians(angle)) + z * sin(radians(angle)), 0, z * cos(radians(angle)) - x * sin(radians(angle)))
+        self.figure.position += WHIRLS_AROUND - turned
+
+    def _leave_trail(self) -> None:
+        look = self._skill_look
+        weapons = self.weapon.pair if self.look.has_two else (self.weapon,)
+        for trail, weapon in zip(self.trails, weapons):
+            points = look.trail if look and look.trail else (Vec3(0, 0, 0), Vec3(0, 1, 0))
+            is_quick = look is not None and look.trail is not None and self.attack_time < self.skill.time and self.attack_amount > 0.9
+            trail.follow(weapon, *points, is_quick_blow=is_quick)
+
     def _lunge(self) -> float:
-        """Forward until the blow lands, and back again."""
-        if self.unit.kind != "player":
+        """Forward until the blow lands, and back again. The strong blows have their own steps."""
+        if self.unit.kind != "player" or self.skill:
             return 0.0
         part = clamp(self.attack_time / (2 * self.unit.stats.strike_delay), 0, 1)
         return clamp(self.unit.attack_distance - self.look.lunges_from, 0, LONGEST_LUNGE) * sin(pi * part) * self.attack_amount
@@ -556,7 +704,10 @@ class Character(Entity):
         self.standing_foot = foot
         if self.unit.is_moving and self.unit.is_alive:
             self.steps_made += 1
-            if not self.look.has_club:  # those of a cyclops: see cyclops_effects.py
+            if self.look.has_heavy_steps:
+                Flying(STEP_DUST, self.position + self.forward * 0.4 + Vec3(0, 0.1, 0))
+                sounds.play("boom", self.position, loudness=0.5, pitch=1.05)
+            elif not self.look.has_club:  # those of a cyclops: see cyclops_effects.py
                 sounds.play("step", self.position)
 
     def _change_weapon(self) -> None:
@@ -569,6 +720,9 @@ class Character(Entity):
         for animation in (*self._attacks, self.look.armed_idle, self.look.armed_run):
             self.body.setControlEffect(animation, 0.0)
         self.look = look_of("player", self.unit.profile, self.held)
+        self.attack_now, self.attack_shares = self.look.attack, {self.look.attack: 1.0}
+        while len(self.trails) < 1 + self.look.has_two:
+            self.trails.append(Trail())
         self.moves = ("run", self.look.armed_run)
         for animation in (self.look.armed_idle, self.look.armed_run):
             loop(self.body, animation)
@@ -595,7 +749,7 @@ class Character(Entity):
             self.weapon.fall(has_fallen=self.fallen == 1)
         elif self.fallen >= KNEES_LAND * 0.8:
             self._drop_weapon()
-        elif self.look.has_club:
+        elif self.look.is_held_firmly:
             self.weapon.position = self._place_of(self.hand)
             self.weapon.setQuat(self.hand.getQuat(self.figure))  # it moves as one with the hand
         elif self.look.has_blades:
@@ -611,8 +765,11 @@ class Character(Entity):
         way = Vec3(*self.figure.getRelativeVector(self.hand, (0, 1, 0))).normalized()
         way = self.shaft_way = turn_toward(self.shaft_way, way, AXE_TURNS * time.dt)
         self._point_weapon(way)
-        upright = max(self.lift_amount, self.blow_amount)
-        self._turn_blades(way, BLADES_DOWN + (BLADES_UPRIGHT - BLADES_DOWN) * upright)
+        upright = max(self.lift_amount, self.blow_amount, self.gather_amount)
+        look = self._skill_look
+        flat = self.attack_amount * self.attack_shares.get(look.animation, 0) if look and look.is_flat else 0.0
+        across = BLADES_DOWN + (BLADES_FLAT - BLADES_DOWN) * flat
+        self._turn_blades(way, across + (BLADES_UPRIGHT - across) * upright)
         # Upright it stands on the ground beside the player, or it is raised up right after it was taken.
         standing = right - way * (right.y - SHAFT_END) * (1 - self.lift_amount)
         place = right + way * AXE_CARRIED_AT * (1 - upright) + (standing - right) * upright
@@ -652,6 +809,8 @@ class Character(Entity):
             return
         if self.blow_amount > 0 and SWORD_LEFT <= self.blow_time < SWORD_TAKEN:
             self.weapon.leave_left()
+        elif self.gather_amount > 0 and SWORD_LEFT <= self.gather_time < SWORD_BACK[self.unit.gathered]:
+            self.weapon.leave_left()
         else:
             self.weapon.hold((self.hand, self.other_hand))
 
@@ -670,6 +829,32 @@ class Character(Entity):
             stone = self.figure.getRelativePoint(scene, ON_THE_STONE)
             self.shell.position = stone + (self._place_of(self.other_hand) - stone) * part
             self.shell.setQuat(self.other_hand.getQuat(self.figure))
+
+    def _hold_find(self) -> None:
+        kind = self.unit.gathered
+        if self.has_find and kind not in self.finds:
+            self.finds[kind] = {"feather": make_feather, "wax": make_wax, "fleece": make_roll}[kind](self.figure)
+        for name, find in self.finds.items():
+            set_enabled(find, self.has_find and name == kind)
+        if not self.has_find:
+            return
+        # The feather moves from its place into the hand, which is not always quite there. Wax breaks off in the hand.
+        find = self.finds[kind]
+        part = 1.0 if kind == "wax" else clamp((self.find_time - FEATHER_TAKEN) / FIND_MOVES_IN, 0, 1)
+        find.position = GATHERED_AT + (self._place_of(self.other_hand) - GATHERED_AT) * part
+        if kind == "fleece":
+            return  # it stays level, as it lay
+        way = Vec3(*self.figure.getRelativeVector(self.other_hand, (0, 1, 0))).normalized()
+        find.rotation = rotation_along((STANDING_FEATHER + (way - STANDING_FEATHER) * part).normalized())
+
+    def _wear_fleece(self) -> None:
+        if self.has_fleece and not self.fleece:
+            self.hips = follow_joint(self.body, "Hips")
+            self.fleece = make_roll(self.figure)
+        if self.fleece:
+            set_enabled(self.fleece, self.has_fleece)
+            self.fleece.position = self._place_of(self.hips) + ROLL_ON_BACK[self.unit.profile.gender]
+            self.fleece.rotation_z = ROLL_TILT
 
     def _drop_weapon(self) -> None:
         """It falls out of the hand and stays on the ground beside the body."""
@@ -696,7 +881,8 @@ class Character(Entity):
         """A long shaft is held upright by one hand, but for work and fights it goes through both."""
         right, left = self._place_of(self.hand), self._place_of(self.other_hand)
         through_hands = (right - left).normalized()
-        if through_hands.z < 0:  # only while she rakes, the right hand is nearer to the prongs
+        is_strong = self.skill is not None and self.attack_amount > 0  # then the shaft can point anywhere, even back
+        if through_hands.z < 0 or is_strong:  # only while she rakes, the right hand is nearer to the prongs
             through_hands = -through_hands
         works = 1 - (1 - self.rake_amount) * (1 - self.attack_amount) * (1 - self.lift_amount)
         way = STANDING_SHAFT + (CARRIED_SHAFT - STANDING_SHAFT) * max(self.move_amount, self.attack_amount)
@@ -704,7 +890,7 @@ class Character(Entity):
         rakes = clamp(self.rake_amount * 3 - 2, 0, 1)
         way += (through_hands - way) * max(self.attack_amount ** 3, rakes)
         slides = self.look.rake_slide * rakes  # how far the shaft moves forward through the right hand
-        way = self.shaft_way = turn_toward(self.shaft_way, way.normalized(), SHAFT_TURNS * time.dt)
+        way = self.shaft_way = turn_toward(self.shaft_way, way.normalized(), (SKILL_TURNS if is_strong else SHAFT_TURNS) * time.dt)
         tilt = degrees(atan2(hypot(way.x, way.z), way.y))
         if self.rake_amount > 0:
             # The prongs slide on the ground and never go into it.

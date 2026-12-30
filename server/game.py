@@ -10,14 +10,18 @@ from litestar import Litestar, WebSocket
 from pydantic import BaseModel
 
 from server.attempts import Attempts
+from server.bees import Bees
+from server.flock import Flock
 from server.herd import Herd
+from server.homecoming import Homecoming
 from server.invasion import Invasion
 from server.messages import (
-    AttackRequest, BlowRequest, ChangePasswordRequest, CharacterInfo, CharactersEvent, CreateRequest, DeleteRequest,
-    DriftRequest, EatRequest, HeaveRequest, HelloRequest, InitEvent, MoveEvent, MoveRequest, PickRequest, PlayRequest,
+    AttackRequest, BlowRequest, ChangePasswordRequest, CharacterInfo, CharactersEvent, CreateRequest, DeleteRequest, DepartRequest,
+    DoorRequest, DriftRequest, EatRequest, GatherRequest, HeardRequest, HeaveRequest, HelloRequest, InitEvent, MoveEvent, MoveRequest, PickRequest, PlayRequest,
     ProgressEvent, RakeRequest, RefusedEvent, RegisterRequest, Request, SaidEvent, SailRequest, SayRequest,
-    SignedInEvent, SignedOutEvent, SignInRequest, SignOutRequest, TakeRequest, TalkRequest,
+    SignedInEvent, SignedOutEvent, SignInRequest, SignOutRequest, SkillRequest, TakeRequest, TalkRequest, WaxRequest,
 )
+from server.pack import Pack
 from server.passwords import hash_password, is_right_password
 from server.storage import NameTaken, SavedCharacter, Storage, TooManyCharacters
 from server.world import Unit, World
@@ -30,8 +34,8 @@ from shared.quests import Quest, weapon_of
 logger = logging.getLogger(__name__)
 
 TICK = 0.05  # seconds
-# What there is only on the island: Aithra, the pitchfork, vegetables, hay, the stone and the seashell.
-IslandRequest = TalkRequest | TakeRequest | PickRequest | RakeRequest | HeaveRequest | BlowRequest
+# What there is only on the island: the pitchfork, vegetables, hay, the stone and the seashell.
+IslandRequest = TakeRequest | PickRequest | RakeRequest | HeaveRequest | BlowRequest
 
 
 class Connection:
@@ -71,11 +75,16 @@ class Connection:
 
 class Game:
     def __init__(self, storage: Storage, has_enemies: bool = True) -> None:
+        """has_enemies: False only in tests. Then there are no peaceful animals either."""
         self.storage = storage
         self.worlds = {name: World(place) for name, place in PLACES.items()}
         self.island = self.worlds["island"]
         self.invasion = Invasion(self.island) if has_enemies else None
         self.herd = Herd(self.island) if has_enemies else None
+        self.pack = Pack(self.worlds["forest"]) if has_enemies else None
+        self.flock = Flock(self.worlds["forest"]) if has_enemies else None
+        self.homecoming = Homecoming(self.worlds["cave"]) if has_enemies else None
+        self.bees = Bees(self.worlds["forest"])
         self.connections: dict[WebSocket, Connection] = {}
         self.attempts = Attempts()
         # Checking a password is slow on purpose. In another thread, the world does not wait for it.
@@ -219,7 +228,7 @@ class Game:
         connection.send(CharactersEvent(characters=[
             CharacterInfo(
                 id=c.id, profile=c.profile, is_playing=self._is_playing(c.id),
-                weapon=weapon_of(c.quest, c.profile), level=level_of(c.xp),
+                weapon=weapon_of(c.quest, c.profile), level=level_of(c.xp), place=c.quest.place,
             )
             for c in self.storage.characters_of(connection.account)
         ]))
@@ -228,15 +237,19 @@ class Game:
         self._put(connection, character.id, character.profile, character.quest, character.xp)
         logger.info("Player joined: %s", character.profile.name)
 
-    def _put(self, connection: Connection, unit_id: str, profile: Profile, quest: Quest, xp: int) -> None:
-        """Into the world where this player is now, and show it to them."""
+    def _put(
+        self, connection: Connection, unit_id: str, profile: Profile, quest: Quest, xp: int, is_on_foot: bool = False,
+    ) -> None:
+        """Into the world where this player is now, and show it to them. is_on_foot: they come through a door."""
         connection.unit = connection.world = None
         world = self.worlds[quest.place]
-        unit = world.add_player(profile, unit_id, quest, xp)
+        unit = world.add_player(profile, unit_id, quest, xp, world.place.door if is_on_foot else None)
         self._send_events()  # tell the others before the new player starts to listen
         connection.unit, connection.world = unit, world
+        in_cave = self.homecoming is not None and world is self.homecoming.world
         connection.send(InitEvent(
             client_id=unit.id, units={u.id: u.info() for u in world.units.values()}, quest=quest, xp=xp,
+            cave=self.homecoming.event(time.monotonic()) if in_cave else None,
         ))
 
     # --- In the game ---
@@ -255,14 +268,25 @@ class Game:
                     )
             case AttackRequest():
                 world.attack(unit, request.target_id, time.monotonic())
+            case SkillRequest():
+                world.use_skill(unit, request.slot, request.way, time.monotonic())
             case TalkRequest():
                 if world.talk(unit):
                     self._save_progress(connection, unit)
+            case HeardRequest():
+                if self.homecoming and world is self.homecoming.world:
+                    self.homecoming.hear(unit)
             case TakeRequest():
                 if world.take_pitchfork(unit):
                     self._save_progress(connection, unit)
             case PickRequest():
                 if world.pick(unit, request.vegetable, time.monotonic()):
+                    self._save_progress(connection, unit)
+            case GatherRequest():
+                if world.gather(unit, request.feather, time.monotonic()):
+                    self._save_progress(connection, unit)
+            case WaxRequest():
+                if world.take_wax(unit, time.monotonic()):
                     self._save_progress(connection, unit)
             case EatRequest():
                 if world.eat(unit):
@@ -279,6 +303,12 @@ class Game:
             case SailRequest():
                 if world.sail(unit):
                     self._move_over(connection, unit)
+            case DepartRequest():
+                if world.depart(unit):
+                    self._save_progress(connection, unit)
+            case DoorRequest():
+                if world.pass_door(unit):
+                    self._move_over(connection, unit, is_on_foot=True)
             case SayRequest():
                 if connection.patience.allows(time.monotonic()):
                     self._send_to_players(SaidEvent(id=unit.id, name=unit.profile.name, text=request.text))
@@ -286,10 +316,10 @@ class Game:
                 if self.invasion:
                     self.invasion.call(unit, time.monotonic())
 
-    def _move_over(self, connection: Connection, unit: Unit) -> None:
+    def _move_over(self, connection: Connection, unit: Unit, is_on_foot: bool = False) -> None:
         """The player has left one place and comes to another."""
         self.storage.save_progress(unit.id, unit.quest, unit.xp)
-        self._put(connection, unit.id, unit.profile, unit.quest, unit.xp)
+        self._put(connection, unit.id, unit.profile, unit.quest, unit.xp, is_on_foot)
 
     def _save_progress(self, connection: Connection, unit: Unit) -> None:
         self.storage.save_progress(unit.id, unit.quest, unit.xp)
@@ -310,9 +340,18 @@ class Game:
             world.tick(now)
         winners = self.invasion.think(now) if self.invasion else []
         winners += self.herd.think(now) if self.herd else []
+        winners += self.pack.think(now) if self.pack else []
+        self.bees.think(now)
+        if self.flock:
+            self.flock.think(now)
+        winners += self.homecoming.think(now) if self.homecoming else []
+        changed = list(winners)
+        for world in self.worlds.values():
+            changed += world.progressed
+            world.progressed = []
         self._send_events()
         for connection in self.connections.values():
-            if connection.unit and connection.unit in winners:
+            if connection.unit and any(connection.unit is unit for unit in changed):
                 self._save_progress(connection, connection.unit)
 
     async def _run_clock(self) -> None:

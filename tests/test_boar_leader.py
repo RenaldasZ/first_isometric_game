@@ -2,7 +2,7 @@ import random
 import unittest
 from math import inf
 
-from client.core.boar_unit import BoarUnit
+from client.core.beast_unit import BeastUnit
 from client.core.state import GameState
 from client.core.unit import Unit as SeenUnit
 from server.boar_leader import BoarLeader
@@ -52,7 +52,7 @@ class LeaderFightTest(unittest.TestCase):
         return events
 
     def safe_place(self):
-        seen = BoarUnit(self.unit.position, kind="boar_leader")
+        seen = BeastUnit(self.unit.position, kind="boar_leader")
         seen.charge(self.leader.charge.end)
         x, y = self.player.position
         near = [(x + dx, y + dy) for dx in (-1, 0, 1) for dy in (-1, 0, 1)]
@@ -264,7 +264,7 @@ class SeenLeaderTest(unittest.TestCase):
         self.state.apply_message({"type": message_type, "id": "b", **more})
 
     def test_his_charge_is_wider(self) -> None:
-        self.assertIsInstance(self.leader, BoarUnit)
+        self.assertIsInstance(self.leader, BeastUnit)
         self.tell("charge", end=(9, 31))
         self.assertTrue(self.leader.threatens((13, 31)))
         self.assertFalse(self.leader.threatens((13, 32)))

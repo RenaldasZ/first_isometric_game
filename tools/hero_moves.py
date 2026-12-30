@@ -1,6 +1,6 @@
 """What the hero and the heroine can do: stand, run, pull out vegetables, take the pitchfork,
 rake hay, blow into the seashell, lift a heavy stone, stab, chop with an axe,
-cut with two swords and fall.
+cut with two swords and fall. The strong blows are in hero_skills.py.
 
 Used by convert_hero.py and convert_heroine.py inside Blender. See hero_poses.py for what the numbers mean.
 """
@@ -13,6 +13,7 @@ import hero_work
 from hero_death import die
 from follow_recording import Follower
 from hero_poses import Poser, update
+from hero_skills import make_skills
 from mathutils import Matrix, Vector
 from recordings import Recording
 
@@ -204,6 +205,29 @@ def mirrored(keys: dict[int, dict]) -> dict[int, dict]:
     return {frame: dict(key, yaw=-key["yaw"], twist=-key["twist"]) for frame, key in keys.items()}
 
 
+# A feather of a crane sticks out of the ground. The left hand takes it, the eyes look at it, and it goes behind the belt.
+FEATHER_IN_GROUND = (0.10, 0.20, 0.58)  # the same place for everyone, see GATHERED_AT in client/world/character.py
+WITH_FEATHER = dict(WITH_SHELL, left=LEFT_HANGS)
+REACH_FEATHER = dict(
+    WITH_FEATHER, left=FEATHER_IN_GROUND, hips=(0, -0.52, 0.10), lean=62, nod=34, twist=-30,
+    left_foot=(0.02, 0, 0.32), right_foot=(-0.02, 0, -0.16), right_heel=58,
+)
+SEE_FEATHER = dict(WITH_FEATHER, left=(0.12, 1.14, 0.36), lean=2, nod=16, closed=0.6, left_foot=(0, 0, 0.16), right_heel=4)
+TUCK_FEATHER = dict(SEE_FEATHER, left=(0.20, 1.02, 0.17), nod=22, left_foot=(0, 0, 0.06), right_heel=0)
+GATHER_KEYS = {
+    1: WITH_FEATHER, 11: REACH_FEATHER, 13: dict(REACH_FEATHER, closed=0.6), 24: SEE_FEATHER, 31: SEE_FEATHER,
+    40: TUCK_FEATHER, 42: dict(TUCK_FEATHER, closed=0), 50: WITH_FEATHER,
+}
+
+# A piece of wax in a hollow tree: the hand goes in, breaks it off, and the rest is the same as with a feather.
+WAX_IN_TREE = (0.10, 1.20, 0.60)  # in the hollow for everyone, see HOLLOW in client/world/forest_trees.py
+REACH_WAX = dict(WITH_FEATHER, left=WAX_IN_TREE, hips=(0, -0.03, 0.10), lean=14, nod=4, twist=-22, left_foot=(0, 0, 0.22), right_heel=14)
+HOLD_WAX = dict(REACH_WAX, closed=0.6)
+WAX_KEYS = {
+    1: WITH_FEATHER, 12: REACH_WAX, 15: HOLD_WAX, 19: dict(HOLD_WAX, lean=18, twist=-27, nod=0), 24: dict(HOLD_WAX, lean=11, twist=-17),
+    35: SEE_FEATHER, 42: SEE_FEATHER, 51: TUCK_FEATHER, 53: dict(TUCK_FEATHER, closed=0), 61: WITH_FEATHER,
+}
+
 # With two swords: the left hand sticks its one into the ground, takes the shell, and afterwards pulls the sword out.
 # grips: 1 = the hand turns as the sword wants, tilt = how many degrees down the sword points.
 SWORD_STANDS = (0.35, 0.48, 0.42)  # the hand on it; the point is a little under the ground
@@ -216,6 +240,16 @@ SHELL_WITH_SWORDS_KEYS = {
     1: SWORD_IN_HAND, 11: STICK_SWORD, 13: STICK_SWORD, 15: LEAVE_SWORD,
     **{frame + 13: dict(SHELL_KEYS[frame], grips=0, tilt=62) for frame in (10, 12, 23, 34, 45, 56, 58)},
     80: LEAVE_SWORD, 82: STICK_SWORD, 84: STICK_SWORD, 95: SWORD_IN_HAND,
+}
+GATHER_WITH_SWORDS_KEYS = {
+    1: SWORD_IN_HAND, 11: STICK_SWORD, 13: STICK_SWORD, 15: LEAVE_SWORD,
+    **{frame + 13: dict(GATHER_KEYS[frame], grips=0, tilt=62) for frame in (11, 13, 24, 31, 40, 42)},
+    66: LEAVE_SWORD, 68: STICK_SWORD, 70: STICK_SWORD, 81: SWORD_IN_HAND,
+}
+WAX_WITH_SWORDS_KEYS = {
+    1: SWORD_IN_HAND, 11: STICK_SWORD, 13: STICK_SWORD, 15: LEAVE_SWORD,
+    **{frame + 13: dict(WAX_KEYS[frame], grips=0, tilt=62) for frame in (12, 15, 19, 24, 35, 42, 51, 53)},
+    77: LEAVE_SWORD, 79: STICK_SWORD, 81: STICK_SWORD, 92: SWORD_IN_HAND,
 }
 
 
@@ -501,7 +535,7 @@ def make_moves(
     # What does not belong to the body stands in the same place for everyone, whatever their size.
     touch = tuple(value / poser.share for value in TOUCH)
     fixed = {
-        AT_FORK, GIFT_PLACE, GIFT_PLACE_LEFT, SWORD_STANDS, *UNDER_STONE.values(), *UP_STONE.values(), *HIGH_STONE.values(), *OVER_STONE.values(),
+        FEATHER_IN_GROUND, WAX_IN_TREE, AT_FORK, GIFT_PLACE, GIFT_PLACE_LEFT, SWORD_STANDS, *UNDER_STONE.values(), *UP_STONE.values(), *HIGH_STONE.values(), *OVER_STONE.values(),
     }
 
     def for_this_size(keys):
@@ -531,7 +565,11 @@ def make_moves(
         "swept": poser.make("swept", SWEPT_KEYS, hang_loose),
         "blow": poser.make("blow", SHELL_KEYS, hold_shell),
         "blow_swords": poser.make("blow_swords", for_this_size(SHELL_WITH_SWORDS_KEYS), hold_shell_and_swords),
+        "gather": poser.make("gather", for_this_size(GATHER_KEYS), hold_shell),
+        "gather_swords": poser.make("gather_swords", for_this_size(GATHER_WITH_SWORDS_KEYS), hold_shell_and_swords),
+        "wax": poser.make("wax", for_this_size(WAX_KEYS), hold_shell),
+        "wax_swords": poser.make("wax_swords", for_this_size(WAX_WITH_SWORDS_KEYS), hold_shell_and_swords),
         "heave": poser.make("heave", for_this_size(STONE_KEYS), hold_stone),
         "lift": poser.make("lift", for_this_size(LIFT_KEYS), lift_stone),
         "die": die(poser),
-    }
+    } | make_skills(poser, GUARD, hold_spear, AXE_GUARD, hold_axe)

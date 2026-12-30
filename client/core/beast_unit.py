@@ -1,28 +1,27 @@
-"""A wild boar as seen by this client. It walks like others, but charges along a straight line, not from tile to tile."""
+"""A boar or a wolf as seen by this client. It walks like others, but attacks along a straight line, not from tile to tile."""
 from dataclasses import replace
 from math import hypot
 
 from client.core.unit import Unit
-from shared.units import CHARGE_SPEED, CHARGE_WARNING, CHARGING, RUN_SPEED, STATS, distance
+from shared.units import CHARGING, GAITS, Gait, distance
 from shared.world import Tile
 
 Place = tuple[float, float]
 SETTLE_SPEED = 2.5  # tiles per second
 
 
-class BoarUnit(Unit):
+class BeastUnit(Unit):
     def __init__(self, *args, **more) -> None:
         super().__init__(*args, **more)
-        self.scrapes_made = 0  # the drawn boar plays a movement whenever one of these grows
+        self.scrapes_made = 0  # the drawn animal plays a movement whenever one of these grows
         self.gores_made = 0
         self.dazes_made = 0
-        self.calls_made = 0  # only the leader calls the others
-        self.added_hp = 0  # HP that came or went without a wound, see change_strength
+        self.calls_made = 0  # only the leader of the boars calls the others, and Lycaon howls
         self.charging = CHARGING[self.kind]
-        self.runs = False
+        self.gait: Gait = "walk"
         self.line: tuple[Place, Tile] | None = None  # where it charges: from, to
         self.starts_in = 0.0  # seconds until it runs along the line
-        self._is_dazed_next = False  # the server's boar has already missed, this one still runs
+        self._is_dazed_next = False  # the server's animal has already missed, this one still runs
 
     @property
     def is_charging(self) -> bool:
@@ -32,9 +31,9 @@ class BoarUnit(Unit):
     def is_moving(self) -> bool:
         return self.is_charging or super().is_moving
 
-    def walk_to(self, tile: Tile, runs: bool) -> None:
-        self.runs = runs
-        self.stats = replace(self.stats, speed=RUN_SPEED if runs else STATS[self.kind].speed)
+    def walk_to(self, tile: Tile, gait: Gait) -> None:
+        self.gait = gait
+        self.stats = replace(self.stats, speed=GAITS[self.kind][gait])
         self.move_to(tile)
 
     def scrape(self, target: Unit) -> None:
@@ -44,16 +43,10 @@ class BoarUnit(Unit):
     def call(self) -> None:
         self.calls_made += 1
 
-    def change_strength(self, hp: int, max_hp: int) -> None:
-        """More or fewer players fight with the leader now."""
-        self.added_hp += hp - self.hp
-        self.hp = hp
-        self.stats = replace(self.stats, max_hp=max_hp)
-
     def charge(self, end: Tile) -> None:
         self._steps.clear()
         self.line = (self.tile, end)
-        self.starts_in = CHARGE_WARNING
+        self.starts_in = self.charging.warning
         self._look_toward(end)
 
     def gore(self, target: Unit, tile: Tile) -> None:
@@ -103,7 +96,7 @@ class BoarUnit(Unit):
             super().update(delta_time)
 
     def _settle(self, delta_time: float) -> None:
-        """It was stopped between two tiles. Shift it to where the server's boar is, so that its line is true."""
+        """It was stopped between two tiles. Shift it to where the server's animal is, so that its line is true."""
         (x, y), left = self.position, distance(self.position, self.tile)
         part = min(1.0, SETTLE_SPEED * delta_time / left) if left else 1.0
         self.position = (x + (self.tile[0] - x) * part, y + (self.tile[1] - y) * part)
@@ -111,7 +104,7 @@ class BoarUnit(Unit):
     def _run(self, delta_time: float) -> None:
         end = self.line[1]
         x, y = self.position
-        left, step = distance(self.position, end), CHARGE_SPEED * delta_time
+        left, step = distance(self.position, end), self.charging.speed * delta_time
         self.pace = 1.0
         if left > step:
             self.position = (x + (end[0] - x) * step / left, y + (end[1] - y) * step / left)

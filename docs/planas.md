@@ -1,6 +1,7 @@
 # 1 skyriaus planas: sala
 
 Istorija aprašyta faile [istorija.md](istorija.md). Čia – kokia tvarka ją dedame į žaidimą.
+Ką apie veikėjus ir laikus sako senovės šaltiniai, surašyta faile [zinios.md](zinios.md).
 Po kiekvieno žingsnio žaidimas veikia, ir jį galima išbandyti.
 
 ## Jau yra
@@ -87,13 +88,36 @@ Po kiekvieno žingsnio žaidimas veikia, ir jį galima išbandyti.
       Serveris laiko dvi vietas vienu metu: matai tik tuos, kas yra ten pat, bet žinutės pasiekia visus.
       Baigę salą, valtimi (klavišas E arba pelė) plaukia į mišką ir atgal.
 - [x] **1a. Miško garsai.** Tikri miško paukščiai ir upelis. Kuo arčiau vandens, tuo upelis garsesnis, o jūra girdėti tik prie kranto.
-- [ ] **2. Heraklis.**
-- [ ] **3. Tikri smūgiai** (Q ir W), kurių jis išmoko.
-- [ ] **4. Miško priešai.**
-- [ ] **5. Ikaras.**
-- [ ] **6. Polifemas.**
+- [x] **2. Heraklis.** Didelis vyras su liūto kailiu ir vėzdu stovi laukymėje. Pirmame pokalbyje paaiškėja, kas jis
+      ir kad čia pat mokė Tesėją. Vardas virš galvos atsiranda tik tada, kai žaidėjas jį sužino.
+- [x] **3. Tikri smūgiai** (klavišai **Q** ir **R**; W netiko, nes juo einama). Kiekvienas ginklas turi po du:
+      trišakis – „Gilus dūris“ ir „Šienapjūtė“, kirvis – „Platus kirtis“ ir „Žemės skėlimas“,
+      kalavijai – „Žirklės“ ir „Viesulas“. Jie kerta visus priešus savo plote, o po to reikia palaukti kelias sekundes.
+      Heraklis jų išmoko antrame pokalbyje: po tris kartus į šiaudinį stulpą. Skaičiai derinami faile `shared/skills.py`.
+- [x] **4. Miško priešai: Likaono vilkai.** Heraklis parodo kelią, vilkai apsupa ir puola paeiliui, paskutinis išeina pats Likaonas.
+      Po kovos žaidėjas grįžta pas Heraklį, ir paaiškėja, kad vilkai bėgo nuo kažko didelio.
+- [x] **5. Ikaras.** Tekstas parašytas (`docs/istorija.md`), išvaizda ir susitikimas miške padaryti:
+      Ikaras iškrenta iš medžio, sėdi po juo ir pasakoja apie tėvą. Penkios plunksnos prie upelio ir vaškas
+      iš drevės su bitėmis irgi jau yra. Vaškui sulipus jis skrenda, krinta į krūmą
+      ir papasakoja apie olą tako gale.
+- [x] **6. Polifemas.** Tekstas parašytas (`docs/istorija.md`), išvaizda padaryta.
+      Pieva po uola, ola ir užduotis „Apžiūrėk olą tako gale“ jau yra.
+      Pievoje ganosi ir bliauna šešios avys. Įėjus į olą sutemsta, įkrenta malkos, pareina avys ir Polifemas,
+      jis akmeniu užrita angą ir prakalbina žaidėją. Visos trys kovos dalys jau yra: jis daužo kuoka,
+      netekęs trečdalio gyvybių mėto uolas, nuo kurių subyra stulpai, o likus trečdaliui trenkia į laužą ir dūmuose tik klausosi.
+      Dalių ribos: `THROWS_BELOW` ir `BLIND_BELOW` faile `shared/polyphemus.py`. Nugalėtas jis atsisėda ir papasakoja,
+      kas jo tėvas, o tada nurita akmenį: lauke rytas. Kas tai išgirdo, tam `knows_father` (`shared/quests.py`).
+- [x] **7. Į Kretą.** Polifemas numeta avies kailį, žaidėjas jį užsikiša už diržo ir nuneša prie valties, kur laukia Ikaras.
+      Jiedu išplaukia su avikailio bure: „Antro skyriaus pabaiga“. Plaukimą ir kailį mato tik pats žaidėjas.
+      Kol Kretos nėra, po to jis vėl stovi krante.
+- [x] **8. Kad nestrigtų.** Vieta kuriama dalimis tamsoje, paparčiai sujungti, kas toli už ekrano – nepiešiama,
+      o kraštai glotninami 4 taškais, o ne 16 (`client/ui/smooth_edges.py`).
+
+## 3 skyrius. Labirintas
+
+- [ ] **1. Išvaizda.** Tekstas parašytas (`docs/istorija.md`). Minas ir Ariadnė sukurti, bet žaidime jų dar nėra.
+      Dar reikia Dedalo, Amfitritės, Poseidono, Tesėjo ir Minotauro.
 
 ## Ką dar reikia sutarti
 
-- **Treniruotės.** Žaidėjas dar tik kaimietis, todėl kirviu kerta kaip malkas. Vėliau kas nors jį išmokys tikrų smūgių.
 - **Šernai.** Juos siunčia Arėjas, bet žaidėjas tai sužino tik vėliau. Aitra sako tik tiek: „Kažkas atsiuntė.“

@@ -211,4 +211,6 @@ def _read_quest(text: str) -> Quest:
         quest = replace(quest, strokes=new.strokes)
     if len(quest.picked) != len(new.picked):
         quest = replace(quest, picked=new.picked)
+    if len(quest.feathers) != len(new.feathers):
+        quest = replace(quest, feathers=new.feathers)
     return quest

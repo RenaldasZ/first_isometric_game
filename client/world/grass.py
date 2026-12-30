@@ -22,22 +22,22 @@ MAP_DETAIL = 4  # pixels per tile in the picture that says where grass grows
 class Grass(Entity):
     def __init__(
         self, parent: Entity, how_grassy: Callable[[float, float], float] = grassiness, margin: int = 0,
-        detail: int = MAP_DETAIL,
+        detail: int = MAP_DETAIL, map_width: int = GRID_WIDTH,
     ) -> None:
         """how_grassy(x, z) goes from 0 to 1. margin: how many tiles outside the map have grass too.
 
         detail: pixels per tile in the picture that says where grass grows.
         """
         super().__init__(parent=parent)
-        width, height = GRID_WIDTH + 2 * margin, GRID_HEIGHT + 2 * margin
+        width, height = map_width + 2 * margin, GRID_HEIGHT + 2 * margin
         patch = Entity(shader=blade_shader, double_sided=True, model=self._patch_mesh())
         patch.setTransparency(TransparencyAttrib.MNone)  # alpha means sway here, not opacity
-        patch.setShaderInput("grass_map", self._make_grass_map(how_grassy, margin, detail))
+        patch.setShaderInput("grass_map", self._make_grass_map(how_grassy, margin, detail, map_width))
         patch.setShaderInput("map_start", (-margin, -margin))
         patch.setShaderInput("map_size", (width, height))
 
         turns = random.Random(3)
-        for x in range(-margin, GRID_WIDTH + margin, PATCH):
+        for x in range(-margin, map_width + margin, PATCH):
             for y in range(-margin, GRID_HEIGHT + margin, PATCH):
                 place = self.attachNewNode("grass patch")
                 place.setPos(x + PATCH / 2, 0, -(y + PATCH / 2))
@@ -47,9 +47,9 @@ class Grass(Entity):
         self.hide(SUN_VIEW)  # shadows of single blades are too small to see
 
     @staticmethod
-    def _make_grass_map(how_grassy: Callable[[float, float], float], margin: int, detail: int) -> Texture:
+    def _make_grass_map(how_grassy: Callable[[float, float], float], margin: int, detail: int, map_width: int) -> Texture:
         """A small picture for the graphics card: the brighter, the more grass grows there."""
-        width, height = (GRID_WIDTH + 2 * margin) * detail, (GRID_HEIGHT + 2 * margin) * detail
+        width, height = (map_width + 2 * margin) * detail, (GRID_HEIGHT + 2 * margin) * detail
         pixels = array("B")
         for row in range(height):
             for column in range(width):

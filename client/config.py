@@ -7,7 +7,15 @@ ASSETS = Path(__file__).resolve().parents[1] / "assets"
 HERO_MODEL = ASSETS / "models" / "hero.glb"
 HEROINE_MODEL = ASSETS / "models" / "heroine.glb"
 AITHRA_MODEL = ASSETS / "models" / "aithra.glb"
+HERACLES_MODEL = ASSETS / "models" / "heracles.glb"
+ICARUS_MODEL = ASSETS / "models" / "icarus.glb"
+POLYPHEMUS_MODEL = ASSETS / "models" / "polyphemus.glb"
+MINOS_MODEL = ASSETS / "models" / "minos.glb"
+ARIADNE_MODEL = ASSETS / "models" / "ariadne.glb"
 BOAR_MODEL = ASSETS / "models" / "boar.glb"
+WOLF_MODEL = ASSETS / "models" / "wolf.glb"
+SHEEP_MODEL = ASSETS / "models" / "sheep.glb"
+LYCAON_MODEL = ASSETS / "models" / "lycaon.glb"
 BOAR_LEADER_MODEL = ASSETS / "models" / "boar_leader.glb"
 TEXTURES = ASSETS / "textures"
 SOUNDS = ASSETS / "sounds"
@@ -17,6 +25,7 @@ WINDOW_SIZE = (1600, 900)
 ZOOM_START, ZOOM_MIN, ZOOM_MAX = 7, 3, 30  # map tiles visible from top to bottom
 
 FOREST_ZOOM_MAX = 16  # farther away nothing but the tops of the trees would be seen
+CAVE_ZOOM_MAX = 15
 
 GOLD_COLOR = "#e3a53a"
 LOCAL_PLAYER_COLOR = "#e0b040"
