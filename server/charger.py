@@ -53,6 +53,15 @@ class Charger:
     def is_busy(self, now: float) -> bool:
         return now < self.busy_until or now < self.arrives_at - STEP_HEAD_START
 
+    def notice_push(self, now: float) -> bool:
+        """Has the wave thrown it back just now? Then it forgets what it was doing."""
+        if self.unit.knocked_until <= max(now, self.busy_until):
+            return False
+        self.charge = None
+        self.charges_made = 0
+        self.busy_until = self.unit.knocked_until
+        return True
+
     # --- The attack ---
 
     def end_of_charge(self, target: Tile) -> Tile | None:

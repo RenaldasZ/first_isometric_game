@@ -109,14 +109,34 @@ Po kiekvieno žingsnio žaidimas veikia, ir jį galima išbandyti.
       kas jo tėvas, o tada nurita akmenį: lauke rytas. Kas tai išgirdo, tam `knows_father` (`shared/quests.py`).
 - [x] **7. Į Kretą.** Polifemas numeta avies kailį, žaidėjas jį užsikiša už diržo ir nuneša prie valties, kur laukia Ikaras.
       Jiedu išplaukia su avikailio bure: „Antro skyriaus pabaiga“. Plaukimą ir kailį mato tik pats žaidėjas.
-      Kol Kretos nėra, po to jis vėl stovi krante.
+      Tamsoje paruošiama Kreta, ir valtis priplaukia jau ten.
 - [x] **8. Kad nestrigtų.** Vieta kuriama dalimis tamsoje, paparčiai sujungti, kas toli už ekrano – nepiešiama,
       o kraštai glotninami 4 taškais, o ne 16 (`client/ui/smooth_edges.py`).
 
 ## 3 skyrius. Labirintas
 
-- [ ] **1. Išvaizda.** Tekstas parašytas (`docs/istorija.md`). Minas ir Ariadnė sukurti, bet žaidime jų dar nėra.
-      Dar reikia Dedalo, Amfitritės, Poseidono, Tesėjo ir Minotauro.
+- [ ] **1. Išvaizda.** Tekstas parašytas (`docs/istorija.md`). Minas, Ariadnė, Amfitritė ir Poseidonas jau žaidime.
+      Dar reikia Dedalo, Tesėjo ir Minotauro.
+- [x] **2. Krantas ir sosto salė.** Vakaras, kalva su rūmais, prie valties laukia Ikaras. Pro duris įeinama į Mino salę.
+      Žemėlapiai: `shared/crete.py` ir `shared/throne_hall.py`. Kalva tikra: žemės aukštį duoda `hill_height`.
+      Valtis plaukia ratu: miškas, Kreta, sala, miškas.
+- [x] **3. Minas ir žiedas.** Pokalbis salėje ir žiedas, įmestas į jūrą. Metimą mato tik tas žaidėjas, kuris kalbasi.
+- [x] **4. Jūros dugnas.**
+      - [x] **Nėrimas, dugnas ir rūmai.** Po Mino pokalbio šalia valties galima nerti į jūrą (E arba pelė).
+            Žemėlapis: `shared/seabed.py`, vaizdas: `client/world/seabed.py` ir `sea_palace.py`, nėrimas: `client/scenes/dive.py`.
+            Išnirti galima visada. Brendimą ir grimzdimą mato tik pats žaidėjas.
+      - [x] **Delfinai.** Trys, sukurti mūsų pačių (`client/world/dolphins.py`). Plaukia prieš žaidėją iki Amfitritės. Balsų dar neturi.
+      - [x] **Amfitritė ir Poseidonas.** Ji paduoda žiedą, tada jis išeina iš tamsos. Kiekvienas žaidėjas mato savo.
+- [x] **5. Žiedas grąžintas.** Minas jį pasuka rankoje, užsimauna ir leidžia į labirintą. Žiedo kelias: `ring` faile `shared/quests.py`.
+- [x] **6. Galia „Banga“.** Po pokalbio su Poseidonu veikia mygtukas T: aplink žaidėją pakyla vanduo ir nubloškia priešus. Šernai ir vilkai nulekia toliausiai, vadai ir ciklopas – arčiau, o Polifemo ji nepajudina
+- [ ] **7. Jaučių kiemas.**
+      - [x] **Kiemas ir pirmas pokalbis.** Į jį veda antros sosto salės durys, kai Minas atgauna žiedą. Vieta gali turėti kelias duris:
+            `doors` faile `shared/places.py`. Žemėlapis: `shared/bull_yard.py`, vaizdas: `client/world/bull_yard.py` ir `bull_painting.py`.
+            Ką Ariadnė jau pasakė, saugo `leap` faile `shared/quests.py`.
+      - [x] **Šuolis.** Jautis bėga auksine juosta, o žaidėjas reikiamu metu spaudžia tarpą. Reikia trijų gerų šuolių.
+            Kada šokti ir kaip jautis bėga: `shared/bull_leap.py`, ką jis daro: `server/bull.py`, užuominos: `client/scenes/bull_lesson.py`.
+      - [ ] **Jaučio balsas.** Reikia tikro įrašo. Dabar girdėti tik jo žingsniai ir smėlis.
+      - [ ] **Siūlų kamuolys.** Antras Ariadnės pokalbis po šuolių.
 
 ## Ką dar reikia sutarti
 

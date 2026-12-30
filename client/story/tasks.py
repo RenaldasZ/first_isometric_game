@@ -1,5 +1,5 @@
 """What the player has to do now, in the words of the game."""
-from shared.quests import DRILLS, LIFT_LEVEL, WOLVES, Quest
+from shared.quests import DRILLS, LEAPS, LIFT_LEVEL, WOLVES, Quest
 from shared.world import HAY_TILES, VEGETABLES
 
 
@@ -19,6 +19,8 @@ def task_title(quest: Quest, is_hunted: bool) -> str:
             return "Šernų vadas"
         case "warned":
             return "Vakaras"
+        case "returned" if quest.has_departed:
+            return "3 skyrius. Kreta" if quest.place in ("crete", "throne", "yard", "seabed") else "Į Kretą"
         case "returned" if quest.has_met_heracles and quest.lesson != "learned":
             return "Heraklio pamoka"
         case "returned" if quest.wolf_hunt != "none" and quest.lycaon != "told":
@@ -75,8 +77,37 @@ def task_text(quest: Quest, level: int, is_attacked: bool, is_hunted: bool) -> s
             return "Papasakok Aitrai apie antkaklį"
         case "warned":
             return "Temsta. Būk arčiau laužo"
-        case "returned" if quest.has_departed:
-            return "Trečias skyrius dar kuriamas"
+        case "returned" if quest.place == "seabed":
+            match quest.ring:
+                case "none":
+                    return "Sek paskui delfinus"
+                case "given":
+                    return "Pasikalbėk su Poseidonu"
+                case "heard":
+                    return "Išnirk ir grąžink žiedą Minui"
+            return "Tęsinys dar kuriamas" if quest.has_learned_leap else "Išnirk ir grįžk į rūmus"
+        case "returned" if quest.place in ("crete", "throne", "yard") and quest.has_learned_leap:
+            return "Tęsinys dar kuriamas"
+        case "returned" if quest.place == "yard" and quest.learns_leap:
+            return f"Peršok per bėgantį jautį: {quest.leaps} / {LEAPS}"
+        case "returned" if quest.place == "yard":
+            return "Pasikalbėk su mergina prie smėlio"
+        case "returned" if quest.place == "throne" and quest.can_enter_yard:
+            return "Eik į vidinį rūmų kiemą"
+        case "returned" if quest.place == "crete" and quest.can_enter_yard:
+            return "Grįžk į rūmus"
+        case "returned" if quest.place in ("crete", "throne") and quest.brings_ring:
+            return "Grąžink žiedą Minui"
+        case "returned" if quest.place == "throne" and quest.has_met_minos:
+            return "Išeik iš rūmų ir eik prie jūros"
+        case "returned" if quest.place == "crete" and quest.has_met_minos and quest.crete != "landed":
+            return "Nerk į jūrą šalia valties"
+        case "returned" if quest.place == "throne":
+            return "Pasikalbėk su karaliumi"
+        case "returned" if quest.place == "crete":
+            return "Pasikalbėk su Ikaru" if quest.crete == "landed" else "Apžiūrėk rūmus ant kalvos"
+        case "returned" if quest.has_departed and quest.place == "forest":
+            return "Plauk valtimi į Kretą"
         case "returned" if quest.place == "cave":
             return ""
         case "returned" if quest.place != "forest":

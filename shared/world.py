@@ -2,7 +2,7 @@
 from typing import Literal, get_args
 
 Tile = tuple[int, int]
-PlaceName = Literal["island", "forest", "cave"]  # see places.py; this file is about the island and what is common to both
+PlaceName = Literal["island", "forest", "cave", "crete", "throne", "yard", "seabed"]  # see places.py; this file is about the island and what is common to all
 Direction = Literal[
     "up", "down", "left", "right",
     "up_left", "up_right", "down_left", "down_right",

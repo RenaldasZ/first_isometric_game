@@ -1,6 +1,6 @@
 """Puts bones into an animal and decides which points of its skin follow which bone.
 
-Used inside Blender for the boar and the sheep. An animal faces -Y, X is to its left and Z is up, in map tiles.
+Used inside Blender for the boar, the sheep and the bull. An animal faces -Y, X is to its left and Z is up, in map tiles.
 """
 import bpy
 from mathutils import Vector

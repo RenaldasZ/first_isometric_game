@@ -109,10 +109,10 @@ class AttackRequest(BaseModel):
 
 
 class SkillRequest(BaseModel):
-    """One of the two strong blows, see shared/skills.py. way: where the player looks."""
+    """One of the two strong blows or the wave, see shared/skills.py. way: where the player looks."""
 
     type: Literal["skill"]
-    slot: Literal[0, 1]
+    slot: Literal[0, 1, 2]
     way: tuple[FiniteFloat, FiniteFloat]
 
     @field_validator("way")
@@ -212,6 +212,18 @@ class DoorRequest(BaseModel):
     type: Literal["door"]
 
 
+class DiveRequest(BaseModel):
+    """Down to the bottom of the sea, or up from it."""
+
+    type: Literal["dive"]
+
+
+class LeapRequest(BaseModel):
+    """Over the bull that runs at the player now."""
+
+    type: Literal["leap"]
+
+
 class WaxRequest(BaseModel):
     """Reach into the hollow tree."""
 
@@ -229,8 +241,8 @@ Request = (
     HelloRequest | SignInRequest | RegisterRequest | ChangePasswordRequest | SignOutRequest
     | CreateRequest | PlayRequest | DeleteRequest
     | MoveRequest | AttackRequest | SkillRequest | TalkRequest | TakeRequest | RakeRequest | PickRequest | EatRequest
-    | GatherRequest | WaxRequest
-    | SayRequest | BlowRequest | HeaveRequest | DriftRequest | SailRequest | DepartRequest | DoorRequest | HeardRequest
+    | GatherRequest | WaxRequest | LeapRequest
+    | SayRequest | BlowRequest | HeaveRequest | DriftRequest | SailRequest | DepartRequest | DoorRequest | DiveRequest | HeardRequest
 )
 request_parser: TypeAdapter[Request] = TypeAdapter(Request)
 
@@ -358,6 +370,14 @@ class SkillEvent(BaseModel):
     way: tuple[float, float]
 
 
+class PushEvent(BaseModel):
+    """The wave has thrown an enemy back. For KNOCK_TIME it cannot do anything."""
+
+    type: Literal["push"] = "push"
+    id: str
+    position: Tile
+
+
 class RockEvent(BaseModel):
     """Polyphemus has a rock in his hand, and now he knows where he will throw it."""
 
@@ -423,6 +443,33 @@ class DazeEvent(BaseModel):
 
     type: Literal["daze"] = "daze"
     id: str
+    position: Tile
+
+
+class HurryEvent(BaseModel):
+    """A player tried to leap over the bull too early."""
+
+    type: Literal["hurry"] = "hurry"
+    id: str
+
+
+class LeapEvent(BaseModel):
+    """A player leaps over the running bull. way: where they look; over: where the bull is under them; end: where they land."""
+
+    type: Literal["leap"] = "leap"
+    id: str
+    way: tuple[float, float]
+    over: tuple[float, float]
+    end: Tile
+    meets_in: float  # seconds until the bull is under them
+
+
+class TossEvent(BaseModel):
+    """The bull has thrown a player to the side. way: where the bull runs."""
+
+    type: Literal["toss"] = "toss"
+    id: str
+    way: tuple[float, float]
     position: Tile
 
 

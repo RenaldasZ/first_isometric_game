@@ -1,6 +1,6 @@
 """How four-legged animals are moved: numbers move the body, and the legs find the ground themselves.
 
-Used inside Blender for the boar and the sheep. An animal faces -Y and Z is up, in map tiles. Turns are in degrees:
+Used inside Blender for the boar, the sheep and the bull. An animal faces -Y and Z is up, in map tiles. Turns are in degrees:
 nod = nose down, tilt = roll to its left side, turn = nose to its left.
 """
 from dataclasses import dataclass, field

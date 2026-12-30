@@ -108,14 +108,46 @@ Mitai neturi vienos teisingos versijos: skirtingi autoriai tą patį pasakoja sk
 - Žiedą į jūrą Minas įmetė **plaukiant į Kretą**. Delfinai nunešė Tesėją į tėvo rūmus, bet pasitiko jį ne Poseidonas,
   o jo žmona **Amfitritė**: davė purpurinį apsiaustą ir rožių vainiką
   ([Bakchilidas 17](https://topostext.org/work/17), [Pausanijas 1.17.3](https://www.theoi.com/Text/Pausanias1B.html)).
+- Kai Amfitritė pabėgo nuo Poseidono, delfinas ją surado ir įkalbėjo už jo tekėti. Už tai jis tapo Delfino žvaigždynu
+  ([Vikipedija](https://en.wikipedia.org/wiki/Amphitrite), ji remiasi Higinu).
+- Paprastasis delfinas gyvena ir Viduržemio jūroje. Jo nugara tamsi, pilvas baltas, šonas priekyje gelsvas, gale pilkas, ilgis 1,9–2,5 m
+  ([Vikipedija](https://en.wikipedia.org/wiki/Common_dolphin)).
 - Siūlą Ariadnei patarė duoti Dedalas ([Apolodoras, Epitomė 1.8–1.9](https://www.theoi.com/Text/ApollodorusE.html)).
 - Minotauro vardas – **Asterijas** ([Theoi](https://theoi.com/Ther/Minotauros.html)). Vardas panašus į graikišką žodį „žvaigždė“.
 - Kretoje šokinėdavo per jaučius: tai nutapyta Knoso rūmuose ([World History](https://www.worldhistory.org/knossos/)).
+  Kur tai vyko, mokslininkai nesutaria: gal rūmų vidiniuose kiemuose, gal už rūmų ([Penn Museum](https://penn.museum/sites/expedition/bulls-and-bull-leaping-in-the-minoan-world)).
+- Knose Dedalas įrengė Ariadnei šokių aikštę ([Homeras, Iliada 18.590–592](https://atlas.perseus.tufts.edu/nodes/urn:cts:greekLit:tlg0012.tlg001.perseus-eng4:18.590)).
 - Kretietės vilkėjo ilgus sijonus iš klosčių eilių ir trumparankovius liemenius, juodus plaukus skirstė ilgomis garbanomis
   ([World History](https://www.worldhistory.org/article/1723/)). Lelijų karūną žinomuose paveiksluose nešioja sfinksai ir moterys,
   o garsusis „lelijų princas“ sudėtas iš kelių gabalų ([Vikipedija](https://en.wikipedia.org/wiki/Prince_of_the_Lilies)).
+- Knoso sosto salėje prie šiaurinės sienos stovi akmeninis sostas, šalia – suolai, ant sienų – grifonai (freska atkurta),
+  o priešais – žemiau grindų įleistas baseinas. Kam jis buvo skirtas, ginčijamasi
+  ([Vikipedija](https://en.wikipedia.org/wiki/Throne_Room,_Knossos), [Oksfordo universitetas](https://crete.classics.ox.ac.uk/U3S1/U3S1L2.html)).
+- Rūmų kolonos buvo iš kipariso kamienų, apačioje plonesnės, dažytos raudonai
+  ([Evansas, 1930](https://digi.ub.uni-heidelberg.de/diglit/evans1930/0371), [New World Encyclopedia](https://www.newworldencyclopedia.org/entry/Knossos)).
+- **Pas mus:** rūmų fasadas, langai į jūrą ir akmeninių ragų vietos sugalvoti pagal Knosą, tai nėra tiksli jo kopija. Tikri rūmai stovi ne ant kranto.
+- **Pas mus:** per jaučius šokinėjama vidiniame kieme, ir tai ta pati Dedalo šokių aikštė, tik užpilta smėliu. Laiptai žiūrovams, vartai ir
+  dvigubų kirvių vietos sugalvoti. Freska nupiešta iš naujo pagal garsiąją Knoso freską: vienas laiko ragus, kitas verčiasi per nugarą, trečias laukia.
+- **Pas mus:** trys delfinai, vienas jų jauniklis, veda žaidėją į rūmus. Jų plaukimo kelias sugalvotas.
 - **Pas mus:** dugne pirma pasitinka Amfitritė, o paskui ir Poseidonas. Žiedą Minas meta jau Kretoje, ne kelyje.
 - **Pas mus:** Kretiečių liemeniai buvo atviri per krūtinę, Ariadnės – uždaras. Lelijų karūną nešioja ji, o Minas – karūną su jaučio ragais, mūsų sugalvotą.
+
+### Poseidono rūmai ir jūros dugnas
+- **Šaltiniuose:** rūmai stovi jūros gelmėje prie Aigų. Homeras sako tik tiek, kad jie auksiniai, spindi ir niekada nenyksta
+  ([Iliada 13.17–31](https://www.theoi.com/Text/HomerIliad13.html)).
+- Jūros žolė posidonija pavadinta Poseidono vardu ir auga tik Viduržemio jūroje, 1–35 m gylyje
+  ([Vikipedija](https://en.wikipedia.org/wiki/Posidonia_oceanica)).
+- Raudonasis koralas auga daugiausia Viduržemio jūroje. Mite jis atsirado, kai Medūzos kraujas nudažė jūros žoles
+  ([Vikipedija](https://en.wikipedia.org/wiki/Corallium_rubrum)).
+- **Pas mus:** kaip rūmai atrodo (kriauklės, perlai, kolonos be stogo) ir kad jie yra prie pat Kretos, sugalvojome patys.
+
+### Amfitritės ir Poseidono išvaizda
+- **Šaltiniuose:** Amfitritę vazose piešė jauną, kartais su žuvimi rankoje. Kartais jos plaukai surišti tinkleliu, o virš kaktos – krabo žnyplės.
+  Pausanijas ją vadina mėlynake ([Theoi](https://www.theoi.com/Pontios/Amphitrite.html)).
+- Poseidonas – tvirtas, subrendęs vyras tamsia barzda, su trišakiu. Vilki ilgais drabužiais arba tik apsiaustu, dažnai su laukinio saliero vainiku
+  ar paprasta juostele. Himnai jį vadina tamsiaplaukiu ([Theoi](https://www.theoi.com/Olympios/Poseidon.html)).
+- **Pas mus:** Amfitritės perlai, rausvi plaukai ir drabužių spalvos sugalvoti. Poseidono vainikas auksinis.
+  Jo akys rudos, kaip žaidėjų, nes Amfitritė sako: „Turi jo akis.“
 
 ### Belerofontas ir Chimera
 - **Šaltiniuose:** Chimera priekyje – liūtas, uodega – slibino, per vidurį ožkos galva, kuri **spjaudo ugnį**.

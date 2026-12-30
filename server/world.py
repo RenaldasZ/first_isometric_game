@@ -2,27 +2,29 @@
 import random
 import uuid
 from dataclasses import dataclass, field, replace
+from math import hypot
 
 from pydantic import BaseModel
 
 from server.messages import (
     ArmedEvent, AttackEvent, BlowEvent, CalmEvent, CallEvent, ChargeEvent, DazeEvent, GoreEvent, HeaveEvent, HpEvent, HuntEvent,
-    GatherEvent, LeaveEvent, LevelEvent, LiftEvent, MoveEvent, PickEvent, RakeEvent, RoarEvent, ScrapeEvent, SkillEvent, SlamEvent,
-    SpawnEvent, StingEvent, StrengthEvent, UnitInfo, WaxEvent,
+    HurryEvent, GatherEvent, LeapEvent, LeaveEvent, LevelEvent, LiftEvent, MoveEvent, PickEvent, PushEvent, RakeEvent, RoarEvent, ScrapeEvent, SkillEvent, SlamEvent,
+    SpawnEvent, StingEvent, StrengthEvent, TossEvent, UnitInfo, WaxEvent,
 )
+from shared.bull_leap import Run, body_of_bull
 from shared.flock import body_of
 from shared.forest import FEATHERS, POST_TILE
 from shared.homecoming import room_of_giant
-from shared.levels import FEATHER_XP, PILE_XP, VEGETABLE_XP, WAX_XP, level_of, xp_for_fight
+from shared.levels import FEATHER_XP, LEAP_XP, PILE_XP, VEGETABLE_XP, WAX_XP, level_of, xp_for_fight
 from shared.places import ISLAND, Door, Place, other_side
 from shared.profile import Profile
 from shared.quests import (
     WAX_SETS_IN, FOOD_HEALING, HEAVE_TIME, LIFT_TIME, PICK_TIME, STROKE_TIME, Quest, blow_time, can_reach_pile, can_reach_shell,
     can_reach_stone, can_reach_wax, can_take_pitchfork, gather_time, picking_place, wax_time, weapon_of, who_listens,
 )
-from shared.skills import Skill, Way, skill_of
+from shared.skills import WAVE_SLOT, Skill, Way, skill_of
 from shared.units import (
-    PEACEFUL, RAGE_PAUSE, ROAR_TIME, SLAM_DAMAGE, SLAM_DELAY, SLAM_REACH, SOLID, Gait, Kind, Stats, Weapon, distance, in_reach,
+    KNOCK_TIME, PEACEFUL, PUSHED, RAGE_PAUSE, ROAR_TIME, SLAM_DAMAGE, SLAM_DELAY, SLAM_REACH, SOLID, Gait, Kind, Stats, Weapon, distance, in_reach,
     is_enraged, stats_of,
 )
 from shared.world import DIRECTION_VECTORS, Direction, Tile, in_bounds, neighbor
@@ -67,6 +69,7 @@ class Unit:
     comes_through: Door | None = None  # the player has just come into this place on foot
     extra_hp: int = 0
     is_calm: bool = False  # does not fight now, so nobody can hurt it
+    is_running: bool = False  # the bull: people do not have to walk around it, they have to leap
     lowest_hp: int = 0  # 1 = it can be beaten, but it does not die
     stats: Stats = field(init=False)
     id: str = field(default_factory=lambda: str(uuid.uuid4()))
@@ -75,7 +78,8 @@ class Unit:
     hp: int = 0
     strike: Strike | None = None
     skill_hits: list[SkillHit] = field(default_factory=list)
-    skills_ready_at: list[float] = field(default_factory=lambda: [0.0, 0.0])
+    skills_ready_at: list[float] = field(default_factory=lambda: [0.0, 0.0, 0.0])
+    knocked_until: float = 0.0  # the wave has thrown it back, and it does nothing
     next_attack_at: float = 0.0
     next_heal_at: float = 0.0
     respawn_at: float = 0.0
@@ -99,6 +103,8 @@ class Unit:
         """The tiles that it takes."""
         if self.kind == "polyphemus":
             return room_of_giant(self.position)
+        if self.kind == "bull":
+            return frozenset() if self.is_running else body_of_bull(self.position)
         return body_of(self.position, self.direction) if self.kind == "sheep" else frozenset({self.position})
 
     @property
@@ -132,6 +138,7 @@ class Unit:
         self.hp = self.stats.max_hp
         self.strike = None
         self.skill_hits = []
+        self.knocked_until = 0.0
 
     def keep_hands_busy(self, now: float, seconds: float) -> None:
         # Count from the allowed time: arriving early again and again must not make anyone faster.
@@ -203,7 +210,9 @@ class World:
         """Players cannot walk through sheep and a giant. Those look themselves where they go, see server/flock.py."""
         if unit.kind != "player":
             return self.place.blocked
-        return self.place.blocked.union(self.closed, *(other.body for other in self.units.values() if other.kind in SOLID))
+        bodies = [other.body for other in self.units.values() if other.kind in SOLID]
+        # The bull may stop where somebody stands, and then they can go away.
+        return self.place.blocked.union(self.closed, *(body for body in bodies if unit.position not in body))
 
     def close(self, tiles: frozenset[Tile], is_door_shut: bool) -> None:
         """From now on players cannot walk there. Those who are there step aside."""
@@ -245,7 +254,7 @@ class World:
         if (
             not unit.is_alive
             or not skill
-            or not unit.quest.knows_skills
+            or not (unit.quest.knows_wave if slot == WAVE_SLOT else unit.quest.knows_skills)
             or now < unit.next_attack_at - CLOCK_TOLERANCE
             or now < unit.skills_ready_at[slot] - CLOCK_TOLERANCE
         ):
@@ -305,6 +314,32 @@ class World:
         unit.learn_strength()
         unit.hp = max(1, round(unit.stats.max_hp * part))
         self.events.append(StrengthEvent(id=unit.id, hp=unit.hp, max_hp=unit.stats.max_hp))
+
+    # What the bull in the yard does; server/bull.py decides when.
+
+    def hurry(self, unit: Unit) -> None:
+        self.events.append(HurryEvent(id=unit.id))
+
+    def leap(self, unit: Unit, run: Run, meets_in: float) -> None:
+        """Over the bull."""
+        way, over, end = (-run.way[0], -run.way[1]), run.meeting_place(unit.position), run.lands_at(unit.position)
+        unit.position = end
+        self.events.append(LeapEvent(id=unit.id, way=way, over=over, end=end, meets_in=meets_in))
+
+    def count_leap(self, unit: Unit) -> bool:
+        """They have landed. Returns True if this changed their task."""
+        quest = unit.quest.after_leap()
+        if quest == unit.quest:
+            return False
+        unit.quest = quest
+        self.give_xp(unit, LEAP_XP)
+        return True
+
+    def toss(self, unit: Unit, bull: Unit, way: Way, position: Tile, now: float) -> None:
+        """It hurts, but nobody dies of it."""
+        unit.position = position
+        self.events.append(TossEvent(id=unit.id, way=way, position=position))
+        self._hurt(unit, min(random.randint(*bull.stats.damage), unit.hp - 1), now)
 
     def foes_of(self, enemy: Unit) -> list[Unit]:
         """Those he came for, and those who have hit him. Others can work in peace."""
@@ -445,21 +480,25 @@ class World:
         """Take the boat over the sea."""
         if not unit.is_alive or not self.place.is_by_boat(unit.position):
             return False
-        return self._change_place(unit, unit.quest.after_sailing(other_side(self.place.name)))
+        return self._change_place(unit, unit.quest.after_sailing(other_side(self.place.name, unit.quest.has_departed)))
 
     def depart(self, unit: Unit) -> bool:
-        """Sail to Crete with Icarus. It is not made yet, so the player stays here."""
-        quest = unit.quest.after_departure()
-        if not unit.is_alive or not self.place.is_by_boat(unit.position) or quest == unit.quest:
+        """Sail to Crete with Icarus."""
+        if not unit.is_alive or not self.place.is_by_boat(unit.position):
             return False
-        unit.quest = quest
-        return True
+        return self._change_place(unit, unit.quest.after_departure())
 
     def pass_door(self, unit: Unit) -> bool:
-        """Go into the cave, or out of it."""
-        if not unit.is_alive or self.is_door_shut or not self.place.is_by_door(unit.position):
+        """Go into the cave or the palace, or out of it."""
+        if not unit.is_alive or self.is_door_shut or not (door := self.place.door_by(unit.position)):
             return False
-        return self._change_place(unit, unit.quest.after_door(self.place.door.leads_to))
+        return self._change_place(unit, unit.quest.after_door(door.leads_to))
+
+    def dive(self, unit: Unit) -> bool:
+        """Down to the bottom of the sea, or up from it."""
+        if not unit.is_alive or not self.place.is_by_dive(unit.position):
+            return False
+        return self._change_place(unit, unit.quest.after_diving(self.place.dive.leads_to))
 
     def _change_place(self, unit: Unit, quest: Quest) -> bool:
         """Leave this one. server/game.py then adds the player to the world of the new place."""
@@ -551,12 +590,34 @@ class World:
                 continue
             if hit.skill.can_hit(unit.position, hit.way, target.position):
                 self._wound(target, unit, round(random.randint(*unit.stats.damage) * hit.skill.strength), now)
+                if hit.skill.push:
+                    self._push(target, unit.position, hit.way, hit.skill.push, now)
         # Only the last hit counts, so that one skill is one drill.
-        if not unit.skill_hits and self.place.name == "forest" and hit.skill.can_hit(unit.position, hit.way, POST_TILE):
+        if hit.slot != WAVE_SLOT and not unit.skill_hits and self.place.name == "forest" and hit.skill.can_hit(unit.position, hit.way, POST_TILE):
             quest = unit.quest.after_drill(hit.slot)
             if quest != unit.quest:
                 unit.quest = quest
                 self.progressed.append(unit)
+
+    def _push(self, target: Unit, away_from: Tile, way: Way, push: float, now: float) -> None:
+        """Throw an enemy back, as far as nothing is in the way. way: where, if it stands on the same tile."""
+        length = push * PUSHED.get(target.kind, 0)
+        if not length or not target.is_alive or not self.place.is_free(target.position):  # nobody pushes a cyclops in the sea
+            return
+        dx, dy = target.position[0] - away_from[0], target.position[1] - away_from[1]
+        dx, dy = (dx, dy) if dx or dy else way
+        whole = hypot(dx, dy)
+        taken = {tile for unit in self.units.values() if unit is not target and unit.is_alive for tile in unit.body}
+        x, y = target.position
+        for step in range(1, round(length * 4) + 1):
+            tile = round(x + dx / whole * step / 4), round(y + dy / whole * step / 4)
+            if not self.place.is_free(tile):
+                break
+            if tile not in taken:
+                target.position = tile
+        target.strike, target.skill_hits = None, []
+        target.knocked_until = now + KNOCK_TIME
+        self.events.append(PushEvent(id=target.id, position=target.position))
 
     def _wound(self, target: Unit, unit: Unit, damage: int, now: float) -> None:
         damage = min(damage, target.hp)

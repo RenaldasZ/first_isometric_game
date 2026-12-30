@@ -7,6 +7,7 @@ from ursina import Entity, Vec3
 
 from client.config import (
     AITHRA_MODEL,
+    AMPHITRITE_MODEL,
     ARIADNE_MODEL,
     HERACLES_MODEL,
     HERO_MODEL,
@@ -14,9 +15,10 @@ from client.config import (
     ICARUS_MODEL,
     MINOS_MODEL,
     POLYPHEMUS_MODEL,
+    POSEIDON_MODEL,
 )
 from client.world.swords import Swords
-from client.world.weapons import make_axe, make_club, make_long_club, make_pitchfork, make_tree_club, make_trident
+from client.world.weapons import make_axe, make_club, make_long_club, make_pitchfork, make_sea_trident, make_tree_club, make_trident
 from shared.profile import Cloth, Gender, HairColor, HairStyle, Profile, Skin
 from shared.units import Kind, Weapon
 
@@ -25,7 +27,7 @@ from shared.units import Kind, Weapon
 class SkillLook:
     """How a strong blow from shared/skills.py is shown. The movement is made to hit exactly when the server says so."""
 
-    animation: str  # see tools/hero_skills.py
+    animation: str  # see tools/hero_skills.py and tools/hero_wave.py
     trail: tuple[Vec3, Vec3] | None = None  # two points of the weapon that leave a trace in the air
     whirls: tuple[float, float] | None = None  # seconds: from when until when the whole body turns around once
     is_flat: bool = False  # an axe that goes sideways: its blades lie flat
@@ -64,6 +66,7 @@ class Look:
     angry_skin: tuple[float, float, float] | None = None
     trim_shine: float = 0.04
     mantle: tuple[float, float, float] | None = None  # cape and veil; None = the same as cloth
+    eyes: tuple[float, float, float] = (0.24, 0.115, 0.042)  # the lightest part of the iris
     has_one_eye: bool = False
     has_heavy_steps: bool = False
     has_rough_skin: bool = False  # wrinkles and warts of a cyclops
@@ -117,6 +120,7 @@ WEAPON_LOOKS: dict[Weapon, dict] = {
         "skills": (
             SkillLook("thrust", (Vec3(-0.13, 1.15, 0), Vec3(0.13, 1.15, 0))),
             SkillLook("sweep", (Vec3(0, 0.85, 0), Vec3(0, 1.30, 0))),
+            SkillLook("call"),
         ),
     },
     "axe": {
@@ -125,6 +129,7 @@ WEAPON_LOOKS: dict[Weapon, dict] = {
         "skills": (
             SkillLook("axe_swing", (Vec3(0, 0.25, 0), Vec3(0, 0.66, 0)), is_flat=True),
             SkillLook("axe_split", (Vec3(0, 0.25, 0), Vec3(0, 0.66, 0))),
+            SkillLook("call_axe"),
         ),
     },
     "swords": {
@@ -134,6 +139,7 @@ WEAPON_LOOKS: dict[Weapon, dict] = {
         "skills": (
             SkillLook("scissors", (Vec3(0, 0.22, 0), Vec3(0, 0.62, 0))),
             SkillLook("whirl", (Vec3(0, 0.22, 0), Vec3(0, 0.62, 0)), whirls=(7 / 24, 21 / 24)),
+            SkillLook("call_swords"),
         ),
     },
 }
@@ -183,30 +189,34 @@ LOOKS: dict[Kind, Look] = {
         has_heavy_steps=True, is_held_firmly=True, comes_unarmed=True, whoosh_pitch=0.5,
         skills=(SkillLook("pound", (Vec3(0, 0.5, 0), Vec3(0, 1, 0))), SkillLook("sweep_around", (Vec3(0, 0.5, 0), Vec3(0, 1, 0))), SkillLook("throw")),
     ),
+    "minos": Look(
+        # The king of Crete: a white robe, a purple cloak and a golden crown with the horns of a bull. The ring is what he throws into the sea.
+        scale=1.0, model=MINOS_MODEL, skin=(0.52, 0.265, 0.15), cloth=(0.45, 0.40, 0.32), trim=(0.58, 0.35, 0.08),
+        hair=(0.30, 0.28, 0.26), mantle=(0.15, 0.020, 0.085), trim_shine=0.4,
+        wears=("face", "hair", "beard", "crown", "tunic", "jewels", "ring", "cape", "pins", "skirt", "belt"),
+        make_weapon=None, attack="stab", attack_hits_at=8 / 24,
+    ),
+    "poseidon": Look(
+        # The father of all players, and his eyes are like theirs. Dark hair, a wreath of golden leaves, one dark blue cloth and a trident that stands on the ground.
+        scale=1.22, model=POSEIDON_MODEL, skin=(0.50, 0.245, 0.14), cloth=(0.014, 0.060, 0.135), trim=(0.58, 0.35, 0.08),
+        hair=(0.036, 0.044, 0.058), trim_shine=0.4, wears=("face", "hair", "beard", "crown", "skirt", "cape", "jewels"),
+        make_weapon=make_sea_trident, attack="stab", attack_hits_at=8 / 24, is_held_firmly=True, armed_idle="idle_poseidon", armed_walk="walk_poseidon",
+    ),
+    "amphitrite": Look(
+        # His wife, the queen of the sea. A thin white chiton, a sea-green himation, pearls, and a crown with the claws of a crab.
+        scale=1.06, model=AMPHITRITE_MODEL, height=1.65, skin=(0.66, 0.39, 0.26), cloth=(0.36, 0.40, 0.37), trim=(0.58, 0.35, 0.08),
+        hair=(0.125, 0.045, 0.020), mantle=(0.025, 0.165, 0.165), eyes=(0.10, 0.34, 0.56), trim_shine=0.4,
+        wears=("face", "hair", "tunic", "skirt", "himation", "cape", "crown", "net", "jewels"),
+        make_weapon=None, attack="stab", attack_hits_at=8 / 24,
+    ),
+    "ariadne": Look(
+        # The daughter of Minos. A skirt of flounces, black locks with golden beads, and a ball of thread at her belt.
+        scale=1.0, model=ARIADNE_MODEL, height=1.65, skin=(0.62, 0.34, 0.21), cloth=(0.040, 0.085, 0.165), trim=(0.58, 0.35, 0.08),
+        hair=(0.030, 0.022, 0.018), mantle=(0.48, 0.25, 0.065), trim_shine=0.4,
+        wears=("face", "hair", "tunic", "jewels", "thread", "skirt", "belt"),
+        make_weapon=None, attack="stab", attack_hits_at=8 / 24,
+    ),
 }
-
-# The hero's father. He is not in the game yet: his look waits here for his part of the story.
-POSEIDON_LOOK = Look(
-    scale=1.15, skin=(0.56, 0.27, 0.145), cloth=(0.018, 0.13, 0.22), trim=(0.75, 0.46, 0.10),
-    hair=(0.42, 0.37, 0.31), wears=("plain_head", "hair", "beard", "skirt", "belt", "cape", "pins"), trim_shine=0.5,
-    make_weapon=make_trident, attack="stab", attack_hits_at=8 / 24,
-)
-
-# The king of Crete and his daughter. They wait here for the third chapter.
-MINOS_LOOK = Look(
-    # A white robe, a purple cloak and a golden crown with the horns of a bull. The ring is what he throws into the sea.
-    scale=1.0, model=MINOS_MODEL, skin=(0.52, 0.265, 0.15), cloth=(0.45, 0.40, 0.32), trim=(0.58, 0.35, 0.08),
-    hair=(0.30, 0.28, 0.26), mantle=(0.15, 0.020, 0.085), trim_shine=0.4,
-    wears=("face", "hair", "beard", "crown", "tunic", "jewels", "ring", "cape", "pins", "skirt", "belt"),
-    make_weapon=None, attack="stab", attack_hits_at=8 / 24,
-)
-ARIADNE_LOOK = Look(
-    # A skirt of flounces, black locks with golden beads, and a ball of thread at her belt.
-    scale=1.0, model=ARIADNE_MODEL, height=1.65, skin=(0.62, 0.34, 0.21), cloth=(0.040, 0.085, 0.165), trim=(0.58, 0.35, 0.08),
-    hair=(0.030, 0.022, 0.018), mantle=(0.48, 0.25, 0.065), trim_shine=0.4,
-    wears=("face", "hair", "tunic", "jewels", "thread", "skirt", "belt"),
-    make_weapon=None, attack="stab", attack_hits_at=8 / 24,
-)
 
 
 def look_of(kind: Kind, profile: Profile | None, weapon: Weapon | None = None) -> Look:

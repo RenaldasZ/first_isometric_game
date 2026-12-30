@@ -35,6 +35,7 @@ DRY_DIRT = Burst(16, (0.30, 0.23, 0.15, 1), 0.030, (0.5, 1.8), (0.8, 2.4), 9, 0.
 STRAW = Burst(26, (0.86, 0.70, 0.36, 1), 0.022, (0.4, 2.0), (0.4, 2.4), 6, 0.8, drag=1.5)
 DUST_OF_BLOW = Burst(46, (0.70, 0.60, 0.44, 0.36), 0.22, (1.0, 4.2), (0.2, 1.6), 0.8, 1.0, grows=1.5, drag=2.4)
 SPLASH = Burst(90, (0.88, 0.96, 1.0, 0.75), 0.035, (0.4, 1.9), (1.6, 4.4), 9, 0.9)
+GLINT = Burst(5, (1.0, 0.82, 0.38, 0.9), 0.022, (0.05, 0.40), (-0.15, 0.35), 0.7, 0.6, drag=2.0, glows=True)  # behind gold that flies
 GLORY = Burst(70, (1.0, 0.80, 0.30, 0.9), 0.030, (0.15, 0.7), (1.0, 3.2), 0.6, 1.5, drag=0.8, glows=True)
 SPRAY = Burst(60, (0.88, 0.96, 1.0, 0.45), 0.075, (0.5, 2.6), (1.5, 5.5), 8, 1.1)  # in front of the big wave
 STEAM = Burst(16, (0.80, 0.85, 0.92, 0.10), 0.16, (0.2, 0.9), (0.8, 3.0), -0.3, 1.5, grows=1.8, drag=1.0)
@@ -115,9 +116,12 @@ class Wave(Entity):
             self.alpha = self.strength * (1 - part)
 
 
-def _danger_sign(parent: Entity, model, strength: float) -> Entity:
+RED, GOLD = (1, 0.16, 0.06), (1, 0.74, 0.22)
+
+
+def _danger_sign(parent: Entity, model, strength: float, paint: tuple[float, float, float] = RED) -> Entity:
     """Something red on the ground."""
-    part = Entity(parent=parent, model=model, color=color.rgba(1, 0.16, 0.06, strength), double_sided=True)
+    part = Entity(parent=parent, model=model, color=color.rgba(*paint, strength), double_sided=True)
     part.setTransparency(TransparencyAttrib.MAlpha)
     part.setDepthWrite(False)
     part.setDepthTest(False)  # grass must not hide it
@@ -153,11 +157,12 @@ class DangerLine(Entity):
     EDGE = 0.05  # tiles
     NEARER = 0.4  # tiles toward the camera: grass does not cover it, and on the screen it stays in the same place
 
-    def __init__(self, half_width: float) -> None:
+    def __init__(self, half_width: float, paint: tuple[float, float, float] = RED) -> None:
+        """paint: golden for the bull, because there one has to stay on the line."""
         super().__init__(enabled=False)
         self.half_width = half_width
-        self.inside = _danger_sign(self, "quad", 0.34)
-        self.edges = [_danger_sign(self, "quad", 0.85) for _ in range(3)]
+        self.inside = _danger_sign(self, "quad", 0.34, paint)
+        self.edges = [_danger_sign(self, "quad", 0.85, paint) for _ in range(3)]
         for part in (self.inside, *self.edges):
             part.rotation_x = 90
             part.setDepthTest(True)  # the boar and people cover it

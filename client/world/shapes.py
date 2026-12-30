@@ -1,13 +1,45 @@
-from math import cos, pi, radians, sin, sqrt
+from collections.abc import Callable, Iterator
+from contextlib import contextmanager
+from math import atan, cos, degrees, pi, radians, sin, sqrt
 
 from ursina import Entity, Mesh, Vec3, color
 
 from client.world.shaders import plain_shader
 
 
+Relief = Callable[[float, float], float]  # the height of the ground at x and y on the map
+_relief: Relief | None = None  # of the place that is shown now; None = it is flat, as almost everywhere
+
+
+def stand_on(relief: Relief | None) -> None:
+    """From now on everybody walks on this ground."""
+    global _relief
+    _relief = relief
+
+
+@contextmanager
+def flat_ground() -> Iterator[None]:
+    """While another place is being made."""
+    here = _relief
+    stand_on(None)
+    try:
+        yield
+    finally:
+        stand_on(here)
+
+
+def ground_at(x: float, y: float) -> float:
+    return _relief(x, y) if _relief else 0.0
+
+
+def slope_at(x: float, y: float) -> float:
+    """How many degrees the ground goes up toward smaller y."""
+    return degrees(atan((_relief(x, y - 0.3) - _relief(x, y + 0.3)) / 0.6)) if _relief else 0.0
+
+
 def to_3d(x: float, y: float, height: float = 0) -> Vec3:
-    """Convert a map position to the 3D point at the center of that tile."""
-    return Vec3(x + 0.5, height, -(y + 0.5))
+    """Convert a map position to the 3D point at the center of that tile. height: above the ground."""
+    return Vec3(x + 0.5, ground_at(x + 0.5, y + 0.5) + height, -(y + 0.5))
 
 
 def is_hidden_behind(

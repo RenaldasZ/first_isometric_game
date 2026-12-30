@@ -11,13 +11,14 @@ from pydantic import BaseModel
 
 from server.attempts import Attempts
 from server.bees import Bees
+from server.bull import Bull
 from server.flock import Flock
 from server.herd import Herd
 from server.homecoming import Homecoming
 from server.invasion import Invasion
 from server.messages import (
     AttackRequest, BlowRequest, ChangePasswordRequest, CharacterInfo, CharactersEvent, CreateRequest, DeleteRequest, DepartRequest,
-    DoorRequest, DriftRequest, EatRequest, GatherRequest, HeardRequest, HeaveRequest, HelloRequest, InitEvent, MoveEvent, MoveRequest, PickRequest, PlayRequest,
+    DiveRequest, DoorRequest, DriftRequest, EatRequest, GatherRequest, HeardRequest, HeaveRequest, HelloRequest, InitEvent, LeapRequest, MoveEvent, MoveRequest, PickRequest, PlayRequest,
     ProgressEvent, RakeRequest, RefusedEvent, RegisterRequest, Request, SaidEvent, SailRequest, SayRequest,
     SignedInEvent, SignedOutEvent, SignInRequest, SignOutRequest, SkillRequest, TakeRequest, TalkRequest, WaxRequest,
 )
@@ -30,6 +31,7 @@ from shared.levels import level_of
 from shared.places import PLACES
 from shared.profile import Profile
 from shared.quests import Quest, weapon_of
+from shared.world import PlaceName
 
 logger = logging.getLogger(__name__)
 
@@ -84,6 +86,7 @@ class Game:
         self.pack = Pack(self.worlds["forest"]) if has_enemies else None
         self.flock = Flock(self.worlds["forest"]) if has_enemies else None
         self.homecoming = Homecoming(self.worlds["cave"]) if has_enemies else None
+        self.bull = Bull(self.worlds["yard"]) if has_enemies else None
         self.bees = Bees(self.worlds["forest"])
         self.connections: dict[WebSocket, Connection] = {}
         self.attempts = Attempts()
@@ -238,12 +241,14 @@ class Game:
         logger.info("Player joined: %s", character.profile.name)
 
     def _put(
-        self, connection: Connection, unit_id: str, profile: Profile, quest: Quest, xp: int, is_on_foot: bool = False,
+        self, connection: Connection, unit_id: str, profile: Profile, quest: Quest, xp: int, came_from: PlaceName | None = None,
     ) -> None:
-        """Into the world where this player is now, and show it to them. is_on_foot: they come through a door."""
+        """Into the world where this player is now, and show it to them. came_from: on foot or through the water; None = they appear
+        where everybody does.
+        """
         connection.unit = connection.world = None
         world = self.worlds[quest.place]
-        unit = world.add_player(profile, unit_id, quest, xp, world.place.door if is_on_foot else None)
+        unit = world.add_player(profile, unit_id, quest, xp, world.place.way_from(came_from) if came_from else None)
         self._send_events()  # tell the others before the new player starts to listen
         connection.unit, connection.world = unit, world
         in_cave = self.homecoming is not None and world is self.homecoming.world
@@ -276,6 +281,9 @@ class Game:
             case HeardRequest():
                 if self.homecoming and world is self.homecoming.world:
                     self.homecoming.hear(unit)
+            case LeapRequest():
+                if self.bull and world is self.bull.world:
+                    self.bull.leap(unit, time.monotonic())
             case TakeRequest():
                 if world.take_pitchfork(unit):
                     self._save_progress(connection, unit)
@@ -305,10 +313,13 @@ class Game:
                     self._move_over(connection, unit)
             case DepartRequest():
                 if world.depart(unit):
-                    self._save_progress(connection, unit)
+                    self._move_over(connection, unit)
             case DoorRequest():
                 if world.pass_door(unit):
-                    self._move_over(connection, unit, is_on_foot=True)
+                    self._move_over(connection, unit, on_foot=True)
+            case DiveRequest():
+                if world.dive(unit):
+                    self._move_over(connection, unit, on_foot=True)
             case SayRequest():
                 if connection.patience.allows(time.monotonic()):
                     self._send_to_players(SaidEvent(id=unit.id, name=unit.profile.name, text=request.text))
@@ -316,10 +327,10 @@ class Game:
                 if self.invasion:
                     self.invasion.call(unit, time.monotonic())
 
-    def _move_over(self, connection: Connection, unit: Unit, is_on_foot: bool = False) -> None:
-        """The player has left one place and comes to another."""
+    def _move_over(self, connection: Connection, unit: Unit, on_foot: bool = False) -> None:
+        """The player has left one place and comes to another. on_foot: through a door or by diving, so they come in at that very place."""
         self.storage.save_progress(unit.id, unit.quest, unit.xp)
-        self._put(connection, unit.id, unit.profile, unit.quest, unit.xp, is_on_foot)
+        self._put(connection, unit.id, unit.profile, unit.quest, unit.xp, connection.world.place.name if on_foot else None)
 
     def _save_progress(self, connection: Connection, unit: Unit) -> None:
         self.storage.save_progress(unit.id, unit.quest, unit.xp)
@@ -344,6 +355,8 @@ class Game:
         self.bees.think(now)
         if self.flock:
             self.flock.think(now)
+        if self.bull:
+            winners += self.bull.think(now)
         winners += self.homecoming.think(now) if self.homecoming else []
         changed = list(winners)
         for world in self.worlds.values():

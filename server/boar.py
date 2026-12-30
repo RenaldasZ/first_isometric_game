@@ -28,6 +28,8 @@ class Boar(Charger):
     def think(self, now: float) -> None:
         if not self.unit.is_alive:
             return
+        if self.notice_push(now):
+            self.aims_at = None
         if self.charge:
             self.run(now)
             return

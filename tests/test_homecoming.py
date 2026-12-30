@@ -40,7 +40,7 @@ class CaveTestCase(unittest.TestCase):
 
     def enter(self, name: str = "Jonas"):
         """A player comes through the opening. Returns the player and what their client sees."""
-        player = self.world.add_player(Profile(name), quest=INSIDE, door=CAVE.door)
+        player = self.world.add_player(Profile(name), quest=INSIDE, door=CAVE.doors[0])
         self.pass_events()
         state = GameState()
         state.apply_message(InitEvent(

@@ -1,4 +1,6 @@
-"""The two strong blows of every weapon. Heracles teaches them. Change the numbers here to balance the game.
+"""The two strong blows of every weapon, which Heracles teaches, and the wave, a gift of Poseidon.
+
+Change the numbers here to balance the game.
 
 A skill hurts every enemy in its area, and then the player has to wait before using it again.
 """
@@ -21,6 +23,7 @@ class Skill:
     half_angle: float = 180  # degrees to each side of the way; 180 = everyone around
     half_width: float | None = None  # tiles; if it is given, the area is a straight strip and not a part of a circle
     ahead: float = 0.0  # tiles from the player to the middle of the circle
+    push: float = 0.0  # tiles that a light enemy is thrown back, see PUSHED in shared/units.py
 
     def can_hit(self, attacker: Way, way: Way, target: Way) -> bool:
         length = hypot(*way)
@@ -48,8 +51,11 @@ SKILLS: dict[Weapon, tuple[Skill, Skill]] = {
         Skill("Viesulas", 1.7, hits_at=(11 / 24, 18 / 24), time=1.15, pause=8, reach=2.0),
     ),
 }
+# Sea water rises around the player and throws everybody back. The same with every weapon, on the key T.
+WAVE = Skill("Banga", 0.8, hits_at=(20 / 24,), time=1.45, pause=20, reach=4.2, push=3.2)
+WAVE_SLOT = 2
 
 
 def skill_of(weapon: Weapon | None, slot: int) -> Skill | None:
-    """slot: 0 or 1. Nobody can do much with a pitchfork."""
-    return SKILLS[weapon][slot] if weapon in SKILLS else None
+    """slot: 0, 1 or WAVE_SLOT. Nobody can do much with a pitchfork."""
+    return (*SKILLS[weapon], WAVE)[slot] if weapon in SKILLS else None

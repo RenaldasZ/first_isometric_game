@@ -63,6 +63,11 @@ class BeastUnit(Unit):
             self.tile = self.position = tile
             self.dazes_made += 1
 
+    def push_to(self, tile: Tile) -> None:
+        self.line = None
+        self._is_dazed_next = False
+        super().push_to(tile)
+
     def threatens(self, tile: Tile) -> bool:
         """Will it hit whoever stands here?"""
         if not self.line or not self.is_alive:
@@ -82,6 +87,8 @@ class BeastUnit(Unit):
             self._steps.clear()
             self.line = None
             self.pace = 0.0
+        elif self._fly(delta_time):
+            return
         elif self.line:
             self.starts_in -= delta_time
             self.pace = 0.0
@@ -111,6 +118,9 @@ class BeastUnit(Unit):
             self.tile = round(self.position[0]), round(self.position[1])
             return
         self.position = self.tile = end
+        self._stop_running()
+
+    def _stop_running(self) -> None:
         self.line = None
         if self._is_dazed_next:
             self._is_dazed_next = False

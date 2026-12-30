@@ -5,8 +5,9 @@ from client.world.character import Character
 from client.world.effects import DUST_OF_BLOW, STONES, CameraShake, Flying, Wave
 from client.world.post import Post
 from client.world.sounds import sounds
+from client.world.water_ring import WaterRing
 from shared.forest import POST_TILE
-from shared.skills import Skill
+from shared.skills import WAVE, Skill
 from shared.units import distance
 
 SHAKES, FELT_FROM = 0.16, 14  # tiles: how much, and from how far away
@@ -15,7 +16,13 @@ SHAKES, FELT_FROM = 0.16, 14  # tiles: how much, and from how far away
 def show_landed(character: Character, viewer: tuple[float, float], shake: CameraShake, post: Post | None) -> None:
     """Call every frame for every player. post: only in the forest."""
     unit = character.unit
+    if character.takes_wave():
+        WaterRing(character.position, character.attack_time)
+        sounds.play("surge", character.position)
     for skill in character.take_landed_hits():
+        if skill is WAVE:
+            shake.add(SHAKES * 0.5 * max(1 - distance(viewer, unit.position) / FELT_FROM, 0))
+            continue
         if skill.ahead:
             _split_ground(character, skill)
             shake.add(SHAKES * max(1 - distance(viewer, unit.position) / FELT_FROM, 0))

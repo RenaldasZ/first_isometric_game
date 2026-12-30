@@ -12,6 +12,9 @@ ICARUS_MODEL = ASSETS / "models" / "icarus.glb"
 POLYPHEMUS_MODEL = ASSETS / "models" / "polyphemus.glb"
 MINOS_MODEL = ASSETS / "models" / "minos.glb"
 ARIADNE_MODEL = ASSETS / "models" / "ariadne.glb"
+BULL_MODEL = ASSETS / "models" / "bull.glb"
+AMPHITRITE_MODEL = ASSETS / "models" / "amphitrite.glb"
+POSEIDON_MODEL = ASSETS / "models" / "poseidon.glb"
 BOAR_MODEL = ASSETS / "models" / "boar.glb"
 WOLF_MODEL = ASSETS / "models" / "wolf.glb"
 SHEEP_MODEL = ASSETS / "models" / "sheep.glb"
@@ -26,6 +29,7 @@ ZOOM_START, ZOOM_MIN, ZOOM_MAX = 7, 3, 30  # map tiles visible from top to botto
 
 FOREST_ZOOM_MAX = 16  # farther away nothing but the tops of the trees would be seen
 CAVE_ZOOM_MAX = 15
+CRETE_ZOOM_MAX, HALL_ZOOM_MAX, YARD_ZOOM_MAX, SEABED_ZOOM_MAX = 20, 16, 19, 20
 
 GOLD_COLOR = "#e3a53a"
 LOCAL_PLAYER_COLOR = "#e0b040"

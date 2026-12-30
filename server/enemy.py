@@ -47,7 +47,7 @@ class Enemy:
             self.target_id = None
             self.is_going_home = False
             return
-        if unit.strike or now < self.arrives_at - STEP_HEAD_START:
+        if unit.strike or now < unit.knocked_until or now < self.arrives_at - STEP_HEAD_START:
             return
         if unit.position[1] < LANDING_TILE[1]:
             self._wade(now)

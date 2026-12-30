@@ -2,14 +2,15 @@
 import random
 from math import cos, hypot, pi, sin
 
-from panda3d.core import ColorBlendAttrib, NodePath
-from ursina import Entity, Mesh, Vec3, camera, color
+from panda3d.core import NodePath
+from ursina import Entity, Vec3, color
 
 from client.world.boat import Boat
 from client.world.forest_ground import forest_earth, forest_grass, forest_height
 from client.world.forest_trees import Tree, add_shadow, make_hollow_oak, make_oak, make_pine
 from client.world.grass import Grass
 from client.world.light import FOREST_SUN, PLAYER_VIEW, SUN_VIEW
+from client.world.light_shafts import add_light_shafts
 from client.world.meadow import DoorStone, add_meadow_flowers, add_rock_with_cave, rock_top
 from client.world.meshes import MeshBuilder, surface_mesh
 from client.world.pieces import add_box, add_rock, add_stick
@@ -317,27 +318,11 @@ class Forest(Entity):
     # --- Light ---
 
     def _add_light_shafts(self) -> None:
-        """Every one is a flat stripe that faces the camera and leans toward the sun."""
         rng = self.random
-        across = FOREST_SUN.cross(-camera.forward).normalized()
-        vertices, uvs, triangles = [], [], []
         places = [(CLEARING[0] + rng.gauss(0, 3.2), CLEARING[1] + rng.gauss(0, 3.2)) for _ in range(SHAFTS // 2)]
         while len(places) < SHAFTS:
             x, y = rng.uniform(6, WIDEST), rng.uniform(6, GRID_HEIGHT)
             if x + y > 19 and distance_to_paths(x, y) < 2.5:
                 places.append((x, y))
-        for i, (x, y) in enumerate(places):
-            low, high = to_3d(x - 0.5, y - 0.5), to_3d(x - 0.5, y - 0.5) + FOREST_SUN * SHAFT_LENGTH
-            side = across * rng.uniform(0.35, 1.0)
-            vertices += [low - side, low + side, high + side, high - side]
-            uvs += [(-1, 0), (1, 0), (1, 1), (-1, 1)]
-            triangles += [4 * i + corner for corner in (0, 1, 2, 0, 2, 3)]
-        shafts = Entity(
-            parent=self, model=Mesh(vertices=vertices, uvs=uvs, triangles=triangles), shader=light_shaft_shader, double_sided=True,
-        )
-        shafts.setAttrib(ColorBlendAttrib.make(
-            ColorBlendAttrib.MAdd, ColorBlendAttrib.OIncomingAlpha, ColorBlendAttrib.OOne
-        ))
-        shafts.setDepthWrite(False)
-        shafts.setBin("fixed", 5)
-        shafts.hide(SUN_VIEW)
+        on_ground = [to_3d(x - 0.5, y - 0.5) for x, y in places]
+        add_light_shafts(self, rng, on_ground, FOREST_SUN, SHAFT_LENGTH, (0.35, 1.0), light_shaft_shader)

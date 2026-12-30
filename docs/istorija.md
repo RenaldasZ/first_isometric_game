@@ -505,15 +505,15 @@ Prie kranto stovi valtis, o Ikaras nori išvaduoti savo tėvą.
 
 *Valtis su avikailio bure išplaukia. Ekranas užtemsta: „Antro skyriaus pabaiga“.*
 
-*Kol trečio skyriaus nėra, žaidėjas vėl atsiduria krante, o Ikaras laukia prie valties.*
+*Kol neišplaukta, Ikaras laukia prie valties.*
 
 > **Ikaras:** Jūra neskuba. Ir mes ne.
 
 ## 3 skyrius. Labirintas
 
-*Šio skyriaus žaidime dar nėra.*
+*Žaidime jau yra krantas, sosto salė, jūros dugnas, žiedo grąžinimas ir jaučių kiemas su pirmu Ariadnės pokalbiu. Visa kita – **[dar nėra]**.*
 
-**1. Krantas.** Valtis priplaukia vakare. Ant kalvos raudonos kolonos ir didžiuliai akmeniniai ragai.
+**1. Krantas.** *[jau žaidime]* Valtis priplaukia vakare. Ant kalvos raudonos kolonos ir didžiuliai akmeniniai ragai.
 Ikaras toliau neina, nes sargybiniai jį pažįsta. **[mūsų]**
 
 > **Ikaras:** Toliau be manęs. Mano veidą čia žino.
@@ -522,7 +522,13 @@ Ikaras toliau neina, nes sargybiniai jį pažįsta. **[mūsų]**
 >
 > **Ikaras:** Išėjau neatsiklausęs. Rask mano tėvą. Jis ten, kur kas nors kala.
 
-**2. Minas.** Sosto salė.
+*Vėliau, kol žaidėjas vaikšto:*
+
+> **Ikaras:** Aš palauksiu čia. Jūra bent jau nieko neklausinėja.
+>
+> **Ikaras:** Klausyk plaktuko. Kur kala, ten ir jis.
+
+**2. Minas.** Sosto salė. *[jau žaidime]*
 
 > **Minas:** Ko ieškai?
 >
@@ -534,7 +540,13 @@ Ikaras toliau neina, nes sargybiniai jį pažįsta. **[mūsų]**
 >
 > **Minas:** Jis sakė tą patį. *(nusimauna žiedą ir meta pro langą į jūrą)* Tėvas padės surasti. **[mitas]**
 
-**3. Dugnas.** Neri, o delfinai rodo kelią. **[mitas]** Prie rūmų pasitinka Amfitritė, Poseidono žmona. **[mitas]**
+Jei po to vėl jį užkalbini:
+
+> **Minas:** Žiedas jūroje. Durys ten pat, kur buvo.
+
+> **Minas:** Dar čia? Tavo brolis bent jau nedelsė.
+
+**3. Dugnas.** *[jau žaidime]* Neri, o delfinai rodo kelią. **[mitas]** Prie rūmų pasitinka Amfitritė, Poseidono žmona. **[mitas]**
 
 > **Amfitritė:** Turi jo akis. Kaip ir visi.
 >
@@ -562,9 +574,19 @@ Iš tamsos pasirodo Poseidonas. **[mūsų]**
 >
 > **Poseidonas:** Tas, nuo kurio jus slėpiau.
 
-*Pirmoji galia – **Banga**: ji nubloškia priešus.* **[mūsų]**
+*Jei po to juos vėl užkalbini:*
 
-**4. Žiedas.**
+> **Amfitritė:** Grąžink žiedą. Karaliai nemoka laukti.
+>
+> **Amfitritė:** Jis vis dar stovi vartuose. Geras ženklas.
+
+> **Poseidonas:** Eik pas brolį. Dabar jam reikia tavęs, ne manęs.
+>
+> **Poseidonas:** Kai būsi prie jūros, aš girdėsiu.
+
+*Pirmoji galia – **Banga**: ji nubloškia priešus.* *[jau žaidime, mygtukas T]* **[mūsų]**
+
+**4. Žiedas.** *[jau žaidime]*
 
 > **Minas:** *(ilgai suka žiedą)* Šlapias.
 >
@@ -572,16 +594,49 @@ Iš tamsos pasirodo Poseidonas. **[mūsų]**
 >
 > **Minas:** Labirinte. Įeik. Išeiti niekam nedraudžiu.
 
-**5. Jaučių kiemas.** Kretoje žmonės šokinėdavo per jaučius, tai matyti rūmų freskose. Čia laukia Ariadnė, Mino duktė.
-Ji išmoko **šuolio**: jautis bėga, o tu reikiamu metu peršoki. **[mūsų]**
+*Jei po to jį vėl užkalbini:*
 
-> **Ariadnė:** Nebėk nuo jo. Bėk į jį.
+> **Minas:** Eik per kiemą. Durys dešinėje.
+>
+> **Minas:** Labirinto niekas nerakina. Nėra reikalo.
+>
+> **Minas:** Tu vis dar čia. Tavo brolis ten.
+
+**5. Jaučių kiemas.** Kretoje žmonės šokinėdavo per jaučius, tai matyti rūmų freskose. Čia laukia Ariadnė, Mino duktė.
+Į kiemą veda antros sosto salės durys. Jos atsidaro, kai Minas atgauna žiedą. *[jau žaidime: kiemas ir pirmas pokalbis]*
+
+> **Ariadnė:** Labirintas ne čia. Čia tik kiemas.
+>
+> **Tu:** O tu kas?
+>
+> **Ariadnė:** Ariadnė. Karalius – mano tėvas.
+>
+> **Tu:** *(žiūri į sieną)* Kas ten nupiešta?
+>
+> **Ariadnė:** Šuolis per jautį. Nebėk nuo jo. Bėk į jį.
 >
 > **Tu:** Kas tai sugalvojo?
 >
 > **Ariadnė:** Kažkas, kas nespėjo pabėgti.
 
-Po trijų šuolių ji paduoda siūlų kamuolį. **[mitas]**
+*Jei po to ją vėl užkalbini:*
+
+> **Ariadnė:** Šitą kiemą Dedalas klojo man šokti. **[mitas]** Smėlį užpylė jau tėvas. **[mūsų]**
+>
+> **Ariadnė:** Tėvas čia neateina. Jam nepatinka, kai kas nors peršoka.
+
+Tada ji išmoko **šuolio**: jautis bėga, o tu reikiamu metu peršoki. **[mūsų]** Ginklas tuo metu lieka prie kiemo durų. **[mūsų]**
+Kas nespėja, tą jautis nubloškia į šoną, bet nuo to niekas nemiršta.
+
+*Jei mokydamasis ją užkalbini:*
+
+> **Ariadnė:** Žiūrėk jam į ragus, ne į kojas. **[mūsų]**
+>
+> **Ariadnė:** Šoksi per anksti, nukrisi po kojomis. Per vėlai, pakels jis. **[mūsų]**
+>
+> **Ariadnė:** Ginklas liko prie durų. Jaučiui jis nerūpi. **[mūsų]**
+
+Po trijų šuolių ji paduoda siūlų kamuolį. **[mitas]** **[dar nėra]**
 
 > **Ariadnė:** Pririšk prie durų. Siūlą sugalvojo tas, kuris pastatė sienas.
 >

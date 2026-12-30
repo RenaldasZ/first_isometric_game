@@ -26,7 +26,7 @@ IN_CAVE = Quest(
 )
 OUTSIDE = replace(IN_CAVE, place="forest")
 ABOARD = replace(OUTSIDE, icarus="aboard")
-DEPARTED = replace(OUTSIDE, icarus="departed")
+DEPARTED = replace(OUTSIDE, icarus="departed", crete="told")
 BY_BOAT = 9, 2
 
 
@@ -79,7 +79,7 @@ class DepartureTest(unittest.TestCase):
     def test_the_task(self) -> None:
         for quest, words in (
             (IN_CAVE, ""), (OUTSIDE, "Nunešk kailį prie valties"), (replace(OUTSIDE, place="island"), "Plauk valtimi į mišką"),
-            (ABOARD, "Lipk į valtį"), (DEPARTED, "Trečias skyrius dar kuriamas"),
+            (ABOARD, "Lipk į valtį"), (DEPARTED, "Plauk valtimi į Kretą"),
         ):
             self.assertEqual(task_text(quest, 6, False, False), words)
 
@@ -96,8 +96,11 @@ class DepartureTest(unittest.TestCase):
             player.quest, player.position = ABOARD, BY_BOAT
             socket.send_json({"type": "depart"})
             answer = socket.receive_json()
-            self.assertEqual(answer["type"], "progress")
-            self.assertTrue(GameState._read_quest(answer["quest"]).has_departed)
+            self.assertEqual(answer["type"], "init")
+            quest = GameState._read_quest(answer["quest"])
+            self.assertEqual((quest.has_departed, quest.place, quest.crete), (True, "crete", "landed"))
+            self.assertIn(me, game.worlds["crete"].units)
+            self.assertNotIn(me, game.worlds["forest"].units)
 
 
 class FakeCurtain:

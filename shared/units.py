@@ -7,11 +7,11 @@ from shared.levels import DAMAGE_PER_LEVEL, HP_PER_LEVEL
 from shared.profile import Keepsake, Profile
 from shared.world import Tile
 
-Kind = Literal["player", "cyclops", "boar", "boar_leader", "wolf", "lycaon", "aithra", "heracles", "icarus", "sheep", "polyphemus"]
+Kind = Literal["player", "cyclops", "boar", "boar_leader", "wolf", "lycaon", "aithra", "heracles", "icarus", "sheep", "polyphemus", "minos", "ariadne", "amphitrite", "poseidon", "bull"]
 Gait = Literal["walk", "trot", "run"]
 Weapon = Literal["pitchfork", "trident", "axe", "swords"]  # of players
-PEACEFUL: frozenset[Kind] = frozenset({"sheep"})  # nobody can hurt them
-SOLID: frozenset[Kind] = frozenset({"sheep", "polyphemus"})  # nobody can walk through them
+PEACEFUL: frozenset[Kind] = frozenset({"sheep", "bull"})  # nobody can hurt them
+SOLID: frozenset[Kind] = frozenset({"sheep", "polyphemus", "bull"})  # nobody can walk through them
 
 
 @dataclass(frozen=True)
@@ -60,9 +60,28 @@ STATS: dict[Kind, Stats] = {
     "icarus": Stats(
         max_hp=100, speed=2.4, damage=(0, 0), reach=1.0, attack_pause=1.0, strike_delay=0.5
     ),
+    # The king of Crete does not fight himself.
+    "minos": Stats(
+        max_hp=100, speed=2.4, damage=(0, 0), reach=1.0, attack_pause=1.0, strike_delay=0.5
+    ),
+    # His daughter waits in the yard with the bulls.
+    "ariadne": Stats(
+        max_hp=100, speed=2.4, damage=(0, 0), reach=1.0, attack_pause=1.0, strike_delay=0.5
+    ),
+    # The queen of the sea and her husband only talk. He walks slowly.
+    "amphitrite": Stats(
+        max_hp=100, speed=2.4, damage=(0, 0), reach=1.0, attack_pause=1.0, strike_delay=0.5
+    ),
+    "poseidon": Stats(
+        max_hp=100, speed=1.6, damage=(0, 0), reach=1.0, attack_pause=1.0, strike_delay=0.5
+    ),
     # It only grazes, see server/flock.py.
     "sheep": Stats(
         max_hp=100, speed=0.65, damage=(0, 0), reach=1.0, attack_pause=1.0, strike_delay=0.5
+    ),
+    # People leap over it, see server/bull.py. It throws those who fail to the side.
+    "bull": Stats(
+        max_hp=1000, speed=1.1, damage=(8, 12), reach=1.0, attack_pause=1.0, strike_delay=0.5
     ),
     # He comes home with his sheep, see server/homecoming.py. His blows are in shared/polyphemus.py.
     "polyphemus": Stats(
@@ -98,6 +117,7 @@ CHARGING: dict[Kind, Charging] = {
     "boar": Charging(half_width=0.6, in_a_row=1, dizzy_time=2.0),
     "boar_leader": Charging(half_width=0.85, in_a_row=3, dizzy_time=3.2),
     "wolf": Charging(half_width=0.55, in_a_row=1, dizzy_time=1.3, speed=8.0, warning=0.5, runs_past=1.5, shortest=2.5),
+    "bull": Charging(half_width=0.8, in_a_row=1, dizzy_time=0.0, speed=5.6, warning=0.9, runs_past=4.5, shortest=9.0),
     "lycaon": Charging(half_width=0.7, in_a_row=2, dizzy_time=2.6, speed=8.5, warning=0.8, runs_past=1.5, shortest=3.5),
 }
 
@@ -109,6 +129,7 @@ GAITS: dict[Kind, dict[Gait, float]] = {
     "boar_leader": _BOAR_GAITS,
     "wolf": _WOLF_GAITS,
     "lycaon": _WOLF_GAITS,
+    "bull": {"walk": STATS["bull"].speed, "run": 3.4},
     "sheep": {"walk": STATS["sheep"].speed, "trot": 1.25},  # quick steps, when they are driven home
 }
 
@@ -152,6 +173,11 @@ def stats_of(
 
 def is_enraged(kind: Kind, hp: int, max_hp: int) -> bool:
     return kind == "cyclops" and 0 < hp <= max_hp * RAGE_BELOW
+
+
+# How far the wave throws them, compared with a light enemy. Nobody can move Polyphemus.
+PUSHED: dict[Kind, float] = {"boar": 1.0, "wolf": 1.0, "boar_leader": 0.6, "lycaon": 0.6, "cyclops": 0.4}
+KNOCK_TIME = 1.5  # seconds before they can do anything again
 
 
 def distance(a: Tile, b: Tile) -> float:

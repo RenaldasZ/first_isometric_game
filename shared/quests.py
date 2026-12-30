@@ -1,23 +1,31 @@
 """The morning's work (vegetables, then the pitchfork and hay), the cyclops who comes after it, the heavy stone,
 the leader of the boars, and in the forest the lesson of Heracles, the wolves, Lycaon, the meeting with Icarus, the cave he saw
-and the way to Crete.
+the way to Crete, and the ring of Minos.
 
 Every player has their own progress; the server checks and saves it.
 """
 from dataclasses import dataclass, replace
 from typing import Literal
 
+from shared.bull_yard import ARIADNE_TILE
+from shared.crete import CRETE_ICARUS_TILE
+from shared.seabed import AMPHITRITE_TILE, POSEIDON_TILE
+from shared.throne_hall import MINOS_TILE
 from shared.forest import BUSH_TILE, FEATHERS, HERACLES_TILE, ICARUS_TILE, SHORE_TILE, WAX_TILE
 from shared.profile import Profile
+from shared.skills import WAVE_SLOT
 from shared.units import GIFTS, Weapon, distance
 from shared.world import (
     AITHRA_TILE, HAY_TILES, HEAVE_TILE, PITCHFORK_TILE, SHELL_TILE, VEGETABLES, PlaceName, Tile,
 )
 
 TALK_DISTANCE = 2.3  # tiles
-SpeakerName = Literal["aithra", "heracles", "icarus"]
-SPEAKERS: dict[SpeakerName, tuple[PlaceName, Tile]] = {  # who talks, and where they are
+POSEIDON_TALK_DISTANCE = 6.5  # he comes out while the player still stands by his wife
+SpeakerName = Literal["aithra", "heracles", "icarus", "minos", "ariadne", "amphitrite", "poseidon"]
+SPEAKERS: dict[SpeakerName, tuple[PlaceName, Tile]] = {  # who talks, and where they are at first
     "aithra": ("island", AITHRA_TILE), "heracles": ("forest", HERACLES_TILE), "icarus": ("forest", ICARUS_TILE),
+    "minos": ("throne", MINOS_TILE), "ariadne": ("yard", ARIADNE_TILE),
+    "amphitrite": ("seabed", AMPHITRITE_TILE), "poseidon": ("seabed", POSEIDON_TILE),
 }
 RAKE_DISTANCE = 1.5
 TAKE_DISTANCE = 1.5
@@ -32,6 +40,8 @@ GATHER_TIME = 2.05  # seconds to take a feather from the ground and put it behin
 WAX_TIME = 2.6  # seconds to break off a piece of wax in the hollow and put it behind the belt
 WAX_SETS_IN = 25.0  # seconds until the wings of Icarus hold together
 LIFT_TIME = 8.2  # seconds to lift it, take the gift and raise it
+LEAPS = 3  # over the bull before Ariadne is content
+WITHOUT_WEAPONS: frozenset[PlaceName] = frozenset({"yard"})  # they stay by the door: nobody can leap with one in the hands
 DRILLS = 3  # how many times each of the two strong blows has to hit the post before Heracles is content
 LIFT_LEVEL = 4  # nobody weaker can lift it
 WOLVES = 4  # how many of them have to be beaten; a whole pack
@@ -68,6 +78,16 @@ LycaonHunt = Literal["none", "met", "beaten", "told"]
 # aboard: he has agreed to sail to Crete; departed: they have sailed away, and the second chapter is over.
 IcarusTask = Literal["none", "met", "feathered", "waxed", "ready", "flown", "seen", "aboard", "departed"]
 
+# The third chapter. landed: the boat has come to Crete; told: Icarus has asked to find his father.
+CreteTask = Literal["none", "landed", "told"]
+
+# The ring that Minos has thrown into the sea. given: Amphitrite has given it to the player, and Poseidon comes;
+# heard: he has talked with the player and promised the wave; returned: Minos has the ring again.
+RingTask = Literal["none", "given", "heard", "returned"]
+
+# The leap over a bull. told: Ariadne has explained it; learned: the player has done it enough times.
+LeapTask = Literal["none", "told", "learned"]
+
 
 @dataclass(frozen=True)
 class Quest:
@@ -87,6 +107,11 @@ class Quest:
     has_wax: bool = False  # from the hollow tree
     has_seen_cave: bool = False  # has been inside
     knows_father: bool = False  # Polyphemus has told whose children they are
+    crete: CreteTask = "none"
+    has_met_minos: bool = False  # he has thrown his ring into the sea
+    ring: RingTask = "none"
+    leap: LeapTask = "none"
+    leaps: int = 0  # over the bull
 
     @property
     def has_pitchfork(self) -> bool:
@@ -141,6 +166,14 @@ class Quest:
         """
         if speaker == "icarus":
             return self._after_icarus()
+        if speaker == "minos":
+            return self._after_minos()
+        if speaker == "ariadne":
+            return replace(self, leap="told") if self.leap == "none" else self
+        if speaker == "amphitrite":
+            return replace(self, ring="given") if self.ring == "none" and self.can_dive else self
+        if speaker == "poseidon":
+            return replace(self, ring="heard") if self.ring == "given" else self
         if self.place == "forest":
             return self._after_heracles()
         if self.gets_more_food and not is_hunted:
@@ -168,6 +201,16 @@ class Quest:
     @property
     def knows_skills(self) -> bool:
         return self.lesson != "none"
+
+    @property
+    def knows_wave(self) -> bool:
+        """Poseidon has given it."""
+        return self.ring in ("heard", "returned")
+
+    @property
+    def known_skills(self) -> tuple[int, ...]:
+        """Their slots, see shared/skills.py."""
+        return (0, 1) * self.knows_skills + (WAVE_SLOT,) * self.knows_wave
 
     @property
     def is_drilled(self) -> bool:
@@ -275,6 +318,8 @@ class Quest:
         return self.icarus == "flown" or self.icarus == "seen" and not self.knows_father
 
     def _after_icarus(self) -> "Quest":
+        if self.place == "crete":
+            return replace(self, crete="told") if self.crete == "landed" else self
         if self.seeks_icarus:
             return replace(self, icarus="met")
         if self.brings_wax:
@@ -305,10 +350,64 @@ class Quest:
         return replace(self, knows_father=True)
 
     def after_door(self, leads_to: PlaceName) -> "Quest":
-        """Into the cave, or out of it: the way out is never closed."""
-        if leads_to == "cave" and not self.can_enter_cave:
+        """Into the cave or the palace, or out of it: the way out is never closed."""
+        if leads_to == "cave" and not self.can_enter_cave or leads_to == "yard" and not self.can_enter_yard:
             return self
         return replace(self, place=leads_to, has_seen_cave=self.has_seen_cave or leads_to == "cave")
+
+    # --- The ring of Minos ---
+
+    @property
+    def awaits_poseidon(self) -> bool:
+        """Amphitrite has given the ring and says nothing more. He comes out of the dark."""
+        return self.ring == "given"
+
+    @property
+    def has_met_poseidon(self) -> bool:
+        return self.ring in ("heard", "returned")
+
+    @property
+    def brings_ring(self) -> bool:
+        """And Minos has not got it yet."""
+        return self.ring == "heard"
+
+    def _after_minos(self) -> "Quest":
+        return replace(self, ring="returned") if self.brings_ring else replace(self, has_met_minos=True)
+
+    # --- The yard with the bulls ---
+
+    @property
+    def can_enter_yard(self) -> bool:
+        """The labyrinth is behind it, and Minos lets there only those who have brought the ring."""
+        return self.ring == "returned"
+
+    @property
+    def has_met_ariadne(self) -> bool:
+        return self.leap != "none"
+
+    @property
+    def has_learned_leap(self) -> bool:
+        return self.leap == "learned"
+
+    @property
+    def learns_leap(self) -> bool:
+        return self.leap == "told"
+
+    def after_leap(self) -> "Quest":
+        if not self.learns_leap:
+            return self
+        return replace(self, leaps=self.leaps + 1, leap="learned" if self.leaps + 1 >= LEAPS else "told")
+
+    # --- The bottom of the sea ---
+
+    @property
+    def can_dive(self) -> bool:
+        """The ring of Minos lies there. Before that, nobody needs to go down."""
+        return self.has_met_minos
+
+    def after_diving(self, leads_to: PlaceName) -> "Quest":
+        """Down, or up again: the way up is never closed."""
+        return replace(self, place=leads_to) if self.can_dive or leads_to != "seabed" else self
 
     # --- To Crete ---
 
@@ -319,7 +418,8 @@ class Quest:
 
     @property
     def is_icarus_on_shore(self) -> bool:
-        return self.knows_father
+        """Of the forest."""
+        return self.knows_father and not self.has_departed
 
     @property
     def seeks_companion(self) -> bool:
@@ -335,7 +435,7 @@ class Quest:
         return self.icarus == "departed"
 
     def after_departure(self) -> "Quest":
-        return replace(self, icarus="departed") if self.can_depart else self
+        return replace(self, icarus="departed", place="crete", crete="landed") if self.can_depart else self
 
     # --- The cyclops ---
 
@@ -406,33 +506,54 @@ class Quest:
         return self.stage == "returned"
 
     def after_sailing(self, place: PlaceName) -> "Quest":
-        return replace(self, place=place) if self.can_sail else self
+        if not self.can_sail:
+            return self
+        # Some players had sailed away before there was Crete, so they land only now.
+        return replace(self, place=place, crete="landed" if place == "crete" and self.crete == "none" else self.crete)
 
     def after_beating_leader(self) -> "Quest":
         return replace(self, stage="proved") if self.awaits_leader else self
 
 
 def weapon_of(quest: Quest, profile: Profile) -> Weapon | None:
+    if quest.place in WITHOUT_WEAPONS:
+        return None
     if quest.has_gift:
         return GIFTS[profile.keepsake]
     return "pitchfork" if quest.has_pitchfork else None
 
 
+def home_of(speaker: SpeakerName, quest: Quest) -> PlaceName:
+    """In which place this player finds them."""
+    return "crete" if speaker == "icarus" and quest.has_departed else SPEAKERS[speaker][0]
+
+
 def place_of(speaker: SpeakerName, quest: Quest) -> Tile:
-    """Where this player finds them."""
+    """And where in it."""
+    if speaker == "icarus" and quest.has_departed:
+        return CRETE_ICARUS_TILE
     if speaker == "icarus" and quest.is_icarus_on_shore:
         return SHORE_TILE
     return BUSH_TILE if speaker == "icarus" and quest.is_icarus_in_bush else SPEAKERS[speaker][1]
 
 
+def is_silent(speaker: SpeakerName, quest: Quest) -> bool:
+    """Only one of the two at the bottom of the sea talks while the player waits for Poseidon."""
+    return speaker == "amphitrite" and quest.awaits_poseidon or speaker == "poseidon" and quest.ring == "none"
+
+
+def talk_distance(speaker: SpeakerName, quest: Quest) -> float:
+    return POSEIDON_TALK_DISTANCE if speaker == "poseidon" and quest.awaits_poseidon else TALK_DISTANCE
+
+
 def can_talk(tile: Tile, speaker: SpeakerName, quest: Quest) -> bool:
     """The player has to be in the same place too."""
-    return distance(tile, place_of(speaker, quest)) <= TALK_DISTANCE
+    return not is_silent(speaker, quest) and distance(tile, place_of(speaker, quest)) <= talk_distance(speaker, quest)
 
 
 def who_listens(tile: Tile, quest: Quest) -> SpeakerName | None:
     """With whom somebody on this tile talks."""
-    return next((name for name, (where, _) in SPEAKERS.items() if where == quest.place and can_talk(tile, name, quest)), None)
+    return next((name for name in SPEAKERS if home_of(name, quest) == quest.place and can_talk(tile, name, quest)), None)
 
 
 def can_take_pitchfork(tile: Tile) -> bool:

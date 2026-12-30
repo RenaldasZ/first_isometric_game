@@ -1,5 +1,5 @@
 """Weapons. Each one stands upright, with the place where the hand holds it at height 0."""
-from math import pi, sin
+from math import cos, pi, sin
 
 from ursina import Entity, Vec3, color
 
@@ -23,6 +23,26 @@ def make_trident(parent: Entity) -> Entity:
     trident.combine(include_normals=True)  # one object is much faster to draw than five
     trident.set_shader_input("shine", 0.5)
     trident.double_sided = True
+    return trident
+
+
+def make_sea_trident(parent: Entity) -> Entity:
+    """For Poseidon: it reaches the ground from his hand, and its side prongs are bent like waves."""
+    trident, mesh = Entity(parent=parent), MeshBuilder()
+    bronze, gold = (0.80, 0.55, 0.24), (0.89, 0.65, 0.23)
+    add_stick(mesh, [Vec3(0, -1.20, 0), Vec3(0, -1.10, 0), Vec3(0, 0, 0), Vec3(0, 0.50, 0)], [0.006, 0.016, 0.017, 0.015], bronze)
+    for height in (-1.08, -0.16, 0.16, 0.46, 0.50):
+        add_stick(mesh, [Vec3(0, height + up, 0) for up in (-0.012, -0.006, 0.006, 0.012)], [0.016, 0.025, 0.025, 0.016], gold)
+    for side in (-1, 1):
+        prong = [(0.118 * sin(a), 0.585 - 0.092 * cos(a)) for a in (pi / 2 * k / 9 for k in range(10))]
+        prong += [(0.118 - 0.012 * sin(2 * pi * k / 12), 0.585 + 0.190 * k / 12) for k in range(1, 13)]
+        add_stick(mesh, [Vec3(side * x, y, 0) for x, y in prong], [0.0130 - 0.0002 * k for k in range(len(prong))], gold)
+        add_stick(mesh, [Vec3(side * (0.118 + x), 0.770 + y, 0) for x, y in ((0, 0), (0.002, 0.018), (0.008, 0.095))], [0.009, 0.021, 0.0005], gold)
+        curl = [Vec3(side * (0.050 + 0.024 * sin(a)), 0.545 - 0.024 * cos(a) * (1 - a / 9), 0) for a in (k * 0.45 for k in range(11))]
+        add_stick(mesh, curl, [0.0075 - 0.0005 * k for k in range(11)], gold)
+    add_stick(mesh, [Vec3(0, y, 0) for y in (0.50, 0.60, 0.80, 0.815, 0.93)], [0.015, 0.012, 0.011, 0.026, 0.0005], gold)
+    metal = Entity(parent=trident, model=mesh.build(), shader=plain_shader, double_sided=True)
+    metal.set_shader_input("shine", 0.5)
     return trident
 
 

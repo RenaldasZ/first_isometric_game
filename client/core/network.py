@@ -98,6 +98,9 @@ class Network:
     def send_skill(self, slot: int, way: tuple[float, float]) -> bool:
         return self._send({"type": "skill", "slot": slot, "way": way})
 
+    def send_leap(self) -> bool:
+        return self._send({"type": "leap"})
+
     def send_talk(self) -> bool:
         return self._send({"type": "talk"})
 
@@ -133,6 +136,9 @@ class Network:
 
     def send_door(self) -> bool:
         return self._send({"type": "door"})
+
+    def send_dive(self) -> bool:
+        return self._send({"type": "dive"})
 
     def send_sail(self) -> bool:
         return self._send({"type": "sail"})

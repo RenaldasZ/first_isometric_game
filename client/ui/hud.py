@@ -93,6 +93,10 @@ class Hud(Entity):
             news = self._level_news if self._news_left > 0 else ""
             self._set(self._message, news if player.is_alive else "Žuvai! Tuoj atgimsi...", self._message_back)
 
+    def announce(self, news: str) -> None:
+        """Big words in the middle for a moment."""
+        self._level_news, self._news_left = news, LEVEL_MESSAGE_TIME
+
     def _make_level(self, left: Vec3) -> None:
         """A thin golden line under the HP, which grows until the next level, and the level itself."""
         y = left.y - HP_BAR_SIZE[1] / 2 - 0.006 - XP_BAR_HEIGHT / 2
