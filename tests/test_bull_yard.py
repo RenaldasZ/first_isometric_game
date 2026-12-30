@@ -62,6 +62,17 @@ class BullYardTest(unittest.TestCase):
         del saved["leap"]
         self.assertFalse(GameState._read_quest(json.loads(json.dumps(saved))).has_met_ariadne)
 
+    def test_she_gives_the_thread_once(self) -> None:
+        learns = replace(RING_RETURNED, leap="told", leaps=2)
+        self.assertEqual(learns.after_talk(speaker="ariadne"), learns)
+        learned = learns.after_leap()
+        self.assertTrue(learned.awaits_thread)
+        given = learned.after_talk(speaker="ariadne")
+        self.assertTrue(given.has_thread)
+        self.assertFalse(given.awaits_thread)
+        self.assertEqual(given.after_talk(speaker="ariadne"), given)
+        self.assertEqual(GameState._read_quest(json.loads(json.dumps(asdict(given)))), given)
+
     def test_nothing_stands_on_the_sand(self) -> None:
         self.assertFalse(tiles_of(SAND) & YARD.blocked)
 
@@ -83,7 +94,9 @@ class BullYardTest(unittest.TestCase):
             (RING_RETURNED, "seabed", "Išnirk ir grįžk į rūmus"), (RING_RETURNED, "yard", "Pasikalbėk su mergina prie smėlio"),
             (learns, "yard", "Peršok per bėgantį jautį: 1 / 3"), (learns, "throne", "Eik į vidinį rūmų kiemą"),
             (learns, "crete", "Grįžk į rūmus"), (learns, "seabed", "Išnirk ir grįžk į rūmus"),
-            *((learned, place, "Tęsinys dar kuriamas") for place in ("yard", "throne", "crete", "seabed")),
+            (learned, "yard", "Pasikalbėk su Ariadne"), (learned, "throne", "Eik į vidinį rūmų kiemą"),
+            (learned, "crete", "Grįžk į rūmus"), (learned, "seabed", "Išnirk ir grįžk į rūmus"),
+            *((replace(learned, has_thread=True), place, "Tęsinys dar kuriamas") for place in ("yard", "throne", "crete", "seabed")),
         ):
             self.assertEqual(task_text(replace(quest, place=place), 6, False, False), words)
 

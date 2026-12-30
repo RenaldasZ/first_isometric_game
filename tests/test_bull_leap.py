@@ -245,7 +245,7 @@ class BullTest(unittest.TestCase):
 
     def test_ariadne_does_not_begin_again(self) -> None:
         learned = replace(LEARNS, leap="learned", leaps=LEAPS)
-        self.assertEqual(learned.after_talk(speaker="ariadne"), learned)
+        self.assertEqual(learned.after_talk(speaker="ariadne"), replace(learned, has_thread=True))
         self.assertEqual(learned.after_leap(), learned)
         self.assertEqual(GameState._read_quest(json.loads(json.dumps(asdict(learned)))), learned)
 

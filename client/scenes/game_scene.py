@@ -918,6 +918,7 @@ class GameScene(Entity):
         if self.shown_place in ("throne", "seabed"):  # the ring goes from hand to hand there
             (self.minos if self.shown_place == "throne" else self.amphitrite).hero = self.characters.get(self.state.client_id)
         if self.shown_place == "yard":
+            self.ariadne.hero = self.characters.get(self.state.client_id)
             self.bull_lesson.refresh(player, self.state.quest)
         for speaker in {"island": (self.aithra,), "forest": (self.heracles, self.icarus), "crete": (self.icarus_on_crete,), "throne": (self.minos,), "yard": (self.ariadne,), "seabed": (self.amphitrite, self.poseidon)}.get(self.shown_place, ()):
             speaker.refresh(player, self.state.quest, self.state.is_hunted)
@@ -1186,11 +1187,11 @@ class GameScene(Entity):
                 return None if self.icarus_on_crete.is_near(player) else to_3d(*place_of("icarus", quest), height=2.4)
             if quest.has_met_minos and not quest.has_met_poseidon:
                 return None if self.dive.is_near(player, self.state.place, quest) else to_3d(*DIVE_TILE, height=1.5)
-            if quest.has_learned_leap:
+            if quest.has_thread:
                 return None
             return None if self.doorway.is_near(player, self.state.place, quest) else to_3d(*PALACE_DOOR, height=2.7)
         if self.shown_place == "throne":
-            if quest.has_learned_leap:
+            if quest.has_thread:
                 return None
             if quest.can_enter_yard:
                 return None if self.doorway.is_near(player, self.state.place, quest) else to_3d(*YARD_WAY, height=1.9)
@@ -1200,7 +1201,8 @@ class GameScene(Entity):
         if self.shown_place == "yard" and quest.learns_leap:
             return self.bull_lesson.place(player)
         if self.shown_place == "yard":
-            return None if quest.has_met_ariadne or self.ariadne.is_near(player) else to_3d(*place_of("ariadne", quest), height=2.4)
+            is_awaited = not quest.has_met_ariadne or quest.awaits_thread
+            return None if not is_awaited or self.ariadne.is_near(player) else to_3d(*place_of("ariadne", quest), height=2.4)
         if self.shown_place == "seabed":
             if quest.has_met_poseidon:
                 return None if self.dive.is_near(player, self.state.place, quest) else to_3d(*RISE_TILE, height=1.5)
@@ -1665,6 +1667,8 @@ class GameScene(Entity):
         throw = self.minos.scene_now if self.shown_place == "throne" else None
         if self.shown_place == "seabed" and self.amphitrite.gift.is_on:
             throw = self.amphitrite.gift
+        if self.shown_place == "yard" and self.ariadne.gift.is_on:
+            throw = self.ariadne.gift
         if throw:
             self.glanced_at, self.special_view = throw.looks_at, throw.view
         if self.dive.shows_depth:

@@ -136,7 +136,12 @@ Po kiekvieno žingsnio žaidimas veikia, ir jį galima išbandyti.
       - [x] **Šuolis.** Jautis bėga auksine juosta, o žaidėjas reikiamu metu spaudžia tarpą. Reikia trijų gerų šuolių.
             Kada šokti ir kaip jautis bėga: `shared/bull_leap.py`, ką jis daro: `server/bull.py`, užuominos: `client/scenes/bull_lesson.py`.
       - [ ] **Jaučio balsas.** Reikia tikro įrašo. Dabar girdėti tik jo žingsniai ir smėlis.
-      - [ ] **Siūlų kamuolys.** Antras Ariadnės pokalbis po šuolių.
+      - [x] **Siūlų kamuolys.** Po trijų šuolių Ariadnė jį numeta žaidėjui, ir jie pasikalba apie jos brolį.
+            Padavimas: `client/scenes/thread_gift.py`. Ar žaidėjas jį turi, saugo `has_thread` faile `shared/quests.py`.
+
+## Vėliau
+
+- **Instrukcijos žaidėjui.** Peržiūrėti visas užuominas ir paaiškinimus: ar aišku, ką spausti ir ką daryti, pavyzdžiui, šokant per jautį.
 
 ## Ką dar reikia sutarti
 

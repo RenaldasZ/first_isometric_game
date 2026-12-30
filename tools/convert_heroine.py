@@ -25,6 +25,7 @@ from bl_ext.user_default.mpfb.services.targetservice import TargetService
 from mathutils import Matrix, Quaternion, Vector
 
 sys.path.append(str(Path(__file__).parent))
+import hero_catch  # noqa: E402
 import hero_leap  # noqa: E402
 import hero_skills  # noqa: E402
 import hero_wave  # noqa: E402
@@ -32,6 +33,7 @@ from aithra_moves import make_lantern_moves  # noqa: E402
 from aithra_outfit import dress_aithra  # noqa: E402
 from amphitrite_moves import make_giving  # noqa: E402
 from amphitrite_outfit import dress_amphitrite  # noqa: E402
+from ariadne_moves import make_thread_toss  # noqa: E402
 from ariadne_outfit import dress_ariadne  # noqa: E402
 from export_model import export  # noqa: E402
 from hero_moves import HER_SWORD_RUN, make_moves  # noqa: E402
@@ -319,12 +321,14 @@ if who == "polyphemus":
     moves |= make_giant_moves(poser, walk)
 if who == "minos":
     moves |= make_ring_throw(poser)
+if who == "ariadne":
+    moves |= make_thread_toss(poser)
 if who == "poseidon":
     moves |= make_trident_moves(poser, walk)
 if who == "amphitrite":
     moves |= make_giving(poser)
-if who != "heroine":  # only players fight and leap over bulls
-    moves = {name: move for name, move in moves.items() if name not in hero_skills.NAMES + hero_wave.NAMES + hero_leap.NAMES}
+if who != "heroine":  # only players fight, leap over bulls and catch
+    moves = {name: move for name, move in moves.items() if name not in hero_skills.NAMES + hero_wave.NAMES + hero_leap.NAMES + hero_catch.NAMES}
 for item in parts:
     item.hide_viewport = False
 

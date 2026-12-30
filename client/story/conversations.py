@@ -432,6 +432,16 @@ ARIADNE_MEETS: Conversation = (
     (ARIADNE, "Kažkas, kas nespėjo pabėgti."),
 )
 
+# After three leaps, when she has tossed the ball of thread to the player.
+ARIADNE_GIVES: Conversation = (
+    (ARIADNE, "Pririšk prie durų. Siūlą sugalvojo tas, kuris pastatė sienas."),
+    (HERO, "Kodėl man padedi?"),
+    (ARIADNE, "Ten ir mano brolis."),
+    (HERO, "Kur?"),
+    (ARIADNE, "Visi jį vadina Minotauru. Jo vardas Asterijas."),
+    (ARIADNE, "Jis niekada nematė žvaigždžių."),
+)
+
 # While the player learns to leap.
 ARIADNE_TEACHES: tuple[Conversation, ...] = (
     ((ARIADNE, "Žiūrėk jam į ragus, ne į kojas."),),

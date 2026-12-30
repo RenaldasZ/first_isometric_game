@@ -636,7 +636,7 @@ Kas nespėja, tą jautis nubloškia į šoną, bet nuo to niekas nemiršta.
 >
 > **Ariadnė:** Ginklas liko prie durų. Jaučiui jis nerūpi. **[mūsų]**
 
-Po trijų šuolių ji paduoda siūlų kamuolį. **[mitas]** **[dar nėra]**
+Po trijų šuolių ji nusiima nuo juostos siūlų kamuolį ir numeta tau. **[mitas]**
 
 > **Ariadnė:** Pririšk prie durų. Siūlą sugalvojo tas, kuris pastatė sienas.
 >

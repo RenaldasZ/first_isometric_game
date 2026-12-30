@@ -1,7 +1,8 @@
 """What the hero and the heroine can do: stand, run, pull out vegetables, take the pitchfork,
 rake hay, blow into the seashell, lift a heavy stone, stab, chop with an axe,
 cut with two swords and fall. The strong blows are in hero_skills.py, the call of the wave in hero_wave.py,
-and the leap over a bull in hero_leap.py.
+the leap over a bull in hero_leap.py,
+and catching in hero_catch.py.
 
 Used by convert_hero.py and convert_heroine.py inside Blender. See hero_poses.py for what the numbers mean.
 """
@@ -14,6 +15,7 @@ import hero_work
 from hero_death import die
 from follow_recording import Follower
 from hero_poses import Poser, update
+from hero_catch import make_catching
 from hero_leap import make_leaps
 from hero_skills import make_skills
 from hero_wave import make_calls
@@ -575,4 +577,4 @@ def make_moves(
         "heave": poser.make("heave", for_this_size(STONE_KEYS), hold_stone),
         "lift": poser.make("lift", for_this_size(LIFT_KEYS), lift_stone),
         "die": die(poser),
-    } | make_skills(poser, GUARD, hold_spear, AXE_GUARD, hold_axe) | make_calls(poser, hold_staff, shoulder_axe) | make_leaps(poser)
+    } | make_skills(poser, GUARD, hold_spear, AXE_GUARD, hold_axe) | make_calls(poser, hold_staff, shoulder_axe) | make_leaps(poser) | make_catching(poser)

@@ -245,6 +245,7 @@ client/
 │   ├── ring_return.py      # he gets the ring back, turns it and puts it on
 │   ├── ariadne.py          # the daughter of Minos in the yard
 │   ├── bull_lesson.py      # what the player is told while they learn to leap over the bull
+│   ├── thread_gift.py      # she tosses the ball of thread, and the player catches it
 │   ├── amphitrite.py       # the queen of the sea before the palace
 │   ├── ring_gift.py        # she gives the ring, and it floats to the player
 │   ├── poseidon.py         # the father of the player comes out of the dark
@@ -318,7 +319,9 @@ tools/polyphemus_moves.py   # how he stands, rolls the stone, takes his club, st
 tools/hero_skills.py        # the six strong blows
 tools/hero_wave.py          # how a player calls the wave
 tools/hero_leap.py          # how a player leaps over the bull, and how they fall when it throws them
+tools/hero_catch.py         # how a player catches a small thing and puts it behind the belt
 tools/amphitrite_moves.py   # how she gives the ring
+tools/ariadne_moves.py      # how she takes the ball of thread from her belt and tosses it
 tools/minos_moves.py        # how he takes off his ring and throws it
 tools/hero_moves.py         # standing, running, working and fighting, the same for both
 tools/convert_boar.py       # makes the boar from "Bristled Wild Boar" by iRahulRajput (Sketchfab, CC BY 4.0)

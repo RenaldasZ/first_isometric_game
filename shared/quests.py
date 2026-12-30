@@ -112,6 +112,7 @@ class Quest:
     ring: RingTask = "none"
     leap: LeapTask = "none"
     leaps: int = 0  # over the bull
+    has_thread: bool = False  # the ball from Ariadne, for the labyrinth
 
     @property
     def has_pitchfork(self) -> bool:
@@ -169,7 +170,7 @@ class Quest:
         if speaker == "minos":
             return self._after_minos()
         if speaker == "ariadne":
-            return replace(self, leap="told") if self.leap == "none" else self
+            return self._after_ariadne()
         if speaker == "amphitrite":
             return replace(self, ring="given") if self.ring == "none" and self.can_dive else self
         if speaker == "poseidon":
@@ -384,6 +385,16 @@ class Quest:
     @property
     def has_met_ariadne(self) -> bool:
         return self.leap != "none"
+
+    def _after_ariadne(self) -> "Quest":
+        if self.leap == "none":
+            return replace(self, leap="told")
+        return replace(self, has_thread=True) if self.awaits_thread else self
+
+    @property
+    def awaits_thread(self) -> bool:
+        """Ariadne is content, but has not given it yet."""
+        return self.has_learned_leap and not self.has_thread
 
     @property
     def has_learned_leap(self) -> bool:
