@@ -123,6 +123,14 @@ Mitai neturi vienos teisingos versijos: skirtingi autoriai tą patį pasakoja sk
 - **Pas mus:** dugne pirma pasitinka Amfitritė, o paskui ir Poseidonas. Žiedą Minas meta jau Kretoje, ne kelyje.
 - **Pas mus:** Kretiečių liemeniai buvo atviri per krūtinę, Ariadnės – uždaras. Lelijų karūną nešioja ji, o Minas – karūną su jaučio ragais, mūsų sugalvotą.
 
+### Amfitritės ir Poseidono išvaizda
+- **Šaltiniuose:** Amfitritę vazose piešė jauną, kartais su žuvimi rankoje. Kartais jos plaukai surišti tinkleliu, o virš kaktos – krabo žnyplės.
+  Pausanijas ją vadina mėlynake ([Theoi](https://www.theoi.com/Pontios/Amphitrite.html)).
+- Poseidonas – tvirtas, subrendęs vyras tamsia barzda, su trišakiu. Vilki ilgais drabužiais arba tik apsiaustu, dažnai su laukinio saliero vainiku
+  ar paprasta juostele. Himnai jį vadina tamsiaplaukiu ([Theoi](https://www.theoi.com/Olympios/Poseidon.html)).
+- **Pas mus:** Amfitritės perlai, rausvi plaukai ir drabužių spalvos sugalvoti. Poseidono vainikas auksinis.
+  Jo akys rudos, kaip žaidėjų, nes Amfitritė sako: „Turi jo akis.“
+
 ### Belerofontas ir Chimera
 - **Šaltiniuose:** Chimera priekyje – liūtas, uodega – slibino, per vidurį ožkos galva, kuri **spjaudo ugnį**.
   Belerofontas ją nušovė skrisdamas Pegasu ([Apolodoras 2.3.1–2.3.2](https://www.theoi.com/Text/Apollodorus2.html)).

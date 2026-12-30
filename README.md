@@ -259,6 +259,8 @@ assets/models/icarus.glb    # and of Icarus with his wings
 assets/models/polyphemus.glb # model of Polyphemus, made by tools/convert_heroine.py
 assets/models/minos.glb     # King Minos, made by the same script; not in the game yet
 assets/models/ariadne.glb   # and Ariadne, his daughter; not in the game yet
+assets/models/amphitrite.glb # Amphitrite, the queen of the sea; not in the game yet
+assets/models/poseidon.glb  # and Poseidon, the father of all players; not in the game yet
 assets/textures/            # surfaces, made by tools/make_textures.py
 assets/sounds/              # made by tools/make_sounds.py, mostly from recordings of bigsoundbank.com (CC0)
 assets/fonts/               # Alegreya for reading, Cinzel for names and titles (free, OFL license)
@@ -281,6 +283,10 @@ tools/icarus_moves.py       # how he sits under a tree, flies and falls
 tools/minos_outfit.py       # his robe, cloak, beard, crown and ring
 tools/ariadne_outfit.py     # her flounces, locks, golden band and ball of thread
 tools/jewels.py             # golden beads, rings and bands for both
+tools/amphitrite_outfit.py  # her thin dress, pearls, hair net and crown with the claws of a crab
+tools/poseidon_outfit.py    # his beard, wreath and arm rings
+tools/drapery.py            # the big cloth both of them wear: around the hips and over the shoulder
+tools/poseidon_moves.py     # how he stands with his trident
 tools/polyphemus_outfit.py  # Polyphemus: his one eye, hair, beard and sheepskin
 tools/polyphemus_moves.py   # how he stands, rolls the stone, takes his club, strikes with it, throws rocks, rubs his eye, listens and sits down
 tools/hero_skills.py        # the six strong blows

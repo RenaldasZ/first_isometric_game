@@ -7,6 +7,7 @@ from ursina import Entity, Vec3
 
 from client.config import (
     AITHRA_MODEL,
+    AMPHITRITE_MODEL,
     ARIADNE_MODEL,
     HERACLES_MODEL,
     HERO_MODEL,
@@ -14,9 +15,10 @@ from client.config import (
     ICARUS_MODEL,
     MINOS_MODEL,
     POLYPHEMUS_MODEL,
+    POSEIDON_MODEL,
 )
 from client.world.swords import Swords
-from client.world.weapons import make_axe, make_club, make_long_club, make_pitchfork, make_tree_club, make_trident
+from client.world.weapons import make_axe, make_club, make_long_club, make_pitchfork, make_sea_trident, make_tree_club, make_trident
 from shared.profile import Cloth, Gender, HairColor, HairStyle, Profile, Skin
 from shared.units import Kind, Weapon
 
@@ -64,6 +66,7 @@ class Look:
     angry_skin: tuple[float, float, float] | None = None
     trim_shine: float = 0.04
     mantle: tuple[float, float, float] | None = None  # cape and veil; None = the same as cloth
+    eyes: tuple[float, float, float] = (0.24, 0.115, 0.042)  # the lightest part of the iris
     has_one_eye: bool = False
     has_heavy_steps: bool = False
     has_rough_skin: bool = False  # wrinkles and warts of a cyclops
@@ -192,11 +195,21 @@ LOOKS: dict[Kind, Look] = {
     ),
 }
 
-# The hero's father. He is not in the game yet: his look waits here for his part of the story.
+# The father of all players. He waits here for his part of the third chapter. His eyes are like those of the players.
 POSEIDON_LOOK = Look(
-    scale=1.15, skin=(0.56, 0.27, 0.145), cloth=(0.018, 0.13, 0.22), trim=(0.75, 0.46, 0.10),
-    hair=(0.42, 0.37, 0.31), wears=("plain_head", "hair", "beard", "skirt", "belt", "cape", "pins"), trim_shine=0.5,
-    make_weapon=make_trident, attack="stab", attack_hits_at=8 / 24,
+    # Dark hair, a wreath of golden leaves, one dark blue cloth and a trident that stands on the ground.
+    scale=1.22, model=POSEIDON_MODEL, skin=(0.50, 0.245, 0.14), cloth=(0.014, 0.060, 0.135), trim=(0.58, 0.35, 0.08),
+    hair=(0.036, 0.044, 0.058), trim_shine=0.4, wears=("face", "hair", "beard", "crown", "skirt", "cape", "jewels"),
+    make_weapon=make_sea_trident, attack="stab", attack_hits_at=8 / 24, is_held_firmly=True, armed_idle="idle_poseidon",
+)
+
+# His wife, the queen of the sea.
+AMPHITRITE_LOOK = Look(
+    # A thin white chiton, a sea-green himation, pearls, and a crown with the claws of a crab.
+    scale=1.06, model=AMPHITRITE_MODEL, height=1.65, skin=(0.66, 0.39, 0.26), cloth=(0.36, 0.40, 0.37), trim=(0.58, 0.35, 0.08),
+    hair=(0.125, 0.045, 0.020), mantle=(0.025, 0.165, 0.165), eyes=(0.10, 0.34, 0.56), trim_shine=0.4,
+    wears=("face", "hair", "tunic", "skirt", "himation", "cape", "crown", "net", "jewels"),
+    make_weapon=None, attack="stab", attack_hits_at=8 / 24,
 )
 
 # The daughter of Minos. She waits here for her part of the third chapter.

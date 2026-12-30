@@ -1,4 +1,4 @@
-"""Make the models of the heroine, Aithra, Heracles, Icarus, Polyphemus, Minos and Ariadne. They are made with MPFB and walk like the hero.
+"""Make the models of the heroine, Aithra, Heracles, Icarus, Polyphemus, Minos, Ariadne, Amphitrite and Poseidon. They are made with MPFB and walk like the hero.
 
 MPFB is a free Blender add-on, its people may be used in any game (CC0):
 https://extensions.blender.org/add-ons/mpfb/
@@ -11,6 +11,8 @@ Run from the project root (Blender 4.2 with MPFB):
     blender -b --python tools/convert_heroine.py -- Walking.fbx assets/models/polyphemus.glb polyphemus
     blender -b --python tools/convert_heroine.py -- Walking.fbx assets/models/minos.glb minos
     blender -b --python tools/convert_heroine.py -- Walking.fbx assets/models/ariadne.glb ariadne
+    blender -b --python tools/convert_heroine.py -- Walking.fbx assets/models/amphitrite.glb amphitrite
+    blender -b --python tools/convert_heroine.py -- Walking.fbx assets/models/poseidon.glb poseidon
 """
 import sys
 from math import radians
@@ -26,6 +28,7 @@ sys.path.append(str(Path(__file__).parent))
 import hero_skills  # noqa: E402
 from aithra_moves import make_lantern_moves  # noqa: E402
 from aithra_outfit import dress_aithra  # noqa: E402
+from amphitrite_outfit import dress_amphitrite  # noqa: E402
 from ariadne_outfit import dress_ariadne  # noqa: E402
 from export_model import export  # noqa: E402
 from hero_moves import HER_SWORD_RUN, make_moves  # noqa: E402
@@ -40,6 +43,8 @@ from minos_moves import make_ring_throw  # noqa: E402
 from minos_outfit import dress_minos  # noqa: E402
 from polyphemus_moves import make_giant_moves  # noqa: E402
 from polyphemus_outfit import dress_polyphemus  # noqa: E402
+from poseidon_moves import make_trident_moves  # noqa: E402
+from poseidon_outfit import dress_poseidon  # noqa: E402
 
 HERO_HEIGHT = 1.75  # in map tiles
 FEET_CLOSER = 0.075  # MPFB makes people with their legs apart
@@ -124,6 +129,23 @@ ARIADNE_DETAILS = HER_DETAILS | {
     "eyes/l-eye-corner2-up": 0.5, "eyes/r-eye-corner2-up": 0.5, "mouth/mouth-lowerlip-volume-incr": 0.45, "mouth/mouth-angles-up": 0.55,
     "cheek/l-cheek-bones-incr": 0.5, "cheek/r-cheek-bones-incr": 0.5, "chin/chin-width-decr": 0.3,
 }
+# A goddess does not grow old: calm big eyes, a straight nose, and only a shadow of a smile.
+AMPHITRITE_SHAPE = dict(HER_SHAPE, age=0.52, muscle=0.28, weight=0.17, cupsize=0.52)
+AMPHITRITE_DETAILS = HER_DETAILS | {
+    "nose/nose-greek-incr": 0.40, "nose/nose-point-up": 0.15, "nose/nose-scale-horiz-decr": 0.40, "eyes/l-eye-scale-incr": 0.7, "eyes/r-eye-scale-incr": 0.7,
+    "eyes/l-eye-corner2-up": 0.4, "eyes/r-eye-corner2-up": 0.4, "cheek/l-cheek-bones-incr": 0.6, "cheek/r-cheek-bones-incr": 0.6,
+    "mouth/mouth-lowerlip-volume-incr": 0.40, "mouth/mouth-upperlip-volume-incr": 0.30, "mouth/mouth-angles-up": 0.65, "chin/chin-width-decr": 0.45,
+}
+# A strong man who is no longer young: a broad chest, a high forehead and tired, deep eyes.
+POSEIDON_SHAPE = dict(HER_SHAPE, gender=1.0, age=0.76, muscle=0.92, weight=0.42, cupsize=0.5, firmness=0.5)
+POSEIDON_DETAILS = {
+    "nose/nose-greek-incr": 0.6, "nose/nose-hump-incr": 0.2, "nose/nose-scale-horiz-decr": 0.1, "chin/chin-width-incr": 0.2, "chin/chin-bones-incr": 0.4,
+    "cheek/l-cheek-bones-incr": 0.5, "cheek/r-cheek-bones-incr": 0.5, "eyebrows/eyebrows-trans-forward": 0.6, "eyebrows/eyebrows-trans-down": 0.3,
+    "eyebrows/eyebrows-angle-down": 0.15, "eyes/l-eye-bag-incr": 0.2, "eyes/r-eye-bag-incr": 0.2, "eyes/l-eye-scale-incr": 0.3, "eyes/r-eye-scale-incr": 0.3,
+    "head/head-oval": 0.2, "neck/neck-scale-horiz-incr": 0.4, "torso/torso-muscle-pectoral-incr": 0.7, "torso/torso-muscle-dorsi-incr": 0.6,
+    "torso/torso-vshape-incr": 0.5, "torso/measure-shoulder-dist-incr": 0.5, "stomach/stomach-tone-incr": 0.7,
+    "arms/l-upperarm-muscle-incr": 0.5, "arms/r-upperarm-muscle-incr": 0.5, "arms/l-lowerarm-muscle-incr": 0.5, "arms/r-lowerarm-muscle-incr": 0.5,
+}
 PEOPLE = {  # shape, details, clothes, height in map tiles, and how high MPFB makes this shape
     "heroine": (HER_SHAPE, HER_DETAILS, dress, 1.65, 1.61),
     "aithra": (AITHRA_SHAPE, AITHRA_DETAILS, dress_aithra, 1.65, 1.61),
@@ -132,6 +154,8 @@ PEOPLE = {  # shape, details, clothes, height in map tiles, and how high MPFB ma
     "polyphemus": (POLYPHEMUS_SHAPE, POLYPHEMUS_DETAILS, dress_polyphemus, 1.75, 1.736),
     "minos": (MINOS_SHAPE, MINOS_DETAILS, dress_minos, 1.75, 1.736),
     "ariadne": (ARIADNE_SHAPE, ARIADNE_DETAILS, dress_ariadne, 1.65, 1.61),
+    "amphitrite": (AMPHITRITE_SHAPE, AMPHITRITE_DETAILS, dress_amphitrite, 1.65, 1.61),
+    "poseidon": (POSEIDON_SHAPE, POSEIDON_DETAILS, dress_poseidon, 1.75, 1.736),
 }
 shape, details, put_on_clothes, HEIGHT, made_height = PEOPLE[who]
 human = HumanService.create_human(macro_detail_dict=shape, scale=0.1 * HEIGHT / made_height)
@@ -292,6 +316,8 @@ if who == "polyphemus":
     moves |= make_giant_moves(poser, walk)
 if who == "minos":
     moves |= make_ring_throw(poser)
+if who == "poseidon":
+    moves |= make_trident_moves(poser)
 if who != "heroine":  # only players fight
     moves = {name: move for name, move in moves.items() if name not in hero_skills.NAMES}
 for item in parts:

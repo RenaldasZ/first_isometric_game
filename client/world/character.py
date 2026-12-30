@@ -119,6 +119,7 @@ class Character(Entity):
         self.body.setShaderInput("trim_color", Vec3(*self.look.trim))
         self.body.setShaderInput("mantle_color", Vec3(*(self.look.mantle or self.look.cloth)))
         self.body.setShaderInput("hair_color", Vec3(*self.look.hair))
+        self.body.setShaderInput("eye_color", Vec3(*self.look.eyes))
         self.body.setShaderInput("flash", 0.0)
         self.body.setShaderInput("walking", 0.0)
         self.body.setShaderInput("trim_shine", self.look.trim_shine)

@@ -253,6 +253,7 @@ uniform vec3 hair_color;
 uniform vec3 cloth_color;
 uniform vec3 mantle_color;  // cape and veil
 uniform vec3 trim_color;
+uniform vec3 eye_color;
 uniform float trim_shine;  // gold shines, leather does not
 uniform float flash;  // 1 right after being hit
 uniform float rough_skin;  // 0 = of a human, 1 = of a cyclops
@@ -306,7 +307,7 @@ Surface surface() {
         color = mix(color, vec3(0.80, 0.74, 0.60), smoothstep(0.86, 1.0, along));
         color *= (0.70 + 0.60 * vertex_color.g) * (0.80 + 0.40 * noise(local_position.xy * vec2(90.0, 30.0)));
     } else if (material > 6.5) {  // eyes: the white, the iris, a reflection and the black middle
-        vec3 iris = mix(vec3(0.030, 0.014, 0.006), vec3(0.24, 0.115, 0.042), smoothstep(0.0, 0.45, vertex_color.g));
+        vec3 iris = mix(eye_color * 0.125, eye_color, smoothstep(0.0, 0.45, vertex_color.g));
         color = along < 0.25 ? vec3(0.46, 0.43, 0.40) : along < 0.75 ? iris : along < 0.95 ? vec3(0.85) : vec3(0.008);
         shine = along < 0.75 ? 0.06 : 0.0;
         sharpness = 60.0;
