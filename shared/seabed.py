@@ -14,8 +14,9 @@ STEPS_FROM, STEPS_TO = 17.5, 15.5  # y where the steps begin, and where they end
 PLATFORM = 0.72  # tiles; how high they lead
 PLATFORM_HALF_WIDTH = 11.5  # the steps are as wide
 PALACE_FRONT = 11  # y; everything behind it is the palace
-GATE_TILE: Tile = (20, 11)  # in front of the dark gate
-PORCH_COLUMNS: tuple[Tile, ...] = tuple((x, 14) for x in (11, 14, 17, 23, 26, 29))
+POSEIDON_TILE: Tile = (20, 12)  # before the dark gate
+AMPHITRITE_TILE: Tile = (18, 14)  # above the steps
+PORCH_COLUMNS: tuple[Tile, ...] = tuple((x, 14) for x in (11, 14, 26, 29))
 ROAD_COLUMNS: tuple[Tile, ...] = tuple((x, y) for y in (20, 24, 28) for x in (16, 24))
 PEARLS: tuple[Tile, ...] = ((17, 18), (23, 18))  # they shine in open shells at both sides of the steps
 AMPHORAE: tuple[Tile, ...] = ((12, 31), (13, 32), (27, 32))  # from a ship that never came home
@@ -50,5 +51,5 @@ def _is_palace(x: int, y: int) -> bool:
 
 SEABED_BLOCKED = frozenset(  # nobody can walk here
     {(x, y) for x in range(GRID_WIDTH) for y in range(GRID_HEIGHT) if _is_palace(x, y) or is_on_reef(x + 0.5, y + 0.5)}
-    | {*PORCH_COLUMNS, *ROAD_COLUMNS, *PEARLS, *AMPHORAE} | OUTSIDE
+    | {*PORCH_COLUMNS, *ROAD_COLUMNS, *PEARLS, *AMPHORAE, POSEIDON_TILE, AMPHITRITE_TILE} | OUTSIDE
 )

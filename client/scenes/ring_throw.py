@@ -34,6 +34,8 @@ def _part(now: float, start: float, end: float) -> float:
 
 
 class RingThrow:
+    fingertips = FINGERTIPS
+
     def __init__(self, minos: Character) -> None:
         self.minos = minos
         self.age: float | None = None  # seconds; None = he does not do it now
@@ -61,7 +63,7 @@ class RingThrow:
     def begin(self) -> None:
         x, y = self.minos.unit.looks_toward
         self.age, self._looked, self.is_gone, self._next_glint = 0.0, atan2(x, y), False, LETS_GO_AT
-        self._joints = {name: follow_joint(self.minos.body, name) for name in FINGERTIPS}
+        self._joints = {name: follow_joint(self.minos.body, name) for name in self.fingertips}
 
     def refresh(self) -> None:
         """Call it before the figure of Minos moves."""
@@ -100,12 +102,7 @@ class RingThrow:
         if not self.ring:
             self.ring, self.is_gone = make_seal_ring(scene), True
         if flies_for < 0:
-            left, right = self._between_fingers("Left"), self._between_fingers("Right")
-            part = _part(self.age, IN_OTHER_HAND - 0.12, IN_OTHER_HAND + 0.12)
-            self._start = left + (right - left) * part
-            self.ring.position = self._start
-            self.ring.setScale(1 + (IN_HAND - 1) * part)
-            self.ring.rotation = Vec3(60, self.minos.rotation_y, 0)
+            self._hold_ring(self.age)
             return
         before = flies_for - time.dt
         way, was_at = THROUGH - self._start, Vec3(*self.ring.position)
@@ -120,6 +117,15 @@ class RingThrow:
             Flying(GLINT, was_at + (self.ring.position - was_at) * random.random())
         if before < FLIES_FOR <= flies_for:
             sounds.play("wade", loudness=0.16, pitch=1.35, after=SPLASH_AFTER)  # far below
+
+    def _hold_ring(self, moment: float) -> None:
+        """In the fingers of the hand that has it at this moment."""
+        left, right = self._between_fingers("Left"), self._between_fingers("Right")
+        part = _part(moment, IN_OTHER_HAND - 0.12, IN_OTHER_HAND + 0.12)
+        self._start = left + (right - left) * part
+        self.ring.position = self._start
+        self.ring.setScale(1 + (IN_HAND - 1) * part)
+        self.ring.rotation = Vec3(60, self.minos.rotation_y, 0)
 
     def stop(self) -> None:
         """Also when something interrupts it. Then the ring is on his finger again."""

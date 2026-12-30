@@ -78,7 +78,18 @@ def task_text(quest: Quest, level: int, is_attacked: bool, is_hunted: bool) -> s
         case "warned":
             return "Temsta. Būk arčiau laužo"
         case "returned" if quest.place == "seabed":
-            return "Apsižvalgyk jūros dugne"
+            match quest.ring:
+                case "none":
+                    return "Sek paskui delfinus"
+                case "given":
+                    return "Pasikalbėk su Poseidonu"
+                case "heard":
+                    return "Išnirk ir grąžink žiedą Minui"
+            return "Tęsinys dar kuriamas"
+        case "returned" if quest.place in ("crete", "throne") and quest.ring == "returned":
+            return "Tęsinys dar kuriamas"
+        case "returned" if quest.place in ("crete", "throne") and quest.brings_ring:
+            return "Grąžink žiedą Minui"
         case "returned" if quest.place == "throne" and quest.has_met_minos:
             return "Išeik iš rūmų ir eik prie jūros"
         case "returned" if quest.place == "crete" and quest.has_met_minos and quest.crete != "landed":

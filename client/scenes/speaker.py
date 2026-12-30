@@ -32,6 +32,7 @@ class Speaker:
         self.window: ConversationWindow | None = None
         self.is_awaited = False  # the player has clicked this person and is on the way
         self.times_chatted = 0  # without any task
+        self.reach = TALK_DISTANCE
         self._player_hp = 0
 
     def choose_words(self, player: Unit, quest: Quest, is_hunted: bool) -> Conversation:
@@ -47,12 +48,14 @@ class Speaker:
         return self.window is not None
 
     def is_near(self, player: Unit) -> bool:
-        return player.is_alive and distance(player.tile, self.unit.tile) <= TALK_DISTANCE
+        return player.is_alive and distance(player.tile, self.unit.tile) <= self.reach
 
     def refresh(self, player: Unit | None, quest: Quest, is_hunted: bool) -> None:
         """is_hunted means that a cyclops came for this player."""
         if self.is_talking and (not player or player.hp < self._player_hp):
             self.stop_talking()  # somebody attacks: no time for words
+        elif self.is_talking and distance(player.tile, self.unit.tile) > self.reach + 1:
+            self.stop_talking()  # after a lost connection the player starts again in another place
         if player:
             self._player_hp = player.hp
         if player and self.is_awaited and self.is_near(player) and not player.is_moving:

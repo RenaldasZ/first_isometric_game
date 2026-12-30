@@ -511,7 +511,7 @@ Prie kranto stovi valtis, o Ikaras nori išvaduoti savo tėvą.
 
 ## 3 skyrius. Labirintas
 
-*Žaidime jau yra krantas, sosto salė ir pokalbis su Minu. Visa kita – **[dar nėra]**.*
+*Žaidime jau yra krantas, sosto salė, jūros dugnas ir žiedo grąžinimas. Visa kita – **[dar nėra]**.*
 
 **1. Krantas.** *[jau žaidime]* Valtis priplaukia vakare. Ant kalvos raudonos kolonos ir didžiuliai akmeniniai ragai.
 Ikaras toliau neina, nes sargybiniai jį pažįsta. **[mūsų]**
@@ -546,7 +546,7 @@ Jei po to vėl jį užkalbini:
 
 > **Minas:** Dar čia? Tavo brolis bent jau nedelsė.
 
-**3. Dugnas.** *[žaidime jau yra nėrimas, dugnas ir rūmai]* Neri, o delfinai rodo kelią. **[mitas]** Prie rūmų pasitinka Amfitritė, Poseidono žmona. **[mitas]**
+**3. Dugnas.** *[jau žaidime, tik galios „Banga“ dar nėra]* Neri, o delfinai rodo kelią. **[mitas]** Prie rūmų pasitinka Amfitritė, Poseidono žmona. **[mitas]**
 
 > **Amfitritė:** Turi jo akis. Kaip ir visi.
 >
@@ -574,15 +574,31 @@ Iš tamsos pasirodo Poseidonas. **[mūsų]**
 >
 > **Poseidonas:** Tas, nuo kurio jus slėpiau.
 
+*Jei po to juos vėl užkalbini:*
+
+> **Amfitritė:** Grąžink žiedą. Karaliai nemoka laukti.
+>
+> **Amfitritė:** Jis vis dar stovi vartuose. Geras ženklas.
+
+> **Poseidonas:** Eik pas brolį. Dabar jam reikia tavęs, ne manęs.
+>
+> **Poseidonas:** Kai būsi prie jūros, aš girdėsiu.
+
 *Pirmoji galia – **Banga**: ji nubloškia priešus.* **[mūsų]**
 
-**4. Žiedas.**
+**4. Žiedas.** *[jau žaidime]*
 
 > **Minas:** *(ilgai suka žiedą)* Šlapias.
 >
 > **Tu:** Kur mano brolis?
 >
 > **Minas:** Labirinte. Įeik. Išeiti niekam nedraudžiu.
+
+*Jei po to jį vėl užkalbini:*
+
+> **Minas:** Labirinto niekas nerakina. Nėra reikalo.
+>
+> **Minas:** Tu vis dar čia. Tavo brolis ten.
 
 **5. Jaučių kiemas.** Kretoje žmonės šokinėdavo per jaučius, tai matyti rūmų freskose. Čia laukia Ariadnė, Mino duktė.
 Ji išmoko **šuolio**: jautis bėga, o tu reikiamu metu peršoki. **[mūsų]**

@@ -193,24 +193,20 @@ LOOKS: dict[Kind, Look] = {
         wears=("face", "hair", "beard", "crown", "tunic", "jewels", "ring", "cape", "pins", "skirt", "belt"),
         make_weapon=None, attack="stab", attack_hits_at=8 / 24,
     ),
+    "poseidon": Look(
+        # The father of all players, and his eyes are like theirs. Dark hair, a wreath of golden leaves, one dark blue cloth and a trident that stands on the ground.
+        scale=1.22, model=POSEIDON_MODEL, skin=(0.50, 0.245, 0.14), cloth=(0.014, 0.060, 0.135), trim=(0.58, 0.35, 0.08),
+        hair=(0.036, 0.044, 0.058), trim_shine=0.4, wears=("face", "hair", "beard", "crown", "skirt", "cape", "jewels"),
+        make_weapon=make_sea_trident, attack="stab", attack_hits_at=8 / 24, is_held_firmly=True, armed_idle="idle_poseidon", armed_walk="walk_poseidon",
+    ),
+    "amphitrite": Look(
+        # His wife, the queen of the sea. A thin white chiton, a sea-green himation, pearls, and a crown with the claws of a crab.
+        scale=1.06, model=AMPHITRITE_MODEL, height=1.65, skin=(0.66, 0.39, 0.26), cloth=(0.36, 0.40, 0.37), trim=(0.58, 0.35, 0.08),
+        hair=(0.125, 0.045, 0.020), mantle=(0.025, 0.165, 0.165), eyes=(0.10, 0.34, 0.56), trim_shine=0.4,
+        wears=("face", "hair", "tunic", "skirt", "himation", "cape", "crown", "net", "jewels"),
+        make_weapon=None, attack="stab", attack_hits_at=8 / 24,
+    ),
 }
-
-# The father of all players. He waits here for his part of the third chapter. His eyes are like those of the players.
-POSEIDON_LOOK = Look(
-    # Dark hair, a wreath of golden leaves, one dark blue cloth and a trident that stands on the ground.
-    scale=1.22, model=POSEIDON_MODEL, skin=(0.50, 0.245, 0.14), cloth=(0.014, 0.060, 0.135), trim=(0.58, 0.35, 0.08),
-    hair=(0.036, 0.044, 0.058), trim_shine=0.4, wears=("face", "hair", "beard", "crown", "skirt", "cape", "jewels"),
-    make_weapon=make_sea_trident, attack="stab", attack_hits_at=8 / 24, is_held_firmly=True, armed_idle="idle_poseidon",
-)
-
-# His wife, the queen of the sea.
-AMPHITRITE_LOOK = Look(
-    # A thin white chiton, a sea-green himation, pearls, and a crown with the claws of a crab.
-    scale=1.06, model=AMPHITRITE_MODEL, height=1.65, skin=(0.66, 0.39, 0.26), cloth=(0.36, 0.40, 0.37), trim=(0.58, 0.35, 0.08),
-    hair=(0.125, 0.045, 0.020), mantle=(0.025, 0.165, 0.165), eyes=(0.10, 0.34, 0.56), trim_shine=0.4,
-    wears=("face", "hair", "tunic", "skirt", "himation", "cape", "crown", "net", "jewels"),
-    make_weapon=None, attack="stab", attack_hits_at=8 / 24,
-)
 
 # The daughter of Minos. She waits here for her part of the third chapter.
 ARIADNE_LOOK = Look(

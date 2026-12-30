@@ -115,17 +115,20 @@ Po kiekvieno žingsnio žaidimas veikia, ir jį galima išbandyti.
 
 ## 3 skyrius. Labirintas
 
-- [ ] **1. Išvaizda.** Tekstas parašytas (`docs/istorija.md`). Minas, Ariadnė, Amfitritė ir Poseidonas sukurti. Žaidime kol kas stovi tik Minas.
-      Dar reikia Dedalo, Tesėjo, Minotauro ir delfinų.
+- [ ] **1. Išvaizda.** Tekstas parašytas (`docs/istorija.md`). Minas, Ariadnė, Amfitritė ir Poseidonas sukurti. Žaidime dar nėra tik Ariadnės.
+      Dar reikia Dedalo, Tesėjo ir Minotauro.
 - [x] **2. Krantas ir sosto salė.** Vakaras, kalva su rūmais, prie valties laukia Ikaras. Pro duris įeinama į Mino salę.
       Žemėlapiai: `shared/crete.py` ir `shared/throne_hall.py`. Kalva tikra: žemės aukštį duoda `hill_height`.
       Valtis plaukia ratu: miškas, Kreta, sala, miškas.
 - [x] **3. Minas ir žiedas.** Pokalbis salėje ir žiedas, įmestas į jūrą. Metimą mato tik tas žaidėjas, kuris kalbasi.
-- [ ] **4. Jūros dugnas.**
+- [x] **4. Jūros dugnas.**
       - [x] **Nėrimas, dugnas ir rūmai.** Po Mino pokalbio šalia valties galima nerti į jūrą (E arba pelė).
             Žemėlapis: `shared/seabed.py`, vaizdas: `client/world/seabed.py` ir `sea_palace.py`, nėrimas: `client/scenes/dive.py`.
             Išnirti galima visada. Brendimą ir grimzdimą mato tik pats žaidėjas.
-      - [ ] Delfinai, Amfitritės ir Poseidono pokalbiai.
+      - [x] **Delfinai.** Trys, sukurti mūsų pačių (`client/world/dolphins.py`). Plaukia prieš žaidėją iki Amfitritės. Balsų dar neturi.
+      - [x] **Amfitritė ir Poseidonas.** Ji paduoda žiedą, tada jis išeina iš tamsos. Kiekvienas žaidėjas mato savo.
+- [x] **5. Žiedas grąžintas.** Minas jį pasuka rankoje, užsimauna ir leidžia į labirintą. Žiedo kelias: `ring` faile `shared/quests.py`.
+- [ ] **6. Galia „Banga“.** Poseidonas ją jau pažada, bet mygtuko ir smūgio dar nėra.
 
 ## Ką dar reikia sutarti
 

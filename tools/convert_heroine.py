@@ -28,6 +28,7 @@ sys.path.append(str(Path(__file__).parent))
 import hero_skills  # noqa: E402
 from aithra_moves import make_lantern_moves  # noqa: E402
 from aithra_outfit import dress_aithra  # noqa: E402
+from amphitrite_moves import make_giving  # noqa: E402
 from amphitrite_outfit import dress_amphitrite  # noqa: E402
 from ariadne_outfit import dress_ariadne  # noqa: E402
 from export_model import export  # noqa: E402
@@ -317,7 +318,9 @@ if who == "polyphemus":
 if who == "minos":
     moves |= make_ring_throw(poser)
 if who == "poseidon":
-    moves |= make_trident_moves(poser)
+    moves |= make_trident_moves(poser, walk)
+if who == "amphitrite":
+    moves |= make_giving(poser)
 if who != "heroine":  # only players fight
     moves = {name: move for name, move in moves.items() if name not in hero_skills.NAMES}
 for item in parts:

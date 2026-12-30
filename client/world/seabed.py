@@ -9,6 +9,7 @@ from client.world.bubbles import Bubbles
 from client.world.corals import (
     FAN_COLORS, SPONGE_COLORS, add_red_coral, add_scallop, add_sea_fan, add_sea_grass, add_sponge, add_starfish, add_urchin,
 )
+from client.world.dolphins import Dolphins
 from client.world.light import SEA_SUN, SUN_VIEW
 from client.world.light_shafts import add_light_shafts
 from client.world.meshes import MeshBuilder, surface_mesh
@@ -41,7 +42,7 @@ class Seabed(Entity):
         self.palace = SeaPalace(self)
         self._steps = [
             self._add_ground, self._add_reefs, self._add_outer_reefs, *[self._make_grass] * GRASS_KINDS, self._plant_grass, self._add_red_corals,
-            *[self._make_sea_fan] * FAN_KINDS, self._plant_sea_fans, self._add_sponges, self._add_small_things, self._add_amphorae, self._add_light, self._add_bubbles, *self.palace.steps,
+            *[self._make_sea_fan] * FAN_KINDS, self._plant_sea_fans, self._add_sponges, self._add_small_things, self._add_amphorae, self._add_light, self._add_bubbles, *self.palace.steps, self._add_dolphins,
         ]
 
     @property
@@ -54,6 +55,9 @@ class Seabed(Entity):
     def open_up(self, place: Vec3) -> None:
         """Let the player be seen through the columns. place: the middle of the player."""
         self.setShaderInput("watched", place)
+
+    def _add_dolphins(self) -> None:
+        self.dolphins = Dolphins(self)
 
     def _show(self, mesh: MeshBuilder, shine: float = 0.10) -> Entity:
         part = Entity(parent=self, model=mesh.build(), shader=plain_shader, double_sided=True)

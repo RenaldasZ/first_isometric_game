@@ -36,7 +36,9 @@ from client.scenes.inscription import Inscription
 from client.scenes.pitchfork import Pitchfork
 from client.scenes.seashell import Seashell
 from client.scenes.skill_effects import show_landed
+from client.scenes.amphitrite import Amphitrite
 from client.scenes.minos import Minos
+from client.scenes.poseidon import Poseidon
 from client.scenes.speaker import Speaker
 from client.scenes.voyage import Voyage
 from client.story.conversations import CHAPTER_ENDS
@@ -89,9 +91,11 @@ from shared.crete import DIVE_TILE, PALACE_DOOR, PALACE_FRONT
 from shared.forest import CAVE_DOOR, CAVE_X, CLEARING, FEATHERS, ICARUS_TILE, PATHS, POST_TILE, WAX_TILE, WOLF_DEN, rock_foot
 from shared.places import PLACES
 from shared.profile import MAX_CHARACTERS
-from shared.quests import HEAVE_TIME, LIFT_LEVEL, LIFT_TIME, PICK_TIME, STROKE_TIME, Quest, blow_time, gather_time, picking_place, place_of, wax_time
+from shared.quests import (
+    HEAVE_TIME, LIFT_LEVEL, LIFT_TIME, PICK_TIME, STROKE_TIME, Quest, blow_time, gather_time, is_silent, picking_place, place_of, wax_time,
+)
 from shared.skills import SKILLS, Skill, skill_of
-from shared.seabed import GATE_TILE, MIDDLE, seabed_height
+from shared.seabed import AMPHITRITE_TILE, MIDDLE, RISE_TILE, seabed_height
 from shared.throne_hall import HALL_DOOR
 from shared.units import SLAM_REACH, distance, in_reach
 from shared.world import (
@@ -133,7 +137,6 @@ OPENINGS: dict[PlaceName, tuple[Vec3, float]] = {  # where the doors are, and ho
 SEES_PALACE_FOR, PALACE_VIEW = 4.5, 19.0  # seconds after it is light again, and tiles from top to bottom
 LOOKS_AT_PALACE = (PALACE_DOOR[0] + 1.5, PALACE_FRONT + 5.0)
 SEA_PALACE_VIEW, LOOKS_AT_SEA_PALACE = 19.0, (MIDDLE + 1.0, 22.0)  # while the player sinks to the bottom
-GATE_SEEN_FROM = 5.0  # tiles; nearer than this no arrow is needed
 AIMS_FARTHER = 1.5  # tiles beyond the reach of a strong blow in which the player still turns to an enemy
 
 REFUSALS = {
@@ -209,6 +212,8 @@ class GameScene(Entity):
         self.throne_hall: ThroneHall | None = None  # the same
         self.minos: Minos | None = None  # the same
         self.seabed: Seabed | None = None  # the same
+        self.amphitrite: Amphitrite | None = None  # the same
+        self.poseidon: Poseidon | None = None  # the same
         self.breaths: dict[str, Breath] = {}  # of everybody who is under water
         self.landed_at: float | None = None  # when the boat came to Crete for the first time; None = the camera has already shown the palace
         self.ready_places: set[PlaceName] = set()  # those that were made during the game
@@ -368,6 +373,10 @@ class GameScene(Entity):
             self.seabed = Seabed()
         elif not self.seabed.is_grown:
             self.seabed.grow()
+        elif not self.amphitrite:
+            self.amphitrite = Amphitrite(on_talked=self.network.send_talk)
+        elif not self.poseidon:
+            self.poseidon = Poseidon(on_talked=self.network.send_talk)
         else:
             return True
         return False
@@ -406,15 +415,17 @@ class GameScene(Entity):
             return (self.icarus_on_crete,)
         if self.shown_place == "throne":
             return (self.minos,)
+        if self.shown_place == "seabed":
+            return tuple(speaker for speaker in (self.amphitrite, self.poseidon) if not is_silent(speaker.who, self.state.quest))
         if not self.is_in_forest:
             return ()
         return (self.heracles, self.icarus) if self.state.quest.knows_third_path and not self.state.quest.has_departed else (self.heracles,)
 
     @property
     def speaker(self) -> Speaker | None:
-        """The nearest of them."""
+        """The one who talks now, or the nearest of them."""
         player = self.state.player
-        return min(self.speakers, key=lambda s: distance(s.unit.tile, player.tile) if player else 0, default=None)
+        return min(self.speakers, key=lambda s: (not s.is_talking, distance(s.unit.tile, player.tile) if player else 0), default=None)
 
     @property
     def _zoom_max(self) -> int:
@@ -593,6 +604,11 @@ class GameScene(Entity):
             self.icarus_on_crete.times_chatted = 0
         if self.minos:
             self.minos.forget()
+        if self.poseidon:
+            self.amphitrite.stop_talking()
+            self.amphitrite.times_chatted = 0
+            self.poseidon.forget()
+            self.seabed.dolphins.forget()
         self._show_place("island")
         self.speaker.stop_talking()
         self.inscription.stop_talking()
@@ -827,6 +843,8 @@ class GameScene(Entity):
             self.icarus_on_crete.is_awaited = False
         if self.minos:
             self.minos.is_awaited = False
+        if self.poseidon:
+            self.amphitrite.is_awaited = self.poseidon.is_awaited = False
         self.pitchfork.is_awaited = False
         self.seashell.is_awaited = False
         self.stone.is_awaited = False
@@ -858,7 +876,9 @@ class GameScene(Entity):
         if self.is_in_forest:
             self.departure.refresh(player, self.state.place, self.state.quest, self.forest)
             self.icarus.sit_in_boat(self.departure.is_sailing)
-        for speaker in {"island": (self.aithra,), "forest": (self.heracles, self.icarus), "crete": (self.icarus_on_crete,), "throne": (self.minos,)}.get(self.shown_place, ()):
+        if self.shown_place in ("throne", "seabed"):  # the ring goes from hand to hand there
+            (self.minos if self.shown_place == "throne" else self.amphitrite).hero = self.characters.get(self.state.client_id)
+        for speaker in {"island": (self.aithra,), "forest": (self.heracles, self.icarus), "crete": (self.icarus_on_crete,), "throne": (self.minos,), "seabed": (self.amphitrite, self.poseidon)}.get(self.shown_place, ()):
             speaker.refresh(player, self.state.quest, self.state.is_hunted)
         self.attack.refresh(self.state, is_busy=self.is_talking)
         self.inscription.refresh(player, is_busy=self.is_talking)
@@ -890,6 +910,8 @@ class GameScene(Entity):
         elif player and not self.is_in_forest:
             place = {"cave": self.cave, "crete": self.crete, "throne": self.throne_hall, "seabed": self.seabed}[self.shown_place]
             place.open_up(to_3d(*player.position, height=0.9))
+            if self.shown_place == "seabed":
+                self.seabed.dolphins.refresh(player.position, AMPHITRITE_TILE if self.state.quest.ring == "none" else None)
         elif player:
             self.forest.door_stone.show_open(self.state.quest.can_enter_cave)
             self.feather_work.refresh(self.state.quest, self.characters.get(self.state.client_id))
@@ -1039,13 +1061,11 @@ class GameScene(Entity):
             return self.doorway.hint(self.state.place, quest)
         if self.dive.is_near(player, self.state.place, quest):
             return self.dive.hint(self.state.place, quest)
-        if self.shown_place == "seabed":
-            return "Tęsinys dar kuriamas" if distance(player.tile, GATE_TILE) < GATE_SEEN_FROM else ""
         if player.is_armed and (hint := self._beast_hint(player)):
             return hint
         if self.is_on_crete:
             return f"E: kalbėtis su {self.speaker.name_for(quest)}" if self.speaker.is_near(player) else ""
-        if self.shown_place == "throne":
+        if self.shown_place in ("throne", "seabed"):
             return f"E: kalbėtis su {self.speaker.name_for(quest)}" if self.speaker.is_near(player) else ""
         if self.shown_place == "cave":
             if self.homecoming.fight.threatens(player):
@@ -1114,15 +1134,22 @@ class GameScene(Entity):
         if self.is_on_crete:
             if quest.crete == "landed":
                 return None if self.icarus_on_crete.is_near(player) else to_3d(*place_of("icarus", quest), height=2.4)
-            if quest.has_met_minos:
+            if quest.has_met_minos and not quest.has_met_poseidon:
                 return None if self.dive.is_near(player, self.state.place, quest) else to_3d(*DIVE_TILE, height=1.5)
+            if quest.ring == "returned":
+                return None
             return None if self.doorway.is_near(player, self.state.place, quest) else to_3d(*PALACE_DOOR, height=2.7)
         if self.shown_place == "throne":
-            if quest.has_met_minos:
+            if quest.ring == "returned":
+                return None
+            if quest.has_met_minos and not quest.brings_ring:
                 return None if self.doorway.is_near(player, self.state.place, quest) else to_3d(*HALL_DOOR, height=1.9)
             return None if self.minos.is_near(player) else to_3d(*place_of("minos", quest), height=2.4)
         if self.shown_place == "seabed":
-            return None if distance(player.tile, GATE_TILE) < GATE_SEEN_FROM else to_3d(*GATE_TILE, height=3.0)
+            if quest.has_met_poseidon:
+                return None if self.dive.is_near(player, self.state.place, quest) else to_3d(*RISE_TILE, height=1.5)
+            waits = self.poseidon if quest.awaits_poseidon else self.amphitrite
+            return None if waits.is_near(player) else to_3d(*waits.unit.tile, height=2.6)
         if not self.is_on_island and not self.is_in_forest:
             return None
         if self.is_in_forest:
@@ -1566,13 +1593,18 @@ class GameScene(Entity):
         shows_palace = self.is_on_crete and self.landed_at is not None and time.monotonic() < self.landed_at + SEES_PALACE_FOR
         if shows_palace:
             self.glanced_at = LOOKS_AT_PALACE
-        throw = self.minos.throw if self.shown_place == "throne" and self.minos.throw.is_on else None
+        throw = self.minos.scene_now if self.shown_place == "throne" else None
+        if self.shown_place == "seabed" and self.amphitrite.gift.is_on:
+            throw = self.amphitrite.gift
         if throw:
             self.glanced_at, self.special_view = throw.looks_at, throw.view
         if self.dive.shows_depth:
             self.glanced_at = LOOKS_AT_SEA_PALACE
+        shows_poseidon = self.shown_place == "seabed" and self.poseidon.is_on
+        if shows_poseidon:
+            self.glanced_at, self.special_view = self.poseidon.looks_at(player), max(self.poseidon.view, self.usual_view)
         change = time.dt / (FLOOD_GLANCE_TIME if self.flood.is_undisturbed else GLANCE_TIME)
-        looks_away = self.attack.shows_sea or beaten or self.flood.is_watched or is_flying or is_homecoming or shows_palace or throw is not None or self.dive.shows_depth
+        looks_away = self.attack.shows_sea or beaten or self.flood.is_watched or is_flying or is_homecoming or shows_palace or throw is not None or shows_poseidon or self.dive.shows_depth
         self.glance = clamp(self.glance + (change if looks_away else -change), 0, 1)
         part = self.glance ** 2 * (3 - 2 * self.glance)  # starts and stops gently
         if beaten or self.flood.is_watched:
@@ -1589,7 +1621,7 @@ class GameScene(Entity):
         if is_giant_fight:  # he is so tall that he would not fit in the usual picture
             enemy = self.state.polyphemus
             self.special_view = max(HOMECOMING_VIEW, self.usual_view)
-        self._change_view(bool(beaten) or self.flood.is_watched or is_flying or is_homecoming or is_giant_fight or shows_palace or throw is not None or self.dive.shows_depth, change)
+        self._change_view(bool(beaten) or self.flood.is_watched or is_flying or is_homecoming or is_giant_fight or shows_palace or throw is not None or shows_poseidon or self.dive.shows_depth, change)
         (x, y), (far_x, far_y) = self._between_fighters(player, enemy), self.glanced_at
         self._look_at((x + (far_x - x) * part, y + (far_y - y) * part))
 

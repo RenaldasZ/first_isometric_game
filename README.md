@@ -174,6 +174,7 @@ client/
 │   ├── seabed.py           # the bottom of the sea: sand, rocks, grass and what lives there
 │   ├── sea_palace.py       # the palace of Poseidon
 │   ├── corals.py           # shapes of corals, sponges, shells, urchins and starfish
+│   ├── dolphins.py         # the dolphins that show the way to the palace
 │   ├── bubbles.py          # bubbles in the water, and the breath of a player
 │   ├── light_shafts.py     # rays of light, in the forest and under water
 │   ├── minoan.py           # what Cretans built and painted: red columns, stone horns, griffins, spirals
@@ -230,6 +231,10 @@ client/
 │   ├── doorway.py          # walking into the cave or the palace, and out
 │   ├── dive.py             # diving from the shore of Crete to the bottom, and rising back
 │   ├── minos.py            # the king of Crete: his talk, with the throw of the ring in the middle
+│   ├── ring_return.py      # he gets the ring back, turns it and puts it on
+│   ├── amphitrite.py       # the queen of the sea before the palace
+│   ├── ring_gift.py        # she gives the ring, and it floats to the player
+│   ├── poseidon.py         # the father of the player comes out of the dark
 │   ├── ring_throw.py       # he pulls the ring off his finger and throws it through the window
 │   ├── fleece_gift.py      # Polyphemus throws his sheepskin, and the player picks it up
 │   ├── departure.py        # the end of the second chapter: sailing to Crete with Icarus
@@ -264,10 +269,10 @@ assets/models/aithra.glb    # model of Aithra, made by the same script
 assets/models/heracles.glb  # and of Heracles
 assets/models/icarus.glb    # and of Icarus with his wings
 assets/models/polyphemus.glb # model of Polyphemus, made by tools/convert_heroine.py
-assets/models/minos.glb     # King Minos, made by the same script; not in the game yet
+assets/models/minos.glb     # King Minos, made by the same script
 assets/models/ariadne.glb   # and Ariadne, his daughter; not in the game yet
-assets/models/amphitrite.glb # Amphitrite, the queen of the sea; not in the game yet
-assets/models/poseidon.glb  # and Poseidon, the father of all players; not in the game yet
+assets/models/amphitrite.glb # Amphitrite, the queen of the sea
+assets/models/poseidon.glb  # and Poseidon, the father of all players
 assets/textures/            # surfaces, made by tools/make_textures.py
 assets/sounds/              # made by tools/make_sounds.py, mostly from recordings of bigsoundbank.com (CC0)
 assets/fonts/               # Alegreya for reading, Cinzel for names and titles (free, OFL license)
@@ -293,10 +298,11 @@ tools/jewels.py             # golden beads, rings and bands for both
 tools/amphitrite_outfit.py  # her thin dress, pearls, hair net and crown with the claws of a crab
 tools/poseidon_outfit.py    # his beard, wreath and arm rings
 tools/drapery.py            # the big cloth both of them wear: around the hips and over the shoulder
-tools/poseidon_moves.py     # how he stands with his trident
+tools/poseidon_moves.py     # how he stands and walks with his trident
 tools/polyphemus_outfit.py  # Polyphemus: his one eye, hair, beard and sheepskin
 tools/polyphemus_moves.py   # how he stands, rolls the stone, takes his club, strikes with it, throws rocks, rubs his eye, listens and sits down
 tools/hero_skills.py        # the six strong blows
+tools/amphitrite_moves.py   # how she gives the ring
 tools/minos_moves.py        # how he takes off his ring and throws it
 tools/hero_moves.py         # standing, running, working and fighting, the same for both
 tools/convert_boar.py       # makes the boar from "Bristled Wild Boar" by iRahulRajput (Sketchfab, CC BY 4.0)

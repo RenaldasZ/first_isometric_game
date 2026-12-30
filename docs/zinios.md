@@ -108,6 +108,10 @@ Mitai neturi vienos teisingos versijos: skirtingi autoriai tą patį pasakoja sk
 - Žiedą į jūrą Minas įmetė **plaukiant į Kretą**. Delfinai nunešė Tesėją į tėvo rūmus, bet pasitiko jį ne Poseidonas,
   o jo žmona **Amfitritė**: davė purpurinį apsiaustą ir rožių vainiką
   ([Bakchilidas 17](https://topostext.org/work/17), [Pausanijas 1.17.3](https://www.theoi.com/Text/Pausanias1B.html)).
+- Kai Amfitritė pabėgo nuo Poseidono, delfinas ją surado ir įkalbėjo už jo tekėti. Už tai jis tapo Delfino žvaigždynu
+  ([Vikipedija](https://en.wikipedia.org/wiki/Amphitrite), ji remiasi Higinu).
+- Paprastasis delfinas gyvena ir Viduržemio jūroje. Jo nugara tamsi, pilvas baltas, šonas priekyje gelsvas, gale pilkas, ilgis 1,9–2,5 m
+  ([Vikipedija](https://en.wikipedia.org/wiki/Common_dolphin)).
 - Siūlą Ariadnei patarė duoti Dedalas ([Apolodoras, Epitomė 1.8–1.9](https://www.theoi.com/Text/ApollodorusE.html)).
 - Minotauro vardas – **Asterijas** ([Theoi](https://theoi.com/Ther/Minotauros.html)). Vardas panašus į graikišką žodį „žvaigždė“.
 - Kretoje šokinėdavo per jaučius: tai nutapyta Knoso rūmuose ([World History](https://www.worldhistory.org/knossos/)).
@@ -120,6 +124,7 @@ Mitai neturi vienos teisingos versijos: skirtingi autoriai tą patį pasakoja sk
 - Rūmų kolonos buvo iš kipariso kamienų, apačioje plonesnės, dažytos raudonai
   ([Evansas, 1930](https://digi.ub.uni-heidelberg.de/diglit/evans1930/0371), [New World Encyclopedia](https://www.newworldencyclopedia.org/entry/Knossos)).
 - **Pas mus:** rūmų fasadas, langai į jūrą ir akmeninių ragų vietos sugalvoti pagal Knosą, tai nėra tiksli jo kopija. Tikri rūmai stovi ne ant kranto.
+- **Pas mus:** trys delfinai, vienas jų jauniklis, veda žaidėją į rūmus. Jų plaukimo kelias sugalvotas.
 - **Pas mus:** dugne pirma pasitinka Amfitritė, o paskui ir Poseidonas. Žiedą Minas meta jau Kretoje, ne kelyje.
 - **Pas mus:** Kretiečių liemeniai buvo atviri per krūtinę, Ariadnės – uždaras. Lelijų karūną nešioja ji, o Minas – karūną su jaučio ragais, mūsų sugalvotą.
 

@@ -12,6 +12,8 @@ HERACLES = "Heraklis"
 ICARUS = "Ikaras"
 POLYPHEMUS = "Polifemas"
 MINOS = "Minas"
+AMPHITRITE = "Amfitritė"
+POSEIDON = "Poseidonas"
 VOICE = "Balsas"  # of Polyphemus, until he says who he is
 STRANGER = "Nepažįstamasis"  # Heracles or Icarus, until they say who they are
 
@@ -403,6 +405,50 @@ MINOS_SENDS: Conversation = ((MINOS, "Tėvas padės surasti."),)
 MINOS_WAITS: tuple[Conversation, ...] = (
     ((MINOS, "Žiedas jūroje. Durys ten pat, kur buvo."),),
     ((MINOS, "Dar čia? Tavo brolis bent jau nedelsė."),),
+)
+
+# When the player has brought the ring back. He has already turned it in his fingers for a long time.
+MINOS_ALLOWS: Conversation = (
+    (MINOS, "Šlapias."),
+    (HERO, "Kur mano brolis?"),
+    (MINOS, "Labirinte. Įeik. Išeiti niekam nedraudžiu."),
+)
+
+MINOS_RESTS: tuple[Conversation, ...] = (
+    ((MINOS, "Labirinto niekas nerakina. Nėra reikalo."),),
+    ((MINOS, "Tu vis dar čia. Tavo brolis ten."),),
+)
+
+# At the bottom of the sea. After the first part she gives the ring.
+AMPHITRITE_MEETS: Conversation = (
+    (AMPHITRITE, "Turi jo akis. Kaip ir visi."),
+    (HERO, "Tu pyksti?"),
+    (AMPHITRITE, "Ant jo. Ne ant tavęs."),
+)
+
+AMPHITRITE_SENDS: Conversation = ((AMPHITRITE, "Eik. Jis bijo šito pokalbio labiau už tave."),)
+
+AMPHITRITE_WAITS: tuple[Conversation, ...] = (
+    ((AMPHITRITE, "Grąžink žiedą. Karaliai nemoka laukti."),),
+    ((AMPHITRITE, "Jis vis dar stovi vartuose. Geras ženklas."),),
+)
+
+POSEIDON_MEETS: Conversation = (
+    (HERO, "Kur buvai visus tuos metus?"),
+    (POSEIDON, "Kiekvienoje bangoje, prie kurios užmigai."),
+    (HERO, "Polifemas irgi miegojo prie jūros."),
+    (POSEIDON, "Jis stiprus."),
+    (HERO, "Jis buvo mažas."),
+    (POSEIDON, "..."),
+    (POSEIDON, "Taip."),
+    (POSEIDON, "Imk bangą. Pašauksi, ir ji ateis. Bet ją išgirsiu ne tik aš."),
+    (HERO, "O kas dar?"),
+    (POSEIDON, "Tas, nuo kurio jus slėpiau."),
+)
+
+POSEIDON_WAITS: tuple[Conversation, ...] = (
+    ((POSEIDON, "Eik pas brolį. Dabar jam reikia tavęs, ne manęs."),),
+    ((POSEIDON, "Kai būsi prie jūros, aš girdėsiu."),),
 )
 
 SECOND_CHAPTER_ENDS = "Antro skyriaus pabaiga"

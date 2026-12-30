@@ -98,6 +98,20 @@ _FLOW = """
     position.xyz += transpose(mat3(p3d_ModelMatrix)) * vec3(0.17, -0.03 * abs(swell), 0.10) * swell * p3d_Color.a * p3d_Color.a;
 """
 
+# The tail of a dolphin goes up and down, and the head almost does not. In a turn the whole body bends.
+_SWIM_INPUTS = """
+uniform vec3 swim;  // where the beat of the tail is now, how strong it is, and how much the body bends to the side
+uniform float body_length;
+"""
+_SWIM = """
+    float along = 0.5 - position.z / body_length;  // 0 = the nose, 1 = the tail
+    float strong = swim.y * (0.012 + 0.19 * along * along * along);
+    float beat = swim.x - 3.6 * along;
+    position.y += strong * sin(beat);
+    position.x += swim.z * (along - 0.35) * (along - 0.35);
+    normal.z += normal.y * strong * cos(beat) * 3.6 / body_length;
+"""
+
 _FRAGMENT = """#version 150
 uniform struct {
     vec4 position;
@@ -967,6 +981,7 @@ seabed_shader = _make(_SEABED)
 blade_shader = _make(_BLADE, _GROW_INPUTS, _GROW + _SWAY)
 leaf_shader = _make(_LEAF, change=_SWAY)
 sea_leaf_shader = _make(_LEAF, change=_FLOW)
+dolphin_shader = _make(_PLAIN, _SWIM_INPUTS, _SWIM)
 crown_shader = _make(_CROWN, change=_SWAY)
 trunk_shader = _make(_TRUNK)
 pillar_shader = _make(_PILLAR)
