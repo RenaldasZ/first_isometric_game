@@ -3,6 +3,7 @@ from collections import deque
 from dataclasses import dataclass, field
 
 from client.core.beast_unit import BeastUnit
+from client.core.bull_unit import BullUnit
 from client.core.sheep_unit import SheepUnit
 from client.core.unit import Unit
 from shared.bees import GATHERING_TIME, Swarm
@@ -72,7 +73,8 @@ class GameState:
         sheep = [unit.body for unit in self.units.values() if isinstance(unit, SheepUnit)]
         giants = [room_of_giant(unit.tile) for unit in self.units.values() if unit.kind == "polyphemus"]
         icarus = {SHORE_TILE} if self.place.name == "forest" and self.quest.is_icarus_on_shore else set()
-        return self.place.blocked.union(closed_tiles(self.cave_stage), icarus, *sheep, *giants)
+        bull = self.bull.body if self.bull and self.player and self.player.tile not in self.bull.body else ()
+        return self.place.blocked.union(closed_tiles(self.cave_stage), icarus, bull, *sheep, *giants)
 
     @property
     def is_door_shut(self) -> bool:
@@ -82,6 +84,10 @@ class GameState:
     def cave_stage_lasts(self) -> float:
         """Seconds."""
         return time.monotonic() - self.cave_stage_began_at
+
+    @property
+    def bull(self) -> BullUnit | None:
+        return next((unit for unit in self.units.values() if isinstance(unit, BullUnit)), None)
 
     @property
     def polyphemus(self) -> Unit | None:
@@ -205,6 +211,12 @@ class GameState:
                 unit.gore(self.units[message["target_id"]], tuple(message["position"]))
             case "daze" if unit:
                 unit.daze(tuple(message["position"]))
+            case "hurry" if unit:
+                unit.hurries_made += 1
+            case "leap" if unit:
+                unit.leap(tuple(message["way"]), tuple(message["over"]), tuple(message["end"]), message["meets_in"])
+            case "toss" if unit:
+                unit.toss(tuple(message["way"]), tuple(message["position"]))
             case "call" if unit:
                 unit.call()
             case "strength" if unit:
@@ -291,13 +303,13 @@ class GameState:
             info.get("lycaon", "none"), info.get("icarus", "none"),
             tuple(info.get("feathers", (False,) * len(FEATHERS))), info.get("has_wax", False),
             info.get("has_seen_cave", False), info.get("knows_father", False), info.get("crete", "none"), info.get("has_met_minos", False),
-            info.get("ring", "none"), info.get("leap", "none"),
+            info.get("ring", "none"), info.get("leap", "none"), info.get("leaps", 0),
         )
 
     @staticmethod
     def _make_unit(info: dict) -> Unit:
         profile = Profile(**info["profile"]) if info.get("profile") else None
-        unit_class = BeastUnit if info["kind"] in BEASTS else SheepUnit if info["kind"] == "sheep" else Unit
+        unit_class = BeastUnit if info["kind"] in BEASTS else {"sheep": SheepUnit, "bull": BullUnit}.get(info["kind"], Unit)
         unit = unit_class(
             tuple(info["position"]), info["direction"], info["kind"], info["hp"], profile,
             info["weapon"] if info["kind"] == "player" else "pitchfork", info.get("max_hp"), info.get("level", 1),

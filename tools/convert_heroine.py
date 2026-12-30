@@ -25,6 +25,7 @@ from bl_ext.user_default.mpfb.services.targetservice import TargetService
 from mathutils import Matrix, Quaternion, Vector
 
 sys.path.append(str(Path(__file__).parent))
+import hero_leap  # noqa: E402
 import hero_skills  # noqa: E402
 import hero_wave  # noqa: E402
 from aithra_moves import make_lantern_moves  # noqa: E402
@@ -322,8 +323,8 @@ if who == "poseidon":
     moves |= make_trident_moves(poser, walk)
 if who == "amphitrite":
     moves |= make_giving(poser)
-if who != "heroine":  # only players fight
-    moves = {name: move for name, move in moves.items() if name not in hero_skills.NAMES + hero_wave.NAMES}
+if who != "heroine":  # only players fight and leap over bulls
+    moves = {name: move for name, move in moves.items() if name not in hero_skills.NAMES + hero_wave.NAMES + hero_leap.NAMES}
 for item in parts:
     item.hide_viewport = False
 

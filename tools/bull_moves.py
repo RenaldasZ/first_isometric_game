@@ -2,11 +2,14 @@
 
 Used by convert_bull.py inside Blender. Sizes are in map tiles. The bull is heavy: its back hardly bends.
 """
-from animal_moves import Mover, Pose, add, soft, step, wave
+from math import pi, sin
+
+from animal_moves import Foot, Mover, Pose, add, soft, step, wave
 from bull_body import BONES
 
 WALK_TIME, WALK_STANDS, WALK_LENGTH = 1.3, 0.64, 0.66
 RUN_TIME, RUN_STANDS, RUN_LENGTH = 0.6, 0.30, 0.84
+SCRAPE_TIME = 1.1
 
 
 def ears(back: float, left: float = 0.0, right: float = 0.0) -> dict:
@@ -61,7 +64,24 @@ def run(part: float) -> Pose:
     })
 
 
+def scrape(part: float) -> Pose:
+    """It has chosen somebody: the head goes low, the horns look forward, and a front leg throws the sand back."""
+    if part < 0.42:  # forward through the air
+        done = part / 0.42
+        foot = Foot(forward=-0.22 + 0.42 * soft(done), up=0.16 * sin(pi * done), fold=46 * sin(pi * done) - 10 * done + 14 * (1 - done),
+                    curl=34 * sin(pi * done))
+    else:  # back along the ground
+        done = (part - 0.42) / 0.58
+        foot = Foot(forward=0.20 - 0.42 * soft(done), up=0.008, fold=-10 + 24 * soft(done), curl=10 * soft(done))
+    pull = wave(part, 0.45)
+    return add(Pose(forward=-0.05 + 0.03 * pull, up=-0.05, side=0.03, feet={"right_front": foot}, turns={
+        "hips": (1.5, 0, 0), "chest": (3 + 1.0 * pull, 2, 0), "neck": (13 + 2 * pull, 0, 0), "neck_end": (10 + 2 * pull, 0, 0),
+        "head": (6 + 3 * wave(part, 0.6), 0, 4 * wave(part)), "right_blade": (7 * wave(part, 0.3), 0, 0), **ears(16),
+    }), **swish(part, 16))
+
+
 def make_moves(armature) -> list:
     mover = Mover(armature, BONES)
     print(f"Feet do not slide at {WALK_LENGTH / WALK_STANDS / WALK_TIME:.2f} and {RUN_LENGTH / RUN_STANDS / RUN_TIME:.2f} tiles per second")
-    return [mover.make("idle", 6.0, idle), mover.make("walk", WALK_TIME, walk), mover.make("run", RUN_TIME, run)]
+    return [mover.make("idle", 6.0, idle), mover.make("walk", WALK_TIME, walk), mover.make("run", RUN_TIME, run),
+            mover.make("scrape", SCRAPE_TIME, scrape)]

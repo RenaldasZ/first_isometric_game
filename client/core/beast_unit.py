@@ -118,6 +118,9 @@ class BeastUnit(Unit):
             self.tile = round(self.position[0]), round(self.position[1])
             return
         self.position = self.tile = end
+        self._stop_running()
+
+    def _stop_running(self) -> None:
         self.line = None
         if self._is_dazed_next:
             self._is_dazed_next = False

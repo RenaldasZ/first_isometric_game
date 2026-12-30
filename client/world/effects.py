@@ -116,9 +116,12 @@ class Wave(Entity):
             self.alpha = self.strength * (1 - part)
 
 
-def _danger_sign(parent: Entity, model, strength: float) -> Entity:
+RED, GOLD = (1, 0.16, 0.06), (1, 0.74, 0.22)
+
+
+def _danger_sign(parent: Entity, model, strength: float, paint: tuple[float, float, float] = RED) -> Entity:
     """Something red on the ground."""
-    part = Entity(parent=parent, model=model, color=color.rgba(1, 0.16, 0.06, strength), double_sided=True)
+    part = Entity(parent=parent, model=model, color=color.rgba(*paint, strength), double_sided=True)
     part.setTransparency(TransparencyAttrib.MAlpha)
     part.setDepthWrite(False)
     part.setDepthTest(False)  # grass must not hide it
@@ -154,11 +157,12 @@ class DangerLine(Entity):
     EDGE = 0.05  # tiles
     NEARER = 0.4  # tiles toward the camera: grass does not cover it, and on the screen it stays in the same place
 
-    def __init__(self, half_width: float) -> None:
+    def __init__(self, half_width: float, paint: tuple[float, float, float] = RED) -> None:
+        """paint: golden for the bull, because there one has to stay on the line."""
         super().__init__(enabled=False)
         self.half_width = half_width
-        self.inside = _danger_sign(self, "quad", 0.34)
-        self.edges = [_danger_sign(self, "quad", 0.85) for _ in range(3)]
+        self.inside = _danger_sign(self, "quad", 0.34, paint)
+        self.edges = [_danger_sign(self, "quad", 0.85, paint) for _ in range(3)]
         for part in (self.inside, *self.edges):
             part.rotation_x = 90
             part.setDepthTest(True)  # the boar and people cover it

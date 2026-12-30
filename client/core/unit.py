@@ -1,9 +1,10 @@
 import time
 from collections import deque
-from dataclasses import replace
+from dataclasses import dataclass, replace
 from math import hypot, sqrt
 from typing import Literal
 
+from shared.bull_leap import FALLS_FOR, STANDS_UP
 from shared.forest import BEE_TREE
 from shared.profile import Profile
 from shared.units import GIFTS, Kind, Stats, Weapon, is_enraged, stats_of
@@ -14,7 +15,29 @@ SLOWEST_PACE = 0.2  # of the full speed, at the very end of the way
 CATCH_UP_DISTANCE = 2.2  # tiles behind at which a unit starts to walk faster
 CATCH_UP_SPEED = 1.3
 PUSH_TIME = 0.55  # seconds in which the wave throws somebody back
+TOSSED_FOR = 2.4  # seconds until somebody whom the bull has thrown is on their feet again
 SPEECH_TIME, LETTER_TIME = 4.0, 0.06  # seconds a message stays over the head: any, and more for every letter
+
+
+@dataclass
+class Leap:
+    """Over the running bull. Places are on the map."""
+
+    start: tuple[float, float]
+    over: tuple[float, float]  # where the bull is under the player
+    end: Tile
+    meets_in: float  # seconds
+    age: float = 0.0
+
+    @property
+    def is_over(self) -> bool:
+        return self.age >= self.meets_in + FALLS_FOR + STANDS_UP
+
+    def place(self) -> tuple[float, float]:
+        falls = self.age > self.meets_in
+        start, end = (self.over, self.end) if falls else (self.start, self.over)
+        part = min((self.age - self.meets_in) / FALLS_FOR, 1) if falls else self.age / self.meets_in
+        return start[0] + (end[0] - start[0]) * part, start[1] + (end[1] - start[1]) * part
 
 
 class Unit:
@@ -55,6 +78,11 @@ class Unit:
         self.blows_made = 0  # and for blowing into the seashell
         self.heaves_made = 0  # and for trying to lift the stone
         self.lifts_made = 0  # and for really lifting it
+        self.leaps_made = 0  # over the bull
+        self.last_leap: Leap | None = None
+        self.hurries_made = 0  # how many times they tried to leap too early
+        self.tosses_made = 0  # how many times the bull has thrown them
+        self.tossed_for: float | None = None  # seconds since then; None = on their feet
         self.came_for: set[str] = set()  # ids of the players for whom a cyclops came, or whom a pack hunts
         self.slams_made = 0  # and for what only a cyclops does
         self.roars_made = 0
@@ -115,6 +143,47 @@ class Unit:
         self.tile = tile
         self._flight = self.position, 0.0
         self.pushes_made += 1
+
+    @property
+    def is_leaping(self) -> bool:
+        return self.last_leap is not None and not self.last_leap.is_over
+
+    @property
+    def is_down(self) -> bool:
+        """The bull has thrown them, and they are not on their feet yet."""
+        return self.tossed_for is not None
+
+    def leap(self, way: tuple[float, float], over: tuple[float, float], end: Tile, meets_in: float) -> None:
+        self._steps.clear()
+        self.tile = end
+        self.looks_toward = way
+        self.last_leap = Leap(self.position, over, end, meets_in)
+        self.leaps_made += 1
+
+    def toss(self, way: tuple[float, float], tile: Tile) -> None:
+        """way: where the bull runs. They fall with their face to it."""
+        self._steps.clear()
+        self.tile = tile
+        self.looks_toward = (-way[0], -way[1])
+        self._flight = self.position, 0.0
+        self.tossed_for = 0.0
+        self.tosses_made += 1
+
+    def _leap_on(self, delta_time: float) -> bool:
+        """Are they busy with the bull? Steps wait until they are on their feet."""
+        if self.tossed_for is not None:
+            self.tossed_for += delta_time
+            self._fly(delta_time)
+            self.pace = 0.0
+            if self.tossed_for >= TOSSED_FOR:
+                self.tossed_for = None
+            return True
+        if not self.is_leaping:
+            return False
+        self.last_leap.age += delta_time
+        self.position = self.last_leap.place()
+        self.pace = 1.0 if self.last_leap.age < self.last_leap.meets_in else 0.0
+        return True
 
     def _fly(self, delta_time: float) -> bool:
         """Is it still being thrown? It slides quickly at first, and then slower."""
@@ -202,6 +271,8 @@ class Unit:
 
     def update(self, delta_time: float) -> None:
         """Walk along the planned steps, and slow down before the end."""
+        if self._leap_on(delta_time):
+            return
         if self._fly(delta_time):
             return
         self.pace = self._planned_pace()

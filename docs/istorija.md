@@ -625,7 +625,16 @@ Iš tamsos pasirodo Poseidonas. **[mūsų]**
 >
 > **Ariadnė:** Tėvas čia neateina. Jam nepatinka, kai kas nors peršoka.
 
-Tada ji išmoko **šuolio**: jautis bėga, o tu reikiamu metu peršoki. **[mūsų]** **[dar nėra]**
+Tada ji išmoko **šuolio**: jautis bėga, o tu reikiamu metu peršoki. **[mūsų]** Ginklas tuo metu lieka prie kiemo durų. **[mūsų]**
+Kas nespėja, tą jautis nubloškia į šoną, bet nuo to niekas nemiršta.
+
+*Jei mokydamasis ją užkalbini:*
+
+> **Ariadnė:** Žiūrėk jam į ragus, ne į kojas. **[mūsų]**
+>
+> **Ariadnė:** Šoksi per anksti, nukrisi po kojomis. Per vėlai, pakels jis. **[mūsų]**
+>
+> **Ariadnė:** Ginklas liko prie durų. Jaučiui jis nerūpi. **[mūsų]**
 
 Po trijų šuolių ji paduoda siūlų kamuolį. **[mitas]** **[dar nėra]**
 

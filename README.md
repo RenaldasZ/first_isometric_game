@@ -55,6 +55,7 @@ give the files in `GAME_CERTIFICATE` and `GAME_CERTIFICATE_KEY`.
   or try to lift the heavy stone when you are near. After the first chapter, also sail by boat to the forest and back
 - **F**: eat the bread and cheese from Aithra, which heals you once; she gives more
 - **Space** (hold): attack the nearest enemy in reach. Run out of the red circle before the cyclops strikes the ground!
+- **Space** in the yard of the bull: leap over it when it is near.
 - **Q, R**: the two strong blows of your weapon. Heracles teaches them in the forest
 - **T**: the wave that throws enemies back. Poseidon gives it at the bottom of the sea
 - **Enter**: write to everyone, on the island and in the forest; Enter again sends it, Esc closes the line
@@ -79,6 +80,7 @@ shared/
 ├── crete.py            # map of Crete: the shore, the hill, the palace and the yard before it
 ├── throne_hall.py      # map of the hall where Minos sits
 ├── bull_yard.py        # map of the yard in the middle of the palace, where people leap over bulls
+├── bull_leap.py        # how the bull runs, and when a player may leap over it
 ├── seabed.py           # map of the bottom of the sea before the palace of Poseidon
 ├── homecoming.py       # the stages of the evening when Polyphemus comes home, and which tiles they close
 ├── polyphemus.py       # the blows of his club and the rocks: strength, area and pauses, which pillar stops a rock, and the smoke
@@ -102,6 +104,7 @@ server/
 ├── charger.py          # what boars and wolves share: steps, and the attack along a straight line
 ├── boar.py             # how a boar thinks: graze, scrape the ground, charge
 ├── boar_leader.py      # what their leader does differently: three charges in a row, calling for help
+├── bull.py             # the bull in the yard: walks on the sand, and runs at those who learn to leap
 ├── herd.py             # brings the boars and their leader, and gives the reward for them
 ├── bees.py             # whom the bees sting, and when they stop
 ├── flock.py            # the sheep in the meadow by the cave: they graze, walk a little and keep apart
@@ -128,6 +131,7 @@ client/
 │   ├── state.py            # local copy of the world, move prediction
 │   ├── unit.py             # a player or an enemy and its smooth movement
 │   ├── beast_unit.py        # a boar or a wolf, which attacks along a straight line
+│   ├── bull_unit.py         # the bull: how it gains speed and slows down
 │   ├── sheep_unit.py       # a sheep, which nobody can walk through
 │   └── input.py            # turns keys and clicks into steps
 ├── world/                  # things you see on the map
@@ -148,6 +152,7 @@ client/
 │   ├── cradle.py           # the basket with the child
 │   ├── lantern.py          # the lantern of Aithra and its light
 │   ├── castaway.py         # the body carried by the wave, getting up on the shore, and laying the weapon down
+│   ├── leap.py             # a player who flies over the bull, or whom it has thrown on the sand
 │   ├── garden.py           # vegetable beds and a woven fence
 │   ├── vegetables.py       # single cabbages, onions and turnips, and the basket
 │   ├── animal.py           # what all 3D animals share: the body and its movements
@@ -175,6 +180,7 @@ client/
 │   ├── throne_hall.py      # the hall of Minos inside it
 │   ├── bull_yard.py        # the yard behind the hall, with sand, steps for those who watch, and a gate
 │   ├── bull_painting.py    # the picture of a leap over a bull on its wall
+│   ├── bull.py             # the figure of the bull
 │   ├── seabed.py           # the bottom of the sea: sand, rocks, grass and what lives there
 │   ├── sea_palace.py       # the palace of Poseidon
 │   ├── corals.py           # shapes of corals, sponges, shells, urchins and starfish
@@ -238,6 +244,7 @@ client/
 │   ├── minos.py            # the king of Crete: his talk, with the throw of the ring in the middle
 │   ├── ring_return.py      # he gets the ring back, turns it and puts it on
 │   ├── ariadne.py          # the daughter of Minos in the yard
+│   ├── bull_lesson.py      # what the player is told while they learn to leap over the bull
 │   ├── amphitrite.py       # the queen of the sea before the palace
 │   ├── ring_gift.py        # she gives the ring, and it floats to the player
 │   ├── poseidon.py         # the father of the player comes out of the dark
@@ -270,14 +277,14 @@ assets/models/boar_leader.glb  # the leader of the herd, made by the same tool
 assets/models/wolf.glb      # the wolf, made by tools/convert_wolf.py
 assets/models/lycaon.glb    # Lycaon, the leader of the pack, made by the same tool
 assets/models/sheep.glb     # a sheep of Polyphemus, made by tools/convert_sheep.py
-assets/models/bull.glb      # a bull of Crete; it is not in the game yet
+assets/models/bull.glb      # the bull of Crete
 assets/models/heroine.glb   # model of the women, made by tools/convert_heroine.py
 assets/models/aithra.glb    # model of Aithra, made by the same script
 assets/models/heracles.glb  # and of Heracles
 assets/models/icarus.glb    # and of Icarus with his wings
 assets/models/polyphemus.glb # model of Polyphemus, made by tools/convert_heroine.py
 assets/models/minos.glb     # King Minos, made by the same script
-assets/models/ariadne.glb   # and Ariadne, his daughter; not in the game yet
+assets/models/ariadne.glb   # and Ariadne, his daughter
 assets/models/amphitrite.glb # Amphitrite, the queen of the sea
 assets/models/poseidon.glb  # and Poseidon, the father of all players
 assets/textures/            # surfaces, made by tools/make_textures.py
@@ -310,6 +317,7 @@ tools/polyphemus_outfit.py  # Polyphemus: his one eye, hair, beard and sheepskin
 tools/polyphemus_moves.py   # how he stands, rolls the stone, takes his club, strikes with it, throws rocks, rubs his eye, listens and sits down
 tools/hero_skills.py        # the six strong blows
 tools/hero_wave.py          # how a player calls the wave
+tools/hero_leap.py          # how a player leaps over the bull, and how they fall when it throws them
 tools/amphitrite_moves.py   # how she gives the ring
 tools/minos_moves.py        # how he takes off his ring and throws it
 tools/hero_moves.py         # standing, running, working and fighting, the same for both
@@ -323,7 +331,7 @@ tools/sheep_moves.py        # its standing, grazing, walking and bleating
 tools/convert_bull.py       # makes the bull from "bull walk cycle" by Lucy Greenhill (Leafalu, also C44t, on Sketchfab, CC BY 4.0)
 tools/bull_body.py          # how it stands, its horns, eyes, tail and bones
 tools/bull_paint.py         # its cream hide with brown patches, like on the walls of Knossos
-tools/bull_moves.py         # its standing, walking and running
+tools/bull_moves.py         # its standing, walking, running and scraping the sand
 tools/animal_bones.py       # puts bones into the boar, the sheep and the bull
 tools/animal_moves.py       # how their legs find the ground
 tools/convert_wolf.py       # makes the wolf from "Gray Wolf (Northwestern Wolf) Rigged, Animated" by Animal Animator (animalanimator.com, CC BY 4.0)

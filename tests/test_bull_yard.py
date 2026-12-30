@@ -76,11 +76,14 @@ class BullYardTest(unittest.TestCase):
         self.assertEqual(set(DOORS), {(place.name, door.leads_to) for place in PLACES.values() for door in place.doors})
 
     def test_the_task(self) -> None:
-        met = replace(RING_RETURNED, leap="told")
+        learns = replace(RING_RETURNED, leap="told", leaps=1)
+        learned = replace(RING_RETURNED, leap="learned", leaps=3)
         for quest, place, words in (
             (RING_RETURNED, "throne", "Eik į vidinį rūmų kiemą"), (RING_RETURNED, "crete", "Grįžk į rūmus"),
             (RING_RETURNED, "seabed", "Išnirk ir grįžk į rūmus"), (RING_RETURNED, "yard", "Pasikalbėk su mergina prie smėlio"),
-            *((met, place, "Tęsinys dar kuriamas") for place in ("yard", "throne", "crete", "seabed")),
+            (learns, "yard", "Peršok per bėgantį jautį: 1 / 3"), (learns, "throne", "Eik į vidinį rūmų kiemą"),
+            (learns, "crete", "Grįžk į rūmus"), (learns, "seabed", "Išnirk ir grįžk į rūmus"),
+            *((learned, place, "Tęsinys dar kuriamas") for place in ("yard", "throne", "crete", "seabed")),
         ):
             self.assertEqual(task_text(replace(quest, place=place), 6, False, False), words)
 

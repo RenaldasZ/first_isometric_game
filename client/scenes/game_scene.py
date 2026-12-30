@@ -17,6 +17,7 @@ from client.scenes.ambience import Ambience
 from client.scenes.ariadne import Ariadne
 from client.scenes.arrival import Arrival
 from client.scenes.bee_work import BeeWork
+from client.scenes.bull_lesson import BullLesson
 from client.scenes.collar import Collar
 from client.scenes.cyclops_attack import CyclopsAttack
 from client.scenes.cyclops_effects import CyclopsEffects
@@ -63,6 +64,7 @@ from client.world.castaway import WAKES_UP_IN
 from client.world.cave import OPENING_HEIGHT, OPENING_X, Cave
 from client.world.character import Character
 from client.world.cleanup import destroy_all, let_rest, set_enabled, set_shown
+from client.world.bull import Bull
 from client.world.bull_yard import DOOR_HEIGHT as YARD_DOOR_HEIGHT
 from client.world.bull_yard import BullYard
 from client.world.crete import Crete
@@ -117,7 +119,7 @@ PACK_SIZE = 4  # wolves in the forest
 FLOCK_SIZE = 6  # sheep in the meadow
 SEES_ENEMY_AT = 5.0  # tiles; no arrow is needed any more
 FIGHT_VIEW = 0.5  # 0 = the camera looks at the player, 1 = at the enemy
-FIGURES = {"boar": Boar, "boar_leader": BoarLeader, "wolf": Wolf, "lycaon": Lycaon, "sheep": Sheep}  # everyone else is a Character
+FIGURES = {"boar": Boar, "boar_leader": BoarLeader, "wolf": Wolf, "lycaon": Lycaon, "sheep": Sheep, "bull": Bull}  # everyone else is a Character
 STOMP_SHAKE = 0.14  # tiles
 STOMP_FELT = 14.0  # tiles
 ENDING_FADE, ENDING_DARK = 1.6, 8.0  # seconds
@@ -132,6 +134,7 @@ DRIFT_FOLLOWED = 0.6  # how much of the way in the water the camera goes too
 DRIFT_AGAIN_AFTER = 1.0  # seconds, if the server has not answered
 CLEARING_SEEN_FROM = 5.0  # tiles
 POST_SEEN_FROM = 2.3  # tiles; nearer than this the player is told the keys of the strong blows
+LEAP_WAITS = 0.2  # seconds: the player stands still until the server has answered
 SKILL_WAITS = 0.5  # seconds: a key pressed a little too early is not forgotten
 DOORS: dict[tuple[PlaceName, PlaceName], tuple[Vec3, float]] = {  # from where to where they lead: where they are, and how high
     ("forest", "cave"): (Vec3(CAVE_X, 0, -rock_foot(CAVE_X)), OPENING_HEIGHT),
@@ -221,6 +224,8 @@ class GameScene(Entity):
         self.minos: Minos | None = None  # the same
         self.bull_yard: BullYard | None = None  # the same
         self.ariadne: Ariadne | None = None  # the same
+        self.is_bull_made = False
+        self.bull_lesson = BullLesson()
         self.seabed: Seabed | None = None  # the same
         self.amphitrite: Amphitrite | None = None  # the same
         self.poseidon: Poseidon | None = None  # the same
@@ -385,6 +390,9 @@ class GameScene(Entity):
             self.bull_yard.grow()
         elif not self.ariadne:
             self.ariadne = Ariadne(on_talked=self.network.send_talk)
+        elif not self.is_bull_made:
+            self.is_bull_made = True
+            Bull.prepare(1)
         else:
             return True
         return False
@@ -736,6 +744,8 @@ class GameScene(Entity):
             self.controls.release()
         elif key in KEYS and player and KEYS.index(key) in self.state.quest.known_skills:
             self.wanted_skill = KEYS.index(key), time.monotonic() + SKILL_WAITS
+        elif key == "space" and player and self.shown_place == "yard":
+            self._leap(player)
         elif key == "f" and player and self._may_eat():
             self.network.send_eat()
         elif key == "e" and player and self.departure.is_near(player, self.state.place, self.state.quest):
@@ -907,6 +917,8 @@ class GameScene(Entity):
             self.icarus.sit_in_boat(self.departure.is_sailing)
         if self.shown_place in ("throne", "seabed"):  # the ring goes from hand to hand there
             (self.minos if self.shown_place == "throne" else self.amphitrite).hero = self.characters.get(self.state.client_id)
+        if self.shown_place == "yard":
+            self.bull_lesson.refresh(player, self.state.quest)
         for speaker in {"island": (self.aithra,), "forest": (self.heracles, self.icarus), "crete": (self.icarus_on_crete,), "throne": (self.minos,), "yard": (self.ariadne,), "seabed": (self.amphitrite, self.poseidon)}.get(self.shown_place, ()):
             speaker.refresh(player, self.state.quest, self.state.is_hunted)
         self.attack.refresh(self.state, is_busy=self.is_talking)
@@ -980,6 +992,9 @@ class GameScene(Entity):
             if self.state.quest.knows_wave and not self.knew_wave:
                 self.hud.announce(f"Nauja galia: {WAVE.name}\nSpausk {KEYS[WAVE_SLOT].upper()}")
             self.knew_wave = self.state.quest.knows_wave
+            if self.bull_lesson.has_just_learned:
+                self.bull_lesson.has_just_learned = False
+                self.hud.announce("Šuolis per jautį\nišmoktas")
         set_enabled(self.hud, not self.is_helpless)
         if self.is_talking or self.is_helpless:
             self.chat.close(keeps_draft=True)
@@ -1098,6 +1113,8 @@ class GameScene(Entity):
             return self.dive.hint(player, self.state.place, quest)
         if player.is_armed and (hint := self._beast_hint(player)):
             return hint
+        if self.shown_place == "yard" and (hint := self.bull_lesson.hint(player, quest, self.state.bull)):
+            return hint
         if self.shown_place in ("crete", "throne", "yard", "seabed"):
             return f"E: kalbėtis su {self.speaker.name_for(quest)}" if self.speaker.is_near(player) else ""
         if self.shown_place == "cave":
@@ -1169,17 +1186,19 @@ class GameScene(Entity):
                 return None if self.icarus_on_crete.is_near(player) else to_3d(*place_of("icarus", quest), height=2.4)
             if quest.has_met_minos and not quest.has_met_poseidon:
                 return None if self.dive.is_near(player, self.state.place, quest) else to_3d(*DIVE_TILE, height=1.5)
-            if quest.has_met_ariadne:
+            if quest.has_learned_leap:
                 return None
             return None if self.doorway.is_near(player, self.state.place, quest) else to_3d(*PALACE_DOOR, height=2.7)
         if self.shown_place == "throne":
-            if quest.has_met_ariadne:
+            if quest.has_learned_leap:
                 return None
             if quest.can_enter_yard:
                 return None if self.doorway.is_near(player, self.state.place, quest) else to_3d(*YARD_WAY, height=1.9)
             if quest.has_met_minos and not quest.brings_ring:
                 return None if self.doorway.is_near(player, self.state.place, quest) else to_3d(*HALL_DOOR, height=1.9)
             return None if self.minos.is_near(player) else to_3d(*place_of("minos", quest), height=2.4)
+        if self.shown_place == "yard" and quest.learns_leap:
+            return self.bull_lesson.place(player)
         if self.shown_place == "yard":
             return None if quest.has_met_ariadne or self.ariadne.is_near(player) else to_3d(*place_of("ariadne", quest), height=2.4)
         if self.shown_place == "seabed":
@@ -1279,7 +1298,7 @@ class GameScene(Entity):
             self._forget_plans()
         if self.pitchfork.is_ready_to_take(player) and self.network.send_take():
             self.pitchfork.is_awaited = False
-        if self.pitchfork.is_being_taken:
+        if self.pitchfork.is_being_taken or player.is_leaping or player.is_down:
             return
 
         now = time.monotonic()
@@ -1355,6 +1374,15 @@ class GameScene(Entity):
             standstill = player.stats.strike_delay + after_blow if after_blow else ATTACK_STANDSTILL
             self._keep_hands_busy(player.stats.attack_pause, standstill)
             player.attack(self.state.units[target_id])
+
+    def _leap(self, player: Unit) -> None:
+        """The server says if this was the right moment."""
+        bull = self.state.bull
+        if not player.is_alive or player.is_leaping or player.is_down or not bull or not bull.line or not self.state.quest.has_met_ariadne:
+            return
+        if self.network.send_leap():
+            self._forget_plans()
+            self.stands_until = time.monotonic() + LEAP_WAITS
 
     def _wants_skill(self, now: float) -> bool:
         """The key was pressed a moment ago, and the blow is possible now."""

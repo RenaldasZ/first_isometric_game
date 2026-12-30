@@ -40,6 +40,8 @@ GATHER_TIME = 2.05  # seconds to take a feather from the ground and put it behin
 WAX_TIME = 2.6  # seconds to break off a piece of wax in the hollow and put it behind the belt
 WAX_SETS_IN = 25.0  # seconds until the wings of Icarus hold together
 LIFT_TIME = 8.2  # seconds to lift it, take the gift and raise it
+LEAPS = 3  # over the bull before Ariadne is content
+WITHOUT_WEAPONS: frozenset[PlaceName] = frozenset({"yard"})  # they stay by the door: nobody can leap with one in the hands
 DRILLS = 3  # how many times each of the two strong blows has to hit the post before Heracles is content
 LIFT_LEVEL = 4  # nobody weaker can lift it
 WOLVES = 4  # how many of them have to be beaten; a whole pack
@@ -83,8 +85,8 @@ CreteTask = Literal["none", "landed", "told"]
 # heard: he has talked with the player and promised the wave; returned: Minos has the ring again.
 RingTask = Literal["none", "given", "heard", "returned"]
 
-# The leap over a bull. told: Ariadne has explained it.
-LeapTask = Literal["none", "told"]
+# The leap over a bull. told: Ariadne has explained it; learned: the player has done it enough times.
+LeapTask = Literal["none", "told", "learned"]
 
 
 @dataclass(frozen=True)
@@ -109,6 +111,7 @@ class Quest:
     has_met_minos: bool = False  # he has thrown his ring into the sea
     ring: RingTask = "none"
     leap: LeapTask = "none"
+    leaps: int = 0  # over the bull
 
     @property
     def has_pitchfork(self) -> bool:
@@ -166,7 +169,7 @@ class Quest:
         if speaker == "minos":
             return self._after_minos()
         if speaker == "ariadne":
-            return replace(self, leap="told")
+            return replace(self, leap="told") if self.leap == "none" else self
         if speaker == "amphitrite":
             return replace(self, ring="given") if self.ring == "none" and self.can_dive else self
         if speaker == "poseidon":
@@ -382,6 +385,19 @@ class Quest:
     def has_met_ariadne(self) -> bool:
         return self.leap != "none"
 
+    @property
+    def has_learned_leap(self) -> bool:
+        return self.leap == "learned"
+
+    @property
+    def learns_leap(self) -> bool:
+        return self.leap == "told"
+
+    def after_leap(self) -> "Quest":
+        if not self.learns_leap:
+            return self
+        return replace(self, leaps=self.leaps + 1, leap="learned" if self.leaps + 1 >= LEAPS else "told")
+
     # --- The bottom of the sea ---
 
     @property
@@ -500,6 +516,8 @@ class Quest:
 
 
 def weapon_of(quest: Quest, profile: Profile) -> Weapon | None:
+    if quest.place in WITHOUT_WEAPONS:
+        return None
     if quest.has_gift:
         return GIFTS[profile.keepsake]
     return "pitchfork" if quest.has_pitchfork else None

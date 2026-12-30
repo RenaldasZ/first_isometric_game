@@ -432,6 +432,13 @@ ARIADNE_MEETS: Conversation = (
     (ARIADNE, "Kažkas, kas nespėjo pabėgti."),
 )
 
+# While the player learns to leap.
+ARIADNE_TEACHES: tuple[Conversation, ...] = (
+    ((ARIADNE, "Žiūrėk jam į ragus, ne į kojas."),),
+    ((ARIADNE, "Šoksi per anksti, nukrisi po kojomis. Per vėlai, pakels jis."),),
+    ((ARIADNE, "Ginklas liko prie durų. Jaučiui jis nerūpi."),),
+)
+
 ARIADNE_WAITS: tuple[Conversation, ...] = (
     ((ARIADNE, "Šitą kiemą Dedalas klojo man šokti. Smėlį užpylė jau tėvas."),),
     ((ARIADNE, "Tėvas čia neateina. Jam nepatinka, kai kas nors peršoka."),),

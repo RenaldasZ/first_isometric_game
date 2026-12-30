@@ -133,7 +133,9 @@ Po kiekvieno žingsnio žaidimas veikia, ir jį galima išbandyti.
       - [x] **Kiemas ir pirmas pokalbis.** Į jį veda antros sosto salės durys, kai Minas atgauna žiedą. Vieta gali turėti kelias duris:
             `doors` faile `shared/places.py`. Žemėlapis: `shared/bull_yard.py`, vaizdas: `client/world/bull_yard.py` ir `bull_painting.py`.
             Ką Ariadnė jau pasakė, saugo `leap` faile `shared/quests.py`.
-      - [ ] **Šuolis.** Reikia jaučio modelio ir jo garsų. Trys šuoliai per bėgantį jautį.
+      - [x] **Šuolis.** Jautis bėga auksine juosta, o žaidėjas reikiamu metu spaudžia tarpą. Reikia trijų gerų šuolių.
+            Kada šokti ir kaip jautis bėga: `shared/bull_leap.py`, ką jis daro: `server/bull.py`, užuominos: `client/scenes/bull_lesson.py`.
+      - [ ] **Jaučio balsas.** Reikia tikro įrašo. Dabar girdėti tik jo žingsniai ir smėlis.
       - [ ] **Siūlų kamuolys.** Antras Ariadnės pokalbis po šuolių.
 
 ## Ką dar reikia sutarti

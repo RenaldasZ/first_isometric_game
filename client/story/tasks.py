@@ -1,5 +1,5 @@
 """What the player has to do now, in the words of the game."""
-from shared.quests import DRILLS, LIFT_LEVEL, WOLVES, Quest
+from shared.quests import DRILLS, LEAPS, LIFT_LEVEL, WOLVES, Quest
 from shared.world import HAY_TILES, VEGETABLES
 
 
@@ -85,9 +85,11 @@ def task_text(quest: Quest, level: int, is_attacked: bool, is_hunted: bool) -> s
                     return "Pasikalbėk su Poseidonu"
                 case "heard":
                     return "Išnirk ir grąžink žiedą Minui"
-            return "Tęsinys dar kuriamas" if quest.has_met_ariadne else "Išnirk ir grįžk į rūmus"
-        case "returned" if quest.place in ("crete", "throne", "yard") and quest.has_met_ariadne:
+            return "Tęsinys dar kuriamas" if quest.has_learned_leap else "Išnirk ir grįžk į rūmus"
+        case "returned" if quest.place in ("crete", "throne", "yard") and quest.has_learned_leap:
             return "Tęsinys dar kuriamas"
+        case "returned" if quest.place == "yard" and quest.learns_leap:
+            return f"Peršok per bėgantį jautį: {quest.leaps} / {LEAPS}"
         case "returned" if quest.place == "yard":
             return "Pasikalbėk su mergina prie smėlio"
         case "returned" if quest.place == "throne" and quest.can_enter_yard:

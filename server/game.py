@@ -11,13 +11,14 @@ from pydantic import BaseModel
 
 from server.attempts import Attempts
 from server.bees import Bees
+from server.bull import Bull
 from server.flock import Flock
 from server.herd import Herd
 from server.homecoming import Homecoming
 from server.invasion import Invasion
 from server.messages import (
     AttackRequest, BlowRequest, ChangePasswordRequest, CharacterInfo, CharactersEvent, CreateRequest, DeleteRequest, DepartRequest,
-    DiveRequest, DoorRequest, DriftRequest, EatRequest, GatherRequest, HeardRequest, HeaveRequest, HelloRequest, InitEvent, MoveEvent, MoveRequest, PickRequest, PlayRequest,
+    DiveRequest, DoorRequest, DriftRequest, EatRequest, GatherRequest, HeardRequest, HeaveRequest, HelloRequest, InitEvent, LeapRequest, MoveEvent, MoveRequest, PickRequest, PlayRequest,
     ProgressEvent, RakeRequest, RefusedEvent, RegisterRequest, Request, SaidEvent, SailRequest, SayRequest,
     SignedInEvent, SignedOutEvent, SignInRequest, SignOutRequest, SkillRequest, TakeRequest, TalkRequest, WaxRequest,
 )
@@ -85,6 +86,7 @@ class Game:
         self.pack = Pack(self.worlds["forest"]) if has_enemies else None
         self.flock = Flock(self.worlds["forest"]) if has_enemies else None
         self.homecoming = Homecoming(self.worlds["cave"]) if has_enemies else None
+        self.bull = Bull(self.worlds["yard"]) if has_enemies else None
         self.bees = Bees(self.worlds["forest"])
         self.connections: dict[WebSocket, Connection] = {}
         self.attempts = Attempts()
@@ -279,6 +281,9 @@ class Game:
             case HeardRequest():
                 if self.homecoming and world is self.homecoming.world:
                     self.homecoming.hear(unit)
+            case LeapRequest():
+                if self.bull and world is self.bull.world:
+                    self.bull.leap(unit, time.monotonic())
             case TakeRequest():
                 if world.take_pitchfork(unit):
                     self._save_progress(connection, unit)
@@ -350,6 +355,8 @@ class Game:
         self.bees.think(now)
         if self.flock:
             self.flock.think(now)
+        if self.bull:
+            winners += self.bull.think(now)
         winners += self.homecoming.think(now) if self.homecoming else []
         changed = list(winners)
         for world in self.worlds.values():

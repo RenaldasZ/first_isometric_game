@@ -8,13 +8,14 @@ from pydantic import BaseModel
 
 from server.messages import (
     ArmedEvent, AttackEvent, BlowEvent, CalmEvent, CallEvent, ChargeEvent, DazeEvent, GoreEvent, HeaveEvent, HpEvent, HuntEvent,
-    GatherEvent, LeaveEvent, LevelEvent, LiftEvent, MoveEvent, PickEvent, PushEvent, RakeEvent, RoarEvent, ScrapeEvent, SkillEvent, SlamEvent,
-    SpawnEvent, StingEvent, StrengthEvent, UnitInfo, WaxEvent,
+    HurryEvent, GatherEvent, LeapEvent, LeaveEvent, LevelEvent, LiftEvent, MoveEvent, PickEvent, PushEvent, RakeEvent, RoarEvent, ScrapeEvent, SkillEvent, SlamEvent,
+    SpawnEvent, StingEvent, StrengthEvent, TossEvent, UnitInfo, WaxEvent,
 )
+from shared.bull_leap import Run, body_of_bull
 from shared.flock import body_of
 from shared.forest import FEATHERS, POST_TILE
 from shared.homecoming import room_of_giant
-from shared.levels import FEATHER_XP, PILE_XP, VEGETABLE_XP, WAX_XP, level_of, xp_for_fight
+from shared.levels import FEATHER_XP, LEAP_XP, PILE_XP, VEGETABLE_XP, WAX_XP, level_of, xp_for_fight
 from shared.places import ISLAND, Door, Place, other_side
 from shared.profile import Profile
 from shared.quests import (
@@ -68,6 +69,7 @@ class Unit:
     comes_through: Door | None = None  # the player has just come into this place on foot
     extra_hp: int = 0
     is_calm: bool = False  # does not fight now, so nobody can hurt it
+    is_running: bool = False  # the bull: people do not have to walk around it, they have to leap
     lowest_hp: int = 0  # 1 = it can be beaten, but it does not die
     stats: Stats = field(init=False)
     id: str = field(default_factory=lambda: str(uuid.uuid4()))
@@ -101,6 +103,8 @@ class Unit:
         """The tiles that it takes."""
         if self.kind == "polyphemus":
             return room_of_giant(self.position)
+        if self.kind == "bull":
+            return frozenset() if self.is_running else body_of_bull(self.position)
         return body_of(self.position, self.direction) if self.kind == "sheep" else frozenset({self.position})
 
     @property
@@ -206,7 +210,9 @@ class World:
         """Players cannot walk through sheep and a giant. Those look themselves where they go, see server/flock.py."""
         if unit.kind != "player":
             return self.place.blocked
-        return self.place.blocked.union(self.closed, *(other.body for other in self.units.values() if other.kind in SOLID))
+        bodies = [other.body for other in self.units.values() if other.kind in SOLID]
+        # The bull may stop where somebody stands, and then they can go away.
+        return self.place.blocked.union(self.closed, *(body for body in bodies if unit.position not in body))
 
     def close(self, tiles: frozenset[Tile], is_door_shut: bool) -> None:
         """From now on players cannot walk there. Those who are there step aside."""
@@ -308,6 +314,32 @@ class World:
         unit.learn_strength()
         unit.hp = max(1, round(unit.stats.max_hp * part))
         self.events.append(StrengthEvent(id=unit.id, hp=unit.hp, max_hp=unit.stats.max_hp))
+
+    # What the bull in the yard does; server/bull.py decides when.
+
+    def hurry(self, unit: Unit) -> None:
+        self.events.append(HurryEvent(id=unit.id))
+
+    def leap(self, unit: Unit, run: Run, meets_in: float) -> None:
+        """Over the bull."""
+        way, over, end = (-run.way[0], -run.way[1]), run.meeting_place(unit.position), run.lands_at(unit.position)
+        unit.position = end
+        self.events.append(LeapEvent(id=unit.id, way=way, over=over, end=end, meets_in=meets_in))
+
+    def count_leap(self, unit: Unit) -> bool:
+        """They have landed. Returns True if this changed their task."""
+        quest = unit.quest.after_leap()
+        if quest == unit.quest:
+            return False
+        unit.quest = quest
+        self.give_xp(unit, LEAP_XP)
+        return True
+
+    def toss(self, unit: Unit, bull: Unit, way: Way, position: Tile, now: float) -> None:
+        """It hurts, but nobody dies of it."""
+        unit.position = position
+        self.events.append(TossEvent(id=unit.id, way=way, position=position))
+        self._hurt(unit, min(random.randint(*bull.stats.damage), unit.hp - 1), now)
 
     def foes_of(self, enemy: Unit) -> list[Unit]:
         """Those he came for, and those who have hit him. Others can work in peace."""

@@ -3,7 +3,7 @@ from collections.abc import Callable
 
 from client.core.unit import Unit
 from client.scenes.speaker import Speaker
-from client.story.conversations import ARIADNE, ARIADNE_MEETS, ARIADNE_WAITS, Conversation
+from client.story.conversations import ARIADNE, ARIADNE_MEETS, ARIADNE_TEACHES, ARIADNE_WAITS, Conversation
 from shared.quests import Quest
 
 LOOKS_AT_SAND = (0.15, 1)
@@ -17,7 +17,9 @@ class Ariadne(Speaker):
         return "Ariadne" if quest.has_met_ariadne else "mergina"
 
     def choose_words(self, player: Unit, quest: Quest, is_hunted: bool) -> Conversation:
-        return self.chat(ARIADNE_WAITS) if quest.has_met_ariadne else ARIADNE_MEETS
+        if not quest.has_met_ariadne:
+            return ARIADNE_MEETS
+        return self.chat(ARIADNE_TEACHES if quest.learns_leap else ARIADNE_WAITS)
 
     def refresh(self, player: Unit | None, quest: Quest, is_hunted: bool) -> None:
         self.character.has_no_signs = not quest.has_met_ariadne  # nobody has told her name yet

@@ -218,6 +218,12 @@ class DiveRequest(BaseModel):
     type: Literal["dive"]
 
 
+class LeapRequest(BaseModel):
+    """Over the bull that runs at the player now."""
+
+    type: Literal["leap"]
+
+
 class WaxRequest(BaseModel):
     """Reach into the hollow tree."""
 
@@ -235,7 +241,7 @@ Request = (
     HelloRequest | SignInRequest | RegisterRequest | ChangePasswordRequest | SignOutRequest
     | CreateRequest | PlayRequest | DeleteRequest
     | MoveRequest | AttackRequest | SkillRequest | TalkRequest | TakeRequest | RakeRequest | PickRequest | EatRequest
-    | GatherRequest | WaxRequest
+    | GatherRequest | WaxRequest | LeapRequest
     | SayRequest | BlowRequest | HeaveRequest | DriftRequest | SailRequest | DepartRequest | DoorRequest | DiveRequest | HeardRequest
 )
 request_parser: TypeAdapter[Request] = TypeAdapter(Request)
@@ -437,6 +443,33 @@ class DazeEvent(BaseModel):
 
     type: Literal["daze"] = "daze"
     id: str
+    position: Tile
+
+
+class HurryEvent(BaseModel):
+    """A player tried to leap over the bull too early."""
+
+    type: Literal["hurry"] = "hurry"
+    id: str
+
+
+class LeapEvent(BaseModel):
+    """A player leaps over the running bull. way: where they look; over: where the bull is under them; end: where they land."""
+
+    type: Literal["leap"] = "leap"
+    id: str
+    way: tuple[float, float]
+    over: tuple[float, float]
+    end: Tile
+    meets_in: float  # seconds until the bull is under them
+
+
+class TossEvent(BaseModel):
+    """The bull has thrown a player to the side. way: where the bull runs."""
+
+    type: Literal["toss"] = "toss"
+    id: str
+    way: tuple[float, float]
     position: Tile
 
 

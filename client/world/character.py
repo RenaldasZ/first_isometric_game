@@ -14,6 +14,7 @@ from client.world.effects import GLORY, SPRAY, STEP_DUST, Flying, Wave
 from client.world.feathers import STANDING_FEATHER, make_feather
 from client.world.fleece import make_roll
 from client.world.health_bar import HealthBar, show_number
+from client.world.leap import Leap
 from client.world.looks import AFTER_BLOW, SkillLook, look_of
 from client.world.name_tag import NameTag
 from client.world.speech_bubble import SpeechBubble
@@ -154,6 +155,7 @@ class Character(Entity):
         self.fallen = 0.0 if unit.is_alive else 1.0  # 1 = lies on the ground
         self.fall_amount = self.fallen
         self.castaway = Castaway(self)
+        self.leap = Leap(self) if unit.kind == "player" else None  # over the bull
         self.is_ring_tilted = False
         self.led_pace: float | None = None  # a scene leads this one, and how quickly: 1 = as quickly as they run
         self.acting: dict[str, float] = {}  # movements that a scene shows instead of the usual ones, and how much of each
@@ -334,7 +336,7 @@ class Character(Entity):
         self._hold_find()
         self._wear_fleece()
 
-        set_enabled(self.ring, self.unit.is_alive and not is_wading and not self.castaway.is_helpless and self.castaway.drift.y < OFF_GROUND and self.unit.kind not in PEACEFUL and self.holds_weapon)
+        set_enabled(self.ring, self.unit.is_alive and not is_wading and not self.castaway.is_helpless and self.castaway.drift.y < OFF_GROUND and not (self.leap and self.leap.is_in_air) and self.unit.kind not in PEACEFUL and self.holds_weapon)
         # The bar of a cyclops is big and at the top of the screen, see hud.py.
         is_fighting = self.unit.is_alive and self.peace_time < HEALTH_BAR_TIME and self.unit.kind == "player"
         self.health_bar.refresh(
@@ -587,6 +589,8 @@ class Character(Entity):
     def _blend_animations(self) -> None:
         change = time.dt * 8
         self.castaway.move()
+        if self.leap:
+            self.leap.move()
         is_alive, is_moving = self.unit.is_alive, self.unit.is_moving
         self._move_legs(change)
         self.fall_amount = max(_closer(self.fall_amount, not is_alive, time.dt * 10), min(self.castaway.lying * 5, 1))
@@ -636,7 +640,7 @@ class Character(Entity):
         carries = self.unit.is_armed and self.look.make_weapon is not None and self.holds_weapon and not is_reaching
         only_his = (("slam", self.slam_amount), ("roar", self.roar_amount)) if self.look.has_club else ()
         only_players = (
-            (self.look.gather, 0 if takes_wax else self.gather_amount), (self.look.wax, self.gather_amount if takes_wax else 0),
+            *self.leap.amounts, (self.look.gather, 0 if takes_wax else self.gather_amount), (self.look.wax, self.gather_amount if takes_wax else 0),
         ) if self.unit.kind == "player" else ()
         amounts = dict.fromkeys(
             ("swept", "grab", "die", *dict(only_his), *self._attacks, "rake", "pick", self.look.blow, *dict(only_players), "heave", self.lift, "take", *self.moves,
