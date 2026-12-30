@@ -28,6 +28,10 @@ Mitai neturi vienos teisingos versijos: skirtingi autoriai tą patį pasakoja sk
   Į Kretą išplaukė tik vėliau, su jaunuoliais, kuriuos Atėnai turėjo siųsti Minotaurui: septyniais vaikinais ir septyniomis merginomis (ten pat, 15).
 - Septynerių metų Troizene jis pamatė Heraklio liūto kailį, palaikė jį gyvu liūtu ir puolė su kirviu
   ([Pausanijas 1.27.7](https://www.theoi.com/Text/Pausanias1B.html)).
+- Delfuose jis nusikirpo **tik plaukų priekį**, ir tokia šukuosena vadinta jo vardu. Taip kirpdavosi kariai abantai, kad priešas
+  neturėtų už ko pagriebti ([Plutarchas, Tesėjas 5](https://classics.mit.edu/Plutarch/theseus.html)).
+- **Pas mus:** jo plaukai priekyje trumpi, o gale ilgi, ir jis avi sandalus, rastus po akmeniu.
+  Barzda, plyšusi tunika ir sužeista koja sugalvotos.
 - **Pas mus:** Tesėjas į Kretą išplaukia tiesiai iš salos.
 - **Pas mus:** Aitra sako „Tesėjui tėvas paliko kardą“ ir nepaaiškina, kuris tėvas. Tai tiesa, bet ne visa.
 - **Idėja:** labirinte Tesėjas pasako, kad turi du tėvus, ir žaidėjas supranta, ką Aitra nutylėjo.

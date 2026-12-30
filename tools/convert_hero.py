@@ -2,7 +2,7 @@
 
 The heads are made with the free add-on MPFB, see convert_heroine.py.
 
-Run from the project root (Blender 4.2 with MPFB):
+Run from the project root (Blender 4.2 or 5.3 with MPFB):
     blender -b --python tools/convert_hero.py -- Walking.fbx assets/models/hero.glb
 """
 import sys
@@ -18,7 +18,7 @@ import hero_leap  # noqa: E402
 import hero_skills  # noqa: E402
 import hero_torch  # noqa: E402
 import hero_wave  # noqa: E402
-from export_model import export  # noqa: E402
+from export_model import curves_of, export  # noqa: E402
 from hero_moves import HIS_SWORD_RUN, REST, breathe, make_moves  # noqa: E402
 from hero_outfit import dress  # noqa: E402
 from hero_poses import Poser  # noqa: E402
@@ -77,7 +77,7 @@ walk = armature.animation_data.action
 walk.name = "walk"
 first, last = (int(frame) for frame in walk.frame_range)
 hips_path = bones["mixamorig:Hips"].path_from_id("location")
-for curve in walk.fcurves:
+for curve in curves_of(walk):
     if curve.data_path == hips_path:
         drift = curve.evaluate(last) - curve.evaluate(first)
         for key in curve.keyframe_points:

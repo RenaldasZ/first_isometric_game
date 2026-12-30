@@ -251,6 +251,7 @@ client/
 │   ├── ring_return.py      # he gets the ring back, turns it and puts it on
 │   ├── ariadne.py          # the daughter of Minos in the yard
 │   ├── daedalus.py         # his hammer behind the grate of the labyrinth, and the talk with him
+│   ├── theseus.py          # how he sits in the deepest room of the labyrinth, laughs, and talks
 │   ├── bull_lesson.py      # what the player is told while they learn to leap over the bull
 │   ├── thread_gift.py      # she tosses the ball of thread, and the player catches it
 │   ├── thread_way.py       # the thread that lies where the player has walked in the labyrinth
@@ -295,6 +296,7 @@ assets/models/polyphemus.glb # model of Polyphemus, made by tools/convert_heroin
 assets/models/minos.glb     # King Minos, made by the same script
 assets/models/ariadne.glb   # and Ariadne, his daughter
 assets/models/daedalus.glb  # and Daedalus, the father of Icarus
+assets/models/theseus.glb   # Theseus with his wounded leg
 assets/models/amphitrite.glb # Amphitrite, the queen of the sea
 assets/models/poseidon.glb  # and Poseidon, the father of all players
 assets/textures/            # surfaces, made by tools/make_textures.py
@@ -334,6 +336,8 @@ tools/hero_torch.py         # how a player stands and runs with a torch
 tools/amphitrite_moves.py   # how she gives the ring
 tools/ariadne_moves.py      # how she takes the ball of thread from her belt and tosses it
 tools/daedalus_moves.py     # how he cuts a stone, listens and lowers his head
+tools/theseus_outfit.py     # his hair cut in front, torn tunic, bandage and sandals
+tools/theseus_moves.py      # how he sits against the wall, laughs, and holds his leg
 tools/minos_moves.py        # how he takes off his ring and throws it
 tools/hero_moves.py         # standing, running, working and fighting, the same for both
 tools/convert_boar.py       # makes the boar from "Bristled Wild Boar" by iRahulRajput (Sketchfab, CC BY 4.0)

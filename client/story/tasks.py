@@ -39,7 +39,7 @@ def task_text(quest: Quest, level: int, is_attacked: bool, is_hunted: bool, has_
     """One line for the corner of the screen; empty when there is nothing to do.
 
     is_attacked: a living cyclops is here. is_hunted: he came for this player.
-    has_seen_depth: the player has found one of the big rooms of the labyrinth.
+    has_seen_depth: the player has found the farthest room of the labyrinth.
     """
     match quest.stage:
         case "new":
@@ -78,6 +78,8 @@ def task_text(quest: Quest, level: int, is_attacked: bool, is_hunted: bool, has_
             return "Papasakok Aitrai apie antkaklį"
         case "warned":
             return "Temsta. Būk arčiau laužo"
+        case "returned" if quest.has_met_theseus and quest.place in ("crete", "throne", "yard", "labyrinth", "seabed"):
+            return "Tęsinys dar kuriamas"
         case "returned" if quest.place == "seabed":
             match quest.ring:
                 case "none":
@@ -88,7 +90,7 @@ def task_text(quest: Quest, level: int, is_attacked: bool, is_hunted: bool, has_
                     return "Išnirk ir grąžink žiedą Minui"
             return "Išnirk ir grįžk į rūmus"
         case "returned" if quest.place == "labyrinth":
-            return "Tęsinys dar kuriamas" if has_seen_depth else "Ieškok kelio gilyn"
+            return "Pasikalbėk su vyru prie sienos" if has_seen_depth else "Ieškok kelio gilyn"
         case "returned" if quest.place == "yard" and quest.has_met_daedalus:
             return "Eik į labirintą"
         case "returned" if quest.place == "yard" and quest.has_thread:

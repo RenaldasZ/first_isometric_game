@@ -116,7 +116,7 @@ Po kiekvieno žingsnio žaidimas veikia, ir jį galima išbandyti.
 ## 3 skyrius. Labirintas
 
 - [ ] **1. Išvaizda.** Tekstas parašytas (`docs/istorija.md`). Minas, Ariadnė, Dedalas, Amfitritė ir Poseidonas jau žaidime.
-      Dar reikia Tesėjo ir Minotauro.
+      Tesėjas (`tools/theseus_outfit.py`) jau labirinte. Dar reikia Minotauro.
 - [x] **2. Krantas ir sosto salė.** Vakaras, kalva su rūmais, prie valties laukia Ikaras. Pro duris įeinama į Mino salę.
       Žemėlapiai: `shared/crete.py` ir `shared/throne_hall.py`. Kalva tikra: žemės aukštį duoda `hill_height`.
       Valtis plaukia ratu: miškas, Kreta, sala, miškas.
@@ -146,12 +146,20 @@ Po kiekvieno žingsnio žaidimas veikia, ir jį galima išbandyti.
             Fakelo šviesa neina kiaurai sienų (`client/world/wall_map.py`), o sienos prieš žaidėją nusileidžia, kad jo neuždengtų.
             Siūlas pririštas prie durų (`client/scenes/thread_way.py`). Išėjus arba prisijungus iš naujo jis rišamas iš naujo.
             Ginklai lieka kieme. Prieš kovą su Minotauru reikės nuspręsti, kaip žaidėjas gauna ginklą.
-      - [ ] Tesėjas ir atėniečiai tolimiausiame kambaryje (`DEEP_ROOM`).
+      - [x] Tesėjas tolimiausiame kambaryje (`DEEP_ROOM`) ir pokalbis su juo: `client/scenes/theseus.py`.
+            Jis sėdi, nes sužeista koja. Vardas virš galvos atsiranda po pokalbio. Ar jau kalbėta, saugo `has_met_theseus`.
+      - [ ] Atėniečiai už Tesėjo: septyni vaikinai ir septynios merginos.
       - [ ] Žingsniai už sienos ir Minotauras didžiojoje salėje (`DARK_HALL`).
 
 ## Vėliau
 
 - **Instrukcijos žaidėjui.** Peržiūrėti visas užuominas ir paaiškinimus: ar aišku, ką spausti ir ką daryti, pavyzdžiui, šokant per jautį.
+
+- **Grafika.** Kai bus baigtas 3 skyrius. Kiekvieną dalį pirma išbandyti kopijoje: paveikslėliai prieš ir po, ir kiek laiko trunka kadras.
+  1. Švelnūs šešėliai kampuose ir po daiktais (angl. *ambient occlusion*). Padaroma vienoje vietoje, pagerėja visas žaidimas.
+  2. Švytėjimas aplink ugnį, fakelus ir saulės blyksnius vandenyje. Taip pat vienoje vietoje.
+  3. Smulkūs paviršiai: odos poros, audinio siūlai. Dabar yra tik žolės, smėlio, akmens ir medžio.
+  4. Skirtingas odos, bronzos, šlapio akmens ir audinio blizgesys.
 
 ## Ką dar reikia sutarti
 

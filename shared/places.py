@@ -5,7 +5,7 @@ from shared.bull_yard import LABYRINTH_WAY, YARD_BLOCKED, YARD_DOOR, YARD_SPAWN
 from shared.cave import CAVE_BLOCKED, CAVE_SPAWN
 from shared.crete import CRETE_BLOCKED, CRETE_BOAT, CRETE_SPAWN, DIVE_TILE, PALACE_DOOR
 from shared.forest import CAVE_DOOR, FOREST_BLOCKED, FOREST_BOAT, FOREST_SPAWN
-from shared.labyrinth import LABYRINTH_BLOCKED, WAY_OUT
+from shared.labyrinth import LABYRINTH_BLOCKED, THESEUS_PLACE, WAY_OUT
 from shared.seabed import RISE_TILE, SEABED_BLOCKED, SEABED_SPAWN
 from shared.throne_hall import HALL_BLOCKED, HALL_DOOR, HALL_SPAWN, YARD_WAY
 from shared.units import distance
@@ -63,7 +63,7 @@ CAVE = Place("cave", CAVE_SPAWN, None, CAVE_BLOCKED, (Door(CAVE_SPAWN, "right", 
 CRETE = Place("crete", CRETE_SPAWN, CRETE_BOAT, CRETE_BLOCKED, (Door(PALACE_DOOR, "down", "throne"),), Door(DIVE_TILE, "up", "seabed"))
 THRONE_HALL = Place("throne", HALL_SPAWN, None, HALL_BLOCKED, (Door(HALL_DOOR, "up", "crete"), Door(YARD_WAY, "left", "yard")))
 YARD = Place("yard", YARD_SPAWN, None, YARD_BLOCKED, (Door(YARD_DOOR, "right", "throne"), Door(LABYRINTH_WAY, "down", "labyrinth")))
-LABYRINTH = Place("labyrinth", WAY_OUT, None, LABYRINTH_BLOCKED, (Door(WAY_OUT, "right", "yard"),))
+LABYRINTH = Place("labyrinth", WAY_OUT, None, LABYRINTH_BLOCKED | THESEUS_PLACE, (Door(WAY_OUT, "right", "yard"),))
 SEABED = Place("seabed", SEABED_SPAWN, None, SEABED_BLOCKED, dive=Door(RISE_TILE, "up", "crete"))
 PLACES: dict[PlaceName, Place] = {place.name: place for place in (ISLAND, FOREST, CAVE, CRETE, THRONE_HALL, YARD, LABYRINTH, SEABED)}
 

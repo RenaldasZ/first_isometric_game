@@ -63,8 +63,8 @@ def beard_share(woman, p):
     return is_low * is_front * smooth(mouth.z - 0.085, mouth.z - 0.060, p.z)
 
 
-def make_beard(woman):
-    """Short curls, longer on the chin."""
+def make_beard(woman, count=800, long=1.0):
+    """Short curls, longer on the chin. long: less than 1 = he has not shaved for a few weeks."""
     part, copies, places, areas = Part("beard"), {}, [], []
     for face in woman.skin:
         middle = sum((woman.points[i] for i in face), Vector()) / len(face)
@@ -78,7 +78,7 @@ def make_beard(woman):
         a, b, c = (woman.points[i] for i in face[:3])
         places.append(face)
         areas.append((b - a).cross(c - a).length)
-    for face in rng.choices(places, areas, k=800):
+    for face in rng.choices(places, areas, k=count):
         shares = [rng.random() for _ in face]
         root = sum((woman.points[i] * s for i, s in zip(face, shares)), Vector()) / sum(shares)
         normal = woman.normals[face[0]]
@@ -87,16 +87,16 @@ def make_beard(woman):
         way = Vector((root.x * 6, -0.25, -1)) if not is_mustache else Vector((1.6 if root.x > 0 else -1.6, -0.2, -0.75))
         way += Vector([rng.gauss(0, 0.25) for _ in range(3)])
         way = (way - normal * way.dot(normal) * 0.8).normalized()
-        long = rng.uniform(0.020, 0.034) + 0.026 * chin
+        reach = rng.uniform(0.020, 0.034) + 0.026 * chin
         if is_mustache:
-            long = rng.uniform(0.018, 0.028)
+            reach = rng.uniform(0.018, 0.028)
         side, phase = normal.cross(way).normalized(), rng.uniform(0, 2 * pi)
         path = []
         for k in range(5):
             t = k / 4
             curl = (side * cos(phase + 7 * t) + normal * sin(phase + 7 * t)) * 0.0035 * t
-            path.append(root + normal * (0.002 + 0.010 * sin(pi * t * 0.7)) + way * long * t + curl)
-        wide = rng.uniform(0.0028, 0.0046)
+            path.append(root + normal * (0.002 + 0.010 * long * sin(pi * t * 0.7)) + way * reach * long * t + curl * long)
+        wide = rng.uniform(0.0028, 0.0046) * (0.35 + 0.65 * long)
         add_lock(
             part, path, root - normal * 0.05, lambda t: wide * (1 - 0.8 * smooth(0.5, 1, t)) + 0.0003, rng.random(),
             lambda t: 0.25 + 0.4 * t, lambda p: ONLY_HEAD,

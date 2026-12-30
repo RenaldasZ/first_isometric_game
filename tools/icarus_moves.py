@@ -33,7 +33,7 @@ def make_sitting(poser: Poser) -> dict[str, object]:
         poser.turn("Spine1", LEANS_BACK * 0.9 + 0.8 * breath, X)
         poser.turn("Spine2", 6 + 0.6 * breath, X)
         poser.plant_foot("Left", KNEE_UP_FOOT, out=4)
-        _lay_leg(poser)
+        lay_right_leg(poser)
         poser.turn("Lap", -LAP_TURNS, X)
         aside = 26 * _bump(phase, 0.05, 0.40) - 20 * _bump(phase, 0.38, 0.62)
         up = 26 * _bump(phase, 0.62, 0.98)
@@ -52,7 +52,7 @@ def make_sitting(poser: Poser) -> dict[str, object]:
     return {"sit": action}
 
 
-def _lay_leg(poser: Poser) -> None:
+def lay_right_leg(poser: Poser) -> None:
     """The right leg lies almost straight, its heel is on the ground and the toes look up."""
     poser._bend("RightLeg", LYING_FOOT, Vector((-0.35, 1, 0)))
     foot = poser.bone("RightFoot")

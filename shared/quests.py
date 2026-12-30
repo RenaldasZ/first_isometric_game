@@ -9,6 +9,7 @@ from typing import Literal
 
 from shared.bull_yard import ARIADNE_TILE, DAEDALUS_TILE
 from shared.crete import CRETE_ICARUS_TILE
+from shared.labyrinth import THESEUS_TILE
 from shared.seabed import AMPHITRITE_TILE, POSEIDON_TILE
 from shared.throne_hall import MINOS_TILE
 from shared.forest import BUSH_TILE, FEATHERS, HERACLES_TILE, ICARUS_TILE, SHORE_TILE, WAX_TILE
@@ -21,10 +22,11 @@ from shared.world import (
 
 TALK_DISTANCE = 2.3  # tiles
 POSEIDON_TALK_DISTANCE = 6.5  # he comes out while the player still stands by his wife
-SpeakerName = Literal["aithra", "heracles", "icarus", "minos", "ariadne", "daedalus", "amphitrite", "poseidon"]
+SpeakerName = Literal["aithra", "heracles", "icarus", "minos", "ariadne", "daedalus", "theseus", "amphitrite", "poseidon"]
 SPEAKERS: dict[SpeakerName, tuple[PlaceName, Tile]] = {  # who talks, and where they are at first
     "aithra": ("island", AITHRA_TILE), "heracles": ("forest", HERACLES_TILE), "icarus": ("forest", ICARUS_TILE),
     "minos": ("throne", MINOS_TILE), "ariadne": ("yard", ARIADNE_TILE), "daedalus": ("yard", DAEDALUS_TILE),
+    "theseus": ("labyrinth", THESEUS_TILE),
     "amphitrite": ("seabed", AMPHITRITE_TILE), "poseidon": ("seabed", POSEIDON_TILE),
 }
 RAKE_DISTANCE = 1.5
@@ -114,6 +116,7 @@ class Quest:
     leaps: int = 0  # over the bull
     has_thread: bool = False  # the ball from Ariadne, for the labyrinth
     has_met_daedalus: bool = False  # he knows that his son has wings
+    has_met_theseus: bool = False
 
     @property
     def has_pitchfork(self) -> bool:
@@ -174,6 +177,8 @@ class Quest:
             return self._after_ariadne()
         if speaker == "daedalus":
             return replace(self, has_met_daedalus=True) if self.has_thread else self
+        if speaker == "theseus":
+            return replace(self, has_met_theseus=True)
         if speaker == "amphitrite":
             return replace(self, ring="given") if self.ring == "none" and self.can_dive else self
         if speaker == "poseidon":

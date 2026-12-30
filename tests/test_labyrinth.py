@@ -1,13 +1,15 @@
 """The labyrinth: its map, its door, the light that walls stop, and the thread."""
+import json
 import unittest
-from dataclasses import replace
+from dataclasses import asdict, replace
 
+from client.core.state import GameState
 from client.scenes.thread_way import ThreadWay
 from client.story.tasks import task_text
 from client.world.wall_map import DOTS, make_wall_map
 from server.world import World
 from shared.bull_yard import DAEDALUS_TILE, LABYRINTH_WAY
-from shared.labyrinth import DARK_HALL, DEEP_ROOM, DOORWAY, LABYRINTH_BLOCKED, PLAN, WAY_OUT, is_deep, is_wall
+from shared.labyrinth import DARK_HALL, DEEP_ROOM, DOORWAY, LABYRINTH_BLOCKED, PLAN, THESEUS_PLACE, THESEUS_TILE, WAY_OUT, is_deep, is_wall
 from shared.pathfinding import find_path
 from shared.places import LABYRINTH, YARD
 from shared.profile import Profile
@@ -56,6 +58,7 @@ class LabyrinthTest(unittest.TestCase):
     def test_the_deep_room_can_be_reached_without_the_hall(self) -> None:
         x, y, _, _ = DEEP_ROOM
         self.assertTrue(is_deep((x, y)))
+        self.assertFalse(is_deep(DARK_HALL[:2]))
         self.assertIn((x, y), tiles_from(WAY_OUT, LABYRINTH_BLOCKED | tiles_of(DARK_HALL)))
         self.assertTrue(find_path(WAY_OUT, (x, y), LABYRINTH_BLOCKED))
 
@@ -82,7 +85,28 @@ class LabyrinthTest(unittest.TestCase):
     def test_the_task_changes_when_the_depth_is_found(self) -> None:
         quest = replace(MAY_GO_IN, place="labyrinth")
         self.assertEqual(task_text(quest, 6, False, False), "Ieškok kelio gilyn")
-        self.assertEqual(task_text(quest, 6, False, False, has_seen_depth=True), "Tęsinys dar kuriamas")
+        self.assertEqual(task_text(quest, 6, False, False, has_seen_depth=True), "Pasikalbėk su vyru prie sienos")
+        for place in ("labyrinth", "yard", "throne", "crete", "seabed"):
+            self.assertEqual(task_text(replace(quest, place=place, has_met_theseus=True), 6, False, False), "Tęsinys dar kuriamas")
+
+    def test_theseus_talks_in_the_deep_room(self) -> None:
+        labyrinth = World(LABYRINTH)
+        player = labyrinth.add_player(Profile("Ona"), quest=replace(MAY_GO_IN, place="labyrinth"))
+        self.assertFalse(labyrinth.talk(player))  # too far away
+        player.position = THESEUS_TILE[0] - 1, THESEUS_TILE[1] + 1
+        self.assertTrue(labyrinth.talk(player))
+        self.assertTrue(player.quest.has_met_theseus)
+        self.assertEqual(GameState._read_quest(json.loads(json.dumps(asdict(player.quest)))), player.quest)
+
+    def test_nobody_walks_over_theseus(self) -> None:
+        self.assertTrue(all(is_deep(tile) for tile in THESEUS_PLACE))
+        self.assertTrue(THESEUS_PLACE <= LABYRINTH.blocked)
+        self.assertTrue(all(tile in tiles_from(WAY_OUT, LABYRINTH.blocked) for tile in tiles_of(DEEP_ROOM) - THESEUS_PLACE))
+
+    def test_an_older_character_has_not_met_theseus(self) -> None:
+        saved = asdict(MAY_GO_IN)
+        del saved["has_met_theseus"]
+        self.assertFalse(GameState._read_quest(json.loads(json.dumps(saved))).has_met_theseus)
 
     def test_the_picture_of_walls_agrees_with_the_plan(self) -> None:
         pixels = make_wall_map().getRamImage().getData()

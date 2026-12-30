@@ -17,6 +17,7 @@ from client.config import (
     MINOS_MODEL,
     POLYPHEMUS_MODEL,
     POSEIDON_MODEL,
+    THESEUS_MODEL,
 )
 from client.world.swords import Swords
 from client.world.weapons import make_axe, make_club, make_long_club, make_pitchfork, make_sea_trident, make_tree_club, make_trident
@@ -221,6 +222,14 @@ LOOKS: dict[Kind, Look] = {
         # The father of Icarus. Grey curls under a felt cap, a leather apron with chisels, and a plumb line at his belt.
         scale=1.0, model=DAEDALUS_MODEL, skin=(0.50, 0.25, 0.14), cloth=(0.27, 0.23, 0.165), trim=(0.10, 0.052, 0.026),
         hair=(0.23, 0.205, 0.18), wears=("face", "short_hair", "beard", "cap", "tunic", "apron", "tools", "skirt", "belt"),
+        make_weapon=None, attack="stab", attack_hits_at=8 / 24,
+    ),
+    "theseus": Look(
+        # The older brother of the players. Hair of Aithra, short in front and long behind, a torn tunic
+        # with a dark red border, the sandals from under the stone, and a tied up leg.
+        scale=1.0, model=THESEUS_MODEL, skin=(0.55, 0.275, 0.155), cloth=(0.33, 0.285, 0.20), trim=(0.13, 0.060, 0.026),
+        hair=(0.12, 0.062, 0.035), mantle=(0.20, 0.040, 0.032), seen_height=1.0,
+        wears=("face", "short_hair", "beard", "tunic", "bandage", "sandals", "skirt", "belt"),
         make_weapon=None, attack="stab", attack_hits_at=8 / 24,
     ),
 }

@@ -10,6 +10,7 @@ import bpy
 from mathutils import Euler, Matrix, Quaternion, Vector
 
 from animal_bones import Bones
+from export_model import curves_of
 
 FPS = 30
 LEGS = {  # blade or nothing, upper, lower, shin, hoof
@@ -164,7 +165,7 @@ class Mover:
             root.keyframe_insert("location", frame=frame + 1)
         if falling:
             self._put_on_ground(falling, frames)
-        for curve in action.fcurves:
+        for curve in curves_of(action):
             for key in curve.keyframe_points:
                 key.interpolation = "LINEAR"
         self.armature.animation_data.action = None

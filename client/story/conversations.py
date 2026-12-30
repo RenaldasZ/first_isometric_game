@@ -14,6 +14,7 @@ POLYPHEMUS = "Polifemas"
 MINOS = "Minas"
 ARIADNE = "Ariadnė"
 DAEDALUS = "Dedalas"
+THESEUS = "Tesėjas"
 AMPHITRITE = "Amfitritė"
 POSEIDON = "Poseidonas"
 VOICE = "Balsas"  # of Polyphemus, until he says who he is
@@ -468,6 +469,23 @@ DAEDALUS_MEETS: Conversation = (
 DAEDALUS_WAITS: tuple[Conversation, ...] = (
     ((DAEDALUS, "Šias sienas stačiau pats. Ir pats vos radau kelią atgal."),),
     ((DAEDALUS, "Negaišk. Vaškas nemėgsta saulės."),),
+)
+
+# In the deepest room of the labyrinth.
+THESEUS_MEETS: Conversation = (
+    (THESEUS, "Rašiau juk – neikit paskui mane."),
+    (HERO, "Tai reikėjo nerašyti, kur plauki."),
+    (THESEUS, "Kaip mama?"),
+    (HERO, "Sako, pusę ropių palikdavai žemėje."),
+    (THESEUS, "Ji tau pasakė, kieno mes?"),
+    (HERO, "Ne. Pasakė ciklopas."),
+    (THESEUS, "Aš turiu du tėvus. Vienas paliko kardą, kitas – jūrą. O čia nepadėjo nė vienas."),
+)
+THESEUS_LAUGHS_AT = 2  # which line: he laughs, and then holds his leg
+
+THESEUS_WAITS: tuple[Conversation, ...] = (
+    ((THESEUS, "Su tokia koja toli nenueisiu."),),
+    ((THESEUS, "Klausykis. Pirma jį išgirsi, tik paskui pamatysi."),),
 )
 
 # At the bottom of the sea. After the first part she gives the ring.

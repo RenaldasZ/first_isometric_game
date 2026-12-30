@@ -1,9 +1,9 @@
-"""Make the models of the heroine, Aithra, Heracles, Icarus, Polyphemus, Minos, Ariadne, Amphitrite and Poseidon. They are made with MPFB and walk like the hero.
+"""Make the models of the heroine, Aithra, Heracles, Icarus, Polyphemus, Minos, Ariadne, Amphitrite, Poseidon, Daedalus and Theseus. They are made with MPFB and walk like the hero.
 
 MPFB is a free Blender add-on, its people may be used in any game (CC0):
 https://extensions.blender.org/add-ons/mpfb/
 
-Run from the project root (Blender 4.2 with MPFB):
+Run from the project root (Blender 4.2 or 5.3 with MPFB):
     blender -b --python tools/convert_heroine.py -- Walking.fbx assets/models/heroine.glb heroine
     blender -b --python tools/convert_heroine.py -- Walking.fbx assets/models/aithra.glb aithra
     blender -b --python tools/convert_heroine.py -- Walking.fbx assets/models/heracles.glb heracles
@@ -13,6 +13,8 @@ Run from the project root (Blender 4.2 with MPFB):
     blender -b --python tools/convert_heroine.py -- Walking.fbx assets/models/ariadne.glb ariadne
     blender -b --python tools/convert_heroine.py -- Walking.fbx assets/models/amphitrite.glb amphitrite
     blender -b --python tools/convert_heroine.py -- Walking.fbx assets/models/poseidon.glb poseidon
+    blender -b --python tools/convert_heroine.py -- Walking.fbx assets/models/daedalus.glb daedalus
+    blender -b --python tools/convert_heroine.py -- Walking.fbx assets/models/theseus.glb theseus
 """
 import sys
 from math import radians
@@ -53,6 +55,8 @@ from polyphemus_moves import make_giant_moves  # noqa: E402
 from polyphemus_outfit import dress_polyphemus  # noqa: E402
 from poseidon_moves import make_trident_moves  # noqa: E402
 from poseidon_outfit import dress_poseidon  # noqa: E402
+from theseus_moves import make_wounded_sitting  # noqa: E402
+from theseus_outfit import dress_theseus  # noqa: E402
 
 HERO_HEIGHT = 1.75  # in map tiles
 FEET_CLOSER = 0.075  # MPFB makes people with their legs apart
@@ -163,6 +167,16 @@ DAEDALUS_DETAILS = {
     "eyebrows/eyebrows-trans-forward": 0.35, "mouth/mouth-angles-up": 0.25, "stomach/stomach-tone-incr": 0.3,
     "arms/l-lowerarm-muscle-incr": 0.6, "arms/r-lowerarm-muscle-incr": 0.6, "arms/l-upperarm-muscle-incr": 0.2, "arms/r-upperarm-muscle-incr": 0.2,
 }
+# The brother of the players and the son of Aithra: young, strong and quick, with her nose. Hungry days have made his cheeks thin.
+THESEUS_SHAPE = dict(HER_SHAPE, gender=1.0, age=0.56, muscle=0.70, weight=0.24, cupsize=0.5, firmness=0.5)
+THESEUS_DETAILS = {
+    "nose/nose-greek-incr": 0.4, "nose/nose-scale-horiz-decr": 0.2, "nose/nose-point-width-decr": 0.25, "head/head-oval": 0.3,
+    "eyes/l-eye-scale-incr": 0.35, "eyes/r-eye-scale-incr": 0.35, "eyes/l-eye-bag-incr": 0.15, "eyes/r-eye-bag-incr": 0.15,
+    "cheek/l-cheek-bones-incr": 0.5, "cheek/r-cheek-bones-incr": 0.5, "cheek/l-cheek-volume-decr": 0.25, "cheek/r-cheek-volume-decr": 0.25,
+    "chin/chin-bones-incr": 0.35, "chin/chin-width-incr": 0.15, "eyebrows/eyebrows-trans-forward": 0.3, "eyebrows/eyebrows-trans-down": 0.2,
+    "mouth/mouth-angles-up": 0.45, "mouth/mouth-lowerlip-volume-incr": 0.2, "stomach/stomach-tone-incr": 0.7,
+    "torso/torso-vshape-incr": 0.3, "torso/measure-shoulder-dist-incr": 0.2, "arms/l-upperarm-muscle-incr": 0.2, "arms/r-upperarm-muscle-incr": 0.2,
+}
 PEOPLE = {  # shape, details, clothes, height in map tiles, and how high MPFB makes this shape
     "heroine": (HER_SHAPE, HER_DETAILS, dress, 1.65, 1.61),
     "aithra": (AITHRA_SHAPE, AITHRA_DETAILS, dress_aithra, 1.65, 1.61),
@@ -174,6 +188,7 @@ PEOPLE = {  # shape, details, clothes, height in map tiles, and how high MPFB ma
     "amphitrite": (AMPHITRITE_SHAPE, AMPHITRITE_DETAILS, dress_amphitrite, 1.65, 1.61),
     "daedalus": (DAEDALUS_SHAPE, DAEDALUS_DETAILS, dress_daedalus, 1.75, 1.736),
     "poseidon": (POSEIDON_SHAPE, POSEIDON_DETAILS, dress_poseidon, 1.75, 1.736),
+    "theseus": (THESEUS_SHAPE, THESEUS_DETAILS, dress_theseus, 1.75, 1.736),
 }
 shape, details, put_on_clothes, HEIGHT, made_height = PEOPLE[who]
 human = HumanService.create_human(macro_detail_dict=shape, scale=0.1 * HEIGHT / made_height)
@@ -340,6 +355,8 @@ if who == "daedalus":
     moves |= make_mason_moves(poser)
 if who == "poseidon":
     moves |= make_trident_moves(poser, walk)
+if who == "theseus":
+    moves |= make_wounded_sitting(poser)
 if who == "amphitrite":
     moves |= make_giving(poser)
 if who != "heroine":  # only players fight, leap over bulls and catch

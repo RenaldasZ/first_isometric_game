@@ -51,6 +51,8 @@ WAY_OUT: Tile = (1, 19)  # right inside the door
 DOORWAY: tuple[Tile, ...] = ((0, 19), (0, 20))  # in the wall; light comes through it, but nobody walks there
 DARK_HALL: Area = (22, 13, 14, 11)  # the biggest room, with two ways in
 DEEP_ROOM: Area = (28, 31, 5, 5)  # the farthest one, with a single way in
+THESEUS_TILE: Tile = (30, 31)  # he sits there with his back to the far wall
+THESEUS_PLACE = frozenset({THESEUS_TILE, (30, 32)})  # and his legs are on the second tile
 PILLARS: tuple[Tile, ...] = tuple((x, y) for y, row in enumerate(PLAN) for x, sign in enumerate(row) if sign == PILLAR)
 
 LABYRINTH_BLOCKED = frozenset(  # nobody can walk here
@@ -64,5 +66,6 @@ def is_wall(x: int, y: int) -> bool:
 
 
 def is_deep(tile: Tile) -> bool:
-    """In one of the two big rooms."""
-    return any(x <= tile[0] < x + width and y <= tile[1] < y + depth for x, y, width, depth in (DARK_HALL, DEEP_ROOM))
+    """In the farthest room."""
+    x, y, width, depth = DEEP_ROOM
+    return x <= tile[0] < x + width and y <= tile[1] < y + depth

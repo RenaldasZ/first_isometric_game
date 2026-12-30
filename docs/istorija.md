@@ -668,7 +668,7 @@ Po trijų šuolių ji nusiima nuo juostos siūlų kamuolį ir numeta tau. **[mit
 >
 > **Dedalas:** Negaišk. Vaškas nemėgsta saulės. **[mūsų]**
 
-**7. Labirintas.** *[žaidime jau yra tamsa, fakelas ir siūlas]* Tamsu, šviečia tik fakelas. Siūlas rodo, kur jau eita. Kažkur už sienos girdėti sunkūs žingsniai.
+**7. Labirintas.** *[žaidime jau yra tamsa, fakelas, siūlas ir pokalbis su Tesėju]* Tamsu, šviečia tik fakelas. Siūlas rodo, kur jau eita. Kažkur už sienos girdėti sunkūs žingsniai.
 Gilumoje sėdi Tesėjas sužeista koja, o už jo slepiasi septyni vaikinai ir septynios merginos iš Atėnų.
 Juos Minas atidavė Minotaurui **[mitas]**, o Tesėjas liko jų saugoti. **[mūsų]**
 
@@ -685,6 +685,12 @@ Juos Minas atidavė Minotaurui **[mitas]**, o Tesėjas liko jų saugoti. **[mūs
 > **Tu:** Ne. Pasakė ciklopas.
 >
 > **Tesėjas:** Aš turiu du tėvus. Vienas paliko kardą, kitas – jūrą. O čia nepadėjo nė vienas.
+
+*Jei užkalbini dar kartą:*
+
+> **Tesėjas:** Su tokia koja toli nenueisiu. **[mūsų]**
+>
+> **Tesėjas:** Klausykis. Pirma jį išgirsi, tik paskui pamatysi. **[mūsų]**
 
 **8. Minotauras.** Minas nepaaukojo Poseidonui jo atsiųsto jaučio, ir taip atsirado ši pabaisa. **[mitas]**
 

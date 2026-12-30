@@ -4,7 +4,7 @@ The model is "Sheep" by kenchoo, license CC BY 4.0. It was made from "Nz Inbred 
 It was made smoother and as big as an ox, and the bones and movements are new.
 https://sketchfab.com/3d-models/sheep-08b05ae799d947f1a68c49b2d661eb53
 
-Run from the project root (Blender 4.2). The last name is optional: a file that you can open in Blender yourself.
+Run from the project root (Blender 4.2 or 5.3). The last name is optional: a file that you can open in Blender yourself.
     blender -b --python tools/convert_sheep.py -- sheep.glb assets/models/sheep.glb [sheep.blend]
 """
 import sys

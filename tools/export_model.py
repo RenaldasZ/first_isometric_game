@@ -4,6 +4,13 @@ import bpy
 GAME_FPS = 30  # Panda3D reads movements at this speed. At another one it would repeat some of the frames.
 
 
+def curves_of(action) -> list:
+    """All curves of a movement. Since Blender 5.0 they are deeper inside the action than in 4.2."""
+    if hasattr(action, "fcurves"):
+        return list(action.fcurves)
+    return [curve for layer in action.layers for strip in layer.strips for bag in strip.channelbags for curve in bag.fcurves]
+
+
 def export(armature, actions, target: str) -> None:
     scene = bpy.context.scene
     slower = GAME_FPS / scene.render.fps  # more frames for the same time

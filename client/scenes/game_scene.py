@@ -43,6 +43,7 @@ from client.scenes.amphitrite import Amphitrite
 from client.scenes.minos import Minos
 from client.scenes.poseidon import Poseidon
 from client.scenes.speaker import Speaker
+from client.scenes.theseus import Theseus
 from client.scenes.thread_way import ThreadWay
 from client.scenes.voyage import Voyage
 from client.story.conversations import CHAPTER_ENDS
@@ -235,6 +236,7 @@ class GameScene(Entity):
         self.daedalus: Daedalus | None = None  # the same
         self.is_bull_made = False
         self.labyrinth: Labyrinth | None = None  # the same
+        self.theseus: Theseus | None = None  # the same
         self.thread_way = ThreadWay()
         self.bull_lesson = BullLesson()
         self.seabed: Seabed | None = None  # the same
@@ -418,6 +420,8 @@ class GameScene(Entity):
             self.labyrinth = Labyrinth()
         elif not self.labyrinth.is_grown:
             self.labyrinth.grow()
+        elif not self.theseus:
+            self.theseus = Theseus(on_talked=self.network.send_talk)
         else:
             return True
         return False
@@ -469,6 +473,8 @@ class GameScene(Entity):
             return (self.icarus_on_crete,)
         if self.shown_place == "throne":
             return (self.minos,)
+        if self.shown_place == "labyrinth":
+            return (self.theseus,)
         if self.shown_place in ("yard", "seabed"):
             both = (self.ariadne, self.daedalus) if self.shown_place == "yard" else (self.amphitrite, self.poseidon)
             return tuple(speaker for speaker in both if not is_silent(speaker.who, self.state.quest))
@@ -666,6 +672,9 @@ class GameScene(Entity):
         if self.daedalus:
             self.daedalus.stop_talking()
             self.daedalus.times_chatted = 0
+        if self.theseus:
+            self.theseus.stop_talking()
+            self.theseus.times_chatted = 0
         if self.poseidon:
             self.amphitrite.stop_talking()
             self.amphitrite.times_chatted = 0
@@ -911,6 +920,8 @@ class GameScene(Entity):
             self.ariadne.is_awaited = False
         if self.daedalus:
             self.daedalus.is_awaited = False
+        if self.theseus:
+            self.theseus.is_awaited = False
         if self.poseidon:
             self.amphitrite.is_awaited = self.poseidon.is_awaited = False
         self.pitchfork.is_awaited = False
@@ -949,7 +960,7 @@ class GameScene(Entity):
         if self.shown_place == "yard":
             self.ariadne.hero = self.characters.get(self.state.client_id)
             self.bull_lesson.refresh(player, self.state.quest)
-        for speaker in {"island": (self.aithra,), "forest": (self.heracles, self.icarus), "crete": (self.icarus_on_crete,), "throne": (self.minos,), "yard": (self.ariadne, self.daedalus), "seabed": (self.amphitrite, self.poseidon)}.get(self.shown_place, ()):
+        for speaker in {"island": (self.aithra,), "forest": (self.heracles, self.icarus), "crete": (self.icarus_on_crete,), "throne": (self.minos,), "yard": (self.ariadne, self.daedalus), "labyrinth": (self.theseus,), "seabed": (self.amphitrite, self.poseidon)}.get(self.shown_place, ()):
             speaker.refresh(player, self.state.quest, self.state.is_hunted)
         self.attack.refresh(self.state, is_busy=self.is_talking)
         self.inscription.refresh(player, is_busy=self.is_talking)

@@ -55,7 +55,7 @@ class GameState:
         self.broken_pillars: set[int] = set()  # in the cave
         self.smoke_began_at: float | None = None  # when Polyphemus struck the fire and could not see any more
         self.rock: FlyingRock | None = None  # the one that Polyphemus throws now, when he has already aimed
-        self.has_seen_depth = False  # of the labyrinth, since the player came in
+        self.has_seen_depth = False  # the farthest room of the labyrinth, since the player came in
         self._unanswered_moves = 0
 
     @property
@@ -305,7 +305,7 @@ class GameState:
             tuple(info.get("feathers", (False,) * len(FEATHERS))), info.get("has_wax", False),
             info.get("has_seen_cave", False), info.get("knows_father", False), info.get("crete", "none"), info.get("has_met_minos", False),
             info.get("ring", "none"), info.get("leap", "none"), info.get("leaps", 0), info.get("has_thread", False),
-            info.get("has_met_daedalus", False),
+            info.get("has_met_daedalus", False), info.get("has_met_theseus", False),
         )
 
     @staticmethod
