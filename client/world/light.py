@@ -9,6 +9,8 @@ from math import cos, radians, sin
 from panda3d.core import BitMask32, PandaNode
 from ursina import DirectionalLight, Entity, Vec3, Vec4, clamp, scene, time
 
+from shared.bull_yard import FIRES as YARD_FIRES
+from shared.bull_yard import YARD
 from shared.cave import EMBERS, HALF_LENGTH, OPENING_Y
 from shared.cave import CENTER as CAVE_CENTER
 from shared.crete import FIRES, HILL
@@ -52,6 +54,10 @@ HALL_SUN_HEIGHT = 21.0  # degrees
 HALL_SUN = Vec3(-0.985, 0, -0.17) * cos(radians(HALL_SUN_HEIGHT)) + Vec3(0, sin(radians(HALL_SUN_HEIGHT)), 0)
 HALL_LIGHT: Tint = (1.70, 1.02, 0.52)
 HALL_SKY: Tint = (0.40, 0.34, 0.36)
+# In the yard behind it the same sun comes over the low walls, so that the pictures on the far wall are bright.
+YARD_SUN_HEIGHT = 30.0  # degrees
+YARD_SUN = Vec3(-0.42, 0, -0.907) * cos(radians(YARD_SUN_HEIGHT)) + Vec3(0, sin(radians(YARD_SUN_HEIGHT)), 0)
+YARD_LIGHT: Tint = (1.24, 0.84, 0.52)
 # On the sea bottom it falls almost straight from above, and everything is blue and green.
 SEA_SUN_HEIGHT = 66.0  # degrees
 SEA_SUN = Vec3(-0.80, 0, -0.60) * cos(radians(SEA_SUN_HEIGHT)) + Vec3(0, sin(radians(SEA_SUN_HEIGHT)), 0)
@@ -103,7 +109,7 @@ def _pearls() -> Lamps:
 
 LAMPS: dict[PlaceName, Lamps] = {
     "island": ISLAND_LAMPS, "forest": ISLAND_LAMPS, "cave": CAVE_LAMPS, "crete": _bowls(FIRES, HILL + 1.75, 7), "throne": _bowls(BRAZIERS, 1.5, 10),
-    "seabed": _pearls(),
+    "yard": _bowls(YARD_FIRES, 1.55, 8), "seabed": _pearls(),
 }
 
 
@@ -145,9 +151,9 @@ class Daylight:
         if place == "cave":
             size = 2 * HALF_LENGTH + 2 * SHADOW_MARGIN
             self._box.position, self._box.scale = Vec3(CAVE_CENTER[0], 3, -CAVE_CENTER[1]), Vec3(size, 10, size)
-        elif place == "throne":
-            x, y, width, depth = HALL
-            size = width + 2 * SHADOW_MARGIN
+        elif place in ("throne", "yard"):
+            x, y, width, depth = HALL if place == "throne" else YARD
+            size = max(width, depth) + 2 * SHADOW_MARGIN
             self._box.position, self._box.scale = Vec3(x + width / 2, 3, -(y + depth / 2)), Vec3(size, 10, size)
         elif place in ("crete", "seabed"):
             self._box.position = Vec3(PLACES[place].width / 2, 5, -GRID_HEIGHT / 2)
@@ -172,6 +178,8 @@ class Daylight:
                 to_light, light, sky = CRETE_SUN, CRETE_LIGHT, CRETE_SKY
             case "throne":
                 to_light, light, sky = HALL_SUN, HALL_LIGHT, HALL_SKY
+            case "yard":
+                to_light, light, sky = YARD_SUN, YARD_LIGHT, CRETE_SKY
             case "seabed":
                 to_light, light, sky = SEA_SUN, SEA_LIGHT, SEA_SKY
             case "cave":
@@ -187,14 +195,14 @@ class Daylight:
             lamps.window_light * (1 - dusk) + CAVE_MOON * dusk if dusk else lamps.window_light, 1 - self.cave_closed if self.place == "cave" else 1,
         ))
         first, last = LAMPS_LIT
-        self.lamps = 1.0 if self.place in ("cave", "crete", "throne", "seabed") else clamp((self.night - first) / (last - first), 0, 1)
+        self.lamps = 1.0 if self.place in ("cave", "crete", "throne", "yard", "seabed") else clamp((self.night - first) / (last - first), 0, 1)
         self._sun.look_at(-to_light)
         scene.setShaderInput("to_light", to_light)
         scene.setShaderInput("light_tint", Vec3(*light))
         scene.setShaderInput("sky_tint", Vec3(*sky))
         scene.setShaderInput("lamps", self.lamps)
-        scene.setShaderInput("mist", float(self.place in ("forest", "crete", "seabed")))
-        scene.setShaderInput("mist_color", {"crete": CRETE_HAZE, "seabed": SEA_HAZE}.get(self.place, MIST_COLOR))
+        scene.setShaderInput("mist", float(self.place in ("forest", "crete", "yard", "seabed")))
+        scene.setShaderInput("mist_color", {"crete": CRETE_HAZE, "yard": CRETE_HAZE, "seabed": SEA_HAZE}.get(self.place, MIST_COLOR))
         scene.setShaderInput("under_water", float(self.place == "seabed"))
 
 

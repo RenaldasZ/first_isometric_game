@@ -78,6 +78,7 @@ shared/
 ├── cave.py             # map of the cave: its walls, pillars, embers, milk pails and cheeses
 ├── crete.py            # map of Crete: the shore, the hill, the palace and the yard before it
 ├── throne_hall.py      # map of the hall where Minos sits
+├── bull_yard.py        # map of the yard in the middle of the palace, where people leap over bulls
 ├── seabed.py           # map of the bottom of the sea before the palace of Poseidon
 ├── homecoming.py       # the stages of the evening when Polyphemus comes home, and which tiles they close
 ├── polyphemus.py       # the blows of his club and the rocks: strength, area and pauses, which pillar stops a rock, and the smoke
@@ -172,6 +173,8 @@ client/
 │   ├── crete_ground.py     # how high, grassy and dark its land is
 │   ├── palace.py           # the palace of Minos, seen from the yard
 │   ├── throne_hall.py      # the hall of Minos inside it
+│   ├── bull_yard.py        # the yard behind the hall, with sand, steps for those who watch, and a gate
+│   ├── bull_painting.py    # the picture of a leap over a bull on its wall
 │   ├── seabed.py           # the bottom of the sea: sand, rocks, grass and what lives there
 │   ├── sea_palace.py       # the palace of Poseidon
 │   ├── corals.py           # shapes of corals, sponges, shells, urchins and starfish
@@ -234,6 +237,7 @@ client/
 │   ├── dive.py             # diving from the shore of Crete to the bottom, and rising back
 │   ├── minos.py            # the king of Crete: his talk, with the throw of the ring in the middle
 │   ├── ring_return.py      # he gets the ring back, turns it and puts it on
+│   ├── ariadne.py          # the daughter of Minos in the yard
 │   ├── amphitrite.py       # the queen of the sea before the palace
 │   ├── ring_gift.py        # she gives the ring, and it floats to the player
 │   ├── poseidon.py         # the father of the player comes out of the dark

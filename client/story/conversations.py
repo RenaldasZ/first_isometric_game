@@ -12,6 +12,7 @@ HERACLES = "Heraklis"
 ICARUS = "Ikaras"
 POLYPHEMUS = "Polifemas"
 MINOS = "Minas"
+ARIADNE = "Ariadnė"
 AMPHITRITE = "Amfitritė"
 POSEIDON = "Poseidonas"
 VOICE = "Balsas"  # of Polyphemus, until he says who he is
@@ -415,8 +416,25 @@ MINOS_ALLOWS: Conversation = (
 )
 
 MINOS_RESTS: tuple[Conversation, ...] = (
+    ((MINOS, "Eik per kiemą. Durys dešinėje."),),
     ((MINOS, "Labirinto niekas nerakina. Nėra reikalo."),),
     ((MINOS, "Tu vis dar čia. Tavo brolis ten."),),
+)
+
+# In the yard where people leap over bulls. A picture of it is on the wall behind her.
+ARIADNE_MEETS: Conversation = (
+    (ARIADNE, "Labirintas ne čia. Čia tik kiemas."),
+    (HERO, "O tu kas?"),
+    (ARIADNE, "Ariadnė. Karalius – mano tėvas."),
+    (HERO, "(žiūri į sieną) Kas ten nupiešta?"),
+    (ARIADNE, "Šuolis per jautį. Nebėk nuo jo. Bėk į jį."),
+    (HERO, "Kas tai sugalvojo?"),
+    (ARIADNE, "Kažkas, kas nespėjo pabėgti."),
+)
+
+ARIADNE_WAITS: tuple[Conversation, ...] = (
+    ((ARIADNE, "Šitą kiemą Dedalas klojo man šokti. Smėlį užpylė jau tėvas."),),
+    ((ARIADNE, "Tėvas čia neateina. Jam nepatinka, kai kas nors peršoka."),),
 )
 
 # At the bottom of the sea. After the first part she gives the ring.

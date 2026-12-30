@@ -209,16 +209,14 @@ LOOKS: dict[Kind, Look] = {
         wears=("face", "hair", "tunic", "skirt", "himation", "cape", "crown", "net", "jewels"),
         make_weapon=None, attack="stab", attack_hits_at=8 / 24,
     ),
+    "ariadne": Look(
+        # The daughter of Minos. A skirt of flounces, black locks with golden beads, and a ball of thread at her belt.
+        scale=1.0, model=ARIADNE_MODEL, height=1.65, skin=(0.62, 0.34, 0.21), cloth=(0.040, 0.085, 0.165), trim=(0.58, 0.35, 0.08),
+        hair=(0.030, 0.022, 0.018), mantle=(0.48, 0.25, 0.065), trim_shine=0.4,
+        wears=("face", "hair", "tunic", "jewels", "thread", "skirt", "belt"),
+        make_weapon=None, attack="stab", attack_hits_at=8 / 24,
+    ),
 }
-
-# The daughter of Minos. She waits here for her part of the third chapter.
-ARIADNE_LOOK = Look(
-    # A skirt of flounces, black locks with golden beads, and a ball of thread at her belt.
-    scale=1.0, model=ARIADNE_MODEL, height=1.65, skin=(0.62, 0.34, 0.21), cloth=(0.040, 0.085, 0.165), trim=(0.58, 0.35, 0.08),
-    hair=(0.030, 0.022, 0.018), mantle=(0.48, 0.25, 0.065), trim_shine=0.4,
-    wears=("face", "hair", "tunic", "jewels", "thread", "skirt", "belt"),
-    make_weapon=None, attack="stab", attack_hits_at=8 / 24,
-)
 
 
 def look_of(kind: Kind, profile: Profile | None, weapon: Weapon | None = None) -> Look:

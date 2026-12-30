@@ -22,6 +22,7 @@ GYPSUM: RgbColor = (0.95, 0.90, 0.80)
 BRONZE: RgbColor = (0.52, 0.36, 0.17)
 GOLD: RgbColor = (1.0, 0.72, 0.22)
 UP = Vec3(0, 1, 0)
+CORNICE = 0.42  # height of the painted edge above every floor
 Flat = tuple[float, float]  # a point on a wall: to the right and up
 
 
@@ -294,3 +295,35 @@ def paint_papyrus(wall: Painting, x: float, height: float, lean: float) -> None:
 
 def add_quad(mesh: MeshBuilder, corners: list[Vec3], normal: Vec3, tint: RgbColor) -> None:
     mesh.add(corners, [normal] * 4, [color.rgba(*tint, 1)] * 4, [0, 1, 2, 0, 2, 3])
+
+
+def long_size(along: Vec3, length: float, height: float, thick: float) -> Vec3:
+    """Of a box that lies along a wall."""
+    return Vec3(length, height, thick) if along.x else Vec3(thick, height, length)
+
+
+def add_cornice(paint: MeshBuilder, corner: Vec3, along: Vec3, length: float, normal: Vec3) -> None:
+    """The ends of round beams between two painted boards."""
+    middle = corner + along * length / 2
+    add_box(paint, middle + UP * CORNICE / 2, long_size(along, length + 0.10, CORNICE, 0.12), CREAM)
+    for up, tint in ((0.045, RED), (CORNICE - 0.045, BLUE)):
+        add_box(paint, middle + UP * up, long_size(along, length + 0.20, 0.09, 0.24), tint)
+    wall = Painting(paint, corner + normal * 0.05, along, normal)
+    count = round(length / 0.36)
+    for i in range(count):
+        x = length * (i + 0.5) / count
+        wall.oval((x, CORNICE / 2), 0.23, 0.23, BLACK, 14)
+    wall.next_layer()
+    for i in range(count):
+        wall.oval((length * (i + 0.5) / count, CORNICE / 2), 0.16, 0.16, BLUE if i % 2 else OCHRE, 12)
+
+
+def add_window(paint: MeshBuilder, sill: Vec3, along: Vec3, normal: Vec3, height: float) -> None:
+    """sill: the middle of its lower edge."""
+    wide = 0.95
+    dark = [sill + along * side * wide / 2 + UP * up + normal * 0.02 for side, up in ((-1, 0), (1, 0), (1, height), (-1, height))]
+    add_quad(paint, dark, normal, (0.16, 0.11, 0.10))
+    for side in (-0.5, 0, 0.5):
+        add_box(paint, sill + along * side * wide + UP * height / 2, long_size(along, 0.11 if side else 0.07, height + 0.12, 0.14), RED)
+    for up in (0, height * 0.55, height):
+        add_box(paint, sill + UP * up, long_size(along, wide + 0.12, 0.10 if up in (0, height) else 0.07, 0.15), RED)

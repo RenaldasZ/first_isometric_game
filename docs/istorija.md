@@ -511,7 +511,7 @@ Prie kranto stovi valtis, o Ikaras nori išvaduoti savo tėvą.
 
 ## 3 skyrius. Labirintas
 
-*Žaidime jau yra krantas, sosto salė, jūros dugnas ir žiedo grąžinimas. Visa kita – **[dar nėra]**.*
+*Žaidime jau yra krantas, sosto salė, jūros dugnas, žiedo grąžinimas ir jaučių kiemas su pirmu Ariadnės pokalbiu. Visa kita – **[dar nėra]**.*
 
 **1. Krantas.** *[jau žaidime]* Valtis priplaukia vakare. Ant kalvos raudonos kolonos ir didžiuliai akmeniniai ragai.
 Ikaras toliau neina, nes sargybiniai jį pažįsta. **[mūsų]**
@@ -596,20 +596,38 @@ Iš tamsos pasirodo Poseidonas. **[mūsų]**
 
 *Jei po to jį vėl užkalbini:*
 
+> **Minas:** Eik per kiemą. Durys dešinėje.
+>
 > **Minas:** Labirinto niekas nerakina. Nėra reikalo.
 >
 > **Minas:** Tu vis dar čia. Tavo brolis ten.
 
 **5. Jaučių kiemas.** Kretoje žmonės šokinėdavo per jaučius, tai matyti rūmų freskose. Čia laukia Ariadnė, Mino duktė.
-Ji išmoko **šuolio**: jautis bėga, o tu reikiamu metu peršoki. **[mūsų]**
+Į kiemą veda antros sosto salės durys. Jos atsidaro, kai Minas atgauna žiedą. *[jau žaidime: kiemas ir pirmas pokalbis]*
 
-> **Ariadnė:** Nebėk nuo jo. Bėk į jį.
+> **Ariadnė:** Labirintas ne čia. Čia tik kiemas.
+>
+> **Tu:** O tu kas?
+>
+> **Ariadnė:** Ariadnė. Karalius – mano tėvas.
+>
+> **Tu:** *(žiūri į sieną)* Kas ten nupiešta?
+>
+> **Ariadnė:** Šuolis per jautį. Nebėk nuo jo. Bėk į jį.
 >
 > **Tu:** Kas tai sugalvojo?
 >
 > **Ariadnė:** Kažkas, kas nespėjo pabėgti.
 
-Po trijų šuolių ji paduoda siūlų kamuolį. **[mitas]**
+*Jei po to ją vėl užkalbini:*
+
+> **Ariadnė:** Šitą kiemą Dedalas klojo man šokti. **[mitas]** Smėlį užpylė jau tėvas. **[mūsų]**
+>
+> **Ariadnė:** Tėvas čia neateina. Jam nepatinka, kai kas nors peršoka.
+
+Tada ji išmoko **šuolio**: jautis bėga, o tu reikiamu metu peršoki. **[mūsų]** **[dar nėra]**
+
+Po trijų šuolių ji paduoda siūlų kamuolį. **[mitas]** **[dar nėra]**
 
 > **Ariadnė:** Pririšk prie durų. Siūlą sugalvojo tas, kuris pastatė sienas.
 >

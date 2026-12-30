@@ -13,7 +13,7 @@ class Voyage(Passage):
     def is_near(self, player: Unit, place: Place, quest: Quest) -> bool:
         return quest.can_sail and place.is_by_boat(player.tile)
 
-    def leads_to(self, place: Place, quest: Quest) -> PlaceName:
+    def leads_to(self, player: Unit, place: Place, quest: Quest) -> PlaceName:
         return other_side(place.name, quest.has_departed)
 
     def tile_of(self, place: Place) -> Tile:

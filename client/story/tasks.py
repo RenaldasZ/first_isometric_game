@@ -20,7 +20,7 @@ def task_title(quest: Quest, is_hunted: bool) -> str:
         case "warned":
             return "Vakaras"
         case "returned" if quest.has_departed:
-            return "3 skyrius. Kreta" if quest.place in ("crete", "throne", "seabed") else "Į Kretą"
+            return "3 skyrius. Kreta" if quest.place in ("crete", "throne", "yard", "seabed") else "Į Kretą"
         case "returned" if quest.has_met_heracles and quest.lesson != "learned":
             return "Heraklio pamoka"
         case "returned" if quest.wolf_hunt != "none" and quest.lycaon != "told":
@@ -85,9 +85,15 @@ def task_text(quest: Quest, level: int, is_attacked: bool, is_hunted: bool) -> s
                     return "Pasikalbėk su Poseidonu"
                 case "heard":
                     return "Išnirk ir grąžink žiedą Minui"
+            return "Tęsinys dar kuriamas" if quest.has_met_ariadne else "Išnirk ir grįžk į rūmus"
+        case "returned" if quest.place in ("crete", "throne", "yard") and quest.has_met_ariadne:
             return "Tęsinys dar kuriamas"
-        case "returned" if quest.place in ("crete", "throne") and quest.ring == "returned":
-            return "Tęsinys dar kuriamas"
+        case "returned" if quest.place == "yard":
+            return "Pasikalbėk su mergina prie smėlio"
+        case "returned" if quest.place == "throne" and quest.can_enter_yard:
+            return "Eik į vidinį rūmų kiemą"
+        case "returned" if quest.place == "crete" and quest.can_enter_yard:
+            return "Grįžk į rūmus"
         case "returned" if quest.place in ("crete", "throne") and quest.brings_ring:
             return "Grąžink žiedą Minui"
         case "returned" if quest.place == "throne" and quest.has_met_minos:

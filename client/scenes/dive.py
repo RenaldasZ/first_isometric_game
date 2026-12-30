@@ -47,7 +47,7 @@ class Dive(Passage):
     def is_near(self, player: Unit, place: Place, quest: Quest) -> bool:
         return self.is_open(place, quest) and place.is_by_dive(player.tile)
 
-    def leads_to(self, place: Place, quest: Quest) -> PlaceName:
+    def leads_to(self, player: Unit, place: Place, quest: Quest) -> PlaceName:
         return place.dive.leads_to
 
     def tile_of(self, place: Place) -> Tile:

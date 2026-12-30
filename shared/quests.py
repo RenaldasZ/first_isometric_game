@@ -7,6 +7,7 @@ Every player has their own progress; the server checks and saves it.
 from dataclasses import dataclass, replace
 from typing import Literal
 
+from shared.bull_yard import ARIADNE_TILE
 from shared.crete import CRETE_ICARUS_TILE
 from shared.seabed import AMPHITRITE_TILE, POSEIDON_TILE
 from shared.throne_hall import MINOS_TILE
@@ -20,10 +21,11 @@ from shared.world import (
 
 TALK_DISTANCE = 2.3  # tiles
 POSEIDON_TALK_DISTANCE = 6.5  # he comes out while the player still stands by his wife
-SpeakerName = Literal["aithra", "heracles", "icarus", "minos", "amphitrite", "poseidon"]
+SpeakerName = Literal["aithra", "heracles", "icarus", "minos", "ariadne", "amphitrite", "poseidon"]
 SPEAKERS: dict[SpeakerName, tuple[PlaceName, Tile]] = {  # who talks, and where they are at first
     "aithra": ("island", AITHRA_TILE), "heracles": ("forest", HERACLES_TILE), "icarus": ("forest", ICARUS_TILE),
-    "minos": ("throne", MINOS_TILE), "amphitrite": ("seabed", AMPHITRITE_TILE), "poseidon": ("seabed", POSEIDON_TILE),
+    "minos": ("throne", MINOS_TILE), "ariadne": ("yard", ARIADNE_TILE),
+    "amphitrite": ("seabed", AMPHITRITE_TILE), "poseidon": ("seabed", POSEIDON_TILE),
 }
 RAKE_DISTANCE = 1.5
 TAKE_DISTANCE = 1.5
@@ -81,6 +83,9 @@ CreteTask = Literal["none", "landed", "told"]
 # heard: he has talked with the player and promised the wave; returned: Minos has the ring again.
 RingTask = Literal["none", "given", "heard", "returned"]
 
+# The leap over a bull. told: Ariadne has explained it.
+LeapTask = Literal["none", "told"]
+
 
 @dataclass(frozen=True)
 class Quest:
@@ -103,6 +108,7 @@ class Quest:
     crete: CreteTask = "none"
     has_met_minos: bool = False  # he has thrown his ring into the sea
     ring: RingTask = "none"
+    leap: LeapTask = "none"
 
     @property
     def has_pitchfork(self) -> bool:
@@ -159,6 +165,8 @@ class Quest:
             return self._after_icarus()
         if speaker == "minos":
             return self._after_minos()
+        if speaker == "ariadne":
+            return replace(self, leap="told")
         if speaker == "amphitrite":
             return replace(self, ring="given") if self.ring == "none" and self.can_dive else self
         if speaker == "poseidon":
@@ -340,7 +348,7 @@ class Quest:
 
     def after_door(self, leads_to: PlaceName) -> "Quest":
         """Into the cave or the palace, or out of it: the way out is never closed."""
-        if leads_to == "cave" and not self.can_enter_cave:
+        if leads_to == "cave" and not self.can_enter_cave or leads_to == "yard" and not self.can_enter_yard:
             return self
         return replace(self, place=leads_to, has_seen_cave=self.has_seen_cave or leads_to == "cave")
 
@@ -362,6 +370,17 @@ class Quest:
 
     def _after_minos(self) -> "Quest":
         return replace(self, ring="returned") if self.brings_ring else replace(self, has_met_minos=True)
+
+    # --- The yard with the bulls ---
+
+    @property
+    def can_enter_yard(self) -> bool:
+        """The labyrinth is behind it, and Minos lets there only those who have brought the ring."""
+        return self.ring == "returned"
+
+    @property
+    def has_met_ariadne(self) -> bool:
+        return self.leap != "none"
 
     # --- The bottom of the sea ---
 

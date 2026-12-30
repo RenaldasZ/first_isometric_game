@@ -47,8 +47,9 @@ class CaveMapTest(unittest.TestCase):
 
     def test_the_door_can_be_reached_from_both_sides(self) -> None:
         for place in (FOREST, CAVE):
-            self.assertIn(place.door.tile, reachable(place))
-            self.assertEqual(PLACES[place.door.leads_to].door.leads_to, place.name)
+            door, = place.doors
+            self.assertIn(door.tile, reachable(place))
+            self.assertIsNotNone(PLACES[door.leads_to].way_from(place.name))
         self.assertTrue(tiles_of(DOOR_STONE) <= FOREST.blocked)
         self.assertTrue(find_path(FOREST.spawn, CAVE_DOOR, FOREST.blocked))
 
@@ -83,7 +84,7 @@ class DoorTest(unittest.TestCase):
 
     def test_players_come_out_beside_it(self) -> None:
         world = World(FOREST)
-        came = [world.add_player(Profile("Jonas"), quest=SEEN, door=FOREST.door) for _ in range(3)]
+        came = [world.add_player(Profile("Jonas"), quest=SEEN, door=FOREST.doors[0]) for _ in range(3)]
         self.assertEqual(came[0].position, CAVE_DOOR)
         self.assertEqual(len({player.position for player in came}), 3)
         self.assertTrue(all(FOREST.is_free(player.position) for player in came))
@@ -116,8 +117,8 @@ class DoorTest(unittest.TestCase):
                 socket.send_json({"type": "door"})
                 init = socket.receive_json()
                 self.assertEqual(init["quest"]["place"], place)
-                self.assertEqual(tuple(init["units"][me]["position"]), units.door.tile)
-                self.assertEqual(init["units"][me]["direction"], units.door.way_in)
+                self.assertEqual(tuple(init["units"][me]["position"]), units.doors[0].tile)
+                self.assertEqual(init["units"][me]["direction"], units.doors[0].way_in)
                 state = GameState()
                 state.apply_message(init)
                 self.assertTrue(state.quest.has_seen_cave)

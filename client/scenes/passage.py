@@ -7,7 +7,7 @@ from client.ui.curtain import Curtain
 from client.world.cleanup import destroy_all
 from shared.places import Place
 from shared.quests import Quest
-from shared.world import PlaceName, Tile
+from shared.world import PlaceName
 
 ASK_AGAIN_AFTER = 1.0  # seconds, if the server has not answered
 
@@ -33,23 +33,19 @@ class Passage:
         """And may the player go?"""
         raise NotImplementedError
 
-    def leads_to(self, place: Place, quest: Quest) -> PlaceName:
-        raise NotImplementedError
-
-    def tile_of(self, place: Place) -> Tile:
-        """Where to go to use it."""
+    def leads_to(self, player: Unit, place: Place, quest: Quest) -> PlaceName:
         raise NotImplementedError
 
     @property
     def is_under_way(self) -> bool:
         return self._curtain is not None
 
-    def hint(self, place: Place, quest: Quest) -> str:
-        return self.key_hint[self.leads_to(place, quest)]
+    def hint(self, player: Unit, place: Place, quest: Quest) -> str:
+        return self.key_hint[self.leads_to(player, place, quest)]
 
     def refresh(self, player: Unit | None, place: Place, quest: Quest) -> None:
         if self.is_awaited and player and self.is_near(player, place, quest) and not player.is_moving:
-            self._set_off(self.leads_to(place, quest))
+            self._set_off(self.leads_to(player, place, quest))
         is_dark = self._asks_at is not None
         if is_dark and quest.place != self._goal and time.monotonic() >= self._asks_at:
             if self.prepare(self._goal):

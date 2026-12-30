@@ -6,12 +6,12 @@ from ursina import Entity, Vec3, color
 from client.world.light import PLAYER_VIEW, SUN_VIEW
 from client.world.meshes import MeshBuilder
 from client.world.minoan import (
-    BLUE, CREAM, DARK_RED, GYPSUM, OCHRE, RED, UP, Painting, add_blocks, add_brazier, add_column, add_paving, add_quad, add_turned, paint_griffin,
+    BLUE, BRONZE, CREAM, DARK_RED, GYPSUM, OCHRE, RED, UP, Painting, add_blocks, add_brazier, add_column, add_paving, add_quad, add_turned, paint_griffin,
     paint_papyrus, paint_spirals, smooth_line,
 )
 from client.world.pieces import RgbColor, add_box, add_jar
-from client.world.shaders import column_shader, plain_shader, stone_shader
-from shared.throne_hall import BASIN, BENCHES, BRAZIERS, COLUMNS, HALL, HALL_DOOR, THRONE, VESSELS
+from client.world.shaders import column_shader, plain_shader, stone_shader, wood_shader
+from shared.throne_hall import BASIN, BENCHES, BRAZIERS, COLUMNS, HALL, HALL_DOOR, THRONE, VESSELS, YARD_WAY
 
 LEFT, FAR = float(HALL[0]), float(HALL[1])  # x and y of the two high walls
 RIGHT, NEAR = LEFT + HALL[2], FAR + HALL[3]  # and of the low ones, which must not hide anything
@@ -19,10 +19,13 @@ HIGH, LOW, THICK = 4.4, 0.42, 0.7
 WINDOWS = (14.6, 17.9, 21.2)  # y of their middles
 WINDOW_WIDTH, SILL, WINDOW_TOP = 1.5, 0.95, 3.15
 DOOR_X, DOOR_HALF_WIDTH = HALL_DOOR[0] + 0.5, 1.4
+YARD_WAY_Y, YARD_HALF_WIDTH, LEAF_HEIGHT = YARD_WAY[1] + 0.5, 1.1, 1.25  # the door to the yard with the bulls
 RUG = (18.0, 16.6, 5.0, 8.8)  # the part of the floor that is painted red
 BASIN_DEPTH = 1.0
 ALONG_X, TOWARD_FAR = Vec3(1, 0, 0), Vec3(0, 0, 1)
 NIGHT: RgbColor = (0.045, 0.035, 0.045)
+OPEN_ANGLE = 82  # degrees
+WOOD: RgbColor = (0.40, 0.27, 0.16)
 PLASTER_RED: RgbColor = (0.70, 0.27, 0.17)
 
 
@@ -32,7 +35,7 @@ class ThroneHall(Entity):
     def __init__(self) -> None:
         super().__init__()
         self.random = random.Random(53)
-        self._steps = [self._add_floor, self._add_basin, self._add_walls, self._add_windows, self._add_paintings, self._add_columns, self._add_throne, self._add_furniture]
+        self._steps = [self._add_floor, self._add_basin, self._add_walls, self._add_windows, self._add_paintings, self._add_columns, self._add_throne, self._add_furniture, self._add_yard_door]
 
     @property
     def is_grown(self) -> bool:
@@ -57,7 +60,7 @@ class ThroneHall(Entity):
         flat = lambda y: 0.0
         for area in (
             (LEFT, FAR, RIGHT - LEFT, y - FAR), (x + width, y, RIGHT - x - width, depth), (LEFT, y + depth, RIGHT - LEFT, NEAR - y - depth),
-            (DOOR_X - DOOR_HALF_WIDTH, NEAR, 2 * DOOR_HALF_WIDTH, 1.6),
+            (DOOR_X - DOOR_HALF_WIDTH, NEAR, 2 * DOOR_HALF_WIDTH, 1.6), (RIGHT, YARD_WAY_Y - YARD_HALF_WIDTH, 1.8, 2 * YARD_HALF_WIDTH),
         ):
             add_quad(floor, _on_floor(area, -0.012), UP, tuple(part * 0.6 for part in GYPSUM))
             add_paving(floor, rng, area, flat, GYPSUM, size=(1.25, 1.0), gap=0.014)
@@ -68,7 +71,8 @@ class ThroneHall(Entity):
             add_quad(rug, _on_floor((x + inset, y + inset, width - 2 * inset, depth - 2 * inset), 0.014 + 0.001 * i), UP, tint)
         self._show(rug, plain_shader, 0.10).hide(SUN_VIEW)
         for area, height in (  # around the hall there is nothing to see
-            ((-60, NEAR, 60 + DOOR_X - DOOR_HALF_WIDTH, 80), -0.03), ((DOOR_X + DOOR_HALF_WIDTH, NEAR, 80, 80), -0.03), ((RIGHT, -60, 90, 90), -0.03),
+            ((-60, NEAR, 60 + DOOR_X - DOOR_HALF_WIDTH, 80), -0.03), ((DOOR_X + DOOR_HALF_WIDTH, NEAR, 80, 80), -0.03), ((RIGHT, -60, 90, 60 + YARD_WAY_Y - YARD_HALF_WIDTH), -0.03),
+            ((RIGHT, YARD_WAY_Y + YARD_HALF_WIDTH, 90, 30 - YARD_WAY_Y - YARD_HALF_WIDTH), -0.03), ((RIGHT + 1.8, YARD_WAY_Y - YARD_HALF_WIDTH, 90, 2 * YARD_HALF_WIDTH), -0.03),
             ((DOOR_X - DOOR_HALF_WIDTH, NEAR + 1.6, 2 * DOOR_HALF_WIDTH, 80), -0.03), ((-60, -90, 150, 90 + FAR), -0.05), ((-60, -60, 60 + LEFT, 140), -0.05),
         ):
             add_quad(night, _on_floor(area, height), UP, NIGHT)
@@ -118,10 +122,12 @@ class ThroneHall(Entity):
         for start, end in sides:
             add_box(stone, Vec3((start + end) / 2, LOW / 2, -NEAR - THICK / 2), Vec3(end - start, LOW, THICK), GYPSUM)
             add_box(paint, Vec3((start + end) / 2, LOW + 0.02, -NEAR - THICK / 2), Vec3(end - start + 0.04, 0.06, THICK + 0.04), DARK_RED)
-        add_box(stone, Vec3(RIGHT + THICK / 2, LOW / 2, -(FAR + NEAR) / 2), Vec3(THICK, LOW, depth), GYPSUM)
-        add_box(paint, Vec3(RIGHT + THICK / 2, LOW + 0.02, -(FAR + NEAR) / 2), Vec3(THICK + 0.04, 0.06, depth), DARK_RED)
+        for start, end in ((FAR, YARD_WAY_Y - YARD_HALF_WIDTH), (YARD_WAY_Y + YARD_HALF_WIDTH, NEAR)):
+            add_box(stone, Vec3(RIGHT + THICK / 2, LOW / 2, -(start + end) / 2), Vec3(THICK, LOW, end - start), GYPSUM)
+            add_box(paint, Vec3(RIGHT + THICK / 2, LOW + 0.02, -(start + end) / 2), Vec3(THICK + 0.04, 0.06, end - start), DARK_RED)
         for side in (-1, 1):  # the posts of the door
             add_box(paint, Vec3(DOOR_X + side * (DOOR_HALF_WIDTH + 0.13), 0.55, -NEAR - THICK / 2), Vec3(0.26, 1.1, THICK + 0.12), RED)
+            add_box(paint, Vec3(RIGHT + THICK / 2, 0.68, -YARD_WAY_Y + side * (YARD_HALF_WIDTH + 0.13)), Vec3(THICK + 0.12, 1.36, 0.26), RED)
         self._show(stone, stone_shader).hide(SUN_VIEW)
         self._show(paint, plain_shader).hide(SUN_VIEW)
 
@@ -237,6 +243,27 @@ class ThroneHall(Entity):
         outline = [(0.16, 0.0), (0.18, 0.05), (0.13, 0.12), (0.30, 0.24), (0.46, 0.40), (0.50, 0.50), (0.46, 0.51), (0.40, 0.40), (0.0, 0.27)]
         add_turned(bowl, Vec3(x + width - 0.8, -BASIN_DEPTH, -y - 2.8), outline, (0.42, 0.24, 0.30), 32)
         self._show(bowl, plain_shader, 0.35)
+
+    def _add_yard_door(self) -> None:
+        """Two low leaves of wood, so that they hide nobody."""
+        self.leaves = []
+        for side in (-1, 1):
+            wood, metal = MeshBuilder(), MeshBuilder()
+            wide = (YARD_HALF_WIDTH - 0.01) / 4
+            for i in range(4):
+                shade = self.random.uniform(0.80, 1.1)
+                add_box(wood, Vec3(0, LEAF_HEIGHT / 2, -side * wide * (i + 0.5)), Vec3(0.09, LEAF_HEIGHT, wide - 0.015), tuple(part * shade for part in WOOD))
+            for up in (0.30, LEAF_HEIGHT - 0.25):
+                add_box(metal, Vec3(-0.055, up, -side * YARD_HALF_WIDTH / 2), Vec3(0.025, 0.09, YARD_HALF_WIDTH - 0.10), BRONZE)
+            leaf = Entity(parent=self, position=Vec3(RIGHT + THICK / 2, 0, -YARD_WAY_Y + side * YARD_HALF_WIDTH))
+            Entity(parent=leaf, model=wood.build(), shader=wood_shader, double_sided=True).set_shader_input("grain_size", 0.8)
+            Entity(parent=leaf, model=metal.build(), shader=plain_shader, double_sided=True).set_shader_input("shine", 0.45)
+            self.leaves.append((leaf, side))
+
+    def open_yard(self, is_open: bool) -> None:
+        """The leaves stand away from the hall."""
+        for leaf, side in self.leaves:
+            leaf.rotation_y = -side * OPEN_ANGLE if is_open else 0
 
 
 def _on_floor(area: tuple[float, float, float, float], height: float) -> list[Vec3]:

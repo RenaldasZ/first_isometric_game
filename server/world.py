@@ -458,9 +458,9 @@ class World:
 
     def pass_door(self, unit: Unit) -> bool:
         """Go into the cave or the palace, or out of it."""
-        if not unit.is_alive or self.is_door_shut or not self.place.is_by_door(unit.position):
+        if not unit.is_alive or self.is_door_shut or not (door := self.place.door_by(unit.position)):
             return False
-        return self._change_place(unit, unit.quest.after_door(self.place.door.leads_to))
+        return self._change_place(unit, unit.quest.after_door(door.leads_to))
 
     def dive(self, unit: Unit) -> bool:
         """Down to the bottom of the sea, or up from it."""

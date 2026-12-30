@@ -115,6 +115,8 @@ Mitai neturi vienos teisingos versijos: skirtingi autoriai tą patį pasakoja sk
 - Siūlą Ariadnei patarė duoti Dedalas ([Apolodoras, Epitomė 1.8–1.9](https://www.theoi.com/Text/ApollodorusE.html)).
 - Minotauro vardas – **Asterijas** ([Theoi](https://theoi.com/Ther/Minotauros.html)). Vardas panašus į graikišką žodį „žvaigždė“.
 - Kretoje šokinėdavo per jaučius: tai nutapyta Knoso rūmuose ([World History](https://www.worldhistory.org/knossos/)).
+  Kur tai vyko, mokslininkai nesutaria: gal rūmų vidiniuose kiemuose, gal už rūmų ([Penn Museum](https://penn.museum/sites/expedition/bulls-and-bull-leaping-in-the-minoan-world)).
+- Knose Dedalas įrengė Ariadnei šokių aikštę ([Homeras, Iliada 18.590–592](https://atlas.perseus.tufts.edu/nodes/urn:cts:greekLit:tlg0012.tlg001.perseus-eng4:18.590)).
 - Kretietės vilkėjo ilgus sijonus iš klosčių eilių ir trumparankovius liemenius, juodus plaukus skirstė ilgomis garbanomis
   ([World History](https://www.worldhistory.org/article/1723/)). Lelijų karūną žinomuose paveiksluose nešioja sfinksai ir moterys,
   o garsusis „lelijų princas“ sudėtas iš kelių gabalų ([Vikipedija](https://en.wikipedia.org/wiki/Prince_of_the_Lilies)).
@@ -124,6 +126,8 @@ Mitai neturi vienos teisingos versijos: skirtingi autoriai tą patį pasakoja sk
 - Rūmų kolonos buvo iš kipariso kamienų, apačioje plonesnės, dažytos raudonai
   ([Evansas, 1930](https://digi.ub.uni-heidelberg.de/diglit/evans1930/0371), [New World Encyclopedia](https://www.newworldencyclopedia.org/entry/Knossos)).
 - **Pas mus:** rūmų fasadas, langai į jūrą ir akmeninių ragų vietos sugalvoti pagal Knosą, tai nėra tiksli jo kopija. Tikri rūmai stovi ne ant kranto.
+- **Pas mus:** per jaučius šokinėjama vidiniame kieme, ir tai ta pati Dedalo šokių aikštė, tik užpilta smėliu. Laiptai žiūrovams, vartai ir
+  dvigubų kirvių vietos sugalvoti. Freska nupiešta iš naujo pagal garsiąją Knoso freską: vienas laiko ragus, kitas verčiasi per nugarą, trečias laukia.
 - **Pas mus:** trys delfinai, vienas jų jauniklis, veda žaidėją į rūmus. Jų plaukimo kelias sugalvotas.
 - **Pas mus:** dugne pirma pasitinka Amfitritė, o paskui ir Poseidonas. Žiedą Minas meta jau Kretoje, ne kelyje.
 - **Pas mus:** Kretiečių liemeniai buvo atviri per krūtinę, Ariadnės – uždaras. Lelijų karūną nešioja ji, o Minas – karūną su jaučio ragais, mūsų sugalvotą.

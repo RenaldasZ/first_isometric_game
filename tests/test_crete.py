@@ -11,7 +11,7 @@ from client.world.shapes import flat_ground, slope_at, stand_on, to_3d
 from client.world.throne_hall import SILL, WINDOW_TOP, WINDOW_WIDTH, WINDOWS
 from server.world import World
 from shared.crete import CRETE_ICARUS_TILE, HILL, HILL_FOOT, HILL_TOP, PALACE_DOOR, hill_height
-from shared.places import CRETE, PLACES, THRONE_HALL, other_side
+from shared.places import CRETE, PLACES, THRONE_HALL, YARD, other_side
 from shared.profile import Profile
 from shared.quests import Quest, can_talk, place_of
 from shared.throne_hall import HALL, HALL_DOOR, MINOS_TILE
@@ -26,7 +26,7 @@ BY_ICARUS = 20, 29
 
 class CreteMapTest(unittest.TestCase):
     def test_everywhere_can_be_reached(self) -> None:
-        for place in (CRETE, THRONE_HALL):
+        for place in (CRETE, THRONE_HALL, YARD):
             seen, waiting = {place.spawn}, [place.spawn]
             while waiting:
                 tile = waiting.pop()
@@ -34,7 +34,7 @@ class CreteMapTest(unittest.TestCase):
                 seen |= near
                 waiting += near
             self.assertEqual(seen, {(x, y) for x in range(place.width) for y in range(GRID_HEIGHT)} - place.blocked)
-            self.assertIn(place.door.tile, seen)
+            self.assertTrue({door.tile for door in place.doors} <= seen)
 
     def test_minos_stands_in_the_way(self) -> None:
         self.assertIn(MINOS_TILE, THRONE_HALL.blocked)
@@ -95,7 +95,7 @@ class CreteTest(unittest.TestCase):
         self.assertEqual(self.player.quest.place, "throne")
         hall = World(THRONE_HALL)
         player = hall.add_player(Profile("Ona"), quest=self.player.quest)
-        player.position = THRONE_HALL.door.tile
+        player.position = HALL_DOOR
         self.assertTrue(hall.pass_door(player))
         self.assertEqual(player.quest.place, "crete")
 
@@ -119,7 +119,7 @@ class CreteTest(unittest.TestCase):
             self.assertEqual(task_text(quest, 6, False, False), words)
 
     def test_every_place_is_known(self) -> None:
-        self.assertEqual(set(PLACES), {"island", "forest", "cave", "crete", "throne", "seabed"})
+        self.assertEqual(set(PLACES), {"island", "forest", "cave", "crete", "throne", "yard", "seabed"})
 
 
 if __name__ == "__main__":

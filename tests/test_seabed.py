@@ -88,7 +88,7 @@ class DiveTest(unittest.TestCase):
         for ring, place, words in (
             ("none", "seabed", "Sek paskui delfinus"), ("given", "seabed", "Pasikalbėk su Poseidonu"),
             ("given", "crete", "Nerk į jūrą šalia valties"), ("heard", "seabed", "Išnirk ir grąžink žiedą Minui"),
-            ("heard", "crete", "Grąžink žiedą Minui"), ("heard", "throne", "Grąžink žiedą Minui"), ("returned", "throne", "Tęsinys dar kuriamas"),
+            ("heard", "crete", "Grąžink žiedą Minui"), ("heard", "throne", "Grąžink žiedą Minui"), ("returned", "throne", "Eik į vidinį rūmų kiemą"),
         ):
             self.assertEqual(task_text(replace(HAS_MET_MINOS, place=place, ring=ring), 6, False, False), words)
 

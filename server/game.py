@@ -5,7 +5,6 @@ import time
 from collections.abc import AsyncIterator
 from concurrent.futures import ThreadPoolExecutor
 from contextlib import asynccontextmanager
-from typing import Literal
 
 from litestar import Litestar, WebSocket
 from pydantic import BaseModel
@@ -31,6 +30,7 @@ from shared.levels import level_of
 from shared.places import PLACES
 from shared.profile import Profile
 from shared.quests import Quest, weapon_of
+from shared.world import PlaceName
 
 logger = logging.getLogger(__name__)
 
@@ -239,12 +239,14 @@ class Game:
         logger.info("Player joined: %s", character.profile.name)
 
     def _put(
-        self, connection: Connection, unit_id: str, profile: Profile, quest: Quest, xp: int, came_by: Literal["door", "dive"] | None = None,
+        self, connection: Connection, unit_id: str, profile: Profile, quest: Quest, xp: int, came_from: PlaceName | None = None,
     ) -> None:
-        """Into the world where this player is now, and show it to them. came_by: None = they appear where everybody does."""
+        """Into the world where this player is now, and show it to them. came_from: on foot or through the water; None = they appear
+        where everybody does.
+        """
         connection.unit = connection.world = None
         world = self.worlds[quest.place]
-        unit = world.add_player(profile, unit_id, quest, xp, getattr(world.place, came_by) if came_by else None)
+        unit = world.add_player(profile, unit_id, quest, xp, world.place.way_from(came_from) if came_from else None)
         self._send_events()  # tell the others before the new player starts to listen
         connection.unit, connection.world = unit, world
         in_cave = self.homecoming is not None and world is self.homecoming.world
@@ -309,10 +311,10 @@ class Game:
                     self._move_over(connection, unit)
             case DoorRequest():
                 if world.pass_door(unit):
-                    self._move_over(connection, unit, "door")
+                    self._move_over(connection, unit, on_foot=True)
             case DiveRequest():
                 if world.dive(unit):
-                    self._move_over(connection, unit, "dive")
+                    self._move_over(connection, unit, on_foot=True)
             case SayRequest():
                 if connection.patience.allows(time.monotonic()):
                     self._send_to_players(SaidEvent(id=unit.id, name=unit.profile.name, text=request.text))
@@ -320,10 +322,10 @@ class Game:
                 if self.invasion:
                     self.invasion.call(unit, time.monotonic())
 
-    def _move_over(self, connection: Connection, unit: Unit, came_by: Literal["door", "dive"] | None = None) -> None:
-        """The player has left one place and comes to another."""
+    def _move_over(self, connection: Connection, unit: Unit, on_foot: bool = False) -> None:
+        """The player has left one place and comes to another. on_foot: through a door or by diving, so they come in at that very place."""
         self.storage.save_progress(unit.id, unit.quest, unit.xp)
-        self._put(connection, unit.id, unit.profile, unit.quest, unit.xp, came_by)
+        self._put(connection, unit.id, unit.profile, unit.quest, unit.xp, connection.world.place.name if on_foot else None)
 
     def _save_progress(self, connection: Connection, unit: Unit) -> None:
         self.storage.save_progress(unit.id, unit.quest, unit.xp)

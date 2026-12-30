@@ -115,7 +115,7 @@ Po kiekvieno žingsnio žaidimas veikia, ir jį galima išbandyti.
 
 ## 3 skyrius. Labirintas
 
-- [ ] **1. Išvaizda.** Tekstas parašytas (`docs/istorija.md`). Minas, Ariadnė, Amfitritė ir Poseidonas sukurti. Žaidime dar nėra tik Ariadnės.
+- [ ] **1. Išvaizda.** Tekstas parašytas (`docs/istorija.md`). Minas, Ariadnė, Amfitritė ir Poseidonas jau žaidime.
       Dar reikia Dedalo, Tesėjo ir Minotauro.
 - [x] **2. Krantas ir sosto salė.** Vakaras, kalva su rūmais, prie valties laukia Ikaras. Pro duris įeinama į Mino salę.
       Žemėlapiai: `shared/crete.py` ir `shared/throne_hall.py`. Kalva tikra: žemės aukštį duoda `hill_height`.
@@ -129,6 +129,12 @@ Po kiekvieno žingsnio žaidimas veikia, ir jį galima išbandyti.
       - [x] **Amfitritė ir Poseidonas.** Ji paduoda žiedą, tada jis išeina iš tamsos. Kiekvienas žaidėjas mato savo.
 - [x] **5. Žiedas grąžintas.** Minas jį pasuka rankoje, užsimauna ir leidžia į labirintą. Žiedo kelias: `ring` faile `shared/quests.py`.
 - [x] **6. Galia „Banga“.** Po pokalbio su Poseidonu veikia mygtukas T: aplink žaidėją pakyla vanduo ir nubloškia priešus. Šernai ir vilkai nulekia toliausiai, vadai ir ciklopas – arčiau, o Polifemo ji nepajudina
+- [ ] **7. Jaučių kiemas.**
+      - [x] **Kiemas ir pirmas pokalbis.** Į jį veda antros sosto salės durys, kai Minas atgauna žiedą. Vieta gali turėti kelias duris:
+            `doors` faile `shared/places.py`. Žemėlapis: `shared/bull_yard.py`, vaizdas: `client/world/bull_yard.py` ir `bull_painting.py`.
+            Ką Ariadnė jau pasakė, saugo `leap` faile `shared/quests.py`.
+      - [ ] **Šuolis.** Reikia jaučio modelio ir jo garsų. Trys šuoliai per bėgantį jautį.
+      - [ ] **Siūlų kamuolys.** Antras Ariadnės pokalbis po šuolių.
 
 ## Ką dar reikia sutarti
 

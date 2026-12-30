@@ -3,6 +3,7 @@ from shared.world import GRID_HEIGHT, GRID_WIDTH, OUTSIDE, Area, Tile, tiles_of
 
 HALL: Area = (12, 12, 17, 15)
 HALL_DOOR: Tile = (20, 26)  # right inside the door
+YARD_WAY: Tile = (28, 20)  # by the door that leads to the yard with the bulls
 HALL_SPAWN: Tile = (18, 20)
 MINOS_TILE: Tile = (20, 15)  # he stands in front of his throne
 THRONE: Area = (20, 12, 1, 1)
