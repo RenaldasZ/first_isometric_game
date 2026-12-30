@@ -119,7 +119,7 @@ client/
 ├── core/                   # game rules on the client, no graphics
 │   ├── key.py              # remembers on this computer who has signed in
 │   ├── network.py          # WebSocket connection on a background thread
-│   ├── pace.py             # keeps the time between frames even
+│   ├── pace.py             # keeps the time between frames even, and Python from looking through the whole world
 │   ├── state.py            # local copy of the world, move prediction
 │   ├── unit.py             # a player or an enemy and its smooth movement
 │   ├── beast_unit.py        # a boar or a wolf, which attacks along a straight line
@@ -152,6 +152,7 @@ client/
 │   ├── wolf.py             # the 3D wolf: resting, snarling, leaping, biting
 │   ├── lycaon.py           # the 3D leader of the wolves: he howls, stands up like a man, and when beaten lies down
 │   ├── boat.py             # fishing boat on the beach
+│   ├── fleece.py           # the sheepskin: a roll, and the sail of the boat
 │   ├── hay.py              # loose hay that becomes neat stacks
 │   ├── pieces.py           # sticks, boxes, stones and jars to build things from
 │   ├── island.py           # ground, sea, rocks and ruins
@@ -195,7 +196,7 @@ client/
 │   ├── speaker.py          # someone who stands in one place and talks with the players
 │   ├── aithra.py           # the woman by the olive tree
 │   ├── heracles.py         # the man with a lion skin in the forest
-│   ├── icarus.py           # the young man with wings: falls out of a tree, sits under it, and later lies in a bush
+│   ├── icarus.py           # the young man with wings: falls out of a tree, sits under it, later lies in a bush, and at the end waits by the boat
 │   ├── feather_work.py     # the feathers of cranes by the stream, which Icarus needs
 │   ├── flight.py           # Icarus gets up, runs, flies away and falls into a bush
 │   ├── bee_work.py         # taking the wax, and the bees that chase the player to the stream
@@ -210,9 +211,12 @@ client/
 │   ├── heavy_stone.py      # the stone in the west: too heavy at first, later it turns over
 │   ├── inscription.py      # the words of Theseus under the stone
 │   ├── collar.py           # what the player finds on the beaten leader of the boars
+│   ├── entrance.py         # entering the game: the place is made part by part in the dark
 │   ├── passage.py          # what every way to another place shares: the dark screen while it is made ready
 │   ├── voyage.py           # sailing between the island and the forest
 │   ├── doorway.py          # walking into the cave and out of it
+│   ├── fleece_gift.py      # Polyphemus throws his sheepskin, and the player picks it up
+│   ├── departure.py        # the end of the second chapter: sailing away with Icarus
 │   ├── homecoming.py       # the evening in the cave: darkness, firewood, the rolling stone and everything that Polyphemus says
 │   ├── polyphemus.py       # the fight with him: his club, the rocks, the smoke, the red signs, dust and sounds, and how he sits down beaten
 │   ├── flood.py            # the sea goes silent, and a wave comes at the end of the story
@@ -227,6 +231,8 @@ client/
     ├── conversation_window.py  # a conversation, line by line
     ├── pointer.py          # golden arrow that shows where to go
     ├── full_screen.py      # Alt+Enter or F11
+    ├── smooth_edges.py     # smooth edges of everything in the world, without tiring the graphics card
+    ├── loading.py          # black screen with a line while the game starts
     ├── curtain.py          # dark screen with a line of the story
     ├── skill_slots.py      # the two strong blows and how long to wait for them
     └── hud.py              # status, your HP, HP of the cyclops, help

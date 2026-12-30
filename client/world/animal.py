@@ -9,6 +9,7 @@ from panda3d.core import Filename
 from ursina import Entity, clamp, time
 
 from client.core.unit import Unit
+from client.world.bodies import send_to_graphics_card
 from client.world.cleanup import destroy_all
 from client.world.shaders import fur_shader
 from client.world.shapes import to_3d
@@ -47,7 +48,9 @@ class Animal(Entity):
     def prepare(cls, count: int) -> None:
         """Make the bodies before they are needed: later it would stop the picture for a moment."""
         while len(_spare[cls.model_file]) < count:
-            _spare[cls.model_file].append(cls.make_body(cls.model_file))
+            body = cls.make_body(cls.model_file)
+            send_to_graphics_card(body)
+            _spare[cls.model_file].append(body)
 
     def __init__(self, unit: Unit) -> None:
         super().__init__()

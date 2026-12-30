@@ -119,6 +119,11 @@ class Flight:
         self._changed_for = 99.0
         self.character.figure.rotation = Vec3(0, 0, 0)
 
+    def stand(self) -> None:
+        """He waits on his feet, like everybody else."""
+        self.stop()
+        self._shown = ""
+
     def lie_down(self) -> None:
         """He is in the bush, and nobody has to see how he came there."""
         self._show("lie")
@@ -242,7 +247,7 @@ class Flight:
 
     def _blend(self) -> None:
         part = clamp(self._changed_for / BLENDS_IN, 0, 1)
-        self.character.acting = {self._shown: part}
+        self.character.acting = {self._shown: part} if self._shown else {}
         if part < 1 and self._before:
             self.character.acting[self._before] = 1.0
         for movement in MOVEMENTS:  # what is not named here would go on

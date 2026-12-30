@@ -6,7 +6,7 @@ from client.core.beast_unit import BeastUnit
 from client.core.sheep_unit import SheepUnit
 from client.core.unit import Unit
 from shared.bees import GATHERING_TIME, Swarm
-from shared.forest import FEATHERS
+from shared.forest import FEATHERS, SHORE_TILE
 from shared.homecoming import Stage, closed_tiles, is_way_out_free, room_of_giant
 from shared.places import PLACES, Place
 from shared.profile import Profile
@@ -71,7 +71,8 @@ class GameState:
         """Where the local player cannot walk now."""
         sheep = [unit.body for unit in self.units.values() if isinstance(unit, SheepUnit)]
         giants = [room_of_giant(unit.tile) for unit in self.units.values() if unit.kind == "polyphemus"]
-        return self.place.blocked.union(closed_tiles(self.cave_stage), *sheep, *giants)
+        icarus = {SHORE_TILE} if self.place.name == "forest" and self.quest.is_icarus_on_shore else set()
+        return self.place.blocked.union(closed_tiles(self.cave_stage), icarus, *sheep, *giants)
 
     @property
     def is_door_shut(self) -> bool:

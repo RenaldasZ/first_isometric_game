@@ -128,6 +128,9 @@ class Network:
     def send_heard(self) -> bool:
         return self._send({"type": "heard"})
 
+    def send_depart(self) -> bool:
+        return self._send({"type": "depart"})
+
     def send_door(self) -> bool:
         return self._send({"type": "door"})
 

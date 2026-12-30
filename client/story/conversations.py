@@ -362,6 +362,22 @@ ICARUS_IN_BUSH: tuple[Conversation, ...] = (
     ),
 )
 
+# To those who have been let go before.
+POLYPHEMUS_LETS_GO_AGAIN: Conversation = ((POLYPHEMUS, "Eik. Ir uždaryk vartelius. Avys išbėgios."),)
+
+# He waits by the boat.
+ICARUS_SAILS: Conversation = (
+    (ICARUS, "Tai kas ten ganė avis?"),
+    (HERO, "Mano brolis."),
+    (ICARUS, "(ilgai žiūri į kailį) Didelė jūsų šeima."),
+    (HERO, "Plauki su manimi į Kretą?"),
+    (ICARUS, "Plaukti? (pažiūri į sparnus) Na gerai. Šįkart."),
+)
+
+ICARUS_BY_BOAT: tuple[Conversation, ...] = (((ICARUS, "Jūra neskuba. Ir mes ne."),),)
+
+SECOND_CHAPTER_ENDS = "Antro skyriaus pabaiga"
+
 CHAPTER_ENDS = ("Jūra tave atnešė. Jūra tave ir pasiėmė.", "Pirmojo skyriaus pabaiga")
 
 # When there is no work, she says one of these, in turn.
@@ -412,6 +428,13 @@ POLYPHEMUS_TELLS: Conversation = (
 )
 
 # He has opened the cave, and it is morning.
+GIVES_FLEECE = "Jūra plati. Irklų neužteks. (numeta avies kailį) Burei."
 POLYPHEMUS_LETS_GO: Conversation = (
-    (POLYPHEMUS, "Eik. Ir uždaryk vartelius. Avys išbėgios."),
+    (POLYPHEMUS, "Kur dabar?"),
+    (HERO, "Į Kretą. Ten mūsų brolis. Tesėjas."),
+    (POLYPHEMUS, GIVES_FLEECE),
+    (HERO, "O avis?"),
+    (POLYPHEMUS, "Sena buvo. Geras kailis. Vėją laiko."),
+    (HERO, "Ačiū, broli."),
+    (POLYPHEMUS, "(patyli) Eik. Ir uždaryk vartelius. Avys išbėgios."),
 )

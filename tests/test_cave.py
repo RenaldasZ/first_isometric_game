@@ -97,7 +97,7 @@ class DoorTest(unittest.TestCase):
         inside = SEEN.after_door("cave")
         self.assertEqual(task_text(inside, 5, False, False), "")
         self.assertEqual(task_text(inside.after_door("forest"), 5, False, False), "Grįžk į olą tako gale")
-        self.assertEqual(task_text(inside.after_story().after_door("forest"), 5, False, False), "")
+        self.assertEqual(task_text(inside.after_story().after_door("forest"), 5, False, False), "Nunešk kailį prie valties")
         self.assertFalse(inside.after_door("forest").seeks_cave)
 
     def test_in_and_out_over_the_network(self) -> None:

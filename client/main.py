@@ -3,8 +3,7 @@ import argparse
 import logging
 from pathlib import Path
 
-from panda3d.core import AntialiasAttrib, loadPrcFileData
-from ursina import Ursina, scene
+from ursina import Ursina
 
 from client.config import KEYS_FILE, SERVER_URL, WINDOW_SIZE
 from client.core.key import SavedKeys
@@ -12,6 +11,7 @@ from client.core.network import Network, is_safe
 from client.core.pace import keep_pace, prepare_pace
 from client.scenes.game_scene import GameScene
 from client.ui.full_screen import FullScreen
+from client.ui.smooth_edges import smooth_edges
 
 
 def main() -> None:
@@ -30,14 +30,12 @@ def main() -> None:
         format="%(asctime)s [%(levelname)s] %(name)s: %(message)s",
     )
 
-    # Smooth edges. This must be requested before the window opens.
-    loadPrcFileData("", "framebuffer-multisample 1\nmultisamples 4")
     prepare_pace()
     app = Ursina(
         title="Isometric Multiplayer", size=WINDOW_SIZE, borderless=False, development_mode=False
     )
     keep_pace(app)
-    scene.setAntialias(AntialiasAttrib.MMultisample)
+    smooth_edges(app)
 
     network = Network(args.server, SavedKeys(args.key.with_suffix(".json"), args.server))
     FullScreen()

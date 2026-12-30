@@ -1,12 +1,13 @@
 """The morning's work (vegetables, then the pitchfork and hay), the cyclops who comes after it, the heavy stone,
-the leader of the boars, and in the forest the lesson of Heracles, the wolves, Lycaon, the meeting with Icarus and the cave he saw.
+the leader of the boars, and in the forest the lesson of Heracles, the wolves, Lycaon, the meeting with Icarus, the cave he saw
+and the way to Crete.
 
 Every player has their own progress; the server checks and saves it.
 """
 from dataclasses import dataclass, replace
 from typing import Literal
 
-from shared.forest import BUSH_TILE, FEATHERS, HERACLES_TILE, ICARUS_TILE, WAX_TILE
+from shared.forest import BUSH_TILE, FEATHERS, HERACLES_TILE, ICARUS_TILE, SHORE_TILE, WAX_TILE
 from shared.profile import Profile
 from shared.units import GIFTS, Weapon, distance
 from shared.world import (
@@ -63,8 +64,9 @@ WolfHunt = Literal["none", "hunting", "beaten", "told"]
 LycaonHunt = Literal["none", "met", "beaten", "told"]
 
 # met: he has told who he is and waits for feathers; feathered: he has got them and waits for wax; waxed: he has everything, but the wax
-# has to set; ready: it has set; flown: he has flown and fallen into a bush; seen: he has told what he saw from above.
-IcarusTask = Literal["none", "met", "feathered", "waxed", "ready", "flown", "seen"]
+# has to set; ready: it has set; flown: he has flown and fallen into a bush; seen: he has told what he saw from above;
+# aboard: he has agreed to sail to Crete; departed: they have sailed away, and the second chapter is over.
+IcarusTask = Literal["none", "met", "feathered", "waxed", "ready", "flown", "seen", "aboard", "departed"]
 
 
 @dataclass(frozen=True)
@@ -270,7 +272,7 @@ class Quest:
 
     @property
     def is_icarus_in_bush(self) -> bool:
-        return self.icarus in ("flown", "seen")
+        return self.icarus == "flown" or self.icarus == "seen" and not self.knows_father
 
     def _after_icarus(self) -> "Quest":
         if self.seeks_icarus:
@@ -279,6 +281,8 @@ class Quest:
             return replace(self, icarus="waxed")
         if self.icarus in ("ready", "flown"):
             return replace(self, icarus="flown" if self.icarus == "ready" else "seen")
+        if self.seeks_companion:
+            return replace(self, icarus="aboard")
         return replace(self, icarus="feathered") if self.has_all_feathers else self
 
     # --- The cave ---
@@ -286,7 +290,7 @@ class Quest:
     @property
     def can_enter_cave(self) -> bool:
         """Icarus has seen it from above. Before that, a stone closes it."""
-        return self.icarus == "seen"
+        return self.icarus in ("seen", "aboard", "departed")
 
     @property
     def seeks_cave(self) -> bool:
@@ -305,6 +309,33 @@ class Quest:
         if leads_to == "cave" and not self.can_enter_cave:
             return self
         return replace(self, place=leads_to, has_seen_cave=self.has_seen_cave or leads_to == "cave")
+
+    # --- To Crete ---
+
+    @property
+    def has_fleece(self) -> bool:
+        """Polyphemus gives it when he lets the player go. It becomes the sail of the boat."""
+        return self.knows_father and self.place != "cave" and not self.has_departed
+
+    @property
+    def is_icarus_on_shore(self) -> bool:
+        return self.knows_father
+
+    @property
+    def seeks_companion(self) -> bool:
+        """Nobody sails to Crete alone."""
+        return self.knows_father and self.icarus == "seen"
+
+    @property
+    def can_depart(self) -> bool:
+        return self.icarus == "aboard" and self.place == "forest"
+
+    @property
+    def has_departed(self) -> bool:
+        return self.icarus == "departed"
+
+    def after_departure(self) -> "Quest":
+        return replace(self, icarus="departed") if self.can_depart else self
 
     # --- The cyclops ---
 
@@ -389,6 +420,8 @@ def weapon_of(quest: Quest, profile: Profile) -> Weapon | None:
 
 def place_of(speaker: SpeakerName, quest: Quest) -> Tile:
     """Where this player finds them."""
+    if speaker == "icarus" and quest.is_icarus_on_shore:
+        return SHORE_TILE
     return BUSH_TILE if speaker == "icarus" and quest.is_icarus_in_bush else SPEAKERS[speaker][1]
 
 

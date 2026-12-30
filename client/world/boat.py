@@ -2,6 +2,8 @@ from math import cos, pi, sin
 
 from ursina import Entity, Vec3, clamp, scene, time
 
+from client.world.cleanup import set_enabled
+from client.world.fleece import Sail
 from client.world.meshes import MeshBuilder
 from client.world.pieces import RgbColor, add_box, add_sheet, add_stick
 from client.world.shaders import wood_shader
@@ -12,6 +14,7 @@ LENGTH, WIDTH, DEPTH = 3.6, 1.25, 0.55
 LIES_AT = -0.02  # height
 DRAFT = 0.12  # tiles of the boat that are under water when it floats
 FLOAT_SPEED = 1.6  # tiles per second up or down
+MAST_AT = Vec3(0, 0.1, 0.35)  # from the middle, a little toward the front
 OLD_WOOD = (0.62, 0.54, 0.45)
 PAINT = (0.26, 0.46, 0.60)
 
@@ -29,6 +32,7 @@ class Boat(Entity):
         super().__init__(
             parent=parent or scene, position=(x + width / 2, LIES_AT, -(y + height / 2) + 0.35), rotation=(0, turn, 11)
         )
+        self.sail: Sail | None = None
         wood = MeshBuilder()
         for is_inside in (False, True):
             self._add_hull(wood, is_inside)
@@ -54,6 +58,14 @@ class Boat(Entity):
             spot = self._hull(0.86, side)
             eye = lit_shape(hull, ball(), "#efe8d8", spot, (0.05, 0.17, 0.12))
             lit_shape(eye, ball(), "#18242e", (0.32 if spot.x > 0 else -0.32, 0.05, 0), (0.6, 0.45, 0.55))
+
+    def show_sail(self, is_shown: bool) -> None:
+        """It is made when somebody needs it for the first time."""
+        if is_shown and not self.sail:
+            self.sail = Sail(self)
+            self.sail.position = MAST_AT
+        if self.sail:
+            set_enabled(self.sail, is_shown)
 
     def refresh(self, water: float) -> None:
         """water: its height here. A flood lifts the boat and rocks it."""

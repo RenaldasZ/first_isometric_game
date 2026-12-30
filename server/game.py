@@ -16,7 +16,7 @@ from server.herd import Herd
 from server.homecoming import Homecoming
 from server.invasion import Invasion
 from server.messages import (
-    AttackRequest, BlowRequest, ChangePasswordRequest, CharacterInfo, CharactersEvent, CreateRequest, DeleteRequest,
+    AttackRequest, BlowRequest, ChangePasswordRequest, CharacterInfo, CharactersEvent, CreateRequest, DeleteRequest, DepartRequest,
     DoorRequest, DriftRequest, EatRequest, GatherRequest, HeardRequest, HeaveRequest, HelloRequest, InitEvent, MoveEvent, MoveRequest, PickRequest, PlayRequest,
     ProgressEvent, RakeRequest, RefusedEvent, RegisterRequest, Request, SaidEvent, SailRequest, SayRequest,
     SignedInEvent, SignedOutEvent, SignInRequest, SignOutRequest, SkillRequest, TakeRequest, TalkRequest, WaxRequest,
@@ -228,7 +228,7 @@ class Game:
         connection.send(CharactersEvent(characters=[
             CharacterInfo(
                 id=c.id, profile=c.profile, is_playing=self._is_playing(c.id),
-                weapon=weapon_of(c.quest, c.profile), level=level_of(c.xp),
+                weapon=weapon_of(c.quest, c.profile), level=level_of(c.xp), place=c.quest.place,
             )
             for c in self.storage.characters_of(connection.account)
         ]))
@@ -303,6 +303,9 @@ class Game:
             case SailRequest():
                 if world.sail(unit):
                     self._move_over(connection, unit)
+            case DepartRequest():
+                if world.depart(unit):
+                    self._save_progress(connection, unit)
             case DoorRequest():
                 if world.pass_door(unit):
                     self._move_over(connection, unit, is_on_foot=True)

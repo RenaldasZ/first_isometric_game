@@ -6,7 +6,7 @@ from client.core.unit import Unit
 from client.scenes.flight import LIES_HIGH, LIES_TOWARD, Flight
 from client.scenes.speaker import Speaker
 from client.story.conversations import (
-    ICARUS, ICARUS_FLIES, ICARUS_GETS_FEATHERS, ICARUS_GETS_WAX, ICARUS_HAS_SEEN, ICARUS_IN_BUSH, ICARUS_MEETS, ICARUS_WAITS,
+    ICARUS, ICARUS_BY_BOAT, ICARUS_FLIES, ICARUS_GETS_FEATHERS, ICARUS_GETS_WAX, ICARUS_HAS_SEEN, ICARUS_IN_BUSH, ICARUS_MEETS, ICARUS_SAILS, ICARUS_WAITS,
     ICARUS_WAITS_FOR_WAX, ICARUS_WAITS_FOR_WINGS, Conversation,
 )
 from client.world.bodies import loop
@@ -15,12 +15,13 @@ from client.world.effects import STEP_DUST, Flying
 from client.world.feathers import FallingLeaves, PathFeathers
 from client.world.shapes import to_3d
 from client.world.sounds import sounds
-from shared.forest import BUSH_TILE, ICARUS_TILE
+from shared.forest import BUSH_TILE, ICARUS_TILE, SHORE_TILE
 from shared.quests import Quest
 from shared.units import distance
 from shared.world import Tile
 
 LOOKS_AT_PATH = (-0.35, 1)
+LOOKS_ON_SHORE = (0.25, 1)
 FALLS_WHEN_NEARER = 6.5  # tiles
 BRANCHES_HOLD, FALLING_TIME = 0.55, 0.80  # seconds: from the first crack, and in the air. See make_crack in tools/make_sounds.py
 FALLS_FROM = 3.4  # tiles
@@ -29,9 +30,9 @@ FALLS_FROM = 3.4  # tiles
 class Icarus(Speaker):
     """The young man with wings. He falls out of a tree in front of the player, and then sits under it.
 
-    When his wings are ready he flies, and after that he lies in a bush."""
+    When his wings are ready he flies, and after that he lies in a bush. At the end he waits by the boat."""
 
-    turns_to_player = False  # he does not stand up
+    turns_to_player = False  # he does not stand up until he goes to the boat
 
     def __init__(self, on_talked: Callable[[], object]) -> None:
         super().__init__("icarus", ICARUS, LOOKS_AT_PATH, on_talked)
@@ -40,6 +41,7 @@ class Icarus(Speaker):
         self.feathers = PathFeathers()
         self.cracked_for: float | None = None  # seconds since the first branch cracked; None = he is still in the tree
         self.has_landed = False  # after he fell out of the tree
+        self.sits_in_boat = False
         self.quest = Quest()  # of the player, as it was in the last frame
         self.flight = Flight(self.character, LOOKS_AT_PATH)
 
@@ -61,6 +63,8 @@ class Icarus(Speaker):
             return self.chat(ICARUS_WAITS_FOR_WINGS)
         if quest.icarus == "ready":
             return ICARUS_FLIES
+        if quest.is_icarus_on_shore:
+            return ICARUS_SAILS if quest.seeks_companion else self.chat(ICARUS_BY_BOAT)
         return ICARUS_HAS_SEEN if quest.icarus == "flown" else self.chat(ICARUS_IN_BUSH)
 
     def is_near(self, player: Unit) -> bool:
@@ -73,11 +77,17 @@ class Icarus(Speaker):
         self.cracked_for, self.has_landed = None, False
         self.quest = Quest()
         self.flight.stop()
+        self.turns_to_player = False
         self._move_to(ICARUS_TILE, LOOKS_AT_PATH)
 
     def _move_to(self, tile: Tile, looks_toward: tuple[float, float]) -> None:
         self.unit.position = self.unit.tile = tile
         self.unit.looks_toward = self.looks_toward = looks_toward
+
+    def sit_in_boat(self, sits: bool) -> None:
+        if sits != self.sits_in_boat:
+            self.sits_in_boat = sits
+            self.flight.stop() if sits else self.flight.stand()
 
     def _notice_news(self, player: Unit | None, quest: Quest) -> None:
         """He flies only when the player has just talked to him. Whoever comes later finds him in the bush."""
@@ -87,8 +97,12 @@ class Icarus(Speaker):
             else:
                 self.flight.lie_down()
             self._move_to(BUSH_TILE, LIES_TOWARD)
+        if quest.is_icarus_on_shore and not self.quest.is_icarus_on_shore:
+            self.flight.stand()
+            self.turns_to_player = True
+            self._move_to(SHORE_TILE, LOOKS_ON_SHORE)
         self.quest = quest
-        is_mended = quest.icarus == "ready" or quest.is_icarus_in_bush
+        is_mended = quest.icarus == "ready" or quest.is_icarus_in_bush or quest.is_icarus_on_shore
         for part, is_seen in (("broken_rod", not is_mended), ("new_feathers", is_mended)):
             node = self.character.body.find(f"**/{part}")
             node.show() if is_seen else node.hide()
@@ -109,7 +123,7 @@ class Icarus(Speaker):
             Flying(STEP_DUST, to_3d(*ICARUS_TILE, height=0.1))
         set_enabled(self.feathers, quest.knows_third_path)
         set_enabled(self.character, quest.knows_third_path and (self.has_landed or falls_for > 0))
-        self.character.has_no_signs = not quest.has_met_icarus or self.flight.is_on  # nobody knows his name yet
+        self.character.has_no_signs = not quest.has_met_icarus or self.flight.is_on or self.sits_in_boat  # or nobody knows his name yet
         super().refresh(player, quest, is_hunted)
         if quest.is_icarus_in_bush:
             self.character.position += Vec3(0, LIES_HIGH, 0)

@@ -9,8 +9,11 @@ from ursina import time as ursina_time
 
 from client.core.state import GameState
 from client.core.unit import Unit
+from client.scenes.fleece_gift import FleeceGift
 from client.scenes.polyphemus import PolyphemusFight
-from client.story.conversations import LOWERS_WEAPON, POLYPHEMUS_COUNTS, POLYPHEMUS_LETS_GO, POLYPHEMUS_TELLS, Conversation
+from client.story.conversations import (
+    GIVES_FLEECE, LOWERS_WEAPON, POLYPHEMUS_COUNTS, POLYPHEMUS_LETS_GO, POLYPHEMUS_LETS_GO_AGAIN, POLYPHEMUS_TELLS, Conversation,
+)
 from client.ui.conversation_window import ConversationWindow
 from client.world.bodies import show_moment
 from client.world.cave import Cave
@@ -51,6 +54,8 @@ class Homecoming:
         self.closed = 0.0  # 1 = the stone is in the opening
         self.window: ConversationWindow | None = None
         self.fight = PolyphemusFight(shake)
+        self.gift = FleeceGift()
+        self._gets_gift = False  # this player hears his story for the first time
         self.has_heard = False  # the player has just read everything; game_scene.py tells it to the server
         self._stage = "day"
         self._talked: set[Stage] = set()  # in which stages the player has already heard him
@@ -62,7 +67,7 @@ class Homecoming:
 
     @property
     def is_talking(self) -> bool:
-        return self.window is not None or self._is_taking_weapon
+        return self.window is not None or self._is_taking_weapon or self.gift.is_under_way
 
     @property
     def is_watched(self) -> bool:
@@ -77,6 +82,8 @@ class Homecoming:
             if stage in ("day", "dusk"):
                 self._watched_at = None
                 self._talked.clear()
+                self.gift.forget()
+                self._gets_gift = False
         self._darken(cave, seconds)
         self._throw_firewood(cave, seconds)
         acting = self.fight.refresh(state, cave, giant, seconds)
@@ -86,6 +93,7 @@ class Homecoming:
         self._talk(state, seconds, is_busy)
         if hero:
             self._lower_weapon(hero)
+        self._give_fleece(giant, hero, seconds)
         self._seconds = seconds
 
     def _has_just_passed(self, moment: float, seconds: float) -> bool:
@@ -167,7 +175,22 @@ class Homecoming:
             self._talk_began = self._stage
             self._opened_at = time.monotonic()
             player.look_at(giant)
-            self.window = ConversationWindow(TALKS[self._stage], player.profile.name, self._end_talk)
+            if self._stage == "peace":
+                self._gets_gift = not state.quest.knows_father
+            says_less = self._stage == "open" and not self._gets_gift
+            self.window = ConversationWindow(POLYPHEMUS_LETS_GO_AGAIN if says_less else TALKS[self._stage], player.profile.name, self._end_talk)
+
+    def _give_fleece(self, giant: Character | None, hero: Character | None, seconds: float) -> None:
+        """He holds it from the moment when the stone is rolled away, and throws it when he says so."""
+        if not giant or not hero or not hero.unit.is_alive:
+            if not self.gift.is_taken:
+                self.gift.forget()
+            return
+        if self._gets_gift and (self._stage == "open" or self._stage == "dawn" and seconds >= SETS_OFF + ROLL_TIME + BLENDS_IN):
+            self.gift.show(giant)
+        if self.window and self.window.conversation[self.window.line_number][1] == GIVES_FLEECE:
+            self.gift.throw()
+        giant.acting |= self.gift.refresh(giant, hero)
 
     def _may_talk(self, player: Unit, giant: Unit, seconds: float) -> bool:
         if self._stage not in TALKS or self._stage in self._talked or seconds <= SPEAKS_AFTER or not player.is_alive:
@@ -188,6 +211,8 @@ class Homecoming:
 
     def _end_talk(self) -> None:
         self.has_heard = self._talk_began != "open"  # nobody waits for the last words
+        if self._talk_began == "open":
+            self.gift.throw()  # whoever does not listen gets it too
         self.stop_talking()
 
     def stop_talking(self) -> None:

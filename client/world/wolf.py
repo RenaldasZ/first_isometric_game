@@ -3,7 +3,7 @@ import random
 from pathlib import Path
 
 from direct.actor.Actor import Actor
-from ursina import Vec3, time
+from ursina import time
 
 from client.config import WOLF_MODEL
 from client.core.beast_unit import BeastUnit

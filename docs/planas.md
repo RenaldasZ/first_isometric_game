@@ -100,14 +100,18 @@ Po kiekvieno žingsnio žaidimas veikia, ir jį galima išbandyti.
       Ikaras iškrenta iš medžio, sėdi po juo ir pasakoja apie tėvą. Penkios plunksnos prie upelio ir vaškas
       iš drevės su bitėmis irgi jau yra. Vaškui sulipus jis skrenda, krinta į krūmą
       ir papasakoja apie olą tako gale.
-- [ ] **6. Polifemas.** Tekstas parašytas (`docs/istorija.md`), išvaizda padaryta.
+- [x] **6. Polifemas.** Tekstas parašytas (`docs/istorija.md`), išvaizda padaryta.
       Pieva po uola, ola ir užduotis „Apžiūrėk olą tako gale“ jau yra.
       Pievoje ganosi ir bliauna šešios avys. Įėjus į olą sutemsta, įkrenta malkos, pareina avys ir Polifemas,
       jis akmeniu užrita angą ir prakalbina žaidėją. Visos trys kovos dalys jau yra: jis daužo kuoka,
       netekęs trečdalio gyvybių mėto uolas, nuo kurių subyra stulpai, o likus trečdaliui trenkia į laužą ir dūmuose tik klausosi.
       Dalių ribos: `THROWS_BELOW` ir `BLIND_BELOW` faile `shared/polyphemus.py`. Nugalėtas jis atsisėda ir papasakoja,
       kas jo tėvas, o tada nurita akmenį: lauke rytas. Kas tai išgirdo, tam `knows_father` (`shared/quests.py`).
-      Toliau: išplaukimas į Kretą su Ikaru.
+- [x] **7. Į Kretą.** Polifemas numeta avies kailį, žaidėjas jį užsikiša už diržo ir nuneša prie valties, kur laukia Ikaras.
+      Jiedu išplaukia su avikailio bure: „Antro skyriaus pabaiga“. Plaukimą ir kailį mato tik pats žaidėjas.
+      Kol Kretos nėra, po to jis vėl stovi krante.
+- [x] **8. Kad nestrigtų.** Vieta kuriama dalimis tamsoje, paparčiai sujungti, kas toli už ekrano – nepiešiama,
+      o kraštai glotninami 4 taškais, o ne 16 (`client/ui/smooth_edges.py`).
 
 ## Ką dar reikia sutarti
 

@@ -199,10 +199,11 @@ class Forest(Entity):
                 place.setPos(self._on_ground(x + rng.gauss(0, 0.45), y + rng.gauss(0, 0.45)))
                 place.setH(rng.uniform(0, 360))
                 place.setScale(rng.uniform(0.6, 1.15))
-                rng.choice(ferns).instanceTo(place)
+                rng.choice(ferns).copyTo(place)
                 planted += 1
         for fern in ferns:
             fern.detachNode()
+        self._join_ferns()
 
         spots = []
         while len(spots) < LEAVES:
@@ -210,6 +211,22 @@ class Forest(Entity):
             if x + y > 15 and distance_to_stream(x, y) > 1.2 and hypot(x - MEADOW[0], y - MEADOW[1]) > MEADOW_SIZE - 1 and y > rock_foot(x):
                 spots.append(self._on_ground(x, y))
         add_dry_leaves(self, rng, spots)
+
+    def _join_ferns(self) -> None:
+        """To send 270 ferns to the graphics card one by one takes longer than to draw them, so make one shape of all in a region.
+
+        The sun sees the whole map at once, so for it all of them are one shape.
+        """
+        for_sun = self.attachNewNode("shadows of ferns")
+        for region in self._regions.values():
+            joined = region.attachNewNode("ferns")
+            for fern in region.findAllMatches("fern"):
+                fern.reparentTo(joined)
+            joined.flattenStrong()
+            joined.copyTo(for_sun)
+            joined.hide(SUN_VIEW)
+        for_sun.flattenStrong()
+        for_sun.hide(PLAYER_VIEW)
 
     def _add_stones(self) -> None:
         rng = self.random

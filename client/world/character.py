@@ -12,6 +12,7 @@ from client.world.cleanup import destroy_all, set_enabled
 from client.world.directions import rotation_along, turn_toward
 from client.world.effects import GLORY, STEP_DUST, Flying, Wave
 from client.world.feathers import STANDING_FEATHER, make_feather
+from client.world.fleece import make_roll
 from client.world.health_bar import HealthBar, show_number
 from client.world.looks import AFTER_BLOW, SkillLook, look_of
 from client.world.name_tag import NameTag
@@ -51,8 +52,10 @@ SHELL_MOVES_IN = 0.16  # seconds between the stone and the hand, which is not al
 FEATHER_TAKEN, FEATHER_HIDDEN = 0.50, 1.66  # seconds: in the hand, and behind the belt
 WAX_TAKEN, WAX_HIDDEN = 0.95, 2.14  # the same; before that it is still in the hollow
 FIND_MOVES_IN = 0.14
+ROLL_ON_BACK = {"male": Vec3(0, 0.02, -0.21), "female": Vec3(0, 0.02, -0.17)}  # the fleece behind the belt, seen from the hips
+ROLL_TILT = 8  # degrees
 GATHERED_AT = Vec3(-0.10, 0.20, 0.58)  # where the hand takes it, seen from the player; see FEATHER_IN_GROUND in tools/hero_moves.py
-SWORD_BACK = {"feather": 2.62, "wax": 3.08}  # seconds: after it, the left sword is in the hand again
+SWORD_BACK = {"feather": 2.62, "wax": 3.08, "fleece": 2.62}  # seconds: after it, the left sword is in the hand again
 FORK_LEANS, FORK_BACK = (0.0, 0.33), (3.34, 3.60)  # seconds: it goes to the stone, and back to the hand
 STRAINS_FROM, STRAINS_UNTIL = 0.95, 2.40  # seconds: while trying to lift the stone
 # The pitchfork that leans on the stone: its lower end, and where it points. See AT_FORK in tools/hero_moves.py.
@@ -165,7 +168,9 @@ class Character(Entity):
         self.shell: Entity | None = None  # made when it is needed
         self.gather_amount = 0.0
         self.gather_time = 99.0  # seconds since the player reached for a feather or for wax
-        self.finds: dict[str, Entity] = {}  # the feather and the wax, made when they are needed
+        self.finds: dict[str, Entity] = {}  # the feather, the wax and the fleece, made when they are needed
+        self.has_fleece = False  # behind the belt
+        self.fleece: Entity | None = None
         self.heave_amount = 0.0
         self.heave_time = 99.0  # seconds since the player began to lift the stone
         self.lift_amount = 0.0
@@ -313,6 +318,7 @@ class Character(Entity):
             self._leave_trail()
         self._hold_shell()
         self._hold_find()
+        self._wear_fleece()
 
         set_enabled(self.ring, self.unit.is_alive and not is_wading and not self.castaway.is_helpless and self.unit.kind not in PEACEFUL and self.holds_weapon)
         # The bar of a cyclops is big and at the top of the screen, see hud.py.
@@ -827,7 +833,7 @@ class Character(Entity):
     def _hold_find(self) -> None:
         kind = self.unit.gathered
         if self.has_find and kind not in self.finds:
-            self.finds[kind] = make_wax(self.figure) if kind == "wax" else make_feather(self.figure)
+            self.finds[kind] = {"feather": make_feather, "wax": make_wax, "fleece": make_roll}[kind](self.figure)
         for name, find in self.finds.items():
             set_enabled(find, self.has_find and name == kind)
         if not self.has_find:
@@ -836,8 +842,19 @@ class Character(Entity):
         find = self.finds[kind]
         part = 1.0 if kind == "wax" else clamp((self.find_time - FEATHER_TAKEN) / FIND_MOVES_IN, 0, 1)
         find.position = GATHERED_AT + (self._place_of(self.other_hand) - GATHERED_AT) * part
+        if kind == "fleece":
+            return  # it stays level, as it lay
         way = Vec3(*self.figure.getRelativeVector(self.other_hand, (0, 1, 0))).normalized()
         find.rotation = rotation_along((STANDING_FEATHER + (way - STANDING_FEATHER) * part).normalized())
+
+    def _wear_fleece(self) -> None:
+        if self.has_fleece and not self.fleece:
+            self.hips = follow_joint(self.body, "Hips")
+            self.fleece = make_roll(self.figure)
+        if self.fleece:
+            set_enabled(self.fleece, self.has_fleece)
+            self.fleece.position = self._place_of(self.hips) + ROLL_ON_BACK[self.unit.profile.gender]
+            self.fleece.rotation_z = ROLL_TILT
 
     def _drop_weapon(self) -> None:
         """It falls out of the hand and stays on the ground beside the body."""

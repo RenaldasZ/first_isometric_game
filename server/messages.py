@@ -11,7 +11,7 @@ from shared.forest import FEATHERS
 from shared.homecoming import Stage
 from shared.quests import Quest
 from shared.units import Gait, Kind, Weapon
-from shared.world import HAY_TILES, VEGETABLES, Direction, Tile
+from shared.world import HAY_TILES, VEGETABLES, Direction, PlaceName, Tile
 
 
 # --- Client -> server ---
@@ -200,6 +200,12 @@ class SailRequest(BaseModel):
     type: Literal["sail"]
 
 
+class DepartRequest(BaseModel):
+    """The player and Icarus have sailed away to Crete. Only their own client shows it."""
+
+    type: Literal["depart"]
+
+
 class DoorRequest(BaseModel):
     """Go into the cave, or out of it."""
 
@@ -224,7 +230,7 @@ Request = (
     | CreateRequest | PlayRequest | DeleteRequest
     | MoveRequest | AttackRequest | SkillRequest | TalkRequest | TakeRequest | RakeRequest | PickRequest | EatRequest
     | GatherRequest | WaxRequest
-    | SayRequest | BlowRequest | HeaveRequest | DriftRequest | SailRequest | DoorRequest | HeardRequest
+    | SayRequest | BlowRequest | HeaveRequest | DriftRequest | SailRequest | DepartRequest | DoorRequest | HeardRequest
 )
 request_parser: TypeAdapter[Request] = TypeAdapter(Request)
 
@@ -237,6 +243,7 @@ class CharacterInfo(BaseModel):
     is_playing: bool  # in the game right now, in another window
     weapon: Weapon | None
     level: int
+    place: PlaceName  # the client makes it ready before the player enters
 
 
 class SignedOutEvent(BaseModel):

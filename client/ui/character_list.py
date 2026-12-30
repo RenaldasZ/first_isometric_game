@@ -10,6 +10,7 @@ from client.ui.character_panel import LEFT, QUIET_COLOR, CharacterPanel
 from client.ui.lettering import title_font
 from shared.profile import MAX_CHARACTERS, Profile
 from shared.units import Weapon
+from shared.world import PlaceName
 
 ROW_HEIGHT = 0.12
 
@@ -23,11 +24,12 @@ class CharacterInfo:
     is_playing: bool  # in another window
     weapon: Weapon | None  # nobody has one at first
     level: int
+    place: PlaceName
 
     @classmethod
     def from_message(cls, info: dict) -> "CharacterInfo":
         return cls(
-            info["id"], Profile(**info["profile"]), info["is_playing"], info["weapon"], info["level"]
+            info["id"], Profile(**info["profile"]), info["is_playing"], info["weapon"], info["level"], info["place"],
         )
 
 

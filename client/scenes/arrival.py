@@ -6,7 +6,7 @@ from collections.abc import Callable
 from dataclasses import dataclass, replace
 from math import sin, sqrt
 
-from ursina import Entity, Text, Vec3, camera, clamp, scene, time
+from ursina import Text, Vec3, camera, clamp, scene, time
 
 from client.scenes.aithra import LOOKS_AT_SEA
 from client.ui.curtain import Curtain

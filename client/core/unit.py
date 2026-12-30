@@ -48,7 +48,7 @@ class Unit:
         self.strokes_made = 0  # the same, but for peaceful work with the pitchfork
         self.picks_made = 0  # and for pulling out vegetables
         self.gathers_made = 0  # and for feathers and wax
-        self.gathered: Literal["feather", "wax"] = "feather"  # which of them was the last one
+        self.gathered: Literal["feather", "wax", "fleece"] = "feather"  # which of them was the last one
         self.stings_made = 0  # how many times bees have stung
         self.blows_made = 0  # and for blowing into the seashell
         self.heaves_made = 0  # and for trying to lift the stone
@@ -128,6 +128,11 @@ class Unit:
         """The feather is always on the right side of the tile."""
         self.looks_toward = (1, 0)
         self.gathered = "feather"
+        self.gathers_made += 1
+
+    def pick_up_fleece(self) -> None:
+        """It lies in front of the player."""
+        self.gathered = "fleece"
         self.gathers_made += 1
 
     def take_wax(self) -> None:

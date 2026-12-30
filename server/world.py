@@ -447,6 +447,14 @@ class World:
             return False
         return self._change_place(unit, unit.quest.after_sailing(other_side(self.place.name)))
 
+    def depart(self, unit: Unit) -> bool:
+        """Sail to Crete with Icarus. It is not made yet, so the player stays here."""
+        quest = unit.quest.after_departure()
+        if not unit.is_alive or not self.place.is_by_boat(unit.position) or quest == unit.quest:
+            return False
+        unit.quest = quest
+        return True
+
     def pass_door(self, unit: Unit) -> bool:
         """Go into the cave, or out of it."""
         if not unit.is_alive or self.is_door_shut or not self.place.is_by_door(unit.position):

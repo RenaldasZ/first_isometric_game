@@ -4,6 +4,7 @@ The sea is in the far corner, (0, 0). From the beach a path goes over the bridge
 and from there two more paths lead away: one to the wolves, and one to the east, to a meadow under a big rock with a cave.
 """
 import random
+from functools import cache
 from math import hypot, inf, sqrt
 
 from shared.world import GRID_HEIGHT, GRID_WIDTH, WIDEST, Area, Tile, tiles_of
@@ -32,6 +33,7 @@ HERACLES_TILE: Tile = (26, 22)  # he stands where he can see the whole clearing
 POST_TILE: Tile = (23, 25)  # a wooden post wrapped in straw, for learning to fight
 ICARUS_TILE: Tile = (39, 14)  # he sits under a tree by the third path
 BUSH_TILE: Tile = (37, 18)  # the bush into which he falls
+SHORE_TILE: Tile = (10, 1)  # by the boat; there he waits when the story of the cave is over
 # Feathers of cranes by the stream. The player stands on this tile, and the feather is at its right edge.
 FEATHERS: tuple[Tile, ...] = ((33, 6), (25, 8), (22, 10), (21, 12), (18, 20))
 BEE_TREE: Tile = (33, 27)  # an old hollow tree by the path to the wolves; bees live in it
@@ -52,14 +54,30 @@ TREES_APART = 2.5  # tiles
 FROM_PATH, FROM_STREAM = 1.7, 2.2  # tiles
 
 
-def distance_to_line(line: tuple[Point, ...], x: float, y: float) -> float:
-    """How far the nearest place on this bent line is."""
-    nearest = inf
+@cache
+def _pieces_of(line: tuple[Point, ...]) -> list[tuple[float, float, float, float, float]]:
+    """Every straight piece of a bent line: where it starts, how far it goes, and the square of its length."""
+    pieces = []
     for (start_x, start_y), (end_x, end_y) in zip(line, line[1:]):
-        way_x, way_y, from_x, from_y = end_x - start_x, end_y - start_y, x - start_x, y - start_y
-        part = min(max((from_x * way_x + from_y * way_y) / (way_x * way_x + way_y * way_y), 0), 1)
-        away_x, away_y = from_x - part * way_x, from_y - part * way_y
-        nearest = min(nearest, away_x * away_x + away_y * away_y)
+        way_x, way_y = end_x - start_x, end_y - start_y
+        pieces.append((start_x, start_y, way_x, way_y, way_x * way_x + way_y * way_y))
+    return pieces
+
+
+def distance_to_line(line: tuple[Point, ...], x: float, y: float) -> float:
+    """How far the nearest place on this bent line is. A forest needs it 200 000 times, so it has to be quick."""
+    nearest = inf
+    for start_x, start_y, way_x, way_y, square in _pieces_of(line):
+        from_x, from_y = x - start_x, y - start_y
+        part = (from_x * way_x + from_y * way_y) / square
+        if part > 0:
+            if part > 1:
+                part = 1
+            from_x -= part * way_x
+            from_y -= part * way_y
+        away = from_x * from_x + from_y * from_y
+        if away < nearest:
+            nearest = away
     return sqrt(nearest)
 
 

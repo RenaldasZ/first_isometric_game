@@ -25,6 +25,8 @@ def task_title(quest: Quest, is_hunted: bool) -> str:
             return "Likaono gauja"
         case "returned" if quest.seeks_cave or quest.left_cave_early:
             return "Ola"
+        case "returned" if quest.has_fleece:
+            return "Į Kretą"
         case "returned":
             return "2 skyrius. Miškas"
         case _:
@@ -73,10 +75,16 @@ def task_text(quest: Quest, level: int, is_attacked: bool, is_hunted: bool) -> s
             return "Papasakok Aitrai apie antkaklį"
         case "warned":
             return "Temsta. Būk arčiau laužo"
-        case "returned" if quest.knows_father or quest.place == "cave":
-            return ""  # the next part of the story is not made yet
+        case "returned" if quest.has_departed:
+            return "Trečias skyrius dar kuriamas"
+        case "returned" if quest.place == "cave":
+            return ""
         case "returned" if quest.place != "forest":
             return "Plauk valtimi į mišką"
+        case "returned" if quest.seeks_companion:
+            return "Nunešk kailį prie valties"
+        case "returned" if quest.can_depart:
+            return "Lipk į valtį"
         case "returned" if quest.seeks_cave:
             return "Apžiūrėk olą tako gale"
         case "returned" if quest.left_cave_early:

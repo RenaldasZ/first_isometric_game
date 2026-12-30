@@ -471,22 +471,38 @@ bet Arėjo vardas dar neištariamas.* **[mūsų]**
 
 *Polifemas nustumia akmenį. Lauke rytas. Jis lieka gyvas, nes mite jo dar laukia Odisėjas.* **[mitas]**
 
-> **Polifemas:** Eik. Ir uždaryk vartelius. Avys išbėgios.
+> **Polifemas:** Kur dabar?
+>
+> **Tu:** Į Kretą. Ten mūsų brolis. Tesėjas.
+>
+> **Polifemas:** Jūra plati. Irklų neužteks. *(numeta avies kailį)* Burei.
+>
+> **Tu:** O avis?
+>
+> **Polifemas:** Sena buvo. Geras kailis. Vėją laiko.
+>
+> **Tu:** Ačiū, broli.
+>
+> **Polifemas:** *(patyli)* Eik. Ir uždaryk vartelius. Avys išbėgios.
 
-**6. Į Kretą.** *[dar nėra]* Polifemas duoda avies kailį burei: pirmą kartą padeda brolis, o ne tėvas. **[mūsų]**
+**6. Į Kretą.** *[jau žaidime]* Polifemas duoda avies kailį burei: pirmą kartą padeda brolis, o ne tėvas. **[mūsų]**
 Prie kranto stovi valtis, o Ikaras nori išvaduoti savo tėvą.
 
 > **Ikaras:** Tai kas ten ganė avis?
 >
 > **Tu:** Mano brolis.
 >
-> **Ikaras:** *(ilgai žiūri į olą)* Didelė jūsų šeima.
+> **Ikaras:** *(ilgai žiūri į kailį)* Didelė jūsų šeima.
 >
 > **Tu:** Plauki su manimi į Kretą?
 >
 > **Ikaras:** Plaukti? *(pažiūri į sparnus)* Na gerai. Šįkart.
 
-*Ekranas užtemsta: „Antro skyriaus pabaiga“.*
+*Valtis su avikailio bure išplaukia. Ekranas užtemsta: „Antro skyriaus pabaiga“.*
+
+*Kol trečio skyriaus nėra, žaidėjas vėl atsiduria krante, o Ikaras laukia prie valties.*
+
+> **Ikaras:** Jūra neskuba. Ir mes ne.
 
 ## 3 skyrius. Labirintas
 
