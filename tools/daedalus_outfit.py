@@ -1,7 +1,7 @@
 """Daedalus: the father of Icarus, with the same curls, only grey, under the felt cap of a craftsman.
 
-He wears a tunic that leaves the right arm free, like his son, and over it a leather apron. At his belt are a hammer and
-the plumb line that he invented, and in the pocket of the apron there are chisels.
+He wears a tunic that leaves the right arm free, like his son, and over it a leather apron. At his belt is the plumb
+line that he invented, and in the pocket of the apron there are chisels. The hammer is in his hand: see mason_tools.py in client/world.
 
 Used by convert_heroine.py, runs inside Blender. x = to his left, y = backward, z = up, in map tiles.
 Felt, wood and bronze are painted like the lion skin of Heracles: red = tone from black over brown and golden to white.
@@ -184,22 +184,6 @@ class Tools:
         spot = self.over.ray_cast(Vector((0, self.center_y, z)) + way * 0.6, -way)[0]
         return spot + way * away
 
-    def add_hammer(self):
-        """It hangs head up in a loop of the belt at his right side, a little behind, so it is not in the way of his hand."""
-        a = pi - 0.62
-        out = Vector((cos(a), sin(a), 0))
-        aside = Vector((-out.y, out.x, 0))
-        low, top = self.beside(a, 0.81, 0.022), self.beside(a, 1.005, 0.034)
-        top.z = 1.050
-        along = (top - low).normalized()
-        path = [low.lerp(top, n / 9) for n in range(10)]
-        self.stick(path, lambda n: 0.0105 + 0.0022 * smooth(4, 0, n), WOOD, ON_HIPS)
-        center = top - along * 0.012
-        for way, long, thick in ((1, 0.052, 0.0215), (-1, 0.046, 0.0185)):
-            self.stick([center + aside * way * long * n / 4 for n in range(5)], lambda n, thick=thick: thick * (0.92 + 0.13 * (n > 2)), BRONZE - 0.05, ON_HIPS, 10)
-        loop = [self.beside(a + 0.16, 1.00, 0.028), path[-2] + out * 0.017, self.beside(a - 0.16, 1.00, 0.028)]
-        add_cord(self.part, bent_line(loop, 6), 0.0060, ON_HIPS, GOLD)
-
     def add_plumb_line(self):
         """A cord wound on a small board, and a heavy bronze drop."""
         a = -0.80
@@ -244,7 +228,6 @@ def dress_daedalus(human, armature):
     tools = Tools(person, joints, skirt, center_y)
     tools.add_apron()
     tools.add_pocket()
-    tools.add_hammer()
     tools.add_plumb_line()
     tools.add_wrist_straps()
     parts = [

@@ -46,6 +46,7 @@ INFOS = {
     "shell": SoundInfo(0.60, 60),
     "level_up": SoundInfo(0.95, 20, is_reward=True),
     "stone": SoundInfo(0.55, 18),
+    "chisel": SoundInfo(0.42, 24, versions=4),
     "grunt": SoundInfo(0.30, 11, versions=3),
     "snort": SoundInfo(0.60, 16, versions=3),
     "howl": SoundInfo(0.50, 60, versions=4),

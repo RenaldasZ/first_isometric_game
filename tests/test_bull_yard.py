@@ -7,7 +7,7 @@ from client.core.state import GameState
 from client.scenes.game_scene import DOORS
 from client.story.tasks import task_text
 from server.world import World
-from shared.bull_yard import ARIADNE_TILE, SAND, YARD_DOOR
+from shared.bull_yard import ARIADNE_TILE, LABYRINTH_DOOR, SAND, YARD_DOOR
 from shared.places import PLACES, THRONE_HALL, YARD
 from shared.profile import Profile
 from shared.quests import Quest
@@ -73,6 +73,25 @@ class BullYardTest(unittest.TestCase):
         self.assertEqual(given.after_talk(speaker="ariadne"), given)
         self.assertEqual(GameState._read_quest(json.loads(json.dumps(asdict(given)))), given)
 
+    def test_daedalus_talks_when_the_player_has_the_thread(self) -> None:
+        yard = World(YARD)
+        player = yard.add_player(Profile("Ona"), quest=replace(RING_RETURNED, place="yard", leap="learned", leaps=3))
+        player.position = LABYRINTH_DOOR[0] + 1, LABYRINTH_DOOR[1]
+        self.assertFalse(yard.talk(player))
+        self.assertFalse(player.quest.has_met_daedalus)
+        player.quest = replace(player.quest, has_thread=True)
+        self.assertTrue(yard.talk(player))
+        self.assertTrue(player.quest.has_met_daedalus)
+        self.assertEqual(GameState._read_quest(json.loads(json.dumps(asdict(player.quest)))), player.quest)
+
+    def test_the_grate_can_be_reached(self) -> None:
+        self.assertFalse(tiles_of(LABYRINTH_DOOR) & YARD.blocked)
+
+    def test_an_older_character_has_not_met_daedalus(self) -> None:
+        saved = asdict(replace(RING_RETURNED, has_thread=True))
+        del saved["has_met_daedalus"]
+        self.assertFalse(GameState._read_quest(json.loads(json.dumps(saved))).has_met_daedalus)
+
     def test_nothing_stands_on_the_sand(self) -> None:
         self.assertFalse(tiles_of(SAND) & YARD.blocked)
 
@@ -89,6 +108,7 @@ class BullYardTest(unittest.TestCase):
     def test_the_task(self) -> None:
         learns = replace(RING_RETURNED, leap="told", leaps=1)
         learned = replace(RING_RETURNED, leap="learned", leaps=3)
+        has_thread = replace(learned, has_thread=True)
         for quest, place, words in (
             (RING_RETURNED, "throne", "Eik į vidinį rūmų kiemą"), (RING_RETURNED, "crete", "Grįžk į rūmus"),
             (RING_RETURNED, "seabed", "Išnirk ir grįžk į rūmus"), (RING_RETURNED, "yard", "Pasikalbėk su mergina prie smėlio"),
@@ -96,7 +116,9 @@ class BullYardTest(unittest.TestCase):
             (learns, "crete", "Grįžk į rūmus"), (learns, "seabed", "Išnirk ir grįžk į rūmus"),
             (learned, "yard", "Pasikalbėk su Ariadne"), (learned, "throne", "Eik į vidinį rūmų kiemą"),
             (learned, "crete", "Grįžk į rūmus"), (learned, "seabed", "Išnirk ir grįžk į rūmus"),
-            *((replace(learned, has_thread=True), place, "Tęsinys dar kuriamas") for place in ("yard", "throne", "crete", "seabed")),
+            (has_thread, "yard", "Eik prie labirinto durų"), (has_thread, "throne", "Eik į vidinį rūmų kiemą"),
+            (has_thread, "crete", "Grįžk į rūmus"), (has_thread, "seabed", "Išnirk ir grįžk į rūmus"),
+            *((replace(has_thread, has_met_daedalus=True), place, "Tęsinys dar kuriamas") for place in ("yard", "throne", "crete", "seabed")),
         ):
             self.assertEqual(task_text(replace(quest, place=place), 6, False, False), words)
 

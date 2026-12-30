@@ -85,9 +85,11 @@ def task_text(quest: Quest, level: int, is_attacked: bool, is_hunted: bool) -> s
                     return "Pasikalbėk su Poseidonu"
                 case "heard":
                     return "Išnirk ir grąžink žiedą Minui"
-            return "Tęsinys dar kuriamas" if quest.has_thread else "Išnirk ir grįžk į rūmus"
-        case "returned" if quest.place in ("crete", "throne", "yard") and quest.has_thread:
+            return "Tęsinys dar kuriamas" if quest.has_met_daedalus else "Išnirk ir grįžk į rūmus"
+        case "returned" if quest.place in ("crete", "throne", "yard") and quest.has_met_daedalus:
             return "Tęsinys dar kuriamas"
+        case "returned" if quest.place == "yard" and quest.has_thread:
+            return "Eik prie labirinto durų"
         case "returned" if quest.place == "yard" and quest.learns_leap:
             return f"Peršok per bėgantį jautį: {quest.leaps} / {LEAPS}"
         case "returned" if quest.place == "yard" and quest.awaits_thread:

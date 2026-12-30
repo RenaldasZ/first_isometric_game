@@ -35,6 +35,7 @@ from amphitrite_moves import make_giving  # noqa: E402
 from amphitrite_outfit import dress_amphitrite  # noqa: E402
 from ariadne_moves import make_thread_toss  # noqa: E402
 from ariadne_outfit import dress_ariadne  # noqa: E402
+from daedalus_moves import make_mason_moves  # noqa: E402
 from daedalus_outfit import dress_daedalus  # noqa: E402
 from export_model import export  # noqa: E402
 from hero_moves import HER_SWORD_RUN, make_moves  # noqa: E402
@@ -334,6 +335,8 @@ if who == "minos":
     moves |= make_ring_throw(poser)
 if who == "ariadne":
     moves |= make_thread_toss(poser)
+if who == "daedalus":
+    moves |= make_mason_moves(poser)
 if who == "poseidon":
     moves |= make_trident_moves(poser, walk)
 if who == "amphitrite":

@@ -115,8 +115,8 @@ Po kiekvieno žingsnio žaidimas veikia, ir jį galima išbandyti.
 
 ## 3 skyrius. Labirintas
 
-- [ ] **1. Išvaizda.** Tekstas parašytas (`docs/istorija.md`). Minas, Ariadnė, Amfitritė ir Poseidonas jau žaidime.
-      Dedalas sukurtas, bet žaidime jo dar nėra. Dar reikia Tesėjo ir Minotauro.
+- [ ] **1. Išvaizda.** Tekstas parašytas (`docs/istorija.md`). Minas, Ariadnė, Dedalas, Amfitritė ir Poseidonas jau žaidime.
+      Dar reikia Tesėjo ir Minotauro.
 - [x] **2. Krantas ir sosto salė.** Vakaras, kalva su rūmais, prie valties laukia Ikaras. Pro duris įeinama į Mino salę.
       Žemėlapiai: `shared/crete.py` ir `shared/throne_hall.py`. Kalva tikra: žemės aukštį duoda `hill_height`.
       Valtis plaukia ratu: miškas, Kreta, sala, miškas.
@@ -138,6 +138,9 @@ Po kiekvieno žingsnio žaidimas veikia, ir jį galima išbandyti.
       - [ ] **Jaučio balsas.** Reikia tikro įrašo. Dabar girdėti tik jo žingsniai ir smėlis.
       - [x] **Siūlų kamuolys.** Po trijų šuolių Ariadnė jį numeta žaidėjui, ir jie pasikalba apie jos brolį.
             Padavimas: `client/scenes/thread_gift.py`. Ar žaidėjas jį turi, saugo `has_thread` faile `shared/quests.py`.
+- [x] **8. Dedalas.** Labirinto durys su grotomis yra tolimojoje kiemo sienoje, dešinėje. Už jų Dedalas kala akmenį, ir tai girdi visas kiemas.
+      Su juo galima kalbėtis, kai žaidėjas turi siūlą. Durys: `client/world/labyrinth_door.py`, Dedalas: `client/scenes/daedalus.py`.
+      Ar jau kalbėta, saugo `has_met_daedalus` faile `shared/quests.py`.
 
 ## Vėliau
 

@@ -179,6 +179,8 @@ client/
 │   ├── palace.py           # the palace of Minos, seen from the yard
 │   ├── throne_hall.py      # the hall of Minos inside it
 │   ├── bull_yard.py        # the yard behind the hall, with sand, steps for those who watch, and a gate
+│   ├── labyrinth_door.py   # the grate of the labyrinth in that yard, and the room behind it
+│   ├── mason_tools.py      # the hammer and the chisel of Daedalus
 │   ├── bull_painting.py    # the picture of a leap over a bull on its wall
 │   ├── bull.py             # the figure of the bull
 │   ├── seabed.py           # the bottom of the sea: sand, rocks, grass and what lives there
@@ -244,6 +246,7 @@ client/
 │   ├── minos.py            # the king of Crete: his talk, with the throw of the ring in the middle
 │   ├── ring_return.py      # he gets the ring back, turns it and puts it on
 │   ├── ariadne.py          # the daughter of Minos in the yard
+│   ├── daedalus.py         # his hammer behind the grate of the labyrinth, and the talk with him
 │   ├── bull_lesson.py      # what the player is told while they learn to leap over the bull
 │   ├── thread_gift.py      # she tosses the ball of thread, and the player catches it
 │   ├── amphitrite.py       # the queen of the sea before the palace
@@ -286,7 +289,7 @@ assets/models/icarus.glb    # and of Icarus with his wings
 assets/models/polyphemus.glb # model of Polyphemus, made by tools/convert_heroine.py
 assets/models/minos.glb     # King Minos, made by the same script
 assets/models/ariadne.glb   # and Ariadne, his daughter
-assets/models/daedalus.glb  # Daedalus, the father of Icarus; not in the game yet
+assets/models/daedalus.glb  # and Daedalus, the father of Icarus
 assets/models/amphitrite.glb # Amphitrite, the queen of the sea
 assets/models/poseidon.glb  # and Poseidon, the father of all players
 assets/textures/            # surfaces, made by tools/make_textures.py
@@ -324,6 +327,7 @@ tools/hero_leap.py          # how a player leaps over the bull, and how they fal
 tools/hero_catch.py         # how a player catches a small thing and puts it behind the belt
 tools/amphitrite_moves.py   # how she gives the ring
 tools/ariadne_moves.py      # how she takes the ball of thread from her belt and tosses it
+tools/daedalus_moves.py     # how he cuts a stone, listens and lowers his head
 tools/minos_moves.py        # how he takes off his ring and throws it
 tools/hero_moves.py         # standing, running, working and fighting, the same for both
 tools/convert_boar.py       # makes the boar from "Bristled Wild Boar" by iRahulRajput (Sketchfab, CC BY 4.0)

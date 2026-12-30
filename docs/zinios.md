@@ -81,7 +81,7 @@ Mitai neturi vienos teisingos versijos: skirtingi autoriai tą patį pasakoja sk
   ([Ovidijus, Metamorfozės 8.183–235](https://www.theoi.com/Text/OvidMetamorphoses8.html)).
 - Plinijus rašo, kad Dedalas išrado dailidės amatą, pjūklą, kirvį, svambalą, grąžtą ir klijus
   ([Gamtos istorija 7.198](https://www.attalus.org/translate/pliny_hn7c.html)).
-- **Pas mus:** Dedalo išvaizda sugalvota: veltinė kepurė, tunika per vieną petį ir odinė prijuostė. Prie diržo kabo plaktukas ir svambalas.
+- **Pas mus:** Dedalo išvaizda sugalvota: veltinė kepurė, tunika per vieną petį ir odinė prijuostė. Prie diržo kabo svambalas, o plaktukas – rankoje.
   Kaip jį piešė senovėje, dar nepatikrinta.
 - **Pas mus:** Ikaras jau laisvas, o Dedalas tebėra Kretoje. Tesėjas dar nepabėgęs, todėl įvykių tvarka kita nei mite.
 - **Idėja:** mūsų pabaigoje Ikaras išskrenda iš Kretos su tėvu, ir mitas lieka teisingas.

@@ -648,7 +648,7 @@ Po trijų šuolių ji nusiima nuo juostos siūlų kamuolį ir numeta tau. **[mit
 >
 > **Ariadnė:** Visi jį vadina Minotauru. Jo vardas Asterijas. **[mitas]** Jis niekada nematė žvaigždžių.
 
-**6. Dedalas.** Prie labirinto durų pro grotas girdėti kalimas.
+**6. Dedalas.** *[jau žaidime]* Prie labirinto durų pro grotas girdėti kalimas.
 
 > **Tu:** Tu Dedalas? Ikaras laukia krante.
 >
@@ -660,7 +660,13 @@ Po trijų šuolių ji nusiima nuo juostos siūlų kamuolį ir numeta tau. **[mit
 >
 > **Tu:** Iš plunksnų ir vaško.
 >
-> **Dedalas:** *(užsimerkia)* Tada paskubėk.
+> **Dedalas:** *(nuleidžia galvą)* Tada paskubėk.
+
+*Jei užkalbini dar kartą:*
+
+> **Dedalas:** Šias sienas stačiau pats. Ir pats vos radau kelią atgal. **[mitas]**
+>
+> **Dedalas:** Negaišk. Vaškas nemėgsta saulės. **[mūsų]**
 
 **7. Labirintas.** Tamsu, šviečia tik fakelas. Siūlas rodo, kur jau eita. Kažkur už sienos girdėti sunkūs žingsniai.
 Gilumoje sėdi Tesėjas sužeista koja, o už jo slepiasi septyni vaikinai ir septynios merginos iš Atėnų.

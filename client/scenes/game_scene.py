@@ -21,6 +21,7 @@ from client.scenes.bull_lesson import BullLesson
 from client.scenes.collar import Collar
 from client.scenes.cyclops_attack import CyclopsAttack
 from client.scenes.cyclops_effects import CyclopsEffects
+from client.scenes.daedalus import Daedalus
 from client.scenes.dive import Dive, is_over_deep
 from client.scenes.doorway import Doorway
 from client.scenes.departure import Departure
@@ -92,7 +93,7 @@ from client.world.throne_hall import ThroneHall
 from client.world.tree import OliveTree
 from client.world.wolf import Wolf
 from shared.cave import OPENING_Y
-from shared.bull_yard import YARD_DOOR
+from shared.bull_yard import LABYRINTH_DOOR, YARD_DOOR
 from shared.crete import DIVE_TILE, PALACE_DOOR, PALACE_FRONT
 from shared.forest import CAVE_DOOR, CAVE_X, CLEARING, FEATHERS, ICARUS_TILE, PATHS, POST_TILE, WAX_TILE, WOLF_DEN, rock_foot
 from shared.places import PLACES, Door
@@ -224,6 +225,7 @@ class GameScene(Entity):
         self.minos: Minos | None = None  # the same
         self.bull_yard: BullYard | None = None  # the same
         self.ariadne: Ariadne | None = None  # the same
+        self.daedalus: Daedalus | None = None  # the same
         self.is_bull_made = False
         self.bull_lesson = BullLesson()
         self.seabed: Seabed | None = None  # the same
@@ -390,6 +392,8 @@ class GameScene(Entity):
             self.bull_yard.grow()
         elif not self.ariadne:
             self.ariadne = Ariadne(on_talked=self.network.send_talk)
+        elif not self.daedalus:
+            self.daedalus = Daedalus(on_talked=self.network.send_talk)
         elif not self.is_bull_made:
             self.is_bull_made = True
             Bull.prepare(1)
@@ -444,10 +448,9 @@ class GameScene(Entity):
             return (self.icarus_on_crete,)
         if self.shown_place == "throne":
             return (self.minos,)
-        if self.shown_place == "yard":
-            return (self.ariadne,)
-        if self.shown_place == "seabed":
-            return tuple(speaker for speaker in (self.amphitrite, self.poseidon) if not is_silent(speaker.who, self.state.quest))
+        if self.shown_place in ("yard", "seabed"):
+            both = (self.ariadne, self.daedalus) if self.shown_place == "yard" else (self.amphitrite, self.poseidon)
+            return tuple(speaker for speaker in both if not is_silent(speaker.who, self.state.quest))
         if not self.is_in_forest:
             return ()
         return (self.heracles, self.icarus) if self.state.quest.knows_third_path and not self.state.quest.has_departed else (self.heracles,)
@@ -639,6 +642,9 @@ class GameScene(Entity):
         if self.ariadne:
             self.ariadne.stop_talking()
             self.ariadne.times_chatted = 0
+        if self.daedalus:
+            self.daedalus.stop_talking()
+            self.daedalus.times_chatted = 0
         if self.poseidon:
             self.amphitrite.stop_talking()
             self.amphitrite.times_chatted = 0
@@ -882,6 +888,8 @@ class GameScene(Entity):
             self.minos.is_awaited = False
         if self.ariadne:
             self.ariadne.is_awaited = False
+        if self.daedalus:
+            self.daedalus.is_awaited = False
         if self.poseidon:
             self.amphitrite.is_awaited = self.poseidon.is_awaited = False
         self.pitchfork.is_awaited = False
@@ -920,7 +928,7 @@ class GameScene(Entity):
         if self.shown_place == "yard":
             self.ariadne.hero = self.characters.get(self.state.client_id)
             self.bull_lesson.refresh(player, self.state.quest)
-        for speaker in {"island": (self.aithra,), "forest": (self.heracles, self.icarus), "crete": (self.icarus_on_crete,), "throne": (self.minos,), "yard": (self.ariadne,), "seabed": (self.amphitrite, self.poseidon)}.get(self.shown_place, ()):
+        for speaker in {"island": (self.aithra,), "forest": (self.heracles, self.icarus), "crete": (self.icarus_on_crete,), "throne": (self.minos,), "yard": (self.ariadne, self.daedalus), "seabed": (self.amphitrite, self.poseidon)}.get(self.shown_place, ()):
             speaker.refresh(player, self.state.quest, self.state.is_hunted)
         self.attack.refresh(self.state, is_busy=self.is_talking)
         self.inscription.refresh(player, is_busy=self.is_talking)
@@ -1187,11 +1195,11 @@ class GameScene(Entity):
                 return None if self.icarus_on_crete.is_near(player) else to_3d(*place_of("icarus", quest), height=2.4)
             if quest.has_met_minos and not quest.has_met_poseidon:
                 return None if self.dive.is_near(player, self.state.place, quest) else to_3d(*DIVE_TILE, height=1.5)
-            if quest.has_thread:
+            if quest.has_met_daedalus:
                 return None
             return None if self.doorway.is_near(player, self.state.place, quest) else to_3d(*PALACE_DOOR, height=2.7)
         if self.shown_place == "throne":
-            if quest.has_thread:
+            if quest.has_met_daedalus:
                 return None
             if quest.can_enter_yard:
                 return None if self.doorway.is_near(player, self.state.place, quest) else to_3d(*YARD_WAY, height=1.9)
@@ -1200,6 +1208,8 @@ class GameScene(Entity):
             return None if self.minos.is_near(player) else to_3d(*place_of("minos", quest), height=2.4)
         if self.shown_place == "yard" and quest.learns_leap:
             return self.bull_lesson.place(player)
+        if self.shown_place == "yard" and quest.has_thread:
+            return None if quest.has_met_daedalus or self.daedalus.is_near(player) else to_3d(LABYRINTH_DOOR[0] + 1.1, LABYRINTH_DOOR[1], height=3.2)
         if self.shown_place == "yard":
             is_awaited = not quest.has_met_ariadne or quest.awaits_thread
             return None if not is_awaited or self.ariadne.is_near(player) else to_3d(*place_of("ariadne", quest), height=2.4)

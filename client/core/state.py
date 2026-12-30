@@ -304,6 +304,7 @@ class GameState:
             tuple(info.get("feathers", (False,) * len(FEATHERS))), info.get("has_wax", False),
             info.get("has_seen_cave", False), info.get("knows_father", False), info.get("crete", "none"), info.get("has_met_minos", False),
             info.get("ring", "none"), info.get("leap", "none"), info.get("leaps", 0), info.get("has_thread", False),
+            info.get("has_met_daedalus", False),
         )
 
     @staticmethod

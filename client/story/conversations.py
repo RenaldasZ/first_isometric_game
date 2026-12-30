@@ -13,6 +13,7 @@ ICARUS = "Ikaras"
 POLYPHEMUS = "Polifemas"
 MINOS = "Minas"
 ARIADNE = "Ariadnė"
+DAEDALUS = "Dedalas"
 AMPHITRITE = "Amfitritė"
 POSEIDON = "Poseidonas"
 VOICE = "Balsas"  # of Polyphemus, until he says who he is
@@ -452,6 +453,21 @@ ARIADNE_TEACHES: tuple[Conversation, ...] = (
 ARIADNE_WAITS: tuple[Conversation, ...] = (
     ((ARIADNE, "Šitą kiemą Dedalas klojo man šokti. Smėlį užpylė jau tėvas."),),
     ((ARIADNE, "Tėvas čia neateina. Jam nepatinka, kai kas nors peršoka."),),
+)
+
+# Through the grate of the labyrinth. At the last words he lowers his head.
+DAEDALUS_MEETS: Conversation = (
+    (HERO, "Tu Dedalas? Ikaras laukia krante."),
+    (DAEDALUS, "Sveikas?"),
+    (HERO, "Sveikas. Turi sparnus."),
+    (DAEDALUS, "Iš ko?"),
+    (HERO, "Iš plunksnų ir vaško."),
+    (DAEDALUS, "Tada paskubėk."),
+)
+
+DAEDALUS_WAITS: tuple[Conversation, ...] = (
+    ((DAEDALUS, "Šias sienas stačiau pats. Ir pats vos radau kelią atgal."),),
+    ((DAEDALUS, "Negaišk. Vaškas nemėgsta saulės."),),
 )
 
 # At the bottom of the sea. After the first part she gives the ring.

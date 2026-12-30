@@ -342,6 +342,21 @@ def make_heavy_stone() -> Sound:
     return fade(add_echo(result, ((0.13, 0.25), (0.29, 0.15)), 2.4), 0.05, 0.5)
 
 
+def make_chisel_blow(number: int) -> Sound:
+    """A hammer on a chisel, and the chisel on a stone, in a small room of stone: dry and not too sharp."""
+    tones = ((930, 1.0, 48), (1480, 0.55, 60), (2390, 0.30, 75), (3340, 0.12, 95))  # pitch, loudness, how quickly it dies
+    higher = 1 + 0.045 * (number - 2.5)
+    grains, thud = soften(noise(0.35), 2600), soften(soften(noise(0.35), 330), 330)
+    result = []
+    for i, (grain, deep) in enumerate(zip(grains, thud)):
+        t = i / RATE
+        metal = sum(sin(2 * pi * pitch * higher * t) * loudness * exp(-lasts * t) for pitch, loudness, lasts in tones)
+        dust = grain * 0.5 * exp(-28 * max(t - 0.012, 0)) * min(t / 0.012, 1)  # chips fly off a moment later
+        result.append((0.45 * metal + grain * exp(-190 * t) + dust * 0.5 + deep * 5 * exp(-32 * t)) * min(t / 0.0012, 1))
+    room = ((0.017, 0.42), (0.029, 0.34), (0.046, 0.28), (0.071, 0.20), (0.108, 0.13), (0.163, 0.08), (0.240, 0.04))
+    return fade(add_echo(soften(result, 3800), room, 0.9), 0.001, 0.4)
+
+
 def make_crack() -> Sound:
     """Icarus falls out of a tree: branches crack one after another, leaves rustle, and he lands on the grass.
 
@@ -505,6 +520,8 @@ def main() -> None:
     save("shell", as_loud_as(make_shell()))
     save("crack", as_loud_as(make_crack()))
     save("boom", as_loud_as(make_boom(), 0.9))
+    for number in range(1, 5):
+        save(f"chisel_{number}", as_loud_as(make_chisel_blow(number)))
     save("stone", as_loud_as(make_heavy_stone()))
     save("level_up", *make_level_up(LEVEL_UP))
     save("gift", *make_level_up(GIFT))

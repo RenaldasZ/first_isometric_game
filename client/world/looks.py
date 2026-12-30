@@ -217,15 +217,13 @@ LOOKS: dict[Kind, Look] = {
         wears=("face", "hair", "tunic", "jewels", "thread", "skirt", "belt"),
         make_weapon=None, attack="stab", attack_hits_at=8 / 24,
     ),
+    "daedalus": Look(
+        # The father of Icarus. Grey curls under a felt cap, a leather apron with chisels, and a plumb line at his belt.
+        scale=1.0, model=DAEDALUS_MODEL, skin=(0.50, 0.25, 0.14), cloth=(0.27, 0.23, 0.165), trim=(0.10, 0.052, 0.026),
+        hair=(0.23, 0.205, 0.18), wears=("face", "short_hair", "beard", "cap", "tunic", "apron", "tools", "skirt", "belt"),
+        make_weapon=None, attack="stab", attack_hits_at=8 / 24,
+    ),
 }
-
-# The father of Icarus. He waits here for his part of the third chapter.
-DAEDALUS_LOOK = Look(
-    # Grey curls under a felt cap, a leather apron with chisels, a hammer and a plumb line at his belt.
-    scale=1.0, model=DAEDALUS_MODEL, skin=(0.50, 0.25, 0.14), cloth=(0.27, 0.23, 0.165), trim=(0.10, 0.052, 0.026),
-    hair=(0.23, 0.205, 0.18), wears=("face", "short_hair", "beard", "cap", "tunic", "apron", "tools", "skirt", "belt"),
-    make_weapon=None, attack="stab", attack_hits_at=8 / 24,
-)
 
 
 def look_of(kind: Kind, profile: Profile | None, weapon: Weapon | None = None) -> Look:

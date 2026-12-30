@@ -7,6 +7,10 @@ from ursina import Entity, Vec3, color
 from client.world.bull_painting import HEIGHT as PICTURE_HEIGHT
 from client.world.bull_painting import LENGTH as PICTURE_LENGTH
 from client.world.bull_painting import paint_frame, paint_leap
+from client.world.labyrinth_door import HEIGHT as LABYRINTH_HEIGHT
+from client.world.labyrinth_door import LEFT as LABYRINTH_LEFT
+from client.world.labyrinth_door import RIGHT as LABYRINTH_RIGHT
+from client.world.labyrinth_door import LabyrinthDoor
 from client.world.light import SUN_VIEW
 from client.world.meshes import MeshBuilder, surface_mesh
 from client.world.minoan import (
@@ -41,7 +45,7 @@ class BullYard(Entity):
         self.random = random.Random(54)
         self._steps = [
             self._add_paving, self._add_sand, self._add_far_wall, self._add_left_wall, self._add_far_rooms, self._add_left_rooms, self._add_picture, self._add_stands,
-            self._add_porch, self._add_gate, self._add_low_walls, self._add_roofs, self._add_axes, self._add_furniture,
+            self._add_porch, self._add_gate, self._add_labyrinth_door, self._add_low_walls, self._add_roofs, self._add_axes, self._add_furniture,
         ]
 
     @property
@@ -115,7 +119,8 @@ class BullYard(Entity):
 
     def _add_far_wall(self) -> None:
         stone, paint = MeshBuilder(), MeshBuilder()
-        add_blocks(stone, self.random, Vec3(LEFT, 0, -FAR), ALONG_X, RIGHT - LEFT, FIRST, -TOWARD_FAR)
+        for start, end, low in ((LEFT, LABYRINTH_LEFT, 0.0), (LABYRINTH_LEFT, LABYRINTH_RIGHT, LABYRINTH_HEIGHT), (LABYRINTH_RIGHT, RIGHT, 0.0)):
+            add_blocks(stone, self.random, Vec3(start, low, -FAR), ALONG_X, end - start, FIRST - low, -TOWARD_FAR)
         add_cornice(paint, Vec3(LEFT, FIRST, -FAR), ALONG_X, RIGHT - LEFT, -TOWARD_FAR)
         add_window(paint, Vec3(LEFT + 2.0, 1.5, -FAR), ALONG_X, -TOWARD_FAR, 1.35)
         # the end of the wall
@@ -254,6 +259,9 @@ class BullYard(Entity):
         self._show(wood, wood_shader)
         self._show(frame, plain_shader)
         self._show(metal, plain_shader, 0.45)
+
+    def _add_labyrinth_door(self) -> None:
+        LabyrinthDoor(self)
 
     # --- The low walls and what is behind them ---
 

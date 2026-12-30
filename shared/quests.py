@@ -7,7 +7,7 @@ Every player has their own progress; the server checks and saves it.
 from dataclasses import dataclass, replace
 from typing import Literal
 
-from shared.bull_yard import ARIADNE_TILE
+from shared.bull_yard import ARIADNE_TILE, DAEDALUS_TILE
 from shared.crete import CRETE_ICARUS_TILE
 from shared.seabed import AMPHITRITE_TILE, POSEIDON_TILE
 from shared.throne_hall import MINOS_TILE
@@ -21,10 +21,10 @@ from shared.world import (
 
 TALK_DISTANCE = 2.3  # tiles
 POSEIDON_TALK_DISTANCE = 6.5  # he comes out while the player still stands by his wife
-SpeakerName = Literal["aithra", "heracles", "icarus", "minos", "ariadne", "amphitrite", "poseidon"]
+SpeakerName = Literal["aithra", "heracles", "icarus", "minos", "ariadne", "daedalus", "amphitrite", "poseidon"]
 SPEAKERS: dict[SpeakerName, tuple[PlaceName, Tile]] = {  # who talks, and where they are at first
     "aithra": ("island", AITHRA_TILE), "heracles": ("forest", HERACLES_TILE), "icarus": ("forest", ICARUS_TILE),
-    "minos": ("throne", MINOS_TILE), "ariadne": ("yard", ARIADNE_TILE),
+    "minos": ("throne", MINOS_TILE), "ariadne": ("yard", ARIADNE_TILE), "daedalus": ("yard", DAEDALUS_TILE),
     "amphitrite": ("seabed", AMPHITRITE_TILE), "poseidon": ("seabed", POSEIDON_TILE),
 }
 RAKE_DISTANCE = 1.5
@@ -113,6 +113,7 @@ class Quest:
     leap: LeapTask = "none"
     leaps: int = 0  # over the bull
     has_thread: bool = False  # the ball from Ariadne, for the labyrinth
+    has_met_daedalus: bool = False  # he knows that his son has wings
 
     @property
     def has_pitchfork(self) -> bool:
@@ -171,6 +172,8 @@ class Quest:
             return self._after_minos()
         if speaker == "ariadne":
             return self._after_ariadne()
+        if speaker == "daedalus":
+            return replace(self, has_met_daedalus=True) if self.has_thread else self
         if speaker == "amphitrite":
             return replace(self, ring="given") if self.ring == "none" and self.can_dive else self
         if speaker == "poseidon":
@@ -549,7 +552,12 @@ def place_of(speaker: SpeakerName, quest: Quest) -> Tile:
 
 
 def is_silent(speaker: SpeakerName, quest: Quest) -> bool:
-    """Only one of the two at the bottom of the sea talks while the player waits for Poseidon."""
+    """Only one of the two at the bottom of the sea talks while the player waits for Poseidon.
+
+    Daedalus only works until the player has the thread.
+    """
+    if speaker == "daedalus":
+        return not quest.has_thread
     return speaker == "amphitrite" and quest.awaits_poseidon or speaker == "poseidon" and quest.ring == "none"
 
 
