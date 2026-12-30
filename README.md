@@ -77,6 +77,7 @@ shared/
 ├── cave.py             # map of the cave: its walls, pillars, embers, milk pails and cheeses
 ├── crete.py            # map of Crete: the shore, the hill, the palace and the yard before it
 ├── throne_hall.py      # map of the hall where Minos sits
+├── seabed.py           # map of the bottom of the sea before the palace of Poseidon
 ├── homecoming.py       # the stages of the evening when Polyphemus comes home, and which tiles they close
 ├── polyphemus.py       # the blows of his club and the rocks: strength, area and pauses, which pillar stops a rock, and the smoke
 ├── profile.py          # a player's name, looks and keepsake, and what may be chosen
@@ -170,6 +171,11 @@ client/
 │   ├── crete_ground.py     # how high, grassy and dark its land is
 │   ├── palace.py           # the palace of Minos, seen from the yard
 │   ├── throne_hall.py      # the hall of Minos inside it
+│   ├── seabed.py           # the bottom of the sea: sand, rocks, grass and what lives there
+│   ├── sea_palace.py       # the palace of Poseidon
+│   ├── corals.py           # shapes of corals, sponges, shells, urchins and starfish
+│   ├── bubbles.py          # bubbles in the water, and the breath of a player
+│   ├── light_shafts.py     # rays of light, in the forest and under water
 │   ├── minoan.py           # what Cretans built and painted: red columns, stone horns, griffins, spirals
 │   ├── firewood.py         # the logs that Polyphemus throws into it
 │   ├── undergrowth.py      # ferns, dry leaves, mushrooms and mossy stones
@@ -222,6 +228,7 @@ client/
 │   ├── passage.py          # what every way to another place shares: the dark screen while it is made ready
 │   ├── voyage.py           # sailing between the island, the forest and Crete
 │   ├── doorway.py          # walking into the cave or the palace, and out
+│   ├── dive.py             # diving from the shore of Crete to the bottom, and rising back
 │   ├── minos.py            # the king of Crete: his talk, with the throw of the ring in the middle
 │   ├── ring_throw.py       # he pulls the ring off his finger and throws it through the window
 │   ├── fleece_gift.py      # Polyphemus throws his sheepskin, and the player picks it up

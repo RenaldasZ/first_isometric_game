@@ -134,6 +134,9 @@ class Network:
     def send_door(self) -> bool:
         return self._send({"type": "door"})
 
+    def send_dive(self) -> bool:
+        return self._send({"type": "dive"})
+
     def send_sail(self) -> bool:
         return self._send({"type": "sail"})
 

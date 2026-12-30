@@ -459,6 +459,12 @@ class World:
             return False
         return self._change_place(unit, unit.quest.after_door(self.place.door.leads_to))
 
+    def dive(self, unit: Unit) -> bool:
+        """Down to the bottom of the sea, or up from it."""
+        if not unit.is_alive or not self.place.is_by_dive(unit.position):
+            return False
+        return self._change_place(unit, unit.quest.after_diving(self.place.dive.leads_to))
+
     def _change_place(self, unit: Unit, quest: Quest) -> bool:
         """Leave this one. server/game.py then adds the player to the world of the new place."""
         if quest == unit.quest:

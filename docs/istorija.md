@@ -546,7 +546,7 @@ Jei po to vėl jį užkalbini:
 
 > **Minas:** Dar čia? Tavo brolis bent jau nedelsė.
 
-**3. Dugnas.** Neri, o delfinai rodo kelią. **[mitas]** Prie rūmų pasitinka Amfitritė, Poseidono žmona. **[mitas]**
+**3. Dugnas.** *[žaidime jau yra nėrimas, dugnas ir rūmai]* Neri, o delfinai rodo kelią. **[mitas]** Prie rūmų pasitinka Amfitritė, Poseidono žmona. **[mitas]**
 
 > **Amfitritė:** Turi jo akis. Kaip ir visi.
 >

@@ -97,6 +97,7 @@ ROAR_SOUNDS = 0.45  # seconds: the mouth opens
 WHOOSH_PEAK = 0.13  # seconds into that sound
 RAKE_SOUNDS = 0.35  # seconds into a stroke
 BLINK_EVERY, BLINK_TIME = 3.7, 0.16  # seconds
+OFF_GROUND = 0.05  # tiles; whoever floats higher in the sea has no ring under the feet
 HEALTH_BAR_TIME = 5.0  # seconds the HP bar stays after the last attack or wound
 
 
@@ -154,6 +155,7 @@ class Character(Entity):
         self.fall_amount = self.fallen
         self.castaway = Castaway(self)
         self.is_ring_tilted = False
+        self.led_pace: float | None = None  # a scene leads this one, and how quickly: 1 = as quickly as they run
         self.acting: dict[str, float] = {}  # movements that a scene shows instead of the usual ones, and how much of each
         self.dropped: tuple[Vec3, Vec3, float] | None = None  # the weapon: from where, its direction, seconds ago
         if not unit.is_alive:
@@ -302,10 +304,11 @@ class Character(Entity):
         if self.unit.kind == "cyclops":
             place.y = ground_height(place.x, place.z)  # 0 on the island, lower while he comes from the sea
         self.position = place + self.castaway.drift
-        is_wading = place.y < WATER_LEVEL
+        feet = place.y if self.castaway.is_helpless else self.y
+        is_wading = feet < WATER_LEVEL < feet + self.height
         set_enabled(self.foam, is_wading)
         if is_wading:
-            self.foam.y = (WATER_LEVEL + 0.03 - place.y) / self.scale_y
+            self.foam.y = (WATER_LEVEL + 0.03 - feet) / self.scale_y
             self.foam.scale = 1.1 + 0.12 * sin(time.monotonic() * 4)
         turn = (self._wanted_rotation() - self.rotation_y + 180) % 360 - 180  # the shorter way
         turned = turn * min(1, time.dt * TURN_SPEED)
@@ -330,7 +333,7 @@ class Character(Entity):
         self._hold_find()
         self._wear_fleece()
 
-        set_enabled(self.ring, self.unit.is_alive and not is_wading and not self.castaway.is_helpless and self.unit.kind not in PEACEFUL and self.holds_weapon)
+        set_enabled(self.ring, self.unit.is_alive and not is_wading and not self.castaway.is_helpless and self.castaway.drift.y < OFF_GROUND and self.unit.kind not in PEACEFUL and self.holds_weapon)
         # The bar of a cyclops is big and at the top of the screen, see hud.py.
         is_fighting = self.unit.is_alive and self.peace_time < HEALTH_BAR_TIME and self.unit.kind == "player"
         self.health_bar.refresh(
@@ -695,7 +698,7 @@ class Character(Entity):
 
     def _move_legs(self, change: float) -> None:
         """While slowing down, the steps become both shorter and slower."""
-        wanted = sqrt(self.unit.pace) if self.unit.is_alive else 0.0
+        wanted = sqrt(self.unit.pace if self.led_pace is None else self.led_pace) if self.unit.is_alive else 0.0
         is_settling = wanted < self.move_amount and self.unit.kind == "player" and self.unit.is_alive
         if is_settling:
             change = time.dt * SETTLE_SPEED * (self.move_amount + 0.1)

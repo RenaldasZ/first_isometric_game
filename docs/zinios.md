@@ -123,6 +123,15 @@ Mitai neturi vienos teisingos versijos: skirtingi autoriai tą patį pasakoja sk
 - **Pas mus:** dugne pirma pasitinka Amfitritė, o paskui ir Poseidonas. Žiedą Minas meta jau Kretoje, ne kelyje.
 - **Pas mus:** Kretiečių liemeniai buvo atviri per krūtinę, Ariadnės – uždaras. Lelijų karūną nešioja ji, o Minas – karūną su jaučio ragais, mūsų sugalvotą.
 
+### Poseidono rūmai ir jūros dugnas
+- **Šaltiniuose:** rūmai stovi jūros gelmėje prie Aigų. Homeras sako tik tiek, kad jie auksiniai, spindi ir niekada nenyksta
+  ([Iliada 13.17–31](https://www.theoi.com/Text/HomerIliad13.html)).
+- Jūros žolė posidonija pavadinta Poseidono vardu ir auga tik Viduržemio jūroje, 1–35 m gylyje
+  ([Vikipedija](https://en.wikipedia.org/wiki/Posidonia_oceanica)).
+- Raudonasis koralas auga daugiausia Viduržemio jūroje. Mite jis atsirado, kai Medūzos kraujas nudažė jūros žoles
+  ([Vikipedija](https://en.wikipedia.org/wiki/Corallium_rubrum)).
+- **Pas mus:** kaip rūmai atrodo (kriauklės, perlai, kolonos be stogo) ir kad jie yra prie pat Kretos, sugalvojome patys.
+
 ### Amfitritės ir Poseidono išvaizda
 - **Šaltiniuose:** Amfitritę vazose piešė jauną, kartais su žuvimi rankoje. Kartais jos plaukai surišti tinkleliu, o virš kaktos – krabo žnyplės.
   Pausanijas ją vadina mėlynake ([Theoi](https://www.theoi.com/Pontios/Amphitrite.html)).

@@ -113,13 +113,13 @@ class CreteTest(unittest.TestCase):
         told = replace(LANDED, crete="told")
         for quest, words in (
             (LANDED, "Pasikalbėk su Ikaru"), (told, "Apžiūrėk rūmus ant kalvos"), (replace(told, place="throne"), "Pasikalbėk su karaliumi"),
-            (replace(told, place="throne", has_met_minos=True), "Tęsinys dar kuriamas"), (replace(told, has_met_minos=True), "Tęsinys dar kuriamas"),
+            (replace(told, place="throne", has_met_minos=True), "Išeik iš rūmų ir eik prie jūros"), (replace(told, has_met_minos=True), "Nerk į jūrą šalia valties"),
             (replace(told, place="island"), "Plauk valtimi į mišką"),
         ):
             self.assertEqual(task_text(quest, 6, False, False), words)
 
     def test_every_place_is_known(self) -> None:
-        self.assertEqual(set(PLACES), {"island", "forest", "cave", "crete", "throne"})
+        self.assertEqual(set(PLACES), {"island", "forest", "cave", "crete", "throne", "seabed"})
 
 
 if __name__ == "__main__":

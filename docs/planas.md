@@ -121,6 +121,11 @@ Po kiekvieno žingsnio žaidimas veikia, ir jį galima išbandyti.
       Žemėlapiai: `shared/crete.py` ir `shared/throne_hall.py`. Kalva tikra: žemės aukštį duoda `hill_height`.
       Valtis plaukia ratu: miškas, Kreta, sala, miškas.
 - [x] **3. Minas ir žiedas.** Pokalbis salėje ir žiedas, įmestas į jūrą. Metimą mato tik tas žaidėjas, kuris kalbasi.
+- [ ] **4. Jūros dugnas.**
+      - [x] **Nėrimas, dugnas ir rūmai.** Po Mino pokalbio šalia valties galima nerti į jūrą (E arba pelė).
+            Žemėlapis: `shared/seabed.py`, vaizdas: `client/world/seabed.py` ir `sea_palace.py`, nėrimas: `client/scenes/dive.py`.
+            Išnirti galima visada. Brendimą ir grimzdimą mato tik pats žaidėjas.
+      - [ ] Delfinai, Amfitritės ir Poseidono pokalbiai.
 
 ## Ką dar reikia sutarti
 

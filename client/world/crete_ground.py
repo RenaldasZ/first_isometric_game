@@ -1,7 +1,8 @@
 """What the land of Crete is like at every place: how high, how grassy, how dark. Has no graphics."""
 from client.world.terrain import distance_outside_map, smooth_noise
-from shared.crete import HILL_TOP, OLIVES, PALACE_FROM, PALACE_TO, ROAD_HALF_WIDTH, SHORE, distance_to_road, hill_height
+from shared.crete import DIVE_TILE, HILL_TOP, OLIVES, PALACE_FROM, PALACE_TO, ROAD_HALF_WIDTH, SHORE, distance_to_road, hill_height
 
+DEEP_FROM, DEEP_HALF_WIDTH = 0.4, 5.5  # tiles from the shore and to both sides, where players dive
 YARD_ENDS = HILL_TOP + 0.6  # y; the paved yard before the palace
 
 
@@ -11,7 +12,8 @@ def crete_height(x: float, z: float) -> float:
     to_sea = y - SHORE
     if to_sea > 0:
         coast = 0.75 + 0.6 * smooth_noise(x * 0.3, y * 0.3, seed=1)
-        return max(-0.16 * to_sea * coast, -3.0)
+        deep = _smooth(1 - abs(x - DIVE_TILE[0] - 0.5) / DEEP_HALF_WIDTH) * max(to_sea - DEEP_FROM, 0)
+        return max(-0.16 * to_sea * coast - 0.46 * deep, -3.0)
     height = hill_height(y)
     away = distance_outside_map(x, z) - 4
     if away > 0:

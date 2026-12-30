@@ -212,6 +212,12 @@ class DoorRequest(BaseModel):
     type: Literal["door"]
 
 
+class DiveRequest(BaseModel):
+    """Down to the bottom of the sea, or up from it."""
+
+    type: Literal["dive"]
+
+
 class WaxRequest(BaseModel):
     """Reach into the hollow tree."""
 
@@ -230,7 +236,7 @@ Request = (
     | CreateRequest | PlayRequest | DeleteRequest
     | MoveRequest | AttackRequest | SkillRequest | TalkRequest | TakeRequest | RakeRequest | PickRequest | EatRequest
     | GatherRequest | WaxRequest
-    | SayRequest | BlowRequest | HeaveRequest | DriftRequest | SailRequest | DepartRequest | DoorRequest | HeardRequest
+    | SayRequest | BlowRequest | HeaveRequest | DriftRequest | SailRequest | DepartRequest | DoorRequest | DiveRequest | HeardRequest
 )
 request_parser: TypeAdapter[Request] = TypeAdapter(Request)
 

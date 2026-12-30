@@ -11,6 +11,7 @@ from shared.world import PlaceName
 
 WORDS: dict[PlaceName, str] = {
     "island": "Ruošiama sala", "forest": "Ruošiamas miškas", "cave": "Ruošiama ola", "crete": "Ruošiama Kreta", "throne": "Ruošiama salė",
+    "seabed": "Ruošiamas jūros dugnas",
 }
 FADE_TIME = 0.4  # seconds
 DARK_TIME = 0.6  # seconds after everything is ready, for the answer of the server

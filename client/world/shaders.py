@@ -91,6 +91,12 @@ _SWAY = """
     float wind = sin(osg_FrameTime * 1.7 + position.x * 0.6 + position.z * 0.4);
     position.xz += vec2(0.05, 0.03) * wind * p3d_Color.a;
 """
+# Under water everything moves slowly and far, first to one side and then to the other.
+_FLOW = """
+    vec2 at = (p3d_ModelMatrix * position).xz;
+    float swell = sin(osg_FrameTime * 0.9 + at.x * 0.35 - at.y * 0.25) + 0.4 * sin(osg_FrameTime * 2.1 + at.x * 1.3 + at.y * 0.9);
+    position.xyz += transpose(mat3(p3d_ModelMatrix)) * vec3(0.17, -0.03 * abs(swell), 0.10) * swell * p3d_Color.a * p3d_Color.a;
+"""
 
 _FRAGMENT = """#version 150
 uniform struct {
@@ -140,6 +146,8 @@ uniform float storm;      // 0 = sunny, 1 = dark clouds; both numbers come from 
 uniform float lightning;  // 1 = a flash right now
 uniform float mist;       // 0 = clear air, 1 = the land outside the map disappears in mist, as in the forest
 uniform vec3 mist_color;
+uniform float under_water;  // 1 = the whole place lies at the bottom of the sea
+uniform vec3 seen_middle;   // the place that the camera looks at
 
 float hash(vec2 p) {
     vec3 q = fract(vec3(p.xyx) * 0.1031);
@@ -159,6 +167,15 @@ vec2 region(vec2 p) { return texture(noise_map, p * 0.6 / 32.0).rg; }
 
 vec3 grass_tint(vec2 region) {  // from lush to dry
     return mix(vec3(1.32, 1.26, 1.21), vec3(2.24, 1.78, 1.55), region.r);
+}
+
+// Waves far above gather the sunlight into bright lines that run over the sea bottom.
+float caustics(vec2 p) {
+    float t = osg_FrameTime;
+    p += 0.35 * vec2(noise(p * 0.7 + t * 0.10), noise(p.yx * 0.7 - t * 0.12));
+    float first = 1.0 - abs(2.0 * noise(p * 1.05 + vec2(t * 0.16, t * 0.09)) - 1.0);
+    float second = 1.0 - abs(2.0 * noise(p.yx * 1.45 - vec2(t * 0.13, t * 0.17)) - 1.0);
+    return pow(first, 7.0) + 0.8 * pow(second, 7.0) + 2.0 * pow(first * second, 5.0);
 }
 
 struct Surface {
@@ -207,13 +224,15 @@ void main() {
     vec3 n = normalize(s.normal);
     float sun = max(dot(n, to_light), 0.0) * sunlight(n);
 
+    if (under_water > 0.0) sun *= 0.50 + 1.3 * caustics(world_position.xz - to_light.xz / to_light.y * world_position.y);
+
     float gloom = storm * mix(0.15, 1.0, smoothstep(0.25, 0.9, sky_tint.g));  // the night is dark enough without clouds
     vec3 sun_color = SUN * light_tint * mix(vec3(1.0), vec3(0.17, 0.21, 0.29), gloom);
     vec3 sky_color = SKY * sky_tint * mix(vec3(1.0), vec3(0.62, 0.62, 0.66), gloom);
     vec3 light = sun_color * sun + mix(GROUND * sky_tint * (1.0 - 0.5 * gloom), sky_color, n.y * 0.5 + 0.5);
     light += vec3(0.75, 0.88, 1.15) * lightning * (0.4 + 1.6 * max(dot(n, to_light), 0.0));
     if (lamps > 0.0) {
-        float flicker = 0.86 + 0.28 * noise(vec2(osg_FrameTime * 2.5, 3.0));
+        float flicker = under_water > 0.0 ? 1.0 : 0.86 + 0.28 * noise(vec2(osg_FrameTime * 2.5, 3.0));
         light += lamplight(fire_place, fire_light.rgb * lamps * burning * flicker, fire_light.a, n);
         light += lamplight(window_place, window_light.rgb * lamps * burning, window_light.a, n);
     }
@@ -227,6 +246,11 @@ void main() {
         vec2 p = world_position.xz;
         float away = length(max(vec2(max(-p.x, p.x - land.x), max(p.y, -p.y - land.y)), 0.0));
         color = mix(color, mist_color, mist * (1.0 - exp(-pow(away / 11.0, 2.0))));
+    }
+
+    if (under_water > 0.0) {  // water swallows red light first, and what is far away is only a blue shadow
+        float farther = dot(world_position.xz - seen_middle.xz, vec2(-0.7071, 0.7071));
+        color = mix(color, mist_color, 1.0 - exp(-max(farther + 6.0, 0.0) / 22.0));
     }
 
     // Film-like contrast, then conversion to screen colors.
@@ -480,6 +504,13 @@ Surface surface() {
     return Surface(color, world_normal + vec3(bump.x, 0.0, bump.y), vertex_color.g * 0.12, 30.0, 1.0);
 }
 """
+
+# The sand under water: slow currents have laid it in small waves.
+_SEABED = _TERRAIN.replace("    return Surface(", """    float ripple = p.y * 13.0 + p.x * 3.0 + 6.0 * clouds(p * 0.5) + 2.0 * noise(p * 0.9);
+    float is_smooth = smoothstep(0.35, 0.62, clouds(p.yx * 0.45 + 7.0));
+    bump += vec2(0.06, 0.26) * cos(ripple) * is_smooth;
+    color *= 1.0 + 0.10 * sin(ripple) * is_smooth;
+    return Surface(""", 1)
 
 # The shape of the water, the same as in sea.py. In both, `along` is the way of the wave: from the corner (0, 0).
 _SEA = """
@@ -773,6 +804,65 @@ void main() {
 }
 """
 
+# Bubbles and the small dust that floats in the sea, see bubbles.py. A vertex is a corner, its normal is where the bubble begins.
+_BUBBLE_VERTEX = """#version 150
+uniform mat4 p3d_ModelViewProjectionMatrix;
+uniform float osg_FrameTime;
+uniform vec3 to_right;  // of the screen
+uniform vec3 to_up;
+uniform float rise;     // tiles that they go up
+uniform float began;    // when somebody breathed out; below 0 = they rise all the time
+uniform float is_dust;
+in vec4 p3d_Vertex;
+in vec3 p3d_Normal;
+in vec4 p3d_Color;  // three numbers that are different for each one
+in vec2 p3d_MultiTexCoord0;
+out vec2 corner;
+out float seen;
+
+void main() {
+    vec3 own = p3d_Color.rgb;
+    float seconds = is_dust > 0.5 ? 30.0 + 20.0 * own.x : rise / (0.9 + 0.7 * own.x);
+    float life = began < 0.0 ? fract(osg_FrameTime / seconds + own.y) : (osg_FrameTime - began - own.y * 0.45) / seconds;
+    float t = osg_FrameTime * (1.6 + own.z) + own.y * 40.0;
+    float swing = is_dust > 0.5 ? 0.5 : 0.09;
+    vec3 center = p3d_Normal + vec3(sin(t * (1.0 - 0.8 * is_dust)) * swing, life * rise * (is_dust > 0.5 ? -1.0 : 1.0), cos(t * (1.3 - is_dust)) * swing);
+    seen = life <= 0.0 || life >= 1.0 ? 0.0 : smoothstep(0.0, 0.06, life) * smoothstep(1.0, 0.75, life);
+    corner = p3d_MultiTexCoord0;
+    float size = seen > 0.0 ? 0.7 + 0.6 * life : 0.0;
+    gl_Position = p3d_ModelViewProjectionMatrix * vec4(center + (to_right * p3d_Vertex.x + to_up * p3d_Vertex.y) * size, 1.0);
+}
+"""
+_BUBBLE_FRAGMENT = """#version 150
+uniform float is_dust;
+in vec2 corner;
+in float seen;
+out vec4 fragment_color;
+
+void main() {
+    float away = length(corner);
+    if (is_dust > 0.5) {
+        fragment_color = vec4(0.75, 0.95, 0.95, 0.30 * seen * smoothstep(1.0, 0.0, away));
+        return;
+    }
+    float edge = smoothstep(0.55, 0.88, away) * smoothstep(1.0, 0.92, away);
+    float shine = smoothstep(0.30, 0.10, length(corner - vec2(-0.35, 0.38)));
+    float inside = 0.10 * smoothstep(1.0, 0.95, away);
+    fragment_color = vec4(vec3(0.78, 0.95, 1.0), seen * (0.55 * edge + 0.9 * shine + inside));
+}
+"""
+# The soft light around a pearl.
+_GLOW_FRAGMENT = """#version 150
+uniform float osg_FrameTime;
+in vec2 place;
+out vec4 fragment_color;
+
+void main() {
+    float away = length(vec2(place.x, place.y * 2.0 - 1.0));
+    fragment_color = vec4(0.95, 0.90, 0.70, (0.30 + 0.04 * sin(osg_FrameTime * 0.8)) * pow(max(1.0 - away, 0.0), 2.0));
+}
+"""
+
 # Bees, see swarm.py. The normal holds three numbers that are different for each one.
 _BEE_VERTEX = """#version 150
 uniform mat4 p3d_ModelViewProjectionMatrix;
@@ -873,13 +963,20 @@ loose_stone_shader = _make(_LOOSE_STONE)
 terrain_shader = _make(_TERRAIN)
 water_shader = _make(_WATER, inputs=_SEA, change="position.y = sea_height(position.xz);")
 wood_shader = _make(_WOOD)
+seabed_shader = _make(_SEABED)
 blade_shader = _make(_BLADE, _GROW_INPUTS, _GROW + _SWAY)
 leaf_shader = _make(_LEAF, change=_SWAY)
+sea_leaf_shader = _make(_LEAF, change=_FLOW)
 crown_shader = _make(_CROWN, change=_SWAY)
 trunk_shader = _make(_TRUNK)
 pillar_shader = _make(_PILLAR)
 column_shader = _make(_COLUMN)
 light_shaft_shader = Shader.make(Shader.SL_GLSL, vertex=_FIRE_VERTEX, fragment=_LIGHT_SHAFT_FRAGMENT)
+sea_shaft_shader = Shader.make(
+    Shader.SL_GLSL, vertex=_FIRE_VERTEX, fragment=_LIGHT_SHAFT_FRAGMENT.replace("vec4(1.0, 0.93, 0.70, 0.12", "vec4(0.32, 0.76, 0.90, 0.11"),
+)
+glow_shader = Shader.make(Shader.SL_GLSL, vertex=_FIRE_VERTEX, fragment=_GLOW_FRAGMENT)
+bubble_shader = Shader.make(Shader.SL_GLSL, vertex=_BUBBLE_VERTEX, fragment=_BUBBLE_FRAGMENT)
 fire_shader = Shader.make(Shader.SL_GLSL, vertex=_FIRE_VERTEX, fragment=_FIRE_FRAGMENT)
 firefly_shader = Shader.make(Shader.SL_GLSL, vertex=_FIREFLY_VERTEX, fragment=_FIREFLY_FRAGMENT)
 bee_shader = Shader.make(Shader.SL_GLSL, vertex=_BEE_VERTEX, fragment=_BEE_FRAGMENT)

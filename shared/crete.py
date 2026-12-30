@@ -11,6 +11,7 @@ HILL_FOOT, HILL_TOP = 28.5, 16.0  # y where the hill begins, and where it is fla
 HILL = 2.8  # tiles; how high it is
 CRETE_SPAWN: Tile = (17, 26)
 CRETE_BOAT: Area = (22, 31, 3, 3)
+DIVE_TILE: Tile = (28, 31)  # beside the boat the sea gets deep at once: here players go down to its bottom
 CRETE_ICARUS_TILE: Tile = (21, 30)  # he goes no farther than this
 ROAD_X, ROAD_HALF_WIDTH = 20.5, 1.1  # paved with stones, from the door to the beach
 ROAD_ENDS = 29.0  # y

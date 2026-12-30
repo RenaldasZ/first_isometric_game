@@ -459,6 +459,17 @@ def make_big_water(length: float, layers: tuple, loudness: tuple[tuple[float, fl
     ]
 
 
+def make_deep() -> list[Sound]:
+    """How the sea sounds from its bottom: the usual waves, slow and dull."""
+    length = 30.0 + JOIN
+    channels = [[0.0] * int(length * RATE) for _ in range(2)]
+    for name, start, times, part, pitch in (("waves", 60.0, 2.6, 1.0, 260), ("waves", 82.0, 1.7, 0.35, 420), ("stream", 24.0, 3.2, 0.16, 700)):
+        for channel, piece in zip(channels, read(RECORDED / LOOPS[name][0], "", start, length / times + 0.1)):
+            for i, value in enumerate(soften(soften(slower(as_loud_as(piece), times), pitch), pitch)[:len(channel)]):
+                channel[i] += value * part
+    return [make_loop(channel) for channel in channels]
+
+
 def make_owl() -> list[Sound]:
     """A scops owl, the little owl of Greek nights: one soft whistle that goes down at its end."""
     length, whistle, turn = 2.6, 0.30, 0.0
@@ -506,6 +517,7 @@ def main() -> None:
     save("flood", *map(as_loud_as, flood))
     voice = make_big_water(6.0, ((70.0, 4.5, 1.0, 420), (90.0, 2.6, 0.35, 1100)), ((0.0, 0.0), (1.6, 1.0), (2.6, 0.7), (6.0, 0.0)))
     save("sea_voice", *map(as_loud_as, voice))
+    save_loop("deep", make_deep(), 0.10)
     save("owl", *(as_loud_as(channel, 0.6) for channel in make_owl()))
 
 

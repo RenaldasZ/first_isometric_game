@@ -322,6 +322,17 @@ class Quest:
             return self
         return replace(self, place=leads_to, has_seen_cave=self.has_seen_cave or leads_to == "cave")
 
+    # --- The bottom of the sea ---
+
+    @property
+    def can_dive(self) -> bool:
+        """The ring of Minos lies there. Before that, nobody needs to go down."""
+        return self.has_met_minos
+
+    def after_diving(self, leads_to: PlaceName) -> "Quest":
+        """Down, or up again: the way up is never closed."""
+        return replace(self, place=leads_to) if self.can_dive or leads_to != "seabed" else self
+
     # --- To Crete ---
 
     @property

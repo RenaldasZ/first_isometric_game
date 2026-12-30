@@ -52,7 +52,7 @@ class Ambience:
         sounds.keep_playing("waves", sea ** 1.5)
         sounds.keep_playing("forest_birds", 1 - (1 - BIRDS_BY_THE_SEA) * sea)
         sounds.keep_playing("stream", max(1 - distance_to_stream(place.x, -place.z) / STREAM_HEARD, 0) ** 2)
-        for name in ISLAND_LOOPS:
+        for name in (*ISLAND_LOOPS, "deep"):
             sounds.keep_playing(name, 0)
 
     def refresh_cave(self, place: Vec3, dusk: float) -> None:
@@ -79,9 +79,14 @@ class Ambience:
         sounds.keep_playing("waves", WAVES_IN_HALL * max(1 - (place.x - HALL[0]) / HALL[2], 0.3))
         self._sound_bowls(place, BRAZIERS)
 
+    def refresh_seabed(self) -> None:
+        """Down there everything is dull and far away."""
+        self._keep_only("deep")
+        sounds.keep_playing("deep", 1.0)
+
     @staticmethod
     def _keep_only(*names: str) -> None:
-        for name in (*FOREST_LOOPS, *ISLAND_LOOPS, "waves"):
+        for name in (*FOREST_LOOPS, *ISLAND_LOOPS, "waves", "deep"):
             if name not in names:
                 sounds.keep_playing(name, 0)
 
@@ -94,7 +99,7 @@ class Ambience:
         """place: what the camera looks at. storm: its strength, night: how dark it is, hush: before the big wave,
         burning: the campfire. All of them go from 0 to 1.
         """
-        for name in FOREST_LOOPS:
+        for name in (*FOREST_LOOPS, "deep"):
             sounds.keep_playing(name, 0)
         x, y = place.x, -place.z
         from_shore = max(min(x, GRID_WIDTH - x, y, GRID_HEIGHT - y), 0) / (min(GRID_WIDTH, GRID_HEIGHT) / 2)

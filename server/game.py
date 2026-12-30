@@ -5,6 +5,7 @@ import time
 from collections.abc import AsyncIterator
 from concurrent.futures import ThreadPoolExecutor
 from contextlib import asynccontextmanager
+from typing import Literal
 
 from litestar import Litestar, WebSocket
 from pydantic import BaseModel
@@ -17,7 +18,7 @@ from server.homecoming import Homecoming
 from server.invasion import Invasion
 from server.messages import (
     AttackRequest, BlowRequest, ChangePasswordRequest, CharacterInfo, CharactersEvent, CreateRequest, DeleteRequest, DepartRequest,
-    DoorRequest, DriftRequest, EatRequest, GatherRequest, HeardRequest, HeaveRequest, HelloRequest, InitEvent, MoveEvent, MoveRequest, PickRequest, PlayRequest,
+    DiveRequest, DoorRequest, DriftRequest, EatRequest, GatherRequest, HeardRequest, HeaveRequest, HelloRequest, InitEvent, MoveEvent, MoveRequest, PickRequest, PlayRequest,
     ProgressEvent, RakeRequest, RefusedEvent, RegisterRequest, Request, SaidEvent, SailRequest, SayRequest,
     SignedInEvent, SignedOutEvent, SignInRequest, SignOutRequest, SkillRequest, TakeRequest, TalkRequest, WaxRequest,
 )
@@ -238,12 +239,12 @@ class Game:
         logger.info("Player joined: %s", character.profile.name)
 
     def _put(
-        self, connection: Connection, unit_id: str, profile: Profile, quest: Quest, xp: int, is_on_foot: bool = False,
+        self, connection: Connection, unit_id: str, profile: Profile, quest: Quest, xp: int, came_by: Literal["door", "dive"] | None = None,
     ) -> None:
-        """Into the world where this player is now, and show it to them. is_on_foot: they come through a door."""
+        """Into the world where this player is now, and show it to them. came_by: None = they appear where everybody does."""
         connection.unit = connection.world = None
         world = self.worlds[quest.place]
-        unit = world.add_player(profile, unit_id, quest, xp, world.place.door if is_on_foot else None)
+        unit = world.add_player(profile, unit_id, quest, xp, getattr(world.place, came_by) if came_by else None)
         self._send_events()  # tell the others before the new player starts to listen
         connection.unit, connection.world = unit, world
         in_cave = self.homecoming is not None and world is self.homecoming.world
@@ -308,7 +309,10 @@ class Game:
                     self._move_over(connection, unit)
             case DoorRequest():
                 if world.pass_door(unit):
-                    self._move_over(connection, unit, is_on_foot=True)
+                    self._move_over(connection, unit, "door")
+            case DiveRequest():
+                if world.dive(unit):
+                    self._move_over(connection, unit, "dive")
             case SayRequest():
                 if connection.patience.allows(time.monotonic()):
                     self._send_to_players(SaidEvent(id=unit.id, name=unit.profile.name, text=request.text))
@@ -316,10 +320,10 @@ class Game:
                 if self.invasion:
                     self.invasion.call(unit, time.monotonic())
 
-    def _move_over(self, connection: Connection, unit: Unit, is_on_foot: bool = False) -> None:
+    def _move_over(self, connection: Connection, unit: Unit, came_by: Literal["door", "dive"] | None = None) -> None:
         """The player has left one place and comes to another."""
         self.storage.save_progress(unit.id, unit.quest, unit.xp)
-        self._put(connection, unit.id, unit.profile, unit.quest, unit.xp, is_on_foot)
+        self._put(connection, unit.id, unit.profile, unit.quest, unit.xp, came_by)
 
     def _save_progress(self, connection: Connection, unit: Unit) -> None:
         self.storage.save_progress(unit.id, unit.quest, unit.xp)

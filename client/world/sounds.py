@@ -64,6 +64,7 @@ INFOS = {
 }
 LOOPS = {  # and their loudness
     "waves": 0.30, "fire": 0.45, "storm": 0.18, "night": 0.14, "forest_birds": 0.22, "stream": 0.30, "bees": 0.55,
+    "deep": 0.34,
 }
 
 
