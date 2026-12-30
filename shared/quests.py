@@ -8,6 +8,7 @@ from dataclasses import dataclass, replace
 from typing import Literal
 
 from shared.crete import CRETE_ICARUS_TILE
+from shared.throne_hall import MINOS_TILE
 from shared.forest import BUSH_TILE, FEATHERS, HERACLES_TILE, ICARUS_TILE, SHORE_TILE, WAX_TILE
 from shared.profile import Profile
 from shared.units import GIFTS, Weapon, distance
@@ -16,9 +17,10 @@ from shared.world import (
 )
 
 TALK_DISTANCE = 2.3  # tiles
-SpeakerName = Literal["aithra", "heracles", "icarus"]
+SpeakerName = Literal["aithra", "heracles", "icarus", "minos"]
 SPEAKERS: dict[SpeakerName, tuple[PlaceName, Tile]] = {  # who talks, and where they are at first
     "aithra": ("island", AITHRA_TILE), "heracles": ("forest", HERACLES_TILE), "icarus": ("forest", ICARUS_TILE),
+    "minos": ("throne", MINOS_TILE),
 }
 RAKE_DISTANCE = 1.5
 TAKE_DISTANCE = 1.5
@@ -92,6 +94,7 @@ class Quest:
     has_seen_cave: bool = False  # has been inside
     knows_father: bool = False  # Polyphemus has told whose children they are
     crete: CreteTask = "none"
+    has_met_minos: bool = False  # he has thrown his ring into the sea
 
     @property
     def has_pitchfork(self) -> bool:
@@ -146,6 +149,8 @@ class Quest:
         """
         if speaker == "icarus":
             return self._after_icarus()
+        if speaker == "minos":
+            return replace(self, has_met_minos=True)
         if self.place == "forest":
             return self._after_heracles()
         if self.gets_more_food and not is_hunted:

@@ -72,12 +72,20 @@ class Speaker:
         self.times_chatted += 1
         return chats[(self.times_chatted - 1) % len(chats)]
 
+    def press(self, key: str) -> None:
+        """While somebody talks."""
+        if self.window:
+            self.window.press(key)
+
     def _finish(self) -> None:
         self.stop_talking()
         self.on_talked()
 
-    def stop_talking(self) -> None:
+    def close_window(self) -> None:
         if self.window:
             destroy_all(self.window)
             self.window = None
+
+    def stop_talking(self) -> None:
+        self.close_window()
         self.unit.looks_toward = self.looks_toward

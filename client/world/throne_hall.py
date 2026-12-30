@@ -110,8 +110,8 @@ class ThroneHall(Entity):
                 for low, high in ((0, SILL), (WINDOW_TOP, HIGH)):
                     add_quad(stone, [Vec3(LEFT, low, -end), Vec3(LEFT, low, -at), Vec3(LEFT, high, -at), Vec3(LEFT, high, -end)], ALONG_X, CREAM)
         for center, size in (  # the tops of the high walls
-            (Vec3((LEFT + RIGHT) / 2, HIGH - 0.10, -FAR + THICK / 2), Vec3(width + 2 * THICK, 0.24, THICK)),
-            (Vec3(LEFT - THICK / 2, HIGH - 0.10, -(FAR + NEAR) / 2), Vec3(THICK, 0.24, depth)),
+            (Vec3((LEFT + RIGHT) / 2, HIGH - 0.10, -FAR + THICK / 2), Vec3(width + 2 * THICK, 0.24, THICK + 0.05)),
+            (Vec3(LEFT - THICK / 2, HIGH - 0.10, -(FAR + NEAR) / 2), Vec3(THICK + 0.05, 0.24, depth)),
         ):
             add_box(paint, center, size, DARK_RED)
         sides = ((LEFT - THICK, DOOR_X - DOOR_HALF_WIDTH), (DOOR_X + DOOR_HALF_WIDTH, RIGHT + THICK))

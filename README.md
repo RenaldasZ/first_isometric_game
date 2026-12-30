@@ -222,6 +222,8 @@ client/
 │   ├── passage.py          # what every way to another place shares: the dark screen while it is made ready
 │   ├── voyage.py           # sailing between the island, the forest and Crete
 │   ├── doorway.py          # walking into the cave or the palace, and out
+│   ├── minos.py            # the king of Crete: his talk, with the throw of the ring in the middle
+│   ├── ring_throw.py       # he pulls the ring off his finger and throws it through the window
 │   ├── fleece_gift.py      # Polyphemus throws his sheepskin, and the player picks it up
 │   ├── departure.py        # the end of the second chapter: sailing to Crete with Icarus
 │   ├── homecoming.py       # the evening in the cave: darkness, firewood, the rolling stone and everything that Polyphemus says
@@ -282,6 +284,7 @@ tools/jewels.py             # golden beads, rings and bands for both
 tools/polyphemus_outfit.py  # Polyphemus: his one eye, hair, beard and sheepskin
 tools/polyphemus_moves.py   # how he stands, rolls the stone, takes his club, strikes with it, throws rocks, rubs his eye, listens and sits down
 tools/hero_skills.py        # the six strong blows
+tools/minos_moves.py        # how he takes off his ring and throws it
 tools/hero_moves.py         # standing, running, working and fighting, the same for both
 tools/convert_boar.py       # makes the boar from "Bristled Wild Boar" by iRahulRajput (Sketchfab, CC BY 4.0)
 tools/boar_body.py          # its smaller body, tusks and bones

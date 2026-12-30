@@ -120,7 +120,7 @@ Po kiekvieno žingsnio žaidimas veikia, ir jį galima išbandyti.
 - [x] **2. Krantas ir sosto salė.** Vakaras, kalva su rūmais, prie valties laukia Ikaras. Pro duris įeinama į Mino salę.
       Žemėlapiai: `shared/crete.py` ir `shared/throne_hall.py`. Kalva tikra: žemės aukštį duoda `hill_height`.
       Valtis plaukia ratu: miškas, Kreta, sala, miškas.
-- [ ] **3. Minas ir žiedas.** Pokalbis salėje ir žiedas, įmestas į jūrą.
+- [x] **3. Minas ir žiedas.** Pokalbis salėje ir žiedas, įmestas į jūrą. Metimą mato tik tas žaidėjas, kuris kalbasi.
 
 ## Ką dar reikia sutarti
 

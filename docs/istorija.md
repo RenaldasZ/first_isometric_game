@@ -511,7 +511,7 @@ Prie kranto stovi valtis, o Ikaras nori išvaduoti savo tėvą.
 
 ## 3 skyrius. Labirintas
 
-*Žaidime jau yra krantas ir sosto salė, kurioje stovi Minas. Visa kita – **[dar nėra]**.*
+*Žaidime jau yra krantas, sosto salė ir pokalbis su Minu. Visa kita – **[dar nėra]**.*
 
 **1. Krantas.** *[jau žaidime]* Valtis priplaukia vakare. Ant kalvos raudonos kolonos ir didžiuliai akmeniniai ragai.
 Ikaras toliau neina, nes sargybiniai jį pažįsta. **[mūsų]**
@@ -528,7 +528,7 @@ Ikaras toliau neina, nes sargybiniai jį pažįsta. **[mūsų]**
 >
 > **Ikaras:** Klausyk plaktuko. Kur kala, ten ir jis.
 
-**2. Minas.** Sosto salė.
+**2. Minas.** Sosto salė. *[jau žaidime]*
 
 > **Minas:** Ko ieškai?
 >
@@ -539,6 +539,12 @@ Ikaras toliau neina, nes sargybiniai jį pažįsta. **[mūsų]**
 > **Tu:** Tai tiesa.
 >
 > **Minas:** Jis sakė tą patį. *(nusimauna žiedą ir meta pro langą į jūrą)* Tėvas padės surasti. **[mitas]**
+
+Jei po to vėl jį užkalbini:
+
+> **Minas:** Žiedas jūroje. Durys ten pat, kur buvo.
+
+> **Minas:** Dar čia? Tavo brolis bent jau nedelsė.
 
 **3. Dugnas.** Neri, o delfinai rodo kelią. **[mitas]** Prie rūmų pasitinka Amfitritė, Poseidono žmona. **[mitas]**
 

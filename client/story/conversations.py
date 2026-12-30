@@ -11,6 +11,7 @@ CYCLOPS = "Ciklopas"
 HERACLES = "Heraklis"
 ICARUS = "Ikaras"
 POLYPHEMUS = "Polifemas"
+MINOS = "Minas"
 VOICE = "Balsas"  # of Polyphemus, until he says who he is
 STRANGER = "Nepažįstamasis"  # Heracles or Icarus, until they say who they are
 
@@ -386,6 +387,22 @@ ICARUS_ON_CRETE: Conversation = (
 ICARUS_WAITS_ON_CRETE: tuple[Conversation, ...] = (
     ((ICARUS, "Aš palauksiu čia. Jūra bent jau nieko neklausinėja."),),
     ((ICARUS, "Klausyk plaktuko. Kur kala, ten ir jis."),),
+)
+
+# In the throne hall. After the first part he throws his ring into the sea.
+MINOS_MEETS: Conversation = (
+    (MINOS, "Ko ieškai?"),
+    (HERO, "Brolio. Tesėjo."),
+    (MINOS, "O tėvas, žinoma, Poseidonas. (atsidūsta) Dar vienas."),
+    (HERO, "Tai tiesa."),
+    (MINOS, "Jis sakė tą patį."),
+)
+
+MINOS_SENDS: Conversation = ((MINOS, "Tėvas padės surasti."),)
+
+MINOS_WAITS: tuple[Conversation, ...] = (
+    ((MINOS, "Žiedas jūroje. Durys ten pat, kur buvo."),),
+    ((MINOS, "Dar čia? Tavo brolis bent jau nedelsė."),),
 )
 
 SECOND_CHAPTER_ENDS = "Antro skyriaus pabaiga"

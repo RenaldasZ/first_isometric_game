@@ -3,7 +3,7 @@ from math import floor, hypot
 from ursina import Entity, Text, Vec3, camera, clamp, color, held_keys, invoke, mouse, scene, time, window
 
 from client.config import (
-    CAVE_ZOOM_MAX, CRETE_ZOOM_MAX, ENEMY_COLOR, FOREST_ZOOM_MAX, FRIEND_COLOR, GOLD_COLOR, HALL_ZOOM_MAX, LOCAL_PLAYER_COLOR,
+    CAVE_ZOOM_MAX, CRETE_ZOOM_MAX, ENEMY_COLOR, FOREST_ZOOM_MAX, GOLD_COLOR, HALL_ZOOM_MAX, LOCAL_PLAYER_COLOR,
     OTHER_PLAYER_COLOR, ZOOM_MAX, ZOOM_MIN, ZOOM_START,
 )
 from client.core.input import MoveControls
@@ -35,6 +35,7 @@ from client.scenes.inscription import Inscription
 from client.scenes.pitchfork import Pitchfork
 from client.scenes.seashell import Seashell
 from client.scenes.skill_effects import show_landed
+from client.scenes.minos import Minos
 from client.scenes.speaker import Speaker
 from client.scenes.voyage import Voyage
 from client.story.conversations import CHAPTER_ENDS
@@ -87,7 +88,7 @@ from shared.places import PLACES
 from shared.profile import MAX_CHARACTERS
 from shared.quests import HEAVE_TIME, LIFT_LEVEL, LIFT_TIME, PICK_TIME, STROKE_TIME, Quest, blow_time, gather_time, picking_place, place_of, wax_time
 from shared.skills import SKILLS, Skill, skill_of
-from shared.throne_hall import HALL_DOOR, MINOS_TILE
+from shared.throne_hall import HALL_DOOR
 from shared.units import SLAM_REACH, distance, in_reach
 from shared.world import (
     AITHRA_TILE, GRID_HEIGHT, GRID_WIDTH, HAY_TILES, HEAVE_TILE, PITCHFORK_TILE, SPAWN_TILE, TREE_TILE, VEGETABLES,
@@ -197,7 +198,7 @@ class GameScene(Entity):
         self.crete: Crete | None = None  # the same
         self.icarus_on_crete: IcarusOnCrete | None = None  # the same
         self.throne_hall: ThroneHall | None = None  # the same
-        self.minos: Character | None = None  # the same
+        self.minos: Minos | None = None  # the same
         self.landed_at: float | None = None  # when the boat came to Crete for the first time; None = the camera has already shown the palace
         self.ready_places: set[PlaceName] = set()  # those that were made during the game
         self.shown_place: PlaceName = "island"
@@ -344,8 +345,7 @@ class GameScene(Entity):
         elif not self.throne_hall.is_grown:
             self.throne_hall.grow()
         elif not self.minos:
-            self.minos = Character(Unit(MINOS_TILE, kind="minos"), FRIEND_COLOR, name="Minas")
-            self.minos.has_no_signs = True  # nobody has told his name yet
+            self.minos = Minos(on_talked=self.network.send_talk)
         else:
             return True
         return False
@@ -382,6 +382,8 @@ class GameScene(Entity):
             return (self.aithra,)
         if self.is_on_crete:
             return (self.icarus_on_crete,)
+        if self.shown_place == "throne":
+            return (self.minos,)
         if not self.is_in_forest:
             return ()
         return (self.heracles, self.icarus) if self.state.quest.knows_third_path and not self.state.quest.has_departed else (self.heracles,)
@@ -563,6 +565,8 @@ class GameScene(Entity):
         if self.icarus_on_crete:
             self.icarus_on_crete.stop_talking()
             self.icarus_on_crete.times_chatted = 0
+        if self.minos:
+            self.minos.forget()
         self._show_place("island")
         self.speaker.stop_talking()
         self.inscription.stop_talking()
@@ -633,7 +637,7 @@ class GameScene(Entity):
             sounds.switch()
             return
         if self.speaker and self.speaker.is_talking:
-            self.speaker.window.press(key)
+            self.speaker.press(key)
             return
         if self.inscription.is_talking:
             self.inscription.window.press(key)
@@ -788,6 +792,8 @@ class GameScene(Entity):
             self.bee_work.is_awaited = False
         if self.icarus_on_crete:
             self.icarus_on_crete.is_awaited = False
+        if self.minos:
+            self.minos.is_awaited = False
         self.pitchfork.is_awaited = False
         self.seashell.is_awaited = False
         self.stone.is_awaited = False
@@ -819,7 +825,7 @@ class GameScene(Entity):
         if self.is_in_forest:
             self.departure.refresh(player, self.state.place, self.state.quest, self.forest)
             self.icarus.sit_in_boat(self.departure.is_sailing)
-        for speaker in {"island": (self.aithra,), "forest": (self.heracles, self.icarus), "crete": (self.icarus_on_crete,)}.get(self.shown_place, ()):
+        for speaker in {"island": (self.aithra,), "forest": (self.heracles, self.icarus), "crete": (self.icarus_on_crete,), "throne": (self.minos,)}.get(self.shown_place, ()):
             speaker.refresh(player, self.state.quest, self.state.is_hunted)
         self.attack.refresh(self.state, is_busy=self.is_talking)
         self.inscription.refresh(player, is_busy=self.is_talking)
@@ -831,8 +837,6 @@ class GameScene(Entity):
             self.homecoming.refresh(self.state, self.cave, giant, self.people.get(self.state.client_id), is_busy=self.is_talking and not self.homecoming.is_talking)
             if self.homecoming.has_heard and self.network.send_heard():
                 self.homecoming.has_heard = False
-        if self.shown_place == "throne":
-            self.minos.refresh()
         hovered_enemy = self._hovered_enemy()
         middle, seen_from = camera.position + camera.forward * CAMERA_DISTANCE, camera.fov * SEEN_FROM[0] + SEEN_FROM[1]
         for character in self.characters.values():
@@ -992,7 +996,7 @@ class GameScene(Entity):
         if self.is_on_crete:
             return f"E: kalbėtis su {self.speaker.name_for(quest)}" if self.speaker.is_near(player) else ""
         if self.shown_place == "throne":
-            return ""
+            return f"E: kalbėtis su {self.speaker.name_for(quest)}" if self.speaker.is_near(player) else ""
         if self.shown_place == "cave":
             if self.homecoming.fight.threatens(player):
                 return "Bėk nuo raudonos žemės!"
@@ -1060,7 +1064,11 @@ class GameScene(Entity):
         if self.is_on_crete:
             if quest.crete == "landed":
                 return None if self.icarus_on_crete.is_near(player) else to_3d(*place_of("icarus", quest), height=2.4)
-            return None if self.doorway.is_near(player, self.state.place, quest) else to_3d(*PALACE_DOOR, height=2.7)
+            is_done = quest.has_met_minos or self.doorway.is_near(player, self.state.place, quest)
+            return None if is_done else to_3d(*PALACE_DOOR, height=2.7)
+        if self.shown_place == "throne":
+            is_done = quest.has_met_minos or self.minos.is_near(player)
+            return None if is_done else to_3d(*place_of("minos", quest), height=2.4)
         if not self.is_on_island and not self.is_in_forest:
             return None
         if self.is_in_forest:
@@ -1498,8 +1506,11 @@ class GameScene(Entity):
         shows_palace = self.is_on_crete and self.landed_at is not None and time.monotonic() < self.landed_at + SEES_PALACE_FOR
         if shows_palace:
             self.glanced_at = LOOKS_AT_PALACE
+        throw = self.minos.throw if self.shown_place == "throne" and self.minos.throw.is_on else None
+        if throw:
+            self.glanced_at, self.special_view = throw.looks_at, throw.view
         change = time.dt / (FLOOD_GLANCE_TIME if self.flood.is_undisturbed else GLANCE_TIME)
-        looks_away = self.attack.shows_sea or beaten or self.flood.is_watched or is_flying or is_homecoming or shows_palace
+        looks_away = self.attack.shows_sea or beaten or self.flood.is_watched or is_flying or is_homecoming or shows_palace or throw is not None
         self.glance = clamp(self.glance + (change if looks_away else -change), 0, 1)
         part = self.glance ** 2 * (3 - 2 * self.glance)  # starts and stops gently
         if beaten or self.flood.is_watched:
@@ -1514,7 +1525,7 @@ class GameScene(Entity):
         if is_giant_fight:  # he is so tall that he would not fit in the usual picture
             enemy = self.state.polyphemus
             self.special_view = max(HOMECOMING_VIEW, self.usual_view)
-        self._change_view(bool(beaten) or self.flood.is_watched or is_flying or is_homecoming or is_giant_fight or shows_palace, change)
+        self._change_view(bool(beaten) or self.flood.is_watched or is_flying or is_homecoming or is_giant_fight or shows_palace or throw is not None, change)
         (x, y), (far_x, far_y) = self._between_fighters(player, enemy), self.glanced_at
         self._look_at((x + (far_x - x) * part, y + (far_y - y) * part))
 

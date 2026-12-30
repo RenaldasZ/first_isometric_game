@@ -20,6 +20,7 @@ OCHRE: RgbColor = (0.84, 0.60, 0.26)
 CREAM: RgbColor = (0.93, 0.87, 0.74)
 GYPSUM: RgbColor = (0.95, 0.90, 0.80)
 BRONZE: RgbColor = (0.52, 0.36, 0.17)
+GOLD: RgbColor = (1.0, 0.72, 0.22)
 UP = Vec3(0, 1, 0)
 Flat = tuple[float, float]  # a point on a wall: to the right and up
 
@@ -28,6 +29,17 @@ def add_turned(mesh: MeshBuilder, foot: Vec3, outline: list[Flat], tint: RgbColo
     """Something round. outline: its radius and height, from below up."""
     shape = lathe(outline, sides)
     mesh.add([foot + v for v in shape.vertices], list(shape.normals), [color.rgba(*tint, 1)] * len(shape.vertices), list(shape.triangles))
+
+
+def make_seal_ring(parent) -> Entity:
+    """A golden ring with an oval seal, as big as on a finger."""
+    mesh, thick, radius = MeshBuilder(), 0.0022, 0.0105
+    around = [(radius + thick * cos(a), thick * sin(a)) for a in (2 * pi * i / 10 for i in range(11))]
+    add_turned(mesh, Vec3(0, 0, 0), around, GOLD, 28)
+    add_box(mesh, Vec3(radius + 0.002, 0, 0), Vec3(0.004, 0.007, 0.011), GOLD)
+    ring = Entity(parent=parent, model=mesh.build(), shader=plain_shader, double_sided=True)
+    ring.set_shader_input("shine", 0.9)
+    return ring
 
 
 def add_column(mesh: MeshBuilder, foot: Vec3, height: float, radius: float) -> None:

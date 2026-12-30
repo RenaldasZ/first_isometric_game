@@ -77,8 +77,10 @@ def task_text(quest: Quest, level: int, is_attacked: bool, is_hunted: bool) -> s
             return "Papasakok Aitrai apie antkaklį"
         case "warned":
             return "Temsta. Būk arčiau laužo"
-        case "returned" if quest.place == "throne":
+        case "returned" if quest.place in ("crete", "throne") and quest.crete != "landed" and quest.has_met_minos:
             return "Tęsinys dar kuriamas"
+        case "returned" if quest.place == "throne":
+            return "Pasikalbėk su karaliumi"
         case "returned" if quest.place == "crete":
             return "Pasikalbėk su Ikaru" if quest.crete == "landed" else "Apžiūrėk rūmus ant kalvos"
         case "returned" if quest.has_departed and quest.place == "forest":

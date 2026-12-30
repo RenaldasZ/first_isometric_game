@@ -1,16 +1,20 @@
 """The beginning of the third chapter: the shore of Crete, the hill, the palace and the hall of Minos."""
+import json
 import unittest
-from dataclasses import replace
+from dataclasses import asdict, replace
 
+from client.core.state import GameState
+from client.scenes.ring_throw import THROUGH
 from client.story.tasks import task_text
 from client.world.crete_ground import crete_height
 from client.world.shapes import flat_ground, slope_at, stand_on, to_3d
+from client.world.throne_hall import SILL, WINDOW_TOP, WINDOW_WIDTH, WINDOWS
 from server.world import World
 from shared.crete import CRETE_ICARUS_TILE, HILL, HILL_FOOT, HILL_TOP, PALACE_DOOR, hill_height
 from shared.places import CRETE, PLACES, THRONE_HALL, other_side
 from shared.profile import Profile
 from shared.quests import Quest, can_talk, place_of
-from shared.throne_hall import MINOS_TILE
+from shared.throne_hall import HALL, HALL_DOOR, MINOS_TILE
 from shared.world import DIRECTIONS, GRID_HEIGHT, neighbor
 
 LANDED = Quest(
@@ -68,6 +72,23 @@ class CreteTest(unittest.TestCase):
         self.assertEqual(self.player.quest.crete, "told")
         self.assertFalse(self.world.talk(self.player))
 
+    def test_minos_talks_once_about_the_ring(self) -> None:
+        hall = World(THRONE_HALL)
+        player = hall.add_player(Profile("Ona"), quest=replace(LANDED, place="throne", crete="told"))
+        player.position = HALL_DOOR
+        self.assertFalse(hall.talk(player))  # too far
+        player.position = MINOS_TILE[0], MINOS_TILE[1] + 2
+        self.assertTrue(hall.talk(player))
+        self.assertTrue(player.quest.has_met_minos)
+        self.assertFalse(hall.talk(player))
+        self.assertEqual(GameState._read_quest(json.loads(json.dumps(asdict(player.quest)))), player.quest)
+
+    def test_the_ring_flies_through_a_window(self) -> None:
+        middle = WINDOWS[0]
+        self.assertEqual(THROUGH.x, HALL[0])
+        self.assertTrue(SILL < THROUGH.y < WINDOW_TOP)
+        self.assertTrue(0.1 < abs(-THROUGH.z - middle) < WINDOW_WIDTH / 2 - 0.1)  # beside the post in its middle
+
     def test_into_the_palace_and_out(self) -> None:
         self.player.position = PALACE_DOOR
         self.assertTrue(self.world.pass_door(self.player))
@@ -91,7 +112,8 @@ class CreteTest(unittest.TestCase):
     def test_the_task(self) -> None:
         told = replace(LANDED, crete="told")
         for quest, words in (
-            (LANDED, "Pasikalbėk su Ikaru"), (told, "Apžiūrėk rūmus ant kalvos"), (replace(told, place="throne"), "Tęsinys dar kuriamas"),
+            (LANDED, "Pasikalbėk su Ikaru"), (told, "Apžiūrėk rūmus ant kalvos"), (replace(told, place="throne"), "Pasikalbėk su karaliumi"),
+            (replace(told, place="throne", has_met_minos=True), "Tęsinys dar kuriamas"), (replace(told, has_met_minos=True), "Tęsinys dar kuriamas"),
             (replace(told, place="island"), "Plauk valtimi į mišką"),
         ):
             self.assertEqual(task_text(quest, 6, False, False), words)

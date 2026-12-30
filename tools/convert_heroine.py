@@ -36,6 +36,7 @@ from heracles_outfit import dress_heracles  # noqa: E402
 from heroine_outfit import dress  # noqa: E402
 from icarus_moves import make_flight, make_sitting  # noqa: E402
 from icarus_outfit import dress_icarus  # noqa: E402
+from minos_moves import make_ring_throw  # noqa: E402
 from minos_outfit import dress_minos  # noqa: E402
 from polyphemus_moves import make_giant_moves  # noqa: E402
 from polyphemus_outfit import dress_polyphemus  # noqa: E402
@@ -289,6 +290,8 @@ if who == "icarus":
     moves |= make_sitting(poser) | make_flight(poser)
 if who == "polyphemus":
     moves |= make_giant_moves(poser, walk)
+if who == "minos":
+    moves |= make_ring_throw(poser)
 if who != "heroine":  # only players fight
     moves = {name: move for name, move in moves.items() if name not in hero_skills.NAMES}
 for item in parts:
