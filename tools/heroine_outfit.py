@@ -428,15 +428,15 @@ def add_front_locks(part, head):
 
 # --- Tunic ---
 
-def make_top(woman, inside=inside_top, waist=WAIST):
+def make_top(woman, inside=inside_top, waist=WAIST, reach=0.22):
     """The upper half of the tunic. Like the hero's, its edges are cut out by the shader.
 
-    inside: how far inside its edges a point is.
+    inside: how far inside its edges a point is. reach: how far to the side it can go; sleeves need more.
     """
     part = Part("tunic")
     faces = [
         f for f in woman.faces_of("helper-tights")
-        if max(inside(woman.points[i]) for i in f) > -0.03 and abs(woman.points[f[0]].x) < 0.22
+        if max(inside(woman.points[i]) for i in f) > -0.03 and abs(woman.points[f[0]].x) < reach
     ]
     # Every square is divided into 9, so there is enough cloth for folds.
     positions = {i: woman.points[i].copy() for f in faces for i in f}

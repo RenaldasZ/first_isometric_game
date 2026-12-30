@@ -248,6 +248,8 @@ assets/models/aithra.glb    # model of Aithra, made by the same script
 assets/models/heracles.glb  # and of Heracles
 assets/models/icarus.glb    # and of Icarus with his wings
 assets/models/polyphemus.glb # model of Polyphemus, made by tools/convert_heroine.py
+assets/models/minos.glb     # King Minos, made by the same script; not in the game yet
+assets/models/ariadne.glb   # and Ariadne, his daughter; not in the game yet
 assets/textures/            # surfaces, made by tools/make_textures.py
 assets/sounds/              # made by tools/make_sounds.py, mostly from recordings of bigsoundbank.com (CC0)
 assets/fonts/               # Alegreya for reading, Cinzel for names and titles (free, OFL license)
@@ -267,6 +269,9 @@ tools/heracles_outfit.py    # his muscles, beard and the skin of the lion
 tools/heracles_moves.py     # how he stands with his club
 tools/icarus_outfit.py      # curls, a tunic over one shoulder and unfinished wings
 tools/icarus_moves.py       # how he sits under a tree, flies and falls
+tools/minos_outfit.py       # his robe, cloak, beard, crown and ring
+tools/ariadne_outfit.py     # her flounces, locks, golden band and ball of thread
+tools/jewels.py             # golden beads, rings and bands for both
 tools/polyphemus_outfit.py  # Polyphemus: his one eye, hair, beard and sheepskin
 tools/polyphemus_moves.py   # how he stands, rolls the stone, takes his club, strikes with it, throws rocks, rubs his eye, listens and sits down
 tools/hero_skills.py        # the six strong blows

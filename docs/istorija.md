@@ -30,6 +30,11 @@ Kai salą randa ciklopas, slėptis nebėra kur. Tu imi šakes ir išeini Tesėjo
 | **Likaonas** | Karalius, kurį Dzeusas pavertė vilku. Miško gaujos vadas | [mitas], kad gyvena šiame miške – [mūsų] |
 | **Ikaras** | Smalsus draugas. Jo tėvas Dedalas pastatė labirintą | [mitas], kad draugas – [mūsų] |
 | **Polifemas** | Ciklopas, gano avis. Tavo brolis | [mitas], kad kovoja su tavimi ir kad avys kaip jaučiai – [mūsų] |
+| **Minas** | Kretos karalius. Nepaaukojo Poseidonui jo atsiųsto jaučio | [mitas] |
+| **Ariadnė** | Mino duktė, padeda labirinte. Minotauras – jos brolis | [mitas], kad moko šokti per jautį – [mūsų] |
+| **Dedalas** | Ikaro tėvas, pastatė labirintą | [mitas] |
+| **Amfitritė** | Poseidono žmona. Pasitinka jūros dugne | [mitas] |
+| **Minotauras** | Žmogus jaučio galva. Tikrasis vardas – Asterijas | [mitas], kad nori žvaigždžių – [mūsų] |
 | **Arėjas** | Karo dievas, pagrindinis priešas | [mitas], kad kursto pabaisas – [mūsų] |
 
 ## Kas nutiko prieš žaidimą
@@ -506,25 +511,170 @@ Prie kranto stovi valtis, o Ikaras nori išvaduoti savo tėvą.
 
 ## 3 skyrius. Labirintas
 
-- Karalius **Minas** nepatiki, kad esi Poseidono vaikas, ir įmeta žiedą į jūrą. Tau reikia nerti.
-  Mite taip išbandomas Tesėjas. **[mitas]**
-- Jūros dugne **pirmą kartą pamatai Poseidoną** ir gauni pirmą galią. **[mūsų]**
-  Mite Tesėją ten pasitinka ne jis, o jo žmona Amfitritė.
+*Šio skyriaus žaidime dar nėra.*
 
-  > **Tu:** Kur buvai visus tuos metus?
-  >
-  > **Poseidonas:** Kiekvienoje bangoje, prie kurios užmigai.
+**1. Krantas.** Valtis priplaukia vakare. Ant kalvos raudonos kolonos ir didžiuliai akmeniniai ragai.
+Ikaras toliau neina, nes sargybiniai jį pažįsta. **[mūsų]**
 
-- **Ariadnė** duoda siūlų kamuolį, kad rastum kelią atgal. **[mitas]**
-- Labirinte randi **sužeistą Tesėją**. **[mūsų]**
+> **Ikaras:** Toliau be manęs. Mano veidą čia žino.
+>
+> **Tu:** Ką padarei?
+>
+> **Ikaras:** Išėjau neatsiklausęs. Rask mano tėvą. Jis ten, kur kas nors kala.
 
-  > **Tesėjas:** Rašiau juk – neikit paskui mane.
-  >
-  > **Tu:** Tai reikėjo nerašyti, kur plauki.
+**2. Minas.** Sosto salė.
 
-- **Bosas: Minotauras.** Minas nepaaukojo Poseidonui jo atsiųsto jaučio, ir taip atsirado ši pabaisa. **[mitas]**
-- **Posūkis:** Minotaurą įveikiate jūs, bet miestas skanduoja tik Tesėjo vardą.
-  Štai kodėl mituose apie jus nė žodžio. **[mūsų]**
+> **Minas:** Ko ieškai?
+>
+> **Tu:** Brolio. Tesėjo.
+>
+> **Minas:** O tėvas, žinoma, Poseidonas. *(atsidūsta)* Dar vienas.
+>
+> **Tu:** Tai tiesa.
+>
+> **Minas:** Jis sakė tą patį. *(nusimauna žiedą ir meta pro langą į jūrą)* Tėvas padės surasti. **[mitas]**
+
+**3. Dugnas.** Neri, o delfinai rodo kelią. **[mitas]** Prie rūmų pasitinka Amfitritė, Poseidono žmona. **[mitas]**
+
+> **Amfitritė:** Turi jo akis. Kaip ir visi.
+>
+> **Tu:** Tu pyksti?
+>
+> **Amfitritė:** Ant jo. Ne ant tavęs. *(paduoda žiedą)* Eik. Jis bijo šito pokalbio labiau už tave.
+
+Iš tamsos pasirodo Poseidonas. **[mūsų]**
+
+> **Tu:** Kur buvai visus tuos metus?
+>
+> **Poseidonas:** Kiekvienoje bangoje, prie kurios užmigai.
+>
+> **Tu:** Polifemas irgi miegojo prie jūros.
+>
+> **Poseidonas:** Jis stiprus.
+>
+> **Tu:** Jis buvo mažas.
+>
+> **Poseidonas:** *(ilgai tyli)* Taip.
+>
+> **Poseidonas:** Imk bangą. Pašauksi, ir ji ateis. Bet ją išgirsiu ne tik aš.
+>
+> **Tu:** O kas dar?
+>
+> **Poseidonas:** Tas, nuo kurio jus slėpiau.
+
+*Pirmoji galia – **Banga**: ji nubloškia priešus.* **[mūsų]**
+
+**4. Žiedas.**
+
+> **Minas:** *(ilgai suka žiedą)* Šlapias.
+>
+> **Tu:** Kur mano brolis?
+>
+> **Minas:** Labirinte. Įeik. Išeiti niekam nedraudžiu.
+
+**5. Jaučių kiemas.** Kretoje žmonės šokinėdavo per jaučius, tai matyti rūmų freskose. Čia laukia Ariadnė, Mino duktė.
+Ji išmoko **šuolio**: jautis bėga, o tu reikiamu metu peršoki. **[mūsų]**
+
+> **Ariadnė:** Nebėk nuo jo. Bėk į jį.
+>
+> **Tu:** Kas tai sugalvojo?
+>
+> **Ariadnė:** Kažkas, kas nespėjo pabėgti.
+
+Po trijų šuolių ji paduoda siūlų kamuolį. **[mitas]**
+
+> **Ariadnė:** Pririšk prie durų. Siūlą sugalvojo tas, kuris pastatė sienas.
+>
+> **Tu:** Kodėl man padedi?
+>
+> **Ariadnė:** Ten ir mano brolis.
+>
+> **Tu:** Kur?
+>
+> **Ariadnė:** Visi jį vadina Minotauru. Jo vardas Asterijas. **[mitas]** Jis niekada nematė žvaigždžių.
+
+**6. Dedalas.** Prie labirinto durų pro grotas girdėti kalimas.
+
+> **Tu:** Tu Dedalas? Ikaras laukia krante.
+>
+> **Dedalas:** *(nustoja kalti)* Sveikas?
+>
+> **Tu:** Sveikas. Turi sparnus.
+>
+> **Dedalas:** Iš ko?
+>
+> **Tu:** Iš plunksnų ir vaško.
+>
+> **Dedalas:** *(užsimerkia)* Tada paskubėk.
+
+**7. Labirintas.** Tamsu, šviečia tik fakelas. Siūlas rodo, kur jau eita. Kažkur už sienos girdėti sunkūs žingsniai.
+Gilumoje sėdi Tesėjas sužeista koja, o už jo slepiasi septyni vaikinai ir septynios merginos iš Atėnų.
+Juos Minas atidavė Minotaurui **[mitas]**, o Tesėjas liko jų saugoti. **[mūsų]**
+
+> **Tesėjas:** Rašiau juk – neikit paskui mane.
+>
+> **Tu:** Tai reikėjo nerašyti, kur plauki.
+>
+> **Tesėjas:** *(nusijuokia ir susiima už kojos)* Kaip mama?
+>
+> **Tu:** Sako, pusę ropių palikdavai žemėje.
+>
+> **Tesėjas:** Ji tau pasakė, kieno mes?
+>
+> **Tu:** Ne. Pasakė ciklopas.
+>
+> **Tesėjas:** Aš turiu du tėvus. Vienas paliko kardą, kitas – jūrą. O čia nepadėjo nė vienas.
+
+**8. Minotauras.** Minas nepaaukojo Poseidonui jo atsiųsto jaučio, ir taip atsirado ši pabaisa. **[mitas]**
+
+| Dalis | Ką daro jis | Ką darai tu |
+|---|---|---|
+| **1. Ragai** | Bėga tiesiai per salę | Peršoki, ir jis trenkiasi į sieną |
+| **2. Tamsa** | Užgesina fakelus | Žiūri į siūlą: jis virpa toje pusėje, iš kurios ateina |
+| **3. Žvaigždės** | Įsiutęs griauna stulpus, lubos įgriūva | Pašauki jį vardu, ir jis akimirkai sustoja |
+
+Nugalėtas jis atsigula po skyle lubose. Virš jos žvaigždės.
+
+> **Tu:** Asterijau.
+>
+> *(Jis pakelia galvą, žiūri į dangų ir nebeatsikelia.)*
+
+**9. Miestas.** Siūlas išveda visus. Atėniečiai pažįsta tik tą, kuris juos saugojo.
+Štai kodėl mituose apie tave nė žodžio. **[mūsų]**
+
+> **Minia:** Tesėjas! Tesėjas!
+>
+> **Tesėjas:** Ne aš! Klausykit, tai ne aš!
+>
+> **Tu:** Jie negirdi.
+>
+> **Tesėjas:** Aš žinosiu.
+>
+> **Tu:** Užteks.
+
+Ariadnė stovi atokiau.
+
+> **Ariadnė:** Ar jis...
+>
+> **Tu:** Matė žvaigždes.
+
+Minas tuščioje salėje:
+
+> **Tu:** Kodėl nepaaukojai to jaučio?
+>
+> **Minas:** Atėjo vyras su ietimi. Paklausė: kam atiduoti tokį gražų? **[mūsų]**
+
+*Tai Arėjas, bet vardo dar niekas neištaria.*
+
+**10. Išplaukimas.** Virš jūros praskrenda du: Dedalas ir Ikaras.
+
+> **Dedalas:** *(iš toli)* Žemiau, Ikarai!
+
+Tesėjas veža atėniečius namo.
+
+> **Tesėjas:** Burės juodos. Priminkit man jas pakeisti. **[mitas]**
+
+*Tu plauki į salą. Jūra ima suktis ratu, ir valtis dingsta sūkuryje. „Trečio skyriaus pabaiga“.*
 
 ## Tolesni skyriai (tik kryptis)
 

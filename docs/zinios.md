@@ -109,8 +109,13 @@ Mitai neturi vienos teisingos versijos: skirtingi autoriai tą patį pasakoja sk
   o jo žmona **Amfitritė**: davė purpurinį apsiaustą ir rožių vainiką
   ([Bakchilidas 17](https://topostext.org/work/17), [Pausanijas 1.17.3](https://www.theoi.com/Text/Pausanias1B.html)).
 - Siūlą Ariadnei patarė duoti Dedalas ([Apolodoras, Epitomė 1.8–1.9](https://www.theoi.com/Text/ApollodorusE.html)).
-- **Pas mus:** dugne pasitinka Poseidonas.
-- **Idėja:** pirma pasitinka Amfitritė, nes tu – jos vyro vaikas nuo kitos moters. Iš to išeitų įdomus pokalbis.
+- Minotauro vardas – **Asterijas** ([Theoi](https://theoi.com/Ther/Minotauros.html)). Vardas panašus į graikišką žodį „žvaigždė“.
+- Kretoje šokinėdavo per jaučius: tai nutapyta Knoso rūmuose ([World History](https://www.worldhistory.org/knossos/)).
+- Kretietės vilkėjo ilgus sijonus iš klosčių eilių ir trumparankovius liemenius, juodus plaukus skirstė ilgomis garbanomis
+  ([World History](https://www.worldhistory.org/article/1723/)). Lelijų karūną žinomuose paveiksluose nešioja sfinksai ir moterys,
+  o garsusis „lelijų princas“ sudėtas iš kelių gabalų ([Vikipedija](https://en.wikipedia.org/wiki/Prince_of_the_Lilies)).
+- **Pas mus:** dugne pirma pasitinka Amfitritė, o paskui ir Poseidonas. Žiedą Minas meta jau Kretoje, ne kelyje.
+- **Pas mus:** Kretiečių liemeniai buvo atviri per krūtinę, Ariadnės – uždaras. Lelijų karūną nešioja ji, o Minas – karūną su jaučio ragais, mūsų sugalvotą.
 
 ### Belerofontas ir Chimera
 - **Šaltiniuose:** Chimera priekyje – liūtas, uodega – slibino, per vidurį ožkos galva, kuri **spjaudo ugnį**.

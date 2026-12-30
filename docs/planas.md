@@ -113,6 +113,11 @@ Po kiekvieno žingsnio žaidimas veikia, ir jį galima išbandyti.
 - [x] **8. Kad nestrigtų.** Vieta kuriama dalimis tamsoje, paparčiai sujungti, kas toli už ekrano – nepiešiama,
       o kraštai glotninami 4 taškais, o ne 16 (`client/ui/smooth_edges.py`).
 
+## 3 skyrius. Labirintas
+
+- [ ] **1. Išvaizda.** Tekstas parašytas (`docs/istorija.md`). Minas ir Ariadnė sukurti, bet žaidime jų dar nėra.
+      Dar reikia Dedalo, Amfitritės, Poseidono, Tesėjo ir Minotauro.
+
 ## Ką dar reikia sutarti
 
 - **Šernai.** Juos siunčia Arėjas, bet žaidėjas tai sužino tik vėliau. Aitra sako tik tiek: „Kažkas atsiuntė.“

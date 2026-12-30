@@ -5,7 +5,16 @@ from pathlib import Path
 
 from ursina import Entity, Vec3
 
-from client.config import AITHRA_MODEL, HERACLES_MODEL, HERO_MODEL, HEROINE_MODEL, ICARUS_MODEL, POLYPHEMUS_MODEL
+from client.config import (
+    AITHRA_MODEL,
+    ARIADNE_MODEL,
+    HERACLES_MODEL,
+    HERO_MODEL,
+    HEROINE_MODEL,
+    ICARUS_MODEL,
+    MINOS_MODEL,
+    POLYPHEMUS_MODEL,
+)
 from client.world.swords import Swords
 from client.world.weapons import make_axe, make_club, make_long_club, make_pitchfork, make_tree_club, make_trident
 from shared.profile import Cloth, Gender, HairColor, HairStyle, Profile, Skin
@@ -69,7 +78,7 @@ class Look:
 # Heads, clothes and hair. A model does not need to have all of them.
 ALL_PARTS = {
     "plain_head", "head", "face", "hair", "short_hair", "beard", "tunic", "skirt", "belt", "cape", "pins", "veil",
-    "lion", "broken_rod", "new_feathers", "closed_eye",
+    "lion", "broken_rod", "new_feathers", "closed_eye", "ring", "thread",
 }
 
 Color = tuple[float, float, float]
@@ -181,6 +190,22 @@ POSEIDON_LOOK = Look(
     scale=1.15, skin=(0.56, 0.27, 0.145), cloth=(0.018, 0.13, 0.22), trim=(0.75, 0.46, 0.10),
     hair=(0.42, 0.37, 0.31), wears=("plain_head", "hair", "beard", "skirt", "belt", "cape", "pins"), trim_shine=0.5,
     make_weapon=make_trident, attack="stab", attack_hits_at=8 / 24,
+)
+
+# The king of Crete and his daughter. They wait here for the third chapter.
+MINOS_LOOK = Look(
+    # A white robe, a purple cloak and a golden crown with the horns of a bull. The ring is what he throws into the sea.
+    scale=1.0, model=MINOS_MODEL, skin=(0.52, 0.265, 0.15), cloth=(0.45, 0.40, 0.32), trim=(0.58, 0.35, 0.08),
+    hair=(0.30, 0.28, 0.26), mantle=(0.15, 0.020, 0.085), trim_shine=0.4,
+    wears=("face", "hair", "beard", "crown", "tunic", "jewels", "ring", "cape", "pins", "skirt", "belt"),
+    make_weapon=None, attack="stab", attack_hits_at=8 / 24,
+)
+ARIADNE_LOOK = Look(
+    # A skirt of flounces, black locks with golden beads, and a ball of thread at her belt.
+    scale=1.0, model=ARIADNE_MODEL, height=1.65, skin=(0.62, 0.34, 0.21), cloth=(0.040, 0.085, 0.165), trim=(0.58, 0.35, 0.08),
+    hair=(0.030, 0.022, 0.018), mantle=(0.48, 0.25, 0.065), trim_shine=0.4,
+    wears=("face", "hair", "tunic", "jewels", "thread", "skirt", "belt"),
+    make_weapon=None, attack="stab", attack_hits_at=8 / 24,
 )
 
 

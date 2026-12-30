@@ -1,4 +1,4 @@
-"""Make the models of the heroine, Aithra, Heracles, Icarus and Polyphemus. They are made with MPFB and walk like the hero.
+"""Make the models of the heroine, Aithra, Heracles, Icarus, Polyphemus, Minos and Ariadne. They are made with MPFB and walk like the hero.
 
 MPFB is a free Blender add-on, its people may be used in any game (CC0):
 https://extensions.blender.org/add-ons/mpfb/
@@ -9,6 +9,8 @@ Run from the project root (Blender 4.2 with MPFB):
     blender -b --python tools/convert_heroine.py -- Walking.fbx assets/models/heracles.glb heracles
     blender -b --python tools/convert_heroine.py -- Walking.fbx assets/models/icarus.glb icarus
     blender -b --python tools/convert_heroine.py -- Walking.fbx assets/models/polyphemus.glb polyphemus
+    blender -b --python tools/convert_heroine.py -- Walking.fbx assets/models/minos.glb minos
+    blender -b --python tools/convert_heroine.py -- Walking.fbx assets/models/ariadne.glb ariadne
 """
 import sys
 from math import radians
@@ -24,6 +26,7 @@ sys.path.append(str(Path(__file__).parent))
 import hero_skills  # noqa: E402
 from aithra_moves import make_lantern_moves  # noqa: E402
 from aithra_outfit import dress_aithra  # noqa: E402
+from ariadne_outfit import dress_ariadne  # noqa: E402
 from export_model import export  # noqa: E402
 from hero_moves import HER_SWORD_RUN, make_moves  # noqa: E402
 from hero_poses import Poser  # noqa: E402
@@ -33,6 +36,7 @@ from heracles_outfit import dress_heracles  # noqa: E402
 from heroine_outfit import dress  # noqa: E402
 from icarus_moves import make_flight, make_sitting  # noqa: E402
 from icarus_outfit import dress_icarus  # noqa: E402
+from minos_outfit import dress_minos  # noqa: E402
 from polyphemus_moves import make_giant_moves  # noqa: E402
 from polyphemus_outfit import dress_polyphemus  # noqa: E402
 
@@ -103,12 +107,30 @@ POLYPHEMUS_DETAILS = {
     "feet/l-foot-scale-incr": 0.8, "feet/r-foot-scale-incr": 0.8, "head/head-scale-vert-decr": 0.4, "head/head-scale-horiz-decr": 0.3,
     "legs/l-lowerleg-muscle-incr": 0.8, "legs/r-lowerleg-muscle-incr": 0.8, "legs/l-upperleg-muscle-incr": 0.8, "legs/r-upperleg-muscle-incr": 0.8, "legs/measure-calf-circ-incr": 0.5, "feet/measure-ankle-circ-incr": 0.5,
 }
+# An old king who still stands straight: thin cheeks, a high nose, heavy eyebrows, and he does not smile.
+MINOS_SHAPE = dict(HER_SHAPE, gender=1.0, age=0.92, muscle=0.55, weight=0.40, cupsize=0.5, firmness=0.5)
+MINOS_DETAILS = {
+    "nose/nose-greek-incr": 0.5, "nose/nose-hump-incr": 0.45, "nose/nose-scale-horiz-decr": 0.2, "nose/nose-point-width-decr": 0.2,
+    "cheek/l-cheek-bones-incr": 0.6, "cheek/r-cheek-bones-incr": 0.6, "cheek/l-cheek-volume-decr": 0.5, "cheek/r-cheek-volume-decr": 0.5,
+    "chin/chin-bones-incr": 0.3, "chin/chin-prominent-incr": 0.2, "mouth/mouth-angles-down": 0.35, "head/head-oval": 0.3, "head/head-age-incr": 0.7,
+    "mouth/mouth-upperlip-volume-decr": 0.5, "mouth/mouth-lowerlip-volume-decr": 0.4, "eyes/l-eye-bag-incr": 0.4, "eyes/r-eye-bag-incr": 0.4,
+    "eyebrows/eyebrows-trans-forward": 0.5, "eyebrows/eyebrows-trans-down": 0.4, "eyebrows/eyebrows-angle-down": 0.25,
+    "torso/measure-shoulder-dist-incr": 0.3, "stomach/stomach-tone-incr": 0.3,
+}
+ARIADNE_SHAPE = dict(HER_SHAPE, muscle=0.30, weight=0.15)
+ARIADNE_DETAILS = HER_DETAILS | {
+    "nose/nose-greek-incr": 0.45, "nose/nose-point-up": 0.1, "nose/nose-scale-horiz-decr": 0.30, "eyes/l-eye-scale-incr": 0.6, "eyes/r-eye-scale-incr": 0.6,
+    "eyes/l-eye-corner2-up": 0.5, "eyes/r-eye-corner2-up": 0.5, "mouth/mouth-lowerlip-volume-incr": 0.45, "mouth/mouth-angles-up": 0.55,
+    "cheek/l-cheek-bones-incr": 0.5, "cheek/r-cheek-bones-incr": 0.5, "chin/chin-width-decr": 0.3,
+}
 PEOPLE = {  # shape, details, clothes, height in map tiles, and how high MPFB makes this shape
     "heroine": (HER_SHAPE, HER_DETAILS, dress, 1.65, 1.61),
     "aithra": (AITHRA_SHAPE, AITHRA_DETAILS, dress_aithra, 1.65, 1.61),
     "heracles": (HERACLES_SHAPE, HERACLES_DETAILS, dress_heracles, 1.75, 1.736),
     "icarus": (ICARUS_SHAPE, ICARUS_DETAILS, dress_icarus, 1.72, 1.66),
     "polyphemus": (POLYPHEMUS_SHAPE, POLYPHEMUS_DETAILS, dress_polyphemus, 1.75, 1.736),
+    "minos": (MINOS_SHAPE, MINOS_DETAILS, dress_minos, 1.75, 1.736),
+    "ariadne": (ARIADNE_SHAPE, ARIADNE_DETAILS, dress_ariadne, 1.65, 1.61),
 }
 shape, details, put_on_clothes, HEIGHT, made_height = PEOPLE[who]
 human = HumanService.create_human(macro_detail_dict=shape, scale=0.1 * HEIGHT / made_height)
