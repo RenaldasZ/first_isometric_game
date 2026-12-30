@@ -608,6 +608,7 @@ float sea_height(vec2 p) {
 
 # Water vertex color: red = height of the ground under it, green = 1 in the open sea, blue = 1 in a stream.
 _WATER = _SEA + """
+uniform vec3 whirl;  // x and z of its middle, and how much is cut out for it, see whirlpool.py
 float waves(vec2 p) {
     float t = osg_FrameTime;
     return noise(p * 0.8 + vec2(t * 0.35, t * 0.20)) * 0.6
@@ -618,7 +619,7 @@ float waves(vec2 p) {
 Surface surface() {
     vec2 p = world_position.xz;
     float over_ground = world_position.y - vertex_color.r;
-    if (over_ground <= 0.0) discard;
+    if (over_ground <= 0.0 || distance(p, whirl.xy) < whirl.z) discard;
     float depth = max(clamp(over_ground / 1.6, 0.0, 1.0), vertex_color.g * smoothstep(0.0, 0.3, over_ground));
     float e = 0.06;
     float here = waves(p);
@@ -665,6 +666,51 @@ Surface surface() {
 
     float opacity = mix(0.45, 0.97, smoothstep(0.0, 0.45, depth));
     return Surface(color, normal, 0.30 * (1.0 - foam), 160.0, max(opacity, foam));
+}
+"""
+
+# A hole in the water that turns, see whirlpool.py. The shape lies flat, and this bends it.
+_WHIRL_INPUTS = """
+uniform vec4 whirl_size;  // tiles: its radius, how deep it is, how wide the hole is; and how much of it has grown
+
+float whirl_height(float away) {
+    float edge = 0.80 * whirl_size.x / whirl_size.z, flat_at = 1.0 / (1.0 + edge * edge);
+    float r = away / whirl_size.z;
+    return -whirl_size.y * max(1.0 / (1.0 + r * r) - flat_at, 0.0) / (1.0 - flat_at);
+}
+"""
+_BEND_WHIRL = """
+    float away = length(position.xz);
+    float swell = 0.03 * sin(atan(position.z, position.x) * 3.0 + away * 9.0 + osg_FrameTime * 5.0) * smoothstep(0.1, 0.4, away) * smoothstep(1.0, 0.7, away);
+    position.y = whirl_height(away * whirl_size.x) + swell * whirl_size.w;
+"""
+_WHIRL = _WHIRL_INPUTS + """
+float streaks(float angle, float turns, float r) {
+    // Long threads of foam that wind toward the middle. Two of them are mixed, so no seam is seen where the angle begins again.
+    float around = angle / 6.2832, seam = smoothstep(0.0, 0.15, around) * smoothstep(1.0, 0.85, around);
+    float one = noise(vec2(around * 9.0 + turns, r * 7.0)), other = noise(vec2(fract(around + 0.5) * 9.0 + turns + 31.0, r * 7.0));
+    return mix(other, one, seam);
+}
+
+Surface surface() {
+    vec2 p = local_position.xz * whirl_size.x;
+    float r = length(p), t = osg_FrameTime;
+    vec2 outward = p / max(r, 0.001);
+    float e = 0.05, slope = (whirl_height(r + e) - whirl_height(max(r - e, 0.0))) / (2.0 * e);
+    float angle = mod(atan(p.y, p.x) + 3.0 * log(r + 0.12) + t * 1.5, 6.2832);
+    float fast = streaks(angle, 0.0, r * 0.55 + t * 0.35);
+    float fine = streaks(mod(angle + 2.0 + t * 0.7, 6.2832), 17.0, r * 1.7 + t * 0.9);
+    float line = fast * 0.65 + fine * 0.35;
+    vec3 normal = normalize(vec3(-outward.x * slope, 1.0, -outward.y * slope) + vec3(line - 0.5, 0.0, fine - 0.5) * 0.9);
+
+    float deep = clamp(-whirl_height(r) / max(whirl_size.y, 0.01), 0.0, 1.0);
+    vec3 color = mix(vec3(0.010, 0.115, 0.180), vec3(0.020, 0.21, 0.24), smoothstep(0.02, 0.35, deep));
+    color = mix(color, vec3(0.001, 0.008, 0.014), smoothstep(0.40, 0.95, deep));
+    color *= 0.65 + 0.75 * line;
+    float foam = smoothstep(0.56, 0.78, line + 0.10 * smoothstep(0.05, 0.4, deep)) * smoothstep(0.90, 0.35, deep) * smoothstep(1.0, 0.75, r / whirl_size.x);
+    color = mix(color, vec3(0.80, 0.86, 0.88), foam * 0.85);
+    color *= mix(0.25, 1.0, smoothstep(0.25, 0.9, sky_tint.g));
+    return Surface(color, normal, 0.35 * (1.0 - foam) * (1.0 - deep), 90.0, smoothstep(1.0, 0.82, r / whirl_size.x));
 }
 """
 
@@ -766,10 +812,10 @@ float noise(vec2 p) { return texture(noise_map, p / 32.0).g; }
 
 void main() {
     float t = osg_FrameTime;
-    if (glow > 0.5) {
+    if (glow > 0.0) {
         float away = length(vec2(place.x, place.y * 2.0 - 1.0));
         float flicker = 0.75 + 0.5 * (noise(vec2(t * 2.5, 3.0)) - 0.5);
-        fragment_color = vec4(1.0, 0.45, 0.10, 0.38 * flicker * pow(max(1.0 - away, 0.0), 2.0));
+        fragment_color = vec4(1.0, 0.45, 0.10, 0.38 * glow * flicker * pow(max(1.0 - away, 0.0), 2.0));
         return;
     }
     vec2 p = place;
@@ -993,6 +1039,126 @@ void main() {
 }
 """
 
+# The eyes of the Minotaur in the dark.
+_EMBER_FRAGMENT = """#version 150
+uniform float strength;
+in vec2 place;
+out vec4 fragment_color;
+
+void main() {
+    float away = length(vec2(place.x, place.y * 2.0 - 1.0));
+    float light = 0.45 * pow(max(1.0 - away, 0.0), 2.0) + smoothstep(0.30, 0.16, away);
+    fragment_color = vec4(mix(vec3(1.0, 0.16, 0.02), vec3(1.0, 0.62, 0.25), smoothstep(0.25, 0.0, away)), light * strength);
+}
+"""
+
+# The thread of Ariadne when somebody comes nearer in the dark, see thread_way.py.
+_TREMBLING_VERTEX = """#version 150
+uniform mat4 p3d_ModelViewProjectionMatrix;
+uniform float osg_FrameTime;
+uniform float strength;
+uniform float far;
+in vec4 p3d_Vertex;
+out vec2 place;
+
+void main() {
+    float part = p3d_Vertex.z / far, t = osg_FrameTime;
+    float wave = sin(part * 38.0 - t * 34.0) * 0.6 + sin(part * 17.0 - t * 23.0) * 0.4;
+    vec4 p = p3d_Vertex;
+    p.x = p.x * 0.13 + wave * strength * 0.16 * sqrt(part) * (1.0 - part * 0.4);
+    place = vec2(p3d_Vertex.x, part);
+    gl_Position = p3d_ModelViewProjectionMatrix * p;
+}
+"""
+_TREMBLING_FRAGMENT = """#version 150
+uniform float osg_FrameTime;
+uniform float strength;
+in vec2 place;
+out vec4 fragment_color;
+
+void main() {
+    float across = abs(place.x), line = smoothstep(0.26, 0.12, across) + 0.22 * pow(1.0 - across, 2.0);
+    float pulse = 0.55 + 0.45 * sin(place.y * 9.0 - osg_FrameTime * (5.0 + 6.0 * strength));
+    fragment_color = vec4(1.0, 0.80, 0.48, line * pulse * (1.0 - place.y) * (0.35 + 0.65 * strength));
+}
+"""
+
+# What is seen through the hole in the roof, see night_sky.py. The brightest stars are those of the Bull.
+_NIGHT_SKY_FRAGMENT = """#version 150
+uniform float osg_FrameTime;
+uniform float amount;
+uniform float wide;
+uniform sampler2D noise_map;
+in vec2 uv;
+out vec4 fragment_color;
+
+float hash(vec2 p) {
+    vec3 q = fract(vec3(p.xyx) * 0.1031);
+    q += dot(q, q.yzx + 33.33);
+    return fract((q.x + q.y) * q.z);
+}
+
+float clouds(vec2 p) { return texture(noise_map, p / 32.0).r; }
+
+vec3 stars(vec2 p, float size, float share) {
+    vec2 cell = floor(p * size);
+    float own = hash(cell);
+    if (own > share) return vec3(0.0);
+    vec2 middle = vec2(hash(cell + 7.0), hash(cell + 19.0)) * 0.6 + 0.2;
+    float bright = pow(hash(cell + 31.0), 3.0) * 0.9 + 0.12;
+    float twinkle = 0.75 + 0.25 * sin(osg_FrameTime * (1.5 + 3.0 * hash(cell + 3.0)) + own * 90.0);
+    float away = length(p * size - cell - middle);
+    vec3 tint = mix(vec3(0.72, 0.82, 1.0), vec3(1.0, 0.86, 0.68), hash(cell + 43.0));
+    return tint * bright * twinkle * (smoothstep(0.10, 0.0, away) + 0.10 * smoothstep(0.35, 0.0, away));
+}
+
+const vec3 BULL[13] = vec3[13](
+    vec3(0.00, 0.00, 1.0), vec3(-0.035, 0.030, 0.45), vec3(-0.068, 0.050, 0.45), vec3(-0.050, 0.004, 0.40), vec3(-0.088, 0.018, 0.55),
+    vec3(0.215, 0.165, 0.70), vec3(0.265, 0.050, 0.55), vec3(-0.215, -0.035, 0.45),
+    vec3(-0.235, 0.190, 0.35), vec3(-0.250, 0.199, 0.38), vec3(-0.243, 0.210, 0.30), vec3(-0.262, 0.188, 0.28), vec3(-0.255, 0.212, 0.26)
+);
+
+void main() {
+    vec2 p = (uv - 0.5) * vec2(wide, 1.0);
+    float around = atan(p.y, p.x);
+    vec2 edge_at = vec2(cos(around), sin(around));
+    float edge = 0.435 + 0.16 * (clouds(edge_at * 2.2 + 5.0) - 0.5) + 0.07 * (clouds(edge_at * 9.0 + 11.0) - 0.5);
+    float r = length(p / vec2(1.32, 1.0));
+    vec2 sky = p + 3.0;
+
+    vec3 color = mix(vec3(0.006, 0.010, 0.026), vec3(0.013, 0.021, 0.048), smoothstep(0.5, -0.5, p.y));
+    float band = dot(p, normalize(vec2(-0.55, 1.0))) + 0.10;
+    float dust = clouds(sky * 9.0) * 0.6 + clouds(sky * 23.0) * 0.4;
+    float milky = exp(-band * band * 34.0) * smoothstep(0.25, 0.85, dust);
+    color += milky * vec3(0.050, 0.053, 0.078);
+    color += stars(sky, 26.0, 0.55) + 0.75 * stars(sky + 1.7, 55.0, 0.45 + 0.35 * milky) + 0.5 * stars(sky + 4.1, 105.0, 0.35 + 0.6 * milky);
+    for (int i = 0; i < 13; i++) {
+        float away = length(p - BULL[i].xy * 1.15 - vec2(0.03, -0.03)), light = BULL[i].z;
+        vec3 tint = i == 0 ? vec3(1.0, 0.70, 0.42) : vec3(0.78, 0.87, 1.0);
+        color += tint * light * (1.4 * smoothstep(0.0058, 0.0012, away) + 0.35 * exp(-away * away * 9000.0) + 0.08 * exp(-away * 60.0));
+    }
+
+    // The broken edge of the roof: black, only its thickness is touched by the light.
+    float rock = smoothstep(edge - 0.004, edge + 0.004, r);
+    float rough = clouds(p * 14.0 + 2.0) * 0.6 + clouds(p * 37.0) * 0.4;
+    vec3 stone = vec3(0.040, 0.050, 0.075) * pow(rough, 2.0) * smoothstep(edge + 0.05, edge, r) + vec3(0.003);
+    color = mix(color, stone, rock);
+    color = max(color * 1.25 - 0.004, 0.0);
+    fragment_color = vec4(pow(clamp(color, 0.0, 1.0), vec3(1.0 / 2.2)), amount);
+}
+"""
+_PICTURE_VERTEX = """#version 150
+uniform mat4 p3d_ModelViewProjectionMatrix;
+in vec4 p3d_Vertex;
+in vec2 p3d_MultiTexCoord0;
+out vec2 uv;
+
+void main() {
+    gl_Position = p3d_ModelViewProjectionMatrix * p3d_Vertex;
+    uv = p3d_MultiTexCoord0;
+}
+"""
+
 # Bees, see swarm.py. The normal holds three numbers that are different for each one.
 _BEE_VERTEX = """#version 150
 uniform mat4 p3d_ModelViewProjectionMatrix;
@@ -1099,6 +1265,7 @@ blade_shader = _make(_BLADE, _GROW_INPUTS, _GROW + _SWAY)
 leaf_shader = _make(_LEAF, change=_SWAY)
 sea_leaf_shader = _make(_LEAF, change=_FLOW)
 water_ring_shader = _make(_RING, _RING_INPUTS, _BEND_RING)
+whirl_shader = _make(_WHIRL, _WHIRL_INPUTS, _BEND_WHIRL)
 wet_ground_shader = _make(_WET)
 dolphin_shader = _make(_PLAIN, _SWIM_INPUTS, _SWIM)
 crown_shader = _make(_CROWN, change=_SWAY)
@@ -1108,6 +1275,13 @@ column_shader = _make(_COLUMN)
 light_shaft_shader = Shader.make(Shader.SL_GLSL, vertex=_FIRE_VERTEX, fragment=_LIGHT_SHAFT_FRAGMENT)
 sea_shaft_shader = Shader.make(
     Shader.SL_GLSL, vertex=_FIRE_VERTEX, fragment=_LIGHT_SHAFT_FRAGMENT.replace("vec4(1.0, 0.93, 0.70, 0.12", "vec4(0.32, 0.76, 0.90, 0.11"),
+)
+ember_shader = Shader.make(Shader.SL_GLSL, vertex=_FIRE_VERTEX, fragment=_EMBER_FRAGMENT)
+trembling_shader = Shader.make(Shader.SL_GLSL, vertex=_TREMBLING_VERTEX, fragment=_TREMBLING_FRAGMENT)
+night_sky_shader = Shader.make(Shader.SL_GLSL, vertex=_PICTURE_VERTEX, fragment=_NIGHT_SKY_FRAGMENT)
+star_shaft_shader = Shader.make(
+    Shader.SL_GLSL, vertex=_FIRE_VERTEX,
+    fragment=_LIGHT_SHAFT_FRAGMENT.replace("vec4(1.0, 0.93, 0.70, 0.12", "vec4(0.55, 0.70, 1.0, strength * 0.13").replace("uniform float osg_FrameTime;", "uniform float osg_FrameTime;\nuniform float strength;"),
 )
 glow_shader = Shader.make(Shader.SL_GLSL, vertex=_FIRE_VERTEX, fragment=_GLOW_FRAGMENT)
 bubble_shader = Shader.make(Shader.SL_GLSL, vertex=_BUBBLE_VERTEX, fragment=_BUBBLE_FRAGMENT)

@@ -1,5 +1,6 @@
 import random
 from array import array
+from functools import cache
 
 from panda3d.core import SamplerState, Texture
 
@@ -24,6 +25,7 @@ def _layer(cells: int, rng: random.Random) -> list[list[float]]:
     ]
 
 
+@cache
 def make_noise_map() -> Texture:
     """A picture of random patterns: red = cloudy detail, green = smooth hills.
 

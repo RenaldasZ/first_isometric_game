@@ -5,7 +5,7 @@ from client.core.unit import Unit
 from client.scenes.ring_return import RingReturn
 from client.scenes.ring_throw import RingThrow
 from client.scenes.speaker import Speaker
-from client.story.conversations import MINOS, MINOS_ALLOWS, MINOS_MEETS, MINOS_RESTS, MINOS_SENDS, MINOS_WAITS, Conversation
+from client.story.conversations import MINOS, MINOS_ALLOWS, MINOS_ALONE, MINOS_ANSWERS, MINOS_MEETS, MINOS_RESTS, MINOS_SENDS, MINOS_WAITS, Conversation
 from client.ui.conversation_window import ConversationWindow
 from client.world.character import Character
 from shared.quests import Quest
@@ -32,6 +32,8 @@ class Minos(Speaker):
             return MINOS_MEETS
         if quest.brings_ring:
             return MINOS_ALLOWS
+        if quest.is_free:
+            return MINOS_ANSWERS if quest.asterius == "told" else self.chat(MINOS_ALONE)
         # The player who has the ring but has not heard Poseidon yet must not be told that it is in the sea.
         return self.chat(MINOS_RESTS if quest.ring == "returned" else MINOS_WAITS if quest.ring == "none" else MINOS_WAITS[1:])
 

@@ -9,7 +9,7 @@ from client.story.tasks import task_text
 from client.world.wall_map import DOTS, make_wall_map
 from server.world import World
 from shared.bull_yard import DAEDALUS_TILE, LABYRINTH_WAY
-from shared.labyrinth import DARK_HALL, DEEP_ROOM, DOORWAY, LABYRINTH_BLOCKED, PLAN, THESEUS_PLACE, THESEUS_TILE, WAY_OUT, is_deep, is_wall
+from shared.labyrinth import DARK_HALL, DEEP_ROOM, DOORWAY, LABYRINTH_BLOCKED, PLAN, STRAW, THESEUS_PLACE, THESEUS_TILE, WAY_OUT, is_deep, is_wall
 from shared.pathfinding import find_path
 from shared.places import LABYRINTH, YARD
 from shared.profile import Profile
@@ -86,8 +86,6 @@ class LabyrinthTest(unittest.TestCase):
         quest = replace(MAY_GO_IN, place="labyrinth")
         self.assertEqual(task_text(quest, 6, False, False), "Ieškok kelio gilyn")
         self.assertEqual(task_text(quest, 6, False, False, has_seen_depth=True), "Pasikalbėk su vyru prie sienos")
-        for place in ("labyrinth", "yard", "throne", "crete", "seabed"):
-            self.assertEqual(task_text(replace(quest, place=place, has_met_theseus=True), 6, False, False), "Tęsinys dar kuriamas")
 
     def test_theseus_talks_in_the_deep_room(self) -> None:
         labyrinth = World(LABYRINTH)
@@ -101,7 +99,7 @@ class LabyrinthTest(unittest.TestCase):
     def test_nobody_walks_over_theseus(self) -> None:
         self.assertTrue(all(is_deep(tile) for tile in THESEUS_PLACE))
         self.assertTrue(THESEUS_PLACE <= LABYRINTH.blocked)
-        self.assertTrue(all(tile in tiles_from(WAY_OUT, LABYRINTH.blocked) for tile in tiles_of(DEEP_ROOM) - THESEUS_PLACE))
+        self.assertTrue(all(tile in tiles_from(WAY_OUT, LABYRINTH.blocked) for tile in tiles_of(DEEP_ROOM) - THESEUS_PLACE - STRAW))
 
     def test_an_older_character_has_not_met_theseus(self) -> None:
         saved = asdict(MAY_GO_IN)

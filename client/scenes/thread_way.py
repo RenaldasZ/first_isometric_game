@@ -1,18 +1,19 @@
 """The thread of Ariadne: tied to the wall by the door, it lies everywhere the player has walked in the labyrinth."""
 import random
-from math import pi, sin
+from math import atan2, degrees, pi, sin
 
-from ursina import Entity, Vec3, scene
+from ursina import Entity, Mesh, Vec3, scene
 
 from client.scenes.thread_gift import make_ball
 from client.world.character import Character
-from client.world.cleanup import destroy_all
+from client.world.cleanup import destroy_all, set_enabled
 from client.world.directions import rotation_along
 from client.world.labyrinth import KNOT
 from client.world.light import SUN_VIEW
+from client.world.light_shafts import add_to_picture
 from client.world.meshes import MeshBuilder
 from client.world.pieces import add_stick
-from client.world.shaders import plain_shader
+from client.world.shaders import plain_shader, trembling_shader
 from client.world.shapes import to_3d
 from shared.labyrinth import WAY_OUT
 from shared.units import distance
@@ -25,6 +26,7 @@ LIES_AT = 0.022  # height above the floor
 STRETCH = 24  # so many pieces are joined into one shape, because many small shapes would be slow
 WAVES = 0.07  # how far a piece goes to the side
 STEPS = 5  # straight parts in one piece
+TREMBLES, TREMBLES_FAR = 90, 4.5  # parts, tiles
 
 Piece = frozenset[Tile]
 
@@ -37,6 +39,7 @@ class ThreadWay:
         self.ball: Entity | None = None
         self.loose: Entity | None = None  # from the ground to the hand
         self.shapes: list[Entity] = []
+        self.trembling: Entity | None = None
         self._mesh = MeshBuilder()  # of the newest shape
 
     def step(self, position: tuple[float, float]) -> Piece | None:
@@ -61,9 +64,23 @@ class ThreadWay:
         way = Vec3(*scene.getRelativePoint(self.ball, (0, 0, 0))) - start
         self.loose.position, self.loose.rotation, self.loose.scale_y = start, rotation_along(way.normalized()), way.length()
 
+    def tremble(self, toward: tuple[float, float] | None, strength: float) -> None:
+        """In the dark it shows from which side somebody comes. None = it lies still."""
+        if not toward or not self.owner:
+            if self.trembling:
+                set_enabled(self.trembling, False)
+            return
+        if not self.trembling:
+            self.trembling = _make_trembling()
+        set_enabled(self.trembling, True)
+        start, end = self.owner.position, to_3d(*toward)
+        self.trembling.position = Vec3(start.x, 0.05, start.z)
+        self.trembling.rotation_y = degrees(atan2(end.x - start.x, end.z - start.z))
+        self.trembling.set_shader_input("strength", strength)
+
     def forget(self) -> None:
         """The player has gone away. Next time the thread is tied again."""
-        for part in (self.ball, self.loose, *self.shapes):
+        for part in (self.ball, self.loose, self.trembling, *self.shapes):
             if part:
                 destroy_all(part)
         self.__init__()
@@ -84,6 +101,21 @@ class ThreadWay:
         start, end = sorted(piece)
         _add_line(self._mesh, _place(start), _place(end), waves=WAVES, seed=start[0] * 97 + start[1] * 7 + end[0] - end[1])
         self.shapes[-1].model = self._mesh.build()
+
+
+def _make_trembling() -> Entity:
+    """A flat stripe along z. The graphics card makes waves in it."""
+    vertices, triangles = [], []
+    for i in range(TREMBLES + 1):
+        z = i / TREMBLES * TREMBLES_FAR
+        vertices += [Vec3(-1, 0, z), Vec3(1, 0, z)]
+        if i:
+            a = 2 * i
+            triangles += [a - 2, a - 1, a + 1, a - 2, a + 1, a]
+    stripe = Entity(model=Mesh(vertices=vertices, triangles=triangles), shader=trembling_shader, double_sided=True)
+    stripe.set_shader_input("far", TREMBLES_FAR)
+    add_to_picture(stripe)
+    return stripe
 
 
 def _place(tile: Tile) -> Vec3:

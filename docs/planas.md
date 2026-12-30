@@ -115,8 +115,7 @@ Po kiekvieno žingsnio žaidimas veikia, ir jį galima išbandyti.
 
 ## 3 skyrius. Labirintas
 
-- [ ] **1. Išvaizda.** Tekstas parašytas (`docs/istorija.md`). Minas, Ariadnė, Dedalas, Amfitritė ir Poseidonas jau žaidime.
-      Tesėjas (`tools/theseus_outfit.py`) jau labirinte. Dar reikia Minotauro.
+- [x] **1. Išvaizda.** Visi trečio skyriaus veikėjai jau žaidime.
 - [x] **2. Krantas ir sosto salė.** Vakaras, kalva su rūmais, prie valties laukia Ikaras. Pro duris įeinama į Mino salę.
       Žemėlapiai: `shared/crete.py` ir `shared/throne_hall.py`. Kalva tikra: žemės aukštį duoda `hill_height`.
       Valtis plaukia ratu: miškas, Kreta, sala, miškas.
@@ -141,15 +140,25 @@ Po kiekvieno žingsnio žaidimas veikia, ir jį galima išbandyti.
 - [x] **8. Dedalas.** Labirinto durys su grotomis yra tolimojoje kiemo sienoje, dešinėje. Už jų Dedalas kala akmenį, ir tai girdi visas kiemas.
       Su juo galima kalbėtis, kai žaidėjas turi siūlą. Durys: `client/world/labyrinth_door.py`, Dedalas: `client/scenes/daedalus.py`.
       Ar jau kalbėta, saugo `has_met_daedalus` faile `shared/quests.py`.
-- [ ] **9. Labirintas.** Po pokalbio su Dedalu kairė grotų pusė atidaryta.
+- [x] **9. Labirintas.** Po pokalbio su Dedalu kairė grotų pusė atidaryta.
       - [x] Žemėlapis, tamsa, fakelas ir siūlas. Žemėlapis nupieštas ženklais faile `shared/labyrinth.py`: jį galima keisti kaip tekstą.
             Fakelo šviesa neina kiaurai sienų (`client/world/wall_map.py`), o sienos prieš žaidėją nusileidžia, kad jo neuždengtų.
             Siūlas pririštas prie durų (`client/scenes/thread_way.py`). Išėjus arba prisijungus iš naujo jis rišamas iš naujo.
-            Ginklai lieka kieme. Prieš kovą su Minotauru reikės nuspręsti, kaip žaidėjas gauna ginklą.
+            Ginklai lieka kieme, ir kovai su Minotauru jų nereikia.
       - [x] Tesėjas tolimiausiame kambaryje (`DEEP_ROOM`) ir pokalbis su juo: `client/scenes/theseus.py`.
             Jis sėdi, nes sužeista koja. Vardas virš galvos atsiranda po pokalbio. Ar jau kalbėta, saugo `has_met_theseus`.
-      - [ ] Atėniečiai už Tesėjo: septyni vaikinai ir septynios merginos.
-      - [ ] Žingsniai už sienos ir Minotauras didžiojoje salėje (`DARK_HALL`).
+      - [x] Atėniečiai už Tesėjo: septyni vaikinai ir septynios merginos (`client/scenes/athenians.py`, `client/world/crowd.py`).
+- [x] **10. Minotauras.** Laukia didžiojoje salėje (`DARK_HALL`), jo žingsniai girdėti iš toli.
+      Taisyklės: `shared/minotaur.py`, ką jis daro: `server/minotaur.py`, ką mato žaidėjas: `client/scenes/asterius.py`.
+      Jį silpnina tik siena: žaidėjas turi peršokti arba pasitraukti. Jei jis ką nors parbloškia, siena jo nebesusilpnina.
+      Žuvęs žaidėjas atsigauna prie Tesėjo. Kai salė ištuštėja, po 45 sekundžių kova prasideda iš naujo.
+      Kai jis pašaukiamas vardu ir pamato žvaigždes, laimi visi, kas kovojo arba yra salėje.
+      - [ ] **Minotauro balsas.** Reikia tikro jaučio įrašo.
+- [x] **11. Miestas.** Minia, Tesėjas, Ariadnė ir Minas. Kiek žaidėjas jau nuėjo, saugo `asterius` faile `shared/quests.py`.
+      - [ ] **Minios šauksmai.** Dabar matyti tik žodžiai virš galvų. Reikia tikro įrašo.
+- [x] **12. Išplaukimas.** Dedalas ir Ikaras praskrenda (`client/scenes/fly_over.py`), Tesėjo laivas (`client/world/ship.py`),
+      sūkurys ir „Trečio skyriaus pabaiga“ (`client/scenes/homeward.py`). Po jos žaidėjas pabunda saloje.
+      Skrendantis Dedalas kol kas turi Ikaro kūną, tik žilus plaukus.
 
 ## Vėliau
 

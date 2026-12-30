@@ -1,6 +1,6 @@
 """Pictures of real-looking surfaces, made by tools/make_textures.py."""
 from panda3d.core import Filename, SamplerState, TexturePool
-from ursina import scene
+from ursina import Vec3, scene
 
 from client.config import TEXTURES
 from client.world.noise_map import make_noise_map
@@ -14,6 +14,7 @@ def load_textures() -> None:
     scene.setShaderInput("noise_map", make_noise_map())
     scene.setShaderInput("wall_map", make_wall_map())
     stop_light(False)
+    scene.setShaderInput("whirl", Vec3(0, 0, 0))  # see whirlpool.py
     for name in NAMES:
         for full_name in (name, f"{name}_bumps"):
             path = Filename.fromOsSpecific(str(TEXTURES / f"{full_name}.jpg"))

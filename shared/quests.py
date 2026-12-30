@@ -8,7 +8,7 @@ from dataclasses import dataclass, replace
 from typing import Literal
 
 from shared.bull_yard import ARIADNE_TILE, DAEDALUS_TILE
-from shared.crete import CRETE_ICARUS_TILE
+from shared.crete import ARIADNE_ASIDE_TILE, CRETE_ICARUS_TILE, THESEUS_CROWD_TILE, THESEUS_SHIP_TILE
 from shared.labyrinth import THESEUS_TILE
 from shared.seabed import AMPHITRITE_TILE, POSEIDON_TILE
 from shared.throne_hall import MINOS_TILE
@@ -91,6 +91,12 @@ RingTask = Literal["none", "given", "heard", "returned"]
 LeapTask = Literal["none", "told", "learned"]
 
 
+# The Minotaur, whose real name is Asterius. calmed: somebody has called him by it, and he has seen the stars; led: everybody is out of
+# the labyrinth, and the crowd cheers; cheered: Theseus has said what he thinks about it; told: Ariadne knows how her brother died;
+# asked: Minos has told who came to him; parted: Theseus sails home; sailed: the third chapter is over.
+AsteriusTask = Literal["none", "calmed", "led", "cheered", "told", "asked", "parted", "sailed"]
+
+
 @dataclass(frozen=True)
 class Quest:
     stage: Stage = "new"
@@ -117,6 +123,7 @@ class Quest:
     has_thread: bool = False  # the ball from Ariadne, for the labyrinth
     has_met_daedalus: bool = False  # he knows that his son has wings
     has_met_theseus: bool = False
+    asterius: AsteriusTask = "none"
 
     @property
     def has_pitchfork(self) -> bool:
@@ -178,7 +185,7 @@ class Quest:
         if speaker == "daedalus":
             return replace(self, has_met_daedalus=True) if self.has_thread else self
         if speaker == "theseus":
-            return replace(self, has_met_theseus=True)
+            return self._after_theseus()
         if speaker == "amphitrite":
             return replace(self, ring="given") if self.ring == "none" and self.can_dive else self
         if speaker == "poseidon":
@@ -384,6 +391,8 @@ class Quest:
         return self.ring == "heard"
 
     def _after_minos(self) -> "Quest":
+        if self.asterius == "told":
+            return replace(self, asterius="asked")
         return replace(self, ring="returned") if self.brings_ring else replace(self, has_met_minos=True)
 
     # --- The yard with the bulls ---
@@ -398,6 +407,8 @@ class Quest:
         return self.leap != "none"
 
     def _after_ariadne(self) -> "Quest":
+        if self.asterius == "cheered":
+            return replace(self, asterius="told")
         if self.leap == "none":
             return replace(self, leap="told")
         return replace(self, has_thread=True) if self.awaits_thread else self
@@ -419,6 +430,49 @@ class Quest:
         if not self.learns_leap:
             return self
         return replace(self, leaps=self.leaps + 1, leap="learned" if self.leaps + 1 >= LEAPS else "told")
+
+    # --- Asterius ---
+
+    @property
+    def awaits_asterius(self) -> bool:
+        """Theseus has told about him, but nobody has called him by his name yet."""
+        return self.has_met_theseus and self.asterius == "none"
+
+    @property
+    def leads_out(self) -> bool:
+        """He lies under the stars. Theseus does not know it yet, and everybody still sits in the dark."""
+        return self.asterius == "calmed"
+
+    @property
+    def is_free(self) -> bool:
+        """Everybody is out of the labyrinth."""
+        return self.asterius not in ("none", "calmed")
+
+    @property
+    def is_leaving_crete(self) -> bool:
+        """There is nothing more to do in the palace. The ship of Theseus is ready."""
+        return self.asterius in ("asked", "parted", "sailed")
+
+    @property
+    def can_go_home(self) -> bool:
+        """The end of the third chapter is only a boat away."""
+        return self.asterius == "parted" and self.place == "crete"
+
+    def after_calming(self) -> "Quest":
+        return replace(self, asterius="calmed") if self.awaits_asterius else self
+
+    def after_leading_out(self) -> "Quest":
+        return replace(self, asterius="led", place="crete") if self.leads_out and self.place == "labyrinth" else self
+
+    def after_going_home(self) -> "Quest":
+        return replace(self, asterius="sailed", place="island") if self.can_go_home else self
+
+    def _after_theseus(self) -> "Quest":
+        if self.asterius == "led":
+            return replace(self, asterius="cheered")
+        if self.asterius == "asked":
+            return replace(self, asterius="parted")
+        return replace(self, has_met_theseus=True)
 
     # --- The bottom of the sea ---
 
@@ -547,11 +601,17 @@ def weapon_of(quest: Quest, profile: Profile) -> Weapon | None:
 
 def home_of(speaker: SpeakerName, quest: Quest) -> PlaceName:
     """In which place this player finds them."""
+    if speaker in ("theseus", "ariadne") and quest.is_free:
+        return "crete"
     return "crete" if speaker == "icarus" and quest.has_departed else SPEAKERS[speaker][0]
 
 
 def place_of(speaker: SpeakerName, quest: Quest) -> Tile:
     """And where in it."""
+    if speaker == "theseus" and quest.is_free:
+        return THESEUS_SHIP_TILE if quest.is_leaving_crete else THESEUS_CROWD_TILE
+    if speaker == "ariadne" and quest.is_free:
+        return ARIADNE_ASIDE_TILE
     if speaker == "icarus" and quest.has_departed:
         return CRETE_ICARUS_TILE
     if speaker == "icarus" and quest.is_icarus_on_shore:
@@ -559,11 +619,20 @@ def place_of(speaker: SpeakerName, quest: Quest) -> Tile:
     return BUSH_TILE if speaker == "icarus" and quest.is_icarus_in_bush else SPEAKERS[speaker][1]
 
 
+def is_gone(speaker: SpeakerName, quest: Quest) -> bool:
+    """They have flown or sailed away, and the player does not find them any more."""
+    if speaker in ("icarus", "daedalus"):
+        return quest.is_leaving_crete
+    return speaker == "theseus" and quest.asterius == "sailed"
+
+
 def is_silent(speaker: SpeakerName, quest: Quest) -> bool:
     """Only one of the two at the bottom of the sea talks while the player waits for Poseidon.
 
     Daedalus only works until the player has the thread.
     """
+    if is_gone(speaker, quest):
+        return True
     if speaker == "daedalus":
         return not quest.has_thread
     return speaker == "amphitrite" and quest.awaits_poseidon or speaker == "poseidon" and quest.ring == "none"

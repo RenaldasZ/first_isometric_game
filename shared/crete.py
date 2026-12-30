@@ -13,6 +13,15 @@ CRETE_SPAWN: Tile = (17, 26)
 CRETE_BOAT: Area = (22, 31, 3, 3)
 DIVE_TILE: Tile = (28, 31)  # beside the boat the sea gets deep at once: here players go down to its bottom
 CRETE_ICARUS_TILE: Tile = (21, 30)  # he goes no farther than this
+# After the labyrinth: Theseus among the people before the palace, Ariadne away from them, and later by his ship.
+THESEUS_CROWD_TILE: Tile = (20, 16)
+ARIADNE_ASIDE_TILE: Tile = (29, 16)
+THESEUS_SHIP_TILE: Tile = (14, 30)
+CROWD: tuple[tuple[float, float], ...] = (  # the young people from Athens stand at both sides of him; x and y
+    (23.5, 14.4), (24.4, 13.7), (18.1, 14.5), (17.2, 14.9), (23.4, 15.5), (24.5, 14.9), (17.9, 15.6), (17.0, 16.1),
+    (25.3, 14.2), (25.2, 15.7), (18.2, 16.8), (17.4, 17.1), (24.1, 16.3), (18.6, 17.9),
+)
+CROWD_TILES = frozenset({(int(x), int(y)) for x, y in CROWD} | {THESEUS_CROWD_TILE})  # for those who see them
 ROAD_X, ROAD_HALF_WIDTH = 20.5, 1.1  # paved with stones, from the door to the beach
 ROAD_ENDS = 29.0  # y
 

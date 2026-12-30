@@ -11,7 +11,7 @@ class Voyage(Passage):
     words = {"forest": "Valtis plaukia į mišką...", "island": "Valtis plaukia į salą...", "crete": "Valtis plaukia į Kretą..."}
 
     def is_near(self, player: Unit, place: Place, quest: Quest) -> bool:
-        return quest.can_sail and place.is_by_boat(player.tile)
+        return quest.can_sail and not quest.can_go_home and place.is_by_boat(player.tile)  # see homeward.py
 
     def leads_to(self, player: Unit, place: Place, quest: Quest) -> PlaceName:
         return other_side(place.name, quest.has_departed)

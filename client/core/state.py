@@ -4,11 +4,15 @@ from dataclasses import dataclass, field
 
 from client.core.beast_unit import BeastUnit
 from client.core.bull_unit import BullUnit
+from client.core.minotaur_unit import MinotaurUnit
 from client.core.sheep_unit import SheepUnit
 from client.core.unit import Unit
 from shared.bees import GATHERING_TIME, Swarm
 from shared.forest import FEATHERS, SHORE_TILE
 from shared.homecoming import Stage, closed_tiles, is_way_out_free, room_of_giant
+from shared.crete import ARIADNE_ASIDE_TILE, CROWD_TILES, THESEUS_SHIP_TILE
+from shared.minotaur import HALL, is_fighting
+from shared.minotaur import Stage as MinotaurStage
 from shared.places import PLACES, Place
 from shared.profile import Profile
 from shared.quests import Quest, wax_time
@@ -55,6 +59,12 @@ class GameState:
         self.broken_pillars: set[int] = set()  # in the cave
         self.smoke_began_at: float | None = None  # when Polyphemus struck the fire and could not see any more
         self.rock: FlyingRock | None = None  # the one that Polyphemus throws now, when he has already aimed
+        self.minotaur_stage: MinotaurStage = "away"  # what happens in the dark hall, if the player is in the labyrinth
+        self.minotaur_stage_began_at = 0.0
+        self.hall_broken_pillars: set[int] = set()
+        self.stone_places: list[tuple[float, float]] = []  # where the last stones fall from the roof
+        self.stones_fall_in = 0.0  # seconds
+        self.stones_loosened = 0  # how many times
         self.has_seen_depth = False  # the farthest room of the labyrinth, since the player came in
         self._unanswered_moves = 0
 
@@ -75,7 +85,15 @@ class GameState:
         giants = [room_of_giant(unit.tile) for unit in self.units.values() if unit.kind == "polyphemus"]
         icarus = {SHORE_TILE} if self.place.name == "forest" and self.quest.is_icarus_on_shore else set()
         bull = self.bull.body if self.bull and self.player and self.player.tile not in self.bull.body else ()
-        return self.place.blocked.union(closed_tiles(self.cave_stage), icarus, bull, *sheep, *giants)
+        return self.place.blocked.union(closed_tiles(self.cave_stage), icarus, bull, self._crowd, *sheep, *giants)
+
+    @property
+    def _crowd(self) -> frozenset[Tile]:
+        """After the labyrinth, on Crete. Other players do not see them, so the server knows nothing about it."""
+        quest = self.quest
+        if self.place.name != "crete" or not quest.is_free or quest.asterius == "sailed":
+            return frozenset()
+        return frozenset({ARIADNE_ASIDE_TILE, THESEUS_SHIP_TILE}) if quest.is_leaving_crete else CROWD_TILES | {ARIADNE_ASIDE_TILE}
 
     @property
     def is_door_shut(self) -> bool:
@@ -87,7 +105,12 @@ class GameState:
         return time.monotonic() - self.cave_stage_began_at
 
     @property
+    def minotaur_stage_lasts(self) -> float:
+        return time.monotonic() - self.minotaur_stage_began_at
+
+    @property
     def bull(self) -> BullUnit | None:
+        """Over whom the players leap: in the labyrinth it is the Minotaur."""
         return next((unit for unit in self.units.values() if isinstance(unit, BullUnit)), None)
 
     @property
@@ -162,6 +185,8 @@ class GameState:
         """The one whose HP is worth a long bar: a cyclops, or the wounded leader of the boars or of the wolves."""
         if self.cave_stage == "fight" and self.polyphemus:
             return self.polyphemus
+        if is_fighting(self.minotaur_stage) and self.bull and self.player and self.player.tile in HALL:
+            return self.bull
         leader, player = self.boar_leader or self.lycaon, self.player
         if self.foe or not leader or not player:
             return self.foe
@@ -188,6 +213,16 @@ class GameState:
                 self._unanswered_moves = 0
                 self.swarms = {}
                 self._change_cave(message.get("cave") or {"stage": "day", "seconds": 0})
+                self._change_hall(message.get("minotaur") or {"stage": "away", "seconds": 0, "broken_pillars": []})
+            case "minotaur":
+                self._change_hall(message)
+            case "stones":
+                self.stone_places, self.stones_fall_in = [tuple(place) for place in message["places"]], message["falls_in"]
+                self.stones_loosened += 1
+            case "act" if isinstance(unit, MinotaurUnit):
+                unit.act(message["name"], tuple(message["position"]), message["toward"] and tuple(message["toward"]))
+            case "named" if unit:
+                unit.say(message["words"])
             case "cave":
                 self._change_cave(message)
             case "progress":
@@ -284,6 +319,11 @@ class GameState:
             self.smoke_began_at = time.monotonic() - LONG_AGO
         self.cave_stage_began_at = time.monotonic() - message["seconds"]
 
+    def _change_hall(self, message: dict) -> None:
+        self.minotaur_stage = message["stage"]
+        self.minotaur_stage_began_at = time.monotonic() - message["seconds"]
+        self.hall_broken_pillars = set(message["broken_pillars"])
+
     def _apply_move(self, unit: Unit, tile: Tile) -> None:
         if unit is not self.player:
             unit.move_to(tile)
@@ -305,13 +345,13 @@ class GameState:
             tuple(info.get("feathers", (False,) * len(FEATHERS))), info.get("has_wax", False),
             info.get("has_seen_cave", False), info.get("knows_father", False), info.get("crete", "none"), info.get("has_met_minos", False),
             info.get("ring", "none"), info.get("leap", "none"), info.get("leaps", 0), info.get("has_thread", False),
-            info.get("has_met_daedalus", False), info.get("has_met_theseus", False),
+            info.get("has_met_daedalus", False), info.get("has_met_theseus", False), info.get("asterius", "none"),
         )
 
     @staticmethod
     def _make_unit(info: dict) -> Unit:
         profile = Profile(**info["profile"]) if info.get("profile") else None
-        unit_class = BeastUnit if info["kind"] in BEASTS else {"sheep": SheepUnit, "bull": BullUnit}.get(info["kind"], Unit)
+        unit_class = BeastUnit if info["kind"] in BEASTS else {"sheep": SheepUnit, "bull": BullUnit, "minotaur": MinotaurUnit}.get(info["kind"], Unit)
         unit = unit_class(
             tuple(info["position"]), info["direction"], info["kind"], info["hp"], profile,
             info["weapon"] if info["kind"] == "player" else "pitchfork", info.get("max_hp"), info.get("level", 1),

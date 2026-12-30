@@ -13,6 +13,7 @@ LEADER_XP = 250  # and for the leader of the boars
 WOLF_XP = 45  # and for a wolf
 LYCAON_XP = 350  # and for the leader of the wolves
 POLYPHEMUS_XP = 450
+ASTERIUS_XP = 600
 FAIR_SHARE = 0.1  # of its HP; whoever took away less than this gets a smaller part of the experience
 
 HP_PER_LEVEL = 12

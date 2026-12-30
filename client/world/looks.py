@@ -15,6 +15,7 @@ from client.config import (
     HEROINE_MODEL,
     ICARUS_MODEL,
     MINOS_MODEL,
+    MINOTAUR_MODEL,
     POLYPHEMUS_MODEL,
     POSEIDON_MODEL,
     THESEUS_MODEL,
@@ -83,7 +84,7 @@ class Look:
 # Heads, clothes and hair. A model does not need to have all of them.
 ALL_PARTS = {
     "plain_head", "head", "face", "hair", "short_hair", "beard", "tunic", "skirt", "belt", "cape", "pins", "veil",
-    "lion", "broken_rod", "new_feathers", "closed_eye", "ring", "thread",
+    "lion", "broken_rod", "new_feathers", "closed_eye", "ring", "thread", "bull_head", "mane", "tail",
 }
 
 Color = tuple[float, float, float]
@@ -233,6 +234,12 @@ LOOKS: dict[Kind, Look] = {
         make_weapon=None, attack="stab", attack_hits_at=8 / 24,
     ),
 }
+
+MINOTAUR = Look(  # he is drawn by minotaur.py, because he moves like an animal
+    scale=1.0, model=MINOTAUR_MODEL, skin=(0.36, 0.225, 0.15), cloth=(0.09, 0.06, 0.045), trim=(0.08, 0.045, 0.025),
+    hair=(0.055, 0.036, 0.026), eyes=(0.10, 0.045, 0.02), wears=("bull_head", "mane", "tail", "skirt", "belt"),
+    make_weapon=None, attack="stab", attack_hits_at=8 / 24,
+)
 
 
 def look_of(kind: Kind, profile: Profile | None, weapon: Weapon | None = None) -> Look:

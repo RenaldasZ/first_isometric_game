@@ -5,6 +5,7 @@ from pathlib import Path
 from direct.actor.Actor import Actor
 from gltf import _converter
 from panda3d.core import Filename
+from ursina import Vec3
 
 from client.world.looks import ALL_PARTS, MODELS, Look, look_of
 from client.world.shaders import character_shader
@@ -37,6 +38,18 @@ def take_body(look: Look) -> Actor:
     body.setTwoSided(True)
     body.setH(180)  # the model itself faces -z
     body.setBlend(animBlend=True, frameBlend=True)  # several animations at once, smooth between their frames
+    return body
+
+
+def make_person(look: Look) -> Actor:
+    """A body in its colors, for those who are simpler than a Character."""
+    body = take_body(look)
+    body.setAttrib(character_shader)
+    colors = {"skin": look.skin, "cloth": look.cloth, "trim": look.trim, "mantle": look.mantle or look.cloth, "hair": look.hair, "eye": look.eyes}
+    for part, paint in colors.items():
+        body.setShaderInput(f"{part}_color", Vec3(*paint))
+    for name, value in (("flash", 0.0), ("walking", 0.0), ("trim_shine", look.trim_shine), ("rough_skin", float(look.has_rough_skin))):
+        body.setShaderInput(name, value)
     return body
 
 

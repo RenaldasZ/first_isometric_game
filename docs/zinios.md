@@ -122,6 +122,7 @@ Mitai neturi vienos teisingos versijos: skirtingi autoriai tą patį pasakoja sk
   ([Vikipedija](https://en.wikipedia.org/wiki/Common_dolphin)).
 - Siūlą Ariadnei patarė duoti Dedalas ([Apolodoras, Epitomė 1.8–1.9](https://www.theoi.com/Text/ApollodorusE.html)).
 - Minotauro vardas – **Asterijas** ([Theoi](https://theoi.com/Ther/Minotauros.html)). Vardas panašus į graikišką žodį „žvaigždė“.
+- **Pas mus:** Minotauro niekas nenužudo, o mite jį užmuša Tesėjas. Ginklas prieš jį nepadeda, padeda tik jo vardas.
 - Kretoje šokinėdavo per jaučius: tai nutapyta Knoso rūmuose ([World History](https://www.worldhistory.org/knossos/)).
   Kur tai vyko, mokslininkai nesutaria: gal rūmų vidiniuose kiemuose, gal už rūmų ([Penn Museum](https://penn.museum/sites/expedition/bulls-and-bull-leaping-in-the-minoan-world)).
 - Knose Dedalas įrengė Ariadnei šokių aikštę ([Homeras, Iliada 18.590–592](https://atlas.perseus.tufts.edu/nodes/urn:cts:greekLit:tlg0012.tlg001.perseus-eng4:18.590)).

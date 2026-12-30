@@ -6,7 +6,7 @@ from dataclasses import dataclass
 from math import hypot, sqrt
 
 from shared.bull_yard import SAND
-from shared.units import CHARGING, distance
+from shared.units import CHARGING, Kind, distance
 from shared.world import Tile, tiles_of
 
 Place = tuple[float, float]
@@ -38,10 +38,11 @@ def body_of_bull(tile: Tile) -> frozenset[Tile]:
 
 @dataclass(frozen=True)
 class Run:
-    """One straight run of the bull."""
+    """One straight run of the bull, or of the Minotaur: he does not slow down before the wall."""
 
     start: Place
     end: Place
+    kind: Kind = "bull"
 
     @property
     def length(self) -> float:
@@ -54,34 +55,34 @@ class Run:
 
     @property
     def _slows(self) -> float:
-        return min(SLOWS, self.length / 2)
+        return min(SLOWS, self.length / 2) if self.kind == "bull" else 0.0
 
     @property
     def lasts(self) -> float:
         """Seconds."""
-        speed = CHARGING["bull"].speed
+        speed = CHARGING[self.kind].speed
         return (self.length - self._slows) / speed + GAINS_SPEED / 2 + 2 * self._slows / speed
 
     def done(self, seconds: float) -> float:
         """Tiles so many seconds after it started."""
-        speed = CHARGING["bull"].speed
+        speed = CHARGING[self.kind].speed
         if seconds <= 0:
             return 0.0
         if seconds < GAINS_SPEED:
             return min(speed * seconds ** 2 / (2 * GAINS_SPEED), self.length)
         tiles, free = speed * (seconds - GAINS_SPEED / 2), self.length - self._slows
-        if tiles <= free:
-            return tiles
+        if tiles <= free or not self._slows:
+            return min(tiles, self.length)
         late = min((tiles - free) / speed, 2 * self._slows / speed)
         return free + speed * late - (speed * late) ** 2 / (4 * self._slows)
 
     def reaches(self, tiles: float) -> float:
         """Seconds from the start until it has run so far."""
-        speed = CHARGING["bull"].speed
+        speed = CHARGING[self.kind].speed
         gaining, free = speed * GAINS_SPEED / 2, self.length - self._slows
         if tiles <= gaining:
             return sqrt(2 * GAINS_SPEED * max(tiles, 0) / speed)
-        if tiles <= free:
+        if tiles <= free or not self._slows:
             return tiles / speed + GAINS_SPEED / 2
         part = min((tiles - free) / self._slows, 1)
         return free / speed + GAINS_SPEED / 2 + 2 * self._slows / speed * (1 - sqrt(1 - part))

@@ -101,6 +101,15 @@ class Network:
     def send_leap(self) -> bool:
         return self._send({"type": "leap"})
 
+    def send_name(self) -> bool:
+        return self._send({"type": "name"})
+
+    def send_lead(self) -> bool:
+        return self._send({"type": "lead"})
+
+    def send_go_home(self) -> bool:
+        return self._send({"type": "go_home"})
+
     def send_talk(self) -> bool:
         return self._send({"type": "talk"})
 

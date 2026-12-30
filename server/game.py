@@ -18,10 +18,11 @@ from server.homecoming import Homecoming
 from server.invasion import Invasion
 from server.messages import (
     AttackRequest, BlowRequest, ChangePasswordRequest, CharacterInfo, CharactersEvent, CreateRequest, DeleteRequest, DepartRequest,
-    DiveRequest, DoorRequest, DriftRequest, EatRequest, GatherRequest, HeardRequest, HeaveRequest, HelloRequest, InitEvent, LeapRequest, MoveEvent, MoveRequest, PickRequest, PlayRequest,
+    DiveRequest, DoorRequest, DriftRequest, EatRequest, GatherRequest, GoHomeRequest, HeardRequest, HeaveRequest, HelloRequest, InitEvent, LeadRequest, LeapRequest, MoveEvent, MoveRequest, NameRequest, PickRequest, PlayRequest,
     ProgressEvent, RakeRequest, RefusedEvent, RegisterRequest, Request, SaidEvent, SailRequest, SayRequest,
     SignedInEvent, SignedOutEvent, SignInRequest, SignOutRequest, SkillRequest, TakeRequest, TalkRequest, WaxRequest,
 )
+from server.minotaur import Minotaur
 from server.pack import Pack
 from server.passwords import hash_password, is_right_password
 from server.storage import NameTaken, SavedCharacter, Storage, TooManyCharacters
@@ -87,6 +88,7 @@ class Game:
         self.flock = Flock(self.worlds["forest"]) if has_enemies else None
         self.homecoming = Homecoming(self.worlds["cave"]) if has_enemies else None
         self.bull = Bull(self.worlds["yard"]) if has_enemies else None
+        self.minotaur = Minotaur(self.worlds["labyrinth"]) if has_enemies else None
         self.bees = Bees(self.worlds["forest"])
         self.connections: dict[WebSocket, Connection] = {}
         self.attempts = Attempts()
@@ -252,9 +254,11 @@ class Game:
         self._send_events()  # tell the others before the new player starts to listen
         connection.unit, connection.world = unit, world
         in_cave = self.homecoming is not None and world is self.homecoming.world
+        in_labyrinth = self.minotaur is not None and world is self.minotaur.world
         connection.send(InitEvent(
             client_id=unit.id, units={u.id: u.info() for u in world.units.values()}, quest=quest, xp=xp,
             cave=self.homecoming.event(time.monotonic()) if in_cave else None,
+            minotaur=self.minotaur.event(time.monotonic()) if in_labyrinth else None,
         ))
 
     # --- In the game ---
@@ -284,6 +288,17 @@ class Game:
             case LeapRequest():
                 if self.bull and world is self.bull.world:
                     self.bull.leap(unit, time.monotonic())
+                elif self.minotaur and world is self.minotaur.world:
+                    self.minotaur.leap(unit, time.monotonic())
+            case NameRequest():
+                if self.minotaur and world is self.minotaur.world:
+                    world.progressed += self.minotaur.call_by_name(unit, time.monotonic())
+            case LeadRequest():
+                if world.lead_out(unit):
+                    self._move_over(connection, unit, came_from="throne")  # they come out through the door of the palace
+            case GoHomeRequest():
+                if world.go_home(unit):
+                    self._move_over(connection, unit)
             case TakeRequest():
                 if world.take_pitchfork(unit):
                     self._save_progress(connection, unit)
@@ -327,10 +342,13 @@ class Game:
                 if self.invasion:
                     self.invasion.call(unit, time.monotonic())
 
-    def _move_over(self, connection: Connection, unit: Unit, on_foot: bool = False) -> None:
-        """The player has left one place and comes to another. on_foot: through a door or by diving, so they come in at that very place."""
+    def _move_over(self, connection: Connection, unit: Unit, on_foot: bool = False, came_from: PlaceName | None = None) -> None:
+        """The player has left one place and comes to another. on_foot: through a door or by diving, so they come in at that very place.
+
+        came_from: the same, but through the door that leads to this place.
+        """
         self.storage.save_progress(unit.id, unit.quest, unit.xp)
-        self._put(connection, unit.id, unit.profile, unit.quest, unit.xp, connection.world.place.name if on_foot else None)
+        self._put(connection, unit.id, unit.profile, unit.quest, unit.xp, connection.world.place.name if on_foot else came_from)
 
     def _save_progress(self, connection: Connection, unit: Unit) -> None:
         self.storage.save_progress(unit.id, unit.quest, unit.xp)
@@ -357,6 +375,8 @@ class Game:
             self.flock.think(now)
         if self.bull:
             winners += self.bull.think(now)
+        if self.minotaur:
+            self.minotaur.think(now)
         winners += self.homecoming.think(now) if self.homecoming else []
         changed = list(winners)
         for world in self.worlds.values():

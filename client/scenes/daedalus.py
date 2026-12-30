@@ -7,9 +7,10 @@ from client.core.unit import Unit
 from client.scenes.speaker import Speaker
 from client.story.conversations import DAEDALUS, DAEDALUS_MEETS, DAEDALUS_WAITS, Conversation
 from client.world.bodies import show_moment
+from client.world.cleanup import set_enabled
 from client.world.mason_tools import make_chisel, make_hammer
 from client.world.sounds import sounds
-from shared.quests import Quest
+from shared.quests import Quest, is_gone
 
 LOOKS_AT_STONE = (1, 0)
 # See the keys in tools/daedalus_moves.py. In seconds.
@@ -40,8 +41,10 @@ class Daedalus(Speaker):
 
     def refresh(self, player: Unit | None, quest: Quest, is_hunted: bool) -> None:
         """Call it every frame, also while nobody is near him."""
-        self._move()
-        self.character.has_no_signs = not quest.has_met_daedalus
+        set_enabled(self.character, not is_gone("daedalus", quest))
+        if self.character.enabled:
+            self._move()
+        self.character.has_no_signs = not quest.has_met_daedalus or not self.character.enabled
         super().refresh(player, quest, is_hunted)
 
     def _move(self) -> None:

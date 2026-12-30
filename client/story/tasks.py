@@ -19,6 +19,8 @@ def task_title(quest: Quest, is_hunted: bool) -> str:
             return "Šernų vadas"
         case "warned":
             return "Vakaras"
+        case "returned" if quest.asterius == "sailed":
+            return "Po Kretos"
         case "returned" if quest.has_departed:
             return "3 skyrius. Kreta" if quest.place in ("crete", "throne", "yard", "labyrinth", "seabed") else "Į Kretą"
         case "returned" if quest.has_met_heracles and quest.lesson != "learned":
@@ -79,6 +81,8 @@ def task_text(quest: Quest, level: int, is_attacked: bool, is_hunted: bool, has_
         case "warned":
             return "Temsta. Būk arčiau laužo"
         case "returned" if quest.has_met_theseus and quest.place in ("crete", "throne", "yard", "labyrinth", "seabed"):
+            return _after_theseus(quest)
+        case "returned" if quest.asterius == "sailed":
             return "Tęsinys dar kuriamas"
         case "returned" if quest.place == "seabed":
             match quest.ring:
@@ -166,3 +170,29 @@ def task_text(quest: Quest, level: int, is_attacked: bool, is_hunted: bool, has_
             return "Medžiok šernus arba papūsk į kriauklę"
         case _:
             return ""
+
+
+def _after_theseus(quest: Quest) -> str:
+    """The end of the third chapter."""
+    match quest.asterius:
+        case "none":
+            return "Eik ten, iš kur girdisi žingsniai" if quest.place == "labyrinth" else "Grįžk į labirintą"
+        case "calmed":
+            return "Grįžk pas Tesėją" if quest.place == "labyrinth" else "Grįžk į labirintą"
+        case "sailed":
+            return "Tęsinys dar kuriamas"
+        case "told" if quest.place == "throne":
+            return "Pasikalbėk su Minu"
+        case "told" if quest.place == "crete":
+            return "Užeik į rūmus"
+        case "led" | "cheered" | "asked" | "parted" if quest.place != "crete":
+            return "Išeik iš rūmų" if quest.place == "throne" else "Grįžk prie rūmų"
+        case "led":
+            return "Pasikalbėk su Tesėju"
+        case "cheered":
+            return "Pasikalbėk su Ariadne"
+        case "asked":
+            return "Eik prie jūros, kur laukia Tesėjas"
+        case "parted":
+            return "Lipk į savo valtį"
+    return "Grįžk į rūmus"

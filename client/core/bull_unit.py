@@ -22,7 +22,7 @@ class BullUnit(BeastUnit):
         return -self.starts_in
 
     def charge(self, end: Tile) -> None:
-        self.run = Run(self.tile, end)
+        self.run = Run(self.tile, end, self.kind)
         super().charge(end)
 
     def _run(self, _delta_time: float) -> None:

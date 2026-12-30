@@ -69,6 +69,7 @@ SEA_HAZE = Vec3(0.010, 0.115, 0.185)
 # In the labyrinth there is no sun at all, and the sky is only as bright as the eye needs to see where a wall is.
 LABYRINTH_SKY: Tint = (0.045, 0.050, 0.066)
 OTHER_TORCH = Vec4(5.4, 2.8, 1.15, 7)
+HALL_REACH = 15.0  # tiles
 EMBERS_AT_NIGHT = 0.9  # so much brighter they seem
 # (part of the evening, color of the sun or the moon, color of the sky). At noon both are 1, see SUN and SKY in shaders.py.
 EVENING: tuple[tuple[float, Tint, Tint], ...] = (
@@ -123,6 +124,7 @@ LAMPS: dict[PlaceName, Lamps] = {
 
 class Daylight:
     def __init__(self) -> None:
+        self.lifted_mist = 0.0
         self.night = 0.0  # 0 = day, 1 = night
         self.cave_dusk = 0.0  # the same in the cave: there the evening comes with its master
         self.cave_closed = 0.0  # 1 = no light comes through the opening
@@ -178,10 +180,25 @@ class Daylight:
         self._light_up()
         self._sun.update_bounds(self._box)
 
-    def light_other_torch(self, place: Vec3 | None) -> None:
+    def light_other_torch(self, place: Vec3 | None, burning: float = 1.0) -> None:
         """In the labyrinth: of the nearest other player. None = nobody is near."""
         scene.setShaderInput("fire_place", place or Vec3(0, 0, 0))
-        scene.setShaderInput("fire_light", OTHER_TORCH if place else LABYRINTH_LAMPS.fire_light)
+        scene.setShaderInput("fire_light", _brighter(OTHER_TORCH, burning) if place else LABYRINTH_LAMPS.fire_light)
+
+    def lift_mist(self, amount: float) -> None:
+        """Out at sea there is less of it. 1 = the air is clear."""
+        if amount != self.lifted_mist:
+            self.lifted_mist = amount
+            self._show_mist()
+
+    def _show_mist(self) -> None:
+        scene.setShaderInput("mist", (1 - self.lifted_mist) * (self.place in ("forest", "crete", "yard", "seabed")))
+
+    def light_hall(self, place: Vec3 | None, light: Vec3) -> None:
+        """In the labyrinth: torches on the walls of the dark hall, or stars above it. From there nobody sees the door. None = only the door."""
+        if self.place == "labyrinth":
+            scene.setShaderInput("window_place", place or LABYRINTH_LAMPS.window)
+            scene.setShaderInput("window_light", Vec4(*light, HALL_REACH) if place else LABYRINTH_LAMPS.window_light)
 
     def _light_up(self) -> None:
         """All shaders of the world read these numbers."""
@@ -211,13 +228,13 @@ class Daylight:
             lamps.window_light * (1 - dusk) + CAVE_MOON * dusk if dusk else lamps.window_light, 1 - self.cave_closed if self.place == "cave" else 1,
         ))
         first, last = LAMPS_LIT
+        self._show_mist()
         self.lamps = 1.0 if self.place in ("cave", "crete", "throne", "yard", "labyrinth", "seabed") else clamp((self.night - first) / (last - first), 0, 1)
         self._sun.look_at(-to_light)
         scene.setShaderInput("to_light", to_light)
         scene.setShaderInput("light_tint", Vec3(*light))
         scene.setShaderInput("sky_tint", Vec3(*sky))
         scene.setShaderInput("lamps", self.lamps)
-        scene.setShaderInput("mist", float(self.place in ("forest", "crete", "yard", "seabed")))
         scene.setShaderInput("mist_color", {"crete": CRETE_HAZE, "yard": CRETE_HAZE, "seabed": SEA_HAZE}.get(self.place, MIST_COLOR))
         scene.setShaderInput("under_water", float(self.place == "seabed"))
 

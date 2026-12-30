@@ -9,6 +9,7 @@ from shared.chat import MESSAGE_LENGTH, clean_message
 from shared.profile import Profile, is_good_name
 from shared.forest import FEATHERS
 from shared.homecoming import Stage
+from shared.minotaur import Stage as MinotaurStage
 from shared.quests import Quest
 from shared.units import Gait, Kind, Weapon
 from shared.world import HAY_TILES, VEGETABLES, Direction, PlaceName, Tile
@@ -224,6 +225,24 @@ class LeapRequest(BaseModel):
     type: Literal["leap"]
 
 
+class NameRequest(BaseModel):
+    """Call the Minotaur by his real name."""
+
+    type: Literal["name"]
+
+
+class LeadRequest(BaseModel):
+    """Lead everybody out of the labyrinth along the thread. Only their own client shows how it gets dark."""
+
+    type: Literal["lead"]
+
+
+class GoHomeRequest(BaseModel):
+    """The end of the third chapter: the player has sailed away from Crete."""
+
+    type: Literal["go_home"]
+
+
 class WaxRequest(BaseModel):
     """Reach into the hollow tree."""
 
@@ -241,7 +260,7 @@ Request = (
     HelloRequest | SignInRequest | RegisterRequest | ChangePasswordRequest | SignOutRequest
     | CreateRequest | PlayRequest | DeleteRequest
     | MoveRequest | AttackRequest | SkillRequest | TalkRequest | TakeRequest | RakeRequest | PickRequest | EatRequest
-    | GatherRequest | WaxRequest | LeapRequest
+    | GatherRequest | WaxRequest | LeapRequest | NameRequest | LeadRequest | GoHomeRequest
     | SayRequest | BlowRequest | HeaveRequest | DriftRequest | SailRequest | DepartRequest | DoorRequest | DiveRequest | HeardRequest
 )
 request_parser: TypeAdapter[Request] = TypeAdapter(Request)
@@ -311,6 +330,41 @@ class CaveEvent(BaseModel):
     is_smoky: bool = False  # Polyphemus has struck the fire and sees nothing
 
 
+class MinotaurEvent(BaseModel):
+    """What happens in the dark hall now, see shared/minotaur.py. seconds: how long ago it began."""
+
+    type: Literal["minotaur"] = "minotaur"
+    stage: MinotaurStage
+    seconds: float
+    broken_pillars: list[int] = []
+
+
+class ActEvent(BaseModel):
+    """What the Minotaur does, besides running. toward: the pillar that he breaks."""
+
+    type: Literal["act"] = "act"
+    id: str
+    name: Literal["hear", "break"]
+    position: Tile
+    toward: Tile | None = None
+
+
+class NamedEvent(BaseModel):
+    """A player has called the Minotaur by his name."""
+
+    type: Literal["named"] = "named"
+    id: str
+    words: str
+
+
+class StonesEvent(BaseModel):
+    """A pillar has broken, and in a moment stones will fall from the roof."""
+
+    type: Literal["stones"] = "stones"
+    places: list[Tile]
+    falls_in: float  # seconds
+
+
 class InitEvent(BaseModel):
     """Sent to a new player, and again when they come to another place, which the quest names.
 
@@ -323,6 +377,7 @@ class InitEvent(BaseModel):
     quest: Quest
     xp: int
     cave: CaveEvent | None = None  # only for those who are there
+    minotaur: MinotaurEvent | None = None  # the same, in the labyrinth
 
 
 class ProgressEvent(BaseModel):

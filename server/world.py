@@ -20,7 +20,7 @@ from shared.places import ISLAND, Door, Place, other_side
 from shared.profile import Profile
 from shared.quests import (
     WAX_SETS_IN, FOOD_HEALING, HEAVE_TIME, LIFT_TIME, PICK_TIME, STROKE_TIME, Quest, blow_time, can_reach_pile, can_reach_shell,
-    can_reach_stone, can_reach_wax, can_take_pitchfork, gather_time, picking_place, wax_time, weapon_of, who_listens,
+    can_reach_stone, can_reach_wax, can_take_pitchfork, can_talk, gather_time, picking_place, wax_time, weapon_of, who_listens,
 )
 from shared.skills import WAVE_SLOT, Skill, Way, skill_of
 from shared.units import (
@@ -103,6 +103,8 @@ class Unit:
         """The tiles that it takes."""
         if self.kind == "polyphemus":
             return room_of_giant(self.position)
+        if self.kind == "minotaur":
+            return frozenset() if self.is_running else frozenset({self.position})
         if self.kind == "bull":
             return frozenset() if self.is_running else body_of_bull(self.position)
         return body_of(self.position, self.direction) if self.kind == "sheep" else frozenset({self.position})
@@ -335,11 +337,15 @@ class World:
         self.give_xp(unit, LEAP_XP)
         return True
 
-    def toss(self, unit: Unit, bull: Unit, way: Way, position: Tile, now: float) -> None:
-        """It hurts, but nobody dies of it."""
+    def toss(self, unit: Unit, bull: Unit, way: Way, position: Tile, now: float, is_deadly: bool = False) -> None:
+        """It hurts, but nobody dies of it, if it is not deadly."""
         unit.position = position
         self.events.append(TossEvent(id=unit.id, way=way, position=position))
-        self._hurt(unit, min(random.randint(*bull.stats.damage), unit.hp - 1), now)
+        self._hurt(unit, min(random.randint(*bull.stats.damage), unit.hp - (not is_deadly)), now)
+
+    def hurt(self, unit: Unit, damage: int, now: float) -> None:
+        """By a falling stone, and nobody's fault."""
+        self._hurt(unit, damage, now)
 
     def foes_of(self, enemy: Unit) -> list[Unit]:
         """Those he came for, and those who have hit him. Others can work in peace."""
@@ -487,6 +493,18 @@ class World:
         if not unit.is_alive or not self.place.is_by_boat(unit.position):
             return False
         return self._change_place(unit, unit.quest.after_departure())
+
+    def lead_out(self, unit: Unit) -> bool:
+        """Out of the labyrinth, with everybody who has waited there. The way back is not played."""
+        if not unit.is_alive or not can_talk(unit.position, "theseus", unit.quest):
+            return False
+        return self._change_place(unit, unit.quest.after_leading_out())
+
+    def go_home(self, unit: Unit) -> bool:
+        """Sail away from Crete when everything is done there."""
+        if not unit.is_alive or not self.place.is_by_boat(unit.position):
+            return False
+        return self._change_place(unit, unit.quest.after_going_home())
 
     def pass_door(self, unit: Unit) -> bool:
         """Go into the cave or the palace, or out of it."""
@@ -653,10 +671,11 @@ class World:
     def _free_spawn_tile(self, newcomer: Unit) -> Tile:
         """The closest place to the spawn where nobody stands yet."""
         taken = {tile for unit in self.units.values() if unit is not newcomer for tile in unit.body}
-        x, y = self.place.spawn
+        spawn = self.place.camp if self.place.camp and newcomer.quest.has_met_theseus else self.place.spawn
+        x, y = spawn
         tiles = [
             (x + column * SPAWN_SPACING, y + row * SPAWN_SPACING)
             for row in range(SPAWN_ROWS) for column in range(SPAWN_ROWS)
         ]
         free = [tile for tile in tiles if in_bounds(tile) and tile not in taken | self.place.blocked]
-        return min(free, key=lambda tile: distance(tile, self.place.spawn), default=self.place.spawn)
+        return min(free, key=lambda tile: distance(tile, spawn), default=spawn)

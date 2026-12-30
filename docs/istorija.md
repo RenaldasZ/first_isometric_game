@@ -668,7 +668,7 @@ Po trijų šuolių ji nusiima nuo juostos siūlų kamuolį ir numeta tau. **[mit
 >
 > **Dedalas:** Negaišk. Vaškas nemėgsta saulės. **[mūsų]**
 
-**7. Labirintas.** *[žaidime jau yra tamsa, fakelas, siūlas ir pokalbis su Tesėju]* Tamsu, šviečia tik fakelas. Siūlas rodo, kur jau eita. Kažkur už sienos girdėti sunkūs žingsniai.
+**7. Labirintas.** *[jau žaidime]* Tamsu, šviečia tik fakelas. Siūlas rodo, kur jau eita. Kažkur už sienos girdėti sunkūs žingsniai.
 Gilumoje sėdi Tesėjas sužeista koja, o už jo slepiasi septyni vaikinai ir septynios merginos iš Atėnų.
 Juos Minas atidavė Minotaurui **[mitas]**, o Tesėjas liko jų saugoti. **[mūsų]**
 
@@ -692,7 +692,7 @@ Juos Minas atidavė Minotaurui **[mitas]**, o Tesėjas liko jų saugoti. **[mūs
 >
 > **Tesėjas:** Klausykis. Pirma jį išgirsi, tik paskui pamatysi. **[mūsų]**
 
-**8. Minotauras.** Minas nepaaukojo Poseidonui jo atsiųsto jaučio, ir taip atsirado ši pabaisa. **[mitas]**
+**8. Minotauras.** *[jau žaidime]* Minas nepaaukojo Poseidonui jo atsiųsto jaučio, ir taip atsirado ši pabaisa. **[mitas]**
 
 | Dalis | Ką daro jis | Ką darai tu |
 |---|---|---|
@@ -706,7 +706,21 @@ Nugalėtas jis atsigula po skyle lubose. Virš jos žvaigždės.
 >
 > *(Jis pakelia galvą, žiūri į dangų ir nebeatsikelia.)*
 
-**9. Miestas.** Siūlas išveda visus. Atėniečiai pažįsta tik tą, kuris juos saugojo.
+Ginklas prieš jį nepadeda: padeda tik šuolis ir vardas. Todėl žaidėjas ateina be ginklo, tik su fakelu ir siūlu. **[mūsų]**
+
+*Grįžus pas Tesėją:* **[mūsų]**
+
+> **Tesėjas:** Girdėjau jį. Paskui nebegirdėjau.
+>
+> **Tu:** Jo vardas Asterijas. Viršuj jau žvaigždės.
+>
+> **Tesėjas:** *(patyli)* Padėk atsistoti.
+>
+> **Tu:** O jie?
+>
+> **Tesėjas:** Eis paskui siūlą. Kaip ir aš.
+
+**9. Miestas.** *[jau žaidime]* Siūlas išveda visus. Atėniečiai pažįsta tik tą, kuris juos saugojo.
 Štai kodėl mituose apie tave nė žodžio. **[mūsų]**
 
 > **Minia:** Tesėjas! Tesėjas!
@@ -733,12 +747,14 @@ Minas tuščioje salėje:
 
 *Tai Arėjas, bet vardo dar niekas neištaria.*
 
-**10. Išplaukimas.** Virš jūros praskrenda du: Dedalas ir Ikaras.
+**10. Išplaukimas.** *[jau žaidime]* Virš jūros praskrenda du: Dedalas ir Ikaras.
 
 > **Dedalas:** *(iš toli)* Žemiau, Ikarai!
 
 Tesėjas veža atėniečius namo.
 
+> **Tesėjas:** Vežu juos namo. Visus keturiolika. **[mūsų]**
+>
 > **Tesėjas:** Burės juodos. Priminkit man jas pakeisti. **[mitas]**
 
 *Tu plauki į salą. Jūra ima suktis ratu, ir valtis dingsta sūkuryje. „Trečio skyriaus pabaiga“.*

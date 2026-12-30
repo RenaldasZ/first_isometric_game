@@ -15,6 +15,7 @@ MINOS = "Minas"
 ARIADNE = "Ariadnė"
 DAEDALUS = "Dedalas"
 THESEUS = "Tesėjas"
+MINOTAUR = "Minotauras"
 AMPHITRITE = "Amfitritė"
 POSEIDON = "Poseidonas"
 VOICE = "Balsas"  # of Polyphemus, until he says who he is
@@ -488,6 +489,65 @@ THESEUS_WAITS: tuple[Conversation, ...] = (
     ((THESEUS, "Klausykis. Pirma jį išgirsi, tik paskui pamatysi."),),
 )
 
+# The player comes back from the hall.
+THESEUS_LISTENS: Conversation = (
+    (THESEUS, "Girdėjau jį. Paskui nebegirdėjau."),
+    (HERO, "Jo vardas Asterijas. Viršuj jau žvaigždės."),
+    (THESEUS, "(patyli) Padėk atsistoti."),
+    (HERO, "O jie?"),
+    (THESEUS, "Eis paskui siūlą. Kaip ir aš."),
+)
+
+# Before the palace. Everybody calls the name of the wrong brother or sister.
+THESEUS_CHEERED: Conversation = (
+    (THESEUS, "Ne aš! Klausykit, tai ne aš!"),
+    (HERO, "Jie negirdi."),
+    (THESEUS, "Aš žinosiu."),
+    (HERO, "Užteks."),
+)
+THESEUS_AFTER: tuple[Conversation, ...] = (
+    ((THESEUS, "Ten Ariadnė. Stovi viena."),),
+    ((THESEUS, "Rėks iki vakaro. Paskui paklaus, kur vynas."),),
+)
+
+# By his ship.
+THESEUS_SAILS: Conversation = (
+    (THESEUS, "Vežu juos namo. Visus keturiolika."),
+    (THESEUS, "Burės juodos. Priminkit man jas pakeisti."),
+)
+THESEUS_LEAVES: tuple[Conversation, ...] = (
+    ((THESEUS, "Tavo valtis ten, prie akmenų. Geros jūros."),),
+    ((THESEUS, "Kažką turėjau padaryti. Nesvarbu, prisiminsiu."),),
+)
+
+ARIADNE_ASKS: Conversation = (
+    (ARIADNE, "Ar jis..."),
+    (HERO, "Matė žvaigždes."),
+)
+ARIADNE_BUSY: tuple[Conversation, ...] = (
+    ((ARIADNE, "(žiūri į minią) Pirma eik pas brolį. Jis tavęs ieško."),),
+)
+ARIADNE_ALONE: tuple[Conversation, ...] = (
+    ((ARIADNE, "(žiūri į dangų)"),),
+    ((ARIADNE, "Siūlą pasilik. Man jo nebereikia."),),
+)
+
+# In the empty hall. The guest with the spear is not named.
+MINOS_ANSWERS: Conversation = (
+    (HERO, "Kodėl nepaaukojai to jaučio?"),
+    (MINOS, "(ilgai tyli)"),
+    (MINOS, "Atėjo vyras su ietimi. Paklausė: kam atiduoti tokį gražų?"),
+)
+MINOS_ALONE: tuple[Conversation, ...] = (
+    ((MINOS, "Visi lauke. Čia pirmą kartą tylu."),),
+    ((MINOS, "Eik. Tavęs ten laukia, ne manęs."),),
+)
+
+ICARUS_READY: tuple[Conversation, ...] = (
+    ((ICARUS, "Tėvas jau surišo savo sparnus. Dabar žiūri į vėją."),),
+    ((ICARUS, "Sako, skrisim per vidurį. Nei žemai, nei aukštai."),),
+)
+
 # At the bottom of the sea. After the first part she gives the ring.
 AMPHITRITE_MEETS: Conversation = (
     (AMPHITRITE, "Turi jo akis. Kaip ir visi."),
@@ -521,6 +581,7 @@ POSEIDON_WAITS: tuple[Conversation, ...] = (
 )
 
 SECOND_CHAPTER_ENDS = "Antro skyriaus pabaiga"
+THIRD_CHAPTER_ENDS = "Trečio skyriaus pabaiga"
 
 CHAPTER_ENDS = ("Jūra tave atnešė. Jūra tave ir pasiėmė.", "Pirmojo skyriaus pabaiga")
 

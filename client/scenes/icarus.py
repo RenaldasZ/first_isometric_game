@@ -6,7 +6,7 @@ from client.core.unit import Unit
 from client.scenes.flight import LIES_HIGH, LIES_TOWARD, Flight
 from client.scenes.speaker import Speaker
 from client.story.conversations import (
-    ICARUS, ICARUS_BY_BOAT, ICARUS_FLIES, ICARUS_GETS_FEATHERS, ICARUS_GETS_WAX, ICARUS_HAS_SEEN, ICARUS_IN_BUSH, ICARUS_MEETS, ICARUS_ON_CRETE, ICARUS_SAILS, ICARUS_WAITS,
+    ICARUS, ICARUS_BY_BOAT, ICARUS_FLIES, ICARUS_GETS_FEATHERS, ICARUS_GETS_WAX, ICARUS_HAS_SEEN, ICARUS_IN_BUSH, ICARUS_MEETS, ICARUS_ON_CRETE, ICARUS_READY, ICARUS_SAILS, ICARUS_WAITS,
     ICARUS_WAITS_FOR_WAX, ICARUS_WAITS_FOR_WINGS, ICARUS_WAITS_ON_CRETE, Conversation,
 )
 from client.world.bodies import loop
@@ -17,7 +17,7 @@ from client.world.shapes import to_3d
 from client.world.sounds import sounds
 from shared.crete import CRETE_ICARUS_TILE
 from shared.forest import BUSH_TILE, ICARUS_TILE, SHORE_TILE
-from shared.quests import Quest
+from shared.quests import Quest, is_gone
 from shared.units import distance
 from shared.world import Tile
 
@@ -147,4 +147,11 @@ class IcarusOnCrete(Speaker):
         return "Ikaru"
 
     def choose_words(self, player: Unit, quest: Quest, is_hunted: bool) -> Conversation:
-        return ICARUS_ON_CRETE if quest.crete == "landed" else self.chat(ICARUS_WAITS_ON_CRETE)
+        if quest.crete == "landed":
+            return ICARUS_ON_CRETE
+        return self.chat(ICARUS_READY if quest.is_free else ICARUS_WAITS_ON_CRETE)
+
+    def refresh(self, player: Unit | None, quest: Quest, is_hunted: bool) -> None:
+        set_enabled(self.character, not is_gone("icarus", quest))
+        self.character.has_no_signs = not self.character.enabled
+        super().refresh(player, quest, is_hunted)

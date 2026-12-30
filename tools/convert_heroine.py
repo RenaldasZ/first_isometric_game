@@ -1,4 +1,4 @@
-"""Make the models of the heroine, Aithra, Heracles, Icarus, Polyphemus, Minos, Ariadne, Amphitrite, Poseidon, Daedalus and Theseus. They are made with MPFB and walk like the hero.
+"""Make the models of the heroine, Aithra, Heracles, Icarus, Polyphemus, Minos, Ariadne, Amphitrite, Poseidon, Daedalus, Theseus, the Minotaur and the people from Athens. They are made with MPFB and walk like the hero.
 
 MPFB is a free Blender add-on, its people may be used in any game (CC0):
 https://extensions.blender.org/add-ons/mpfb/
@@ -15,6 +15,9 @@ Run from the project root (Blender 4.2 or 5.3 with MPFB):
     blender -b --python tools/convert_heroine.py -- Walking.fbx assets/models/poseidon.glb poseidon
     blender -b --python tools/convert_heroine.py -- Walking.fbx assets/models/daedalus.glb daedalus
     blender -b --python tools/convert_heroine.py -- Walking.fbx assets/models/theseus.glb theseus
+    blender -b --python tools/convert_heroine.py -- Walking.fbx assets/models/minotaur.glb minotaur
+    blender -b --python tools/convert_heroine.py -- Walking.fbx assets/models/athenian_man.glb athenian_man
+    blender -b --python tools/convert_heroine.py -- Walking.fbx assets/models/athenian_woman.glb athenian_woman
 """
 import sys
 from math import radians
@@ -37,6 +40,8 @@ from aithra_outfit import dress_aithra  # noqa: E402
 from amphitrite_moves import make_giving  # noqa: E402
 from amphitrite_outfit import dress_amphitrite  # noqa: E402
 from ariadne_moves import make_thread_toss  # noqa: E402
+from athenian_moves import make_athenian_moves  # noqa: E402
+from athenian_outfit import dress_athenian_man, dress_athenian_woman  # noqa: E402
 from ariadne_outfit import dress_ariadne  # noqa: E402
 from daedalus_moves import make_mason_moves  # noqa: E402
 from daedalus_outfit import dress_daedalus  # noqa: E402
@@ -51,6 +56,8 @@ from icarus_moves import make_flight, make_sitting  # noqa: E402
 from icarus_outfit import dress_icarus  # noqa: E402
 from minos_moves import make_ring_throw  # noqa: E402
 from minos_outfit import dress_minos  # noqa: E402
+from minotaur_moves import make_minotaur_moves  # noqa: E402
+from minotaur_outfit import dress_minotaur  # noqa: E402
 from polyphemus_moves import make_giant_moves  # noqa: E402
 from polyphemus_outfit import dress_polyphemus  # noqa: E402
 from poseidon_moves import make_trident_moves  # noqa: E402
@@ -177,6 +184,23 @@ THESEUS_DETAILS = {
     "mouth/mouth-angles-up": 0.45, "mouth/mouth-lowerlip-volume-incr": 0.2, "stomach/stomach-tone-incr": 0.7,
     "torso/torso-vshape-incr": 0.3, "torso/measure-shoulder-dist-incr": 0.2, "arms/l-upperarm-muscle-incr": 0.2, "arms/r-upperarm-muscle-incr": 0.2,
 }
+# Only his body: the head is of a bull. Very strong, with long arms and a wide chest, but he has seldom eaten enough.
+MINOTAUR_SHAPE = dict(HER_SHAPE, gender=1.0, age=0.60, muscle=1.0, weight=0.42, cupsize=0.5, firmness=0.5)
+MINOTAUR_DETAILS = {
+    "neck/neck-scale-horiz-incr": 1.0, "neck/neck-scale-depth-incr": 1.0, "torso/torso-muscle-pectoral-incr": 1.0, "torso/torso-muscle-dorsi-incr": 1.0,
+    "torso/torso-vshape-incr": 0.7, "torso/torso-scale-depth-incr": 0.5, "torso/measure-shoulder-dist-incr": 1.0, "stomach/stomach-tone-incr": 1.0,
+    "arms/l-upperarm-muscle-incr": 1.0, "arms/r-upperarm-muscle-incr": 1.0, "arms/l-lowerarm-muscle-incr": 1.0, "arms/r-lowerarm-muscle-incr": 1.0,
+    "arms/l-upperarm-shoulder-muscle-incr": 1.0, "arms/r-upperarm-shoulder-muscle-incr": 1.0,
+    "hands/l-hand-scale-incr": 0.6, "hands/r-hand-scale-incr": 0.6, "feet/l-foot-scale-incr": 0.4, "feet/r-foot-scale-incr": 0.4,
+    "legs/l-lowerleg-muscle-incr": 0.7, "legs/r-lowerleg-muscle-incr": 0.7, "legs/l-upperleg-muscle-incr": 0.8, "legs/r-upperleg-muscle-incr": 0.8,
+}
+ATHENIAN_MAN_SHAPE = dict(ICARUS_SHAPE, age=0.45, muscle=0.50)
+ATHENIAN_MAN_DETAILS = {
+    "nose/nose-greek-incr": 0.35, "nose/nose-point-width-decr": 0.2, "eyes/l-eye-scale-incr": 0.35, "eyes/r-eye-scale-incr": 0.35,
+    "eyes/l-eye-bag-decr": 0.4, "eyes/r-eye-bag-decr": 0.4, "head/head-oval": 0.25, "cheek/l-cheek-bones-incr": 0.35, "cheek/r-cheek-bones-incr": 0.35,
+    "chin/chin-bones-incr": 0.25, "mouth/mouth-lowerlip-volume-incr": 0.25, "stomach/stomach-tone-incr": 0.4,
+}
+ATHENIAN_WOMAN_DETAILS = HER_DETAILS | {"nose/nose-greek-incr": 0.35, "nose/nose-point-up": 0.1, "head/head-oval": 0.5, "mouth/mouth-angles-up": 0.15}
 PEOPLE = {  # shape, details, clothes, height in map tiles, and how high MPFB makes this shape
     "heroine": (HER_SHAPE, HER_DETAILS, dress, 1.65, 1.61),
     "aithra": (AITHRA_SHAPE, AITHRA_DETAILS, dress_aithra, 1.65, 1.61),
@@ -188,6 +212,9 @@ PEOPLE = {  # shape, details, clothes, height in map tiles, and how high MPFB ma
     "amphitrite": (AMPHITRITE_SHAPE, AMPHITRITE_DETAILS, dress_amphitrite, 1.65, 1.61),
     "daedalus": (DAEDALUS_SHAPE, DAEDALUS_DETAILS, dress_daedalus, 1.75, 1.736),
     "poseidon": (POSEIDON_SHAPE, POSEIDON_DETAILS, dress_poseidon, 1.75, 1.736),
+    "minotaur": (MINOTAUR_SHAPE, MINOTAUR_DETAILS, dress_minotaur, 1.75, 1.736),
+    "athenian_man": (ATHENIAN_MAN_SHAPE, ATHENIAN_MAN_DETAILS, dress_athenian_man, 1.70, 1.66),
+    "athenian_woman": (HER_SHAPE, ATHENIAN_WOMAN_DETAILS, dress_athenian_woman, 1.62, 1.61),
     "theseus": (THESEUS_SHAPE, THESEUS_DETAILS, dress_theseus, 1.75, 1.736),
 }
 shape, details, put_on_clothes, HEIGHT, made_height = PEOPLE[who]
@@ -357,6 +384,10 @@ if who == "poseidon":
     moves |= make_trident_moves(poser, walk)
 if who == "theseus":
     moves |= make_wounded_sitting(poser)
+if who == "minotaur":
+    moves |= make_minotaur_moves(poser, walk, moves["run"])
+if who.startswith("athenian"):
+    moves |= make_athenian_moves(poser)
 if who == "amphitrite":
     moves |= make_giving(poser)
 if who != "heroine":  # only players fight, leap over bulls and catch

@@ -53,6 +53,10 @@ DARK_HALL: Area = (22, 13, 14, 11)  # the biggest room, with two ways in
 DEEP_ROOM: Area = (28, 31, 5, 5)  # the farthest one, with a single way in
 THESEUS_TILE: Tile = (30, 31)  # he sits there with his back to the far wall
 THESEUS_PLACE = frozenset({THESEUS_TILE, (30, 32)})  # and his legs are on the second tile
+STRAW = frozenset(  # the young people from Athens sit on it along the walls
+    {(28, 31), (28, 32), (28, 33), (28, 34), (28, 35), (29, 35), (30, 35), (32, 31), (32, 32)}
+)
+CAMP: Tile = (31, 34)  # whoever has met Theseus comes to their senses here
 PILLARS: tuple[Tile, ...] = tuple((x, y) for y, row in enumerate(PLAN) for x, sign in enumerate(row) if sign == PILLAR)
 
 LABYRINTH_BLOCKED = frozenset(  # nobody can walk here

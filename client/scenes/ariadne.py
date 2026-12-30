@@ -4,12 +4,14 @@ from collections.abc import Callable
 from client.core.unit import Unit
 from client.scenes.speaker import Speaker
 from client.scenes.thread_gift import ThreadGift
-from client.story.conversations import ARIADNE, ARIADNE_GIVES, ARIADNE_MEETS, ARIADNE_TEACHES, ARIADNE_WAITS, Conversation
+from client.story.conversations import ARIADNE, ARIADNE_ALONE, ARIADNE_ASKS, ARIADNE_BUSY, ARIADNE_GIVES, ARIADNE_MEETS, ARIADNE_TEACHES, ARIADNE_WAITS, Conversation
 from client.world.character import Character
 from client.world.cleanup import set_enabled
+from shared.crete import ARIADNE_ASIDE_TILE
 from shared.quests import Quest
 
 LOOKS_AT_SAND = (0.15, 1)
+LOOKS_AWAY = (0.6, 1)
 
 
 class Ariadne(Speaker):
@@ -50,7 +52,8 @@ class Ariadne(Speaker):
                 self._has_given = True
                 set_enabled(self.window, True)
         self._wear_ball(not (quest.has_thread or self.gift.is_off_belt or self._has_given))
-        self.character.has_no_signs = not quest.has_met_ariadne  # nobody has told her name yet
+        set_enabled(self.character, not quest.is_free)
+        self.character.has_no_signs = not quest.has_met_ariadne or quest.is_free  # nobody has told her name yet
         super().refresh(player, quest, is_hunted)
 
     def press(self, key: str) -> None:
@@ -70,3 +73,25 @@ class Ariadne(Speaker):
         gave = self._has_given
         super()._finish()
         self._has_given = gave
+
+
+class AriadneOnCrete(Speaker):
+    """Away from the others."""
+
+    def __init__(self, on_talked: Callable[[], object]) -> None:
+        super().__init__("ariadne", ARIADNE, LOOKS_AWAY, on_talked, ARIADNE_ASIDE_TILE)
+        for part in self.character.body.findAllMatches("**/thread"):  # she has given it away
+            part.hide()
+
+    def name_for(self, quest: Quest) -> str:
+        return "Ariadne"
+
+    def choose_words(self, player: Unit, quest: Quest, is_hunted: bool) -> Conversation:
+        if quest.asterius == "cheered":
+            return ARIADNE_ASKS
+        return self.chat(ARIADNE_BUSY if quest.asterius == "led" else ARIADNE_ALONE)
+
+    def refresh(self, player: Unit | None, quest: Quest, is_hunted: bool) -> None:
+        set_enabled(self.character, quest.is_free and quest.asterius != "sailed")
+        self.character.has_no_signs = not self.character.enabled
+        super().refresh(player, quest, is_hunted)

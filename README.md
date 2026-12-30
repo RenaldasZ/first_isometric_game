@@ -82,6 +82,7 @@ shared/
 ├── bull_yard.py        # map of the yard in the middle of the palace, where people leap over bulls
 ├── labyrinth.py        # map of the labyrinth, drawn with signs
 ├── bull_leap.py        # how the bull runs, and when a player may leap over it
+├── minotaur.py         # the fight with the Minotaur: its stages, how long they last, and how strong he is
 ├── seabed.py           # map of the bottom of the sea before the palace of Poseidon
 ├── homecoming.py       # the stages of the evening when Polyphemus comes home, and which tiles they close
 ├── polyphemus.py       # the blows of his club and the rocks: strength, area and pauses, which pillar stops a rock, and the smoke
@@ -106,6 +107,7 @@ server/
 ├── boar.py             # how a boar thinks: graze, scrape the ground, charge
 ├── boar_leader.py      # what their leader does differently: three charges in a row, calling for help
 ├── bull.py             # the bull in the yard: walks on the sand, and runs at those who learn to leap
+├── minotaur.py         # when the Minotaur comes, how he fights, how his name stops him, and who has won
 ├── herd.py             # brings the boars and their leader, and gives the reward for them
 ├── bees.py             # whom the bees sting, and when they stop
 ├── flock.py            # the sheep in the meadow by the cave: they graze, walk a little and keep apart
@@ -133,6 +135,7 @@ client/
 │   ├── unit.py             # a player or an enemy and its smooth movement
 │   ├── beast_unit.py        # a boar or a wolf, which attacks along a straight line
 │   ├── bull_unit.py         # the bull: how it gains speed and slows down
+│   ├── minotaur_unit.py    # the Minotaur, who runs like the bull until he hits a wall
 │   ├── sheep_unit.py       # a sheep, which nobody can walk through
 │   └── input.py            # turns keys and clicks into steps
 ├── world/                  # things you see on the map
@@ -187,6 +190,10 @@ client/
 │   ├── mason_tools.py      # the hammer and the chisel of Daedalus
 │   ├── bull_painting.py    # the picture of a leap over a bull on its wall
 │   ├── bull.py             # the figure of the bull
+│   ├── minotaur.py         # the figure of the Minotaur
+│   ├── crowd.py            # the young people from Athens: simpler bodies, each with other clothes and hair
+│   ├── ship.py             # the ship of Theseus with black sails
+│   ├── whirlpool.py        # the hole in the sea that swallows the boat
 │   ├── seabed.py           # the bottom of the sea: sand, rocks, grass and what lives there
 │   ├── sea_palace.py       # the palace of Poseidon
 │   ├── corals.py           # shapes of corals, sponges, shells, urchins and starfish
@@ -255,6 +262,11 @@ client/
 │   ├── bull_lesson.py      # what the player is told while they learn to leap over the bull
 │   ├── thread_gift.py      # she tosses the ball of thread, and the player catches it
 │   ├── thread_way.py       # the thread that lies where the player has walked in the labyrinth
+│   ├── asterius.py         # the fight with the Minotaur: torches, stones, the hole in the roof and the stars
+│   ├── athenians.py        # they sit behind Theseus, cheer before the palace, and sail away
+│   ├── way_out.py          # the thread leads everybody out
+│   ├── fly_over.py         # Daedalus and Icarus fly away over the shore
+│   ├── homeward.py         # the end of the third chapter: sailing home, and the whirlpool
 │   ├── amphitrite.py       # the queen of the sea before the palace
 │   ├── ring_gift.py        # she gives the ring, and it floats to the player
 │   ├── poseidon.py         # the father of the player comes out of the dark
@@ -278,6 +290,7 @@ client/
     ├── smooth_edges.py     # smooth edges of everything in the world, without tiring the graphics card
     ├── loading.py          # black screen with a line while the game starts
     ├── curtain.py          # dark screen with a line of the story
+    ├── night_sky.py        # the stars above the hole in the roof
     ├── skill_slots.py      # the strong blows, the wave and how long to wait for them
     └── hud.py              # status, your HP, HP of the cyclops, help
 
@@ -297,6 +310,9 @@ assets/models/minos.glb     # King Minos, made by the same script
 assets/models/ariadne.glb   # and Ariadne, his daughter
 assets/models/daedalus.glb  # and Daedalus, the father of Icarus
 assets/models/theseus.glb   # Theseus with his wounded leg
+assets/models/minotaur.glb  # the Minotaur, with the head of our bull
+assets/models/athenian_man.glb   # the young men from Athens
+assets/models/athenian_woman.glb # and the young women
 assets/models/amphitrite.glb # Amphitrite, the queen of the sea
 assets/models/poseidon.glb  # and Poseidon, the father of all players
 assets/textures/            # surfaces, made by tools/make_textures.py
@@ -338,6 +354,10 @@ tools/ariadne_moves.py      # how she takes the ball of thread from her belt and
 tools/daedalus_moves.py     # how he cuts a stone, listens and lowers his head
 tools/theseus_outfit.py     # his hair cut in front, torn tunic, bandage and sandals
 tools/theseus_moves.py      # how he sits against the wall, laughs, and holds his leg
+tools/minotaur_outfit.py    # the head of a bull on the body of a man
+tools/minotaur_moves.py     # how he runs, hits a wall, breaks a pillar, listens, looks at the sky and lies down
+tools/athenian_outfit.py    # simple tunics
+tools/athenian_moves.py     # sitting in the dark, and cheering
 tools/minos_moves.py        # how he takes off his ring and throws it
 tools/hero_moves.py         # standing, running, working and fighting, the same for both
 tools/convert_boar.py       # makes the boar from "Bristled Wild Boar" by iRahulRajput (Sketchfab, CC BY 4.0)

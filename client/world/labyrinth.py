@@ -4,12 +4,15 @@ from collections.abc import Iterator
 
 from ursina import Entity, Vec3
 
+from client.world.cleanup import destroy_all, set_enabled
 from client.world.light import SUN_VIEW
 from client.world.meshes import MeshBuilder
 from client.world.minoan import BRONZE, UP, add_blocks, add_paving, add_quad
 from client.world.pieces import RgbColor, add_box, add_jar, add_rock, add_stick
+from client.world.rocks import Rubble
 from client.world.shaders import labyrinth_shader, plain_shader, stone_shader
-from shared.labyrinth import PILLARS, WAY_OUT, is_wall
+from client.world.torch import WallTorch
+from shared.labyrinth import DARK_HALL, PILLARS, WAY_OUT, is_wall
 from shared.world import GRID_HEIGHT, GRID_WIDTH
 
 HIGH = 2.6  # the same in shaders.py
@@ -32,12 +35,15 @@ class Labyrinth(Entity):
     def __init__(self) -> None:
         super().__init__()
         self.random = random.Random(67)
+        self.pillars: list[Entity] = []
+        self.torches: list[WallTorch] = []
+        self.rubble: dict[int, Rubble] = {}  # of the broken ones
         self._steps = [self._add_floor]
         for first in range(0, GRID_HEIGHT, ROWS_AT_ONCE):
             self._steps.append(lambda first=first: self._add_walls(range(first, min(first + ROWS_AT_ONCE, GRID_HEIGHT))))
         for first in range(0, GRID_WIDTH, ROWS_AT_ONCE):
             self._steps.append(lambda first=first: self._add_side_walls(range(first, min(first + ROWS_AT_ONCE, GRID_WIDTH))))
-        self._steps += [self._add_pillars, self._add_door, self._add_finds]
+        self._steps += [self._add_pillars, self._add_torches, self._add_door, self._add_finds]
 
     @property
     def is_grown(self) -> bool:
@@ -50,11 +56,12 @@ class Labyrinth(Entity):
         """Lower the walls in front of the player. place: the middle of the player."""
         self.setShaderInput("watched", place)
 
-    def _show(self, mesh: MeshBuilder, shader, **inputs: float) -> None:
+    def _show(self, mesh: MeshBuilder, shader, **inputs: float) -> Entity:
         part = Entity(parent=self, model=mesh.build(), shader=shader, double_sided=True)
         for name, value in inputs.items():
             part.set_shader_input(name, value)
         part.hide(SUN_VIEW)
+        return part
 
     def _add_floor(self) -> None:
         floor, night = MeshBuilder(), MeshBuilder()
@@ -92,8 +99,8 @@ class Labyrinth(Entity):
             _carve_axe(mesh, corner + along * self.random.uniform(1.2, length - 1.2) + UP * 1.45 + normal * 0.016, along, normal)
 
     def _add_pillars(self) -> None:
-        mesh = MeshBuilder()
         for x, y in PILLARS:
+            mesh = MeshBuilder()
             foot = Vec3(x + 0.5, 0, -y - 0.5)
             add_box(mesh, foot + UP * 0.10, Vec3(0.92, 0.20, 0.92), LINTEL)
             blocks = 5
@@ -101,7 +108,26 @@ class Labyrinth(Entity):
             for i in range(blocks):
                 wide, shade = self.random.uniform(0.64, 0.70), self.random.uniform(0.85, 1.05)
                 add_box(mesh, foot + UP * (0.2 + tall * (i + 0.5)), Vec3(wide, tall - 0.02, wide), tuple(part * shade for part in STONE))
-        self._show(mesh, labyrinth_shader)
+            self.pillars.append(self._show(mesh, labyrinth_shader))
+
+    def _add_torches(self) -> None:
+        """In the dark hall. Before the player comes there, they already burn."""
+        x, y, _, _ = DARK_HALL
+        self.torches = [
+            WallTorch(self, Vec3(x + 0.07, 1.35, -y - 3.6), Vec3(1, 0, 0)), WallTorch(self, Vec3(x + 6.5, 1.35, -y - 0.07), Vec3(0, 0, -1)),
+        ]
+
+    def break_pillars(self, broken: set[int], is_old: bool) -> None:
+        """Call it every frame. The Minotaur breaks them, and later they stand again. is_old: nobody saw how it happened."""
+        for i, pillar in enumerate(self.pillars):
+            set_enabled(pillar, i not in broken)
+            if i in broken and i not in self.rubble:
+                x, y = PILLARS[i]
+                self.rubble[i] = Rubble(self, Vec3(x + 0.5, 0, -y - 0.5), HIGH, 40 + i, is_old)
+            elif i in self.rubble and i not in broken:
+                destroy_all(self.rubble.pop(i))
+        for rubble in self.rubble.values():
+            rubble.refresh()
 
     def _add_door(self) -> None:
         """Behind it is a short passage, where the evening light comes in from the yard."""
