@@ -3,8 +3,8 @@ from math import floor, hypot
 from ursina import Entity, Text, Vec3, camera, clamp, color, held_keys, invoke, mouse, scene, time, window
 
 from client.config import (
-    CAVE_ZOOM_MAX, CRETE_ZOOM_MAX, SEABED_ZOOM_MAX, YARD_ZOOM_MAX, ENEMY_COLOR, FOREST_ZOOM_MAX, GOLD_COLOR, HALL_ZOOM_MAX, LOCAL_PLAYER_COLOR,
-    OTHER_PLAYER_COLOR, ZOOM_MAX, ZOOM_MIN, ZOOM_START,
+    CAVE_ZOOM_MAX, CRETE_ZOOM_MAX, SEABED_ZOOM_MAX, YARD_ZOOM_MAX, ENEMY_COLOR, FOREST_ZOOM_MAX, GOLD_COLOR, HALL_ZOOM_MAX, LABYRINTH_ZOOM_MAX,
+    LOCAL_PLAYER_COLOR, OTHER_PLAYER_COLOR, ZOOM_MAX, ZOOM_MIN, ZOOM_START,
 )
 from client.core.input import MoveControls
 from client.core.key import SignIn
@@ -43,6 +43,7 @@ from client.scenes.amphitrite import Amphitrite
 from client.scenes.minos import Minos
 from client.scenes.poseidon import Poseidon
 from client.scenes.speaker import Speaker
+from client.scenes.thread_way import ThreadWay
 from client.scenes.voyage import Voyage
 from client.story.conversations import CHAPTER_ENDS
 from client.ui.character_creator import CharacterCreator
@@ -77,6 +78,8 @@ from client.world.garden import Garden
 from client.world.health_bar import show_number
 from client.world.house import House
 from client.world.island import Island
+from client.world.labyrinth import DOOR_HIGH, Labyrinth
+from client.world.labyrinth_door import HEIGHT as GRATE_HEIGHT
 from client.world.lantern import put_out
 from client.world.light import Daylight
 from client.world.looks import AFTER_BLOW
@@ -93,7 +96,7 @@ from client.world.throne_hall import ThroneHall
 from client.world.tree import OliveTree
 from client.world.wolf import Wolf
 from shared.cave import OPENING_Y
-from shared.bull_yard import LABYRINTH_DOOR, YARD_DOOR
+from shared.bull_yard import LABYRINTH_DOOR, LABYRINTH_WAY, YARD_DOOR
 from shared.crete import DIVE_TILE, PALACE_DOOR, PALACE_FRONT
 from shared.forest import CAVE_DOOR, CAVE_X, CLEARING, FEATHERS, ICARUS_TILE, PATHS, POST_TILE, WAX_TILE, WOLF_DEN, rock_foot
 from shared.places import PLACES, Door
@@ -103,6 +106,7 @@ from shared.quests import (
 )
 from shared.skills import SKILLS, WAVE, WAVE_SLOT, Skill, skill_of
 from shared.seabed import AMPHITRITE_TILE, MIDDLE, RISE_TILE, seabed_height
+from shared.labyrinth import WAY_OUT, is_deep
 from shared.throne_hall import HALL_DOOR, YARD_WAY
 from shared.units import SLAM_REACH, distance, in_reach
 from shared.world import (
@@ -134,6 +138,7 @@ FAR_SHORE = (12.0, 12.0)  # tile; the wave comes from there
 DRIFT_FOLLOWED = 0.6  # how much of the way in the water the camera goes too
 DRIFT_AGAIN_AFTER = 1.0  # seconds, if the server has not answered
 CLEARING_SEEN_FROM = 5.0  # tiles
+OTHER_TORCH_SEEN = 24.0  # tiles
 POST_SEEN_FROM = 2.3  # tiles; nearer than this the player is told the keys of the strong blows
 LEAP_WAITS = 0.2  # seconds: the player stands still until the server has answered
 SKILL_WAITS = 0.5  # seconds: a key pressed a little too early is not forgotten
@@ -144,6 +149,8 @@ DOORS: dict[tuple[PlaceName, PlaceName], tuple[Vec3, float]] = {  # from where t
     ("throne", "crete"): (Vec3(HALL_DOOR[0] + 0.5, 0, -HALL_DOOR[1] - 1.6), 1.6),
     ("throne", "yard"): (Vec3(YARD_WAY[0] + 1.6, 0, -YARD_WAY[1] - 0.5), 1.8),
     ("yard", "throne"): (Vec3(YARD_DOOR[0], 0, -YARD_DOOR[1] - 0.5), YARD_DOOR_HEIGHT),
+    ("yard", "labyrinth"): (Vec3(LABYRINTH_WAY[0] + 1.1, 0, -LABYRINTH_WAY[1]), GRATE_HEIGHT),
+    ("labyrinth", "yard"): (Vec3(WAY_OUT[0], 0, -WAY_OUT[1] - 1), DOOR_HIGH),
 }
 SEES_PALACE_FOR, PALACE_VIEW = 4.5, 19.0  # seconds after it is light again, and tiles from top to bottom
 LOOKS_AT_PALACE = (PALACE_DOOR[0] + 1.5, PALACE_FRONT + 5.0)
@@ -227,6 +234,8 @@ class GameScene(Entity):
         self.ariadne: Ariadne | None = None  # the same
         self.daedalus: Daedalus | None = None  # the same
         self.is_bull_made = False
+        self.labyrinth: Labyrinth | None = None  # the same
+        self.thread_way = ThreadWay()
         self.bull_lesson = BullLesson()
         self.seabed: Seabed | None = None  # the same
         self.amphitrite: Amphitrite | None = None  # the same
@@ -289,7 +298,7 @@ class GameScene(Entity):
         self.garden_work = GardenWork()
         self.hay = HayWork()
         self.fireflies = Fireflies()
-        self.things: dict[PlaceName, list[Entity]] = {"forest": [], "cave": [], "crete": [], "throne": [], "yard": [], "seabed": []}  # what belongs to each place
+        self.things: dict[PlaceName, list[Entity]] = {"forest": [], "cave": [], "crete": [], "throne": [], "yard": [], "labyrinth": [], "seabed": []}  # what belongs to each place
         self.things["island"] = [thing for thing in scene.children if thing not in before]
         for thing in self.things["island"]:
             let_rest(thing)
@@ -313,6 +322,9 @@ class GameScene(Entity):
         self.landed_at = time.monotonic() if name == "crete" and self.departure.is_under_way else None
         self.shown_place = name
         self._forget_plans()
+        self.thread_way.forget()
+        self.state.has_seen_depth = False
+        put_out()
         self.campfire.relight()  # the fires of all places share one number, and the wave may have put it out
         while not self._prepare_place(name):
             pass  # the player has entered the game right here, so there is nothing else to show
@@ -333,7 +345,7 @@ class GameScene(Entity):
         before = list(scene.children)
         make_part = {
             "forest": self._make_part_of_forest, "cave": self._make_part_of_cave, "crete": self._make_part_of_crete, "throne": self._make_part_of_hall,
-            "yard": self._make_part_of_yard, "seabed": self._make_part_of_seabed,
+            "yard": self._make_part_of_yard, "seabed": self._make_part_of_seabed, "labyrinth": self._make_part_of_labyrinth,
         }[name]
         with flat_ground():  # the player may still stand on a hill
             is_ready = make_part()
@@ -397,6 +409,15 @@ class GameScene(Entity):
         elif not self.is_bull_made:
             self.is_bull_made = True
             Bull.prepare(1)
+        else:
+            return True
+        return False
+
+    def _make_part_of_labyrinth(self) -> bool:
+        if not self.labyrinth:
+            self.labyrinth = Labyrinth()
+        elif not self.labyrinth.is_grown:
+            self.labyrinth.grow()
         else:
             return True
         return False
@@ -465,7 +486,7 @@ class GameScene(Entity):
     def _zoom_max(self) -> int:
         return {
             "island": ZOOM_MAX, "forest": FOREST_ZOOM_MAX, "cave": CAVE_ZOOM_MAX, "crete": CRETE_ZOOM_MAX, "throne": HALL_ZOOM_MAX,
-            "yard": YARD_ZOOM_MAX, "seabed": SEABED_ZOOM_MAX,
+            "yard": YARD_ZOOM_MAX, "seabed": SEABED_ZOOM_MAX, "labyrinth": LABYRINTH_ZOOM_MAX,
         }[self.shown_place]
 
     # --- Before the game ---
@@ -950,6 +971,8 @@ class GameScene(Entity):
             character.has_no_signs = is_close or self.homecoming.is_talking  # a name would hide the face of the giant
             self._cover(character)
             self._carry(character)
+            if self.shown_place == "labyrinth":
+                character.take_torch()
             if character.unit is player:
                 character.has_fleece = self._has_fleece()
             if isinstance(character, Wolf):
@@ -958,10 +981,14 @@ class GameScene(Entity):
         if self.is_on_island:
             self._refresh_island(player)
         elif player and not self.is_in_forest:
-            place = {"cave": self.cave, "crete": self.crete, "throne": self.throne_hall, "yard": self.bull_yard, "seabed": self.seabed}[self.shown_place]
+            place = {"cave": self.cave, "crete": self.crete, "throne": self.throne_hall, "yard": self.bull_yard, "labyrinth": self.labyrinth, "seabed": self.seabed}[self.shown_place]
             place.open_up(to_3d(*player.position, height=0.9))
             if self.shown_place == "throne":
                 self.throne_hall.open_yard(self.state.quest.can_enter_yard)
+            if self.shown_place == "yard":
+                self.bull_yard.labyrinth_door.show_open(self.state.quest.has_met_daedalus)
+            if self.shown_place == "labyrinth":
+                self._light_labyrinth(player)
             if self.shown_place == "seabed":
                 self.seabed.dolphins.refresh(player.position, AMPHITRITE_TILE if self.state.quest.ring == "none" else None)
         elif player:
@@ -1058,6 +1085,16 @@ class GameScene(Entity):
             mouth = character.position + Vec3(0, character.height * 0.90, 0) + Vec3(*scene.getRelativeVector(character, (0, 0, 0.16)))
             self.breaths[unit_id].refresh(mouth)
 
+    def _light_labyrinth(self, player: Unit) -> None:
+        """The torch of the player shines, and so does the nearest one of the others."""
+        own = self.characters.get(self.state.client_id)
+        own.torch.light_up(own.position)
+        others = [c for c in self.people.values() if c is not own and c.torch and distance(c.unit.position, player.position) < OTHER_TORCH_SEEN]
+        nearest = min(others, key=lambda c: distance(c.unit.position, player.position), default=None)
+        self.daylight.light_other_torch(nearest.torch.place if nearest else None)
+        self.thread_way.follow(own)
+        self.state.has_seen_depth |= is_deep(player.tile)
+
     def _carry(self, character: Character | Beast) -> None:
         """What the water does with the player, and how they wake up on the shore after it."""
         if character.unit is not self.state.player or not isinstance(character, Character):
@@ -1124,6 +1161,8 @@ class GameScene(Entity):
             return hint
         if self.shown_place == "yard" and (hint := self.bull_lesson.hint(player, quest, self.state.bull)):
             return hint
+        if self.shown_place == "labyrinth":
+            return ""
         if self.shown_place in ("crete", "throne", "yard", "seabed"):
             return f"E: kalbėtis su {self.speaker.name_for(quest)}" if self.speaker.is_near(player) else ""
         if self.shown_place == "cave":
@@ -1195,12 +1234,8 @@ class GameScene(Entity):
                 return None if self.icarus_on_crete.is_near(player) else to_3d(*place_of("icarus", quest), height=2.4)
             if quest.has_met_minos and not quest.has_met_poseidon:
                 return None if self.dive.is_near(player, self.state.place, quest) else to_3d(*DIVE_TILE, height=1.5)
-            if quest.has_met_daedalus:
-                return None
             return None if self.doorway.is_near(player, self.state.place, quest) else to_3d(*PALACE_DOOR, height=2.7)
         if self.shown_place == "throne":
-            if quest.has_met_daedalus:
-                return None
             if quest.can_enter_yard:
                 return None if self.doorway.is_near(player, self.state.place, quest) else to_3d(*YARD_WAY, height=1.9)
             if quest.has_met_minos and not quest.brings_ring:
@@ -1209,7 +1244,8 @@ class GameScene(Entity):
         if self.shown_place == "yard" and quest.learns_leap:
             return self.bull_lesson.place(player)
         if self.shown_place == "yard" and quest.has_thread:
-            return None if quest.has_met_daedalus or self.daedalus.is_near(player) else to_3d(LABYRINTH_DOOR[0] + 1.1, LABYRINTH_DOOR[1], height=3.2)
+            is_there = self.doorway.is_near(player, self.state.place, quest) if quest.has_met_daedalus else self.daedalus.is_near(player)
+            return None if is_there else to_3d(LABYRINTH_DOOR[0] + 1.1, LABYRINTH_DOOR[1], height=3.2)
         if self.shown_place == "yard":
             is_awaited = not quest.has_met_ariadne or quest.awaits_thread
             return None if not is_awaited or self.ariadne.is_near(player) else to_3d(*place_of("ariadne", quest), height=2.4)
@@ -1614,6 +1650,8 @@ class GameScene(Entity):
             self.ambience.refresh_hall(middle)
         elif self.shown_place == "yard":
             self.ambience.refresh_yard(middle)
+        elif self.shown_place == "labyrinth":
+            self.ambience.refresh_labyrinth()
         elif self.shown_place == "seabed":
             self.ambience.refresh_seabed()
         elif self.shown_place == "cave":

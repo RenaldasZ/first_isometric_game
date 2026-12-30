@@ -20,7 +20,7 @@ def task_title(quest: Quest, is_hunted: bool) -> str:
         case "warned":
             return "Vakaras"
         case "returned" if quest.has_departed:
-            return "3 skyrius. Kreta" if quest.place in ("crete", "throne", "yard", "seabed") else "Į Kretą"
+            return "3 skyrius. Kreta" if quest.place in ("crete", "throne", "yard", "labyrinth", "seabed") else "Į Kretą"
         case "returned" if quest.has_met_heracles and quest.lesson != "learned":
             return "Heraklio pamoka"
         case "returned" if quest.wolf_hunt != "none" and quest.lycaon != "told":
@@ -35,10 +35,11 @@ def task_title(quest: Quest, is_hunted: bool) -> str:
             return "Ryto darbas"
 
 
-def task_text(quest: Quest, level: int, is_attacked: bool, is_hunted: bool) -> str:
+def task_text(quest: Quest, level: int, is_attacked: bool, is_hunted: bool, has_seen_depth: bool = False) -> str:
     """One line for the corner of the screen; empty when there is nothing to do.
 
     is_attacked: a living cyclops is here. is_hunted: he came for this player.
+    has_seen_depth: the player has found one of the big rooms of the labyrinth.
     """
     match quest.stage:
         case "new":
@@ -85,9 +86,11 @@ def task_text(quest: Quest, level: int, is_attacked: bool, is_hunted: bool) -> s
                     return "Pasikalbėk su Poseidonu"
                 case "heard":
                     return "Išnirk ir grąžink žiedą Minui"
-            return "Tęsinys dar kuriamas" if quest.has_met_daedalus else "Išnirk ir grįžk į rūmus"
-        case "returned" if quest.place in ("crete", "throne", "yard") and quest.has_met_daedalus:
-            return "Tęsinys dar kuriamas"
+            return "Išnirk ir grįžk į rūmus"
+        case "returned" if quest.place == "labyrinth":
+            return "Tęsinys dar kuriamas" if has_seen_depth else "Ieškok kelio gilyn"
+        case "returned" if quest.place == "yard" and quest.has_met_daedalus:
+            return "Eik į labirintą"
         case "returned" if quest.place == "yard" and quest.has_thread:
             return "Eik prie labirinto durų"
         case "returned" if quest.place == "yard" and quest.learns_leap:

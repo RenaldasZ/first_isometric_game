@@ -22,6 +22,7 @@ from client.world.shapes import ball, eyelid, foam, lit_shape, ring, slope_at, t
 from client.world.shell import ON_THE_STONE, make_shell
 from client.world.sounds import sounds
 from client.world.terrain import WATER_LEVEL, ground_height
+from client.world.torch import Torch
 from client.world.trail import Trail
 from client.world.wax import make_wax
 from shared.quests import (
@@ -189,6 +190,7 @@ class Character(Entity):
         self.standing_foot = 0  # 0 or 1: which one landed last
         self.steps_made = 0
         self.shaft_way = STANDING_SHAFT.normalized()
+        self.torch: Torch | None = None  # in the labyrinth
         self._blend_animations()
 
         self.eye = self._make_eye() if self.look.has_one_eye else None
@@ -335,6 +337,8 @@ class Character(Entity):
         self._hold_shell()
         self._hold_find()
         self._wear_fleece()
+        if self.torch:
+            self.torch.burn(self.move_amount, self.forward)
 
         set_enabled(self.ring, self.unit.is_alive and not is_wading and not self.castaway.is_helpless and self.castaway.drift.y < OFF_GROUND and not (self.leap and self.leap.is_in_air) and self.unit.kind not in PEACEFUL and self.holds_weapon)
         # The bar of a cyclops is big and at the top of the screen, see hud.py.
@@ -397,6 +401,14 @@ class Character(Entity):
         self.look = replace(self.look, armed_idle=idle, armed_walk=walk)
         self.moves = (self.moves[0], walk)
         for animation in (idle, *self.moves):  # both walks begin together: the first one says when a foot lands
+            loop(self.body, animation)
+
+    def take_torch(self) -> None:
+        """For the whole time in the labyrinth: whoever goes out of it gets a new figure."""
+        if self.torch:
+            return
+        self.torch = Torch(self.hand, self.figure)
+        for animation in ("idle_torch", *self.moves, "run_torch"):  # all runs begin together: the first one says when a foot lands
             loop(self.body, animation)
 
     def take_landed_hits(self) -> list[Skill]:
@@ -644,7 +656,7 @@ class Character(Entity):
         ) if self.unit.kind == "player" else ()
         amounts = dict.fromkeys(
             ("swept", "grab", "die", *dict(only_his), *self._attacks, "rake", "pick", self.look.blow, *dict(only_players), "heave", self.lift, "take", *self.moves,
-             "idle", self.look.armed_idle),
+             "idle", self.look.armed_idle, *(("run_torch", "idle_torch") if self.torch else ())),
             0.0,
         )
         left = 1.0
@@ -662,6 +674,7 @@ class Character(Entity):
             ("heave", self.heave_amount),
             (self.lift, self.lift_amount),
             ("take", self.take_amount),
+            *((("run_torch", self.move_amount), ("idle_torch", 1.0)) if self.torch else ()),
             (self.moves[carries], self.move_amount),
             (self.look.armed_idle if carries else "idle", 1.0),
         ):
@@ -719,7 +732,7 @@ class Character(Entity):
         if is_settling:
             change = time.dt * SETTLE_SPEED * (self.move_amount + 0.1)
         self.move_amount = _closer(self.move_amount, wanted, change)
-        for move in self.moves:
+        for move in (*self.moves, "run_torch") if self.torch else self.moves:
             self.body.setPlayRate(self.move_rate * max(wanted, LAST_STEP_PACE), move)
         self._notice_steps()
 

@@ -668,7 +668,7 @@ Po trijų šuolių ji nusiima nuo juostos siūlų kamuolį ir numeta tau. **[mit
 >
 > **Dedalas:** Negaišk. Vaškas nemėgsta saulės. **[mūsų]**
 
-**7. Labirintas.** Tamsu, šviečia tik fakelas. Siūlas rodo, kur jau eita. Kažkur už sienos girdėti sunkūs žingsniai.
+**7. Labirintas.** *[žaidime jau yra tamsa, fakelas ir siūlas]* Tamsu, šviečia tik fakelas. Siūlas rodo, kur jau eita. Kažkur už sienos girdėti sunkūs žingsniai.
 Gilumoje sėdi Tesėjas sužeista koja, o už jo slepiasi septyni vaikinai ir septynios merginos iš Atėnų.
 Juos Minas atidavė Minotaurui **[mitas]**, o Tesėjas liko jų saugoti. **[mūsų]**
 

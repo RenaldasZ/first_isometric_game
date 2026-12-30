@@ -4,6 +4,7 @@ from ursina import scene
 
 from client.config import TEXTURES
 from client.world.noise_map import make_noise_map
+from client.world.wall_map import make_wall_map, stop_light
 
 NAMES = ("grass", "sand", "stone", "wood")
 
@@ -11,6 +12,8 @@ NAMES = ("grass", "sand", "stone", "wood")
 def load_textures() -> None:
     """Load every texture and make it available to all shaders under its own name."""
     scene.setShaderInput("noise_map", make_noise_map())
+    scene.setShaderInput("wall_map", make_wall_map())
+    stop_light(False)
     for name in NAMES:
         for full_name in (name, f"{name}_bumps"):
             path = Filename.fromOsSpecific(str(TEXTURES / f"{full_name}.jpg"))

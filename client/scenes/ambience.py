@@ -25,6 +25,7 @@ BOWL_LOUD = 0.45  # 1 = as loud as the campfire on the island
 WAVES_ON_HILL, SEA_HEARD_ON_CRETE = 0.16, 20.0  # how loud the sea is by the palace, and how many tiles away it becomes so
 WAVES_IN_HALL = 0.10  # through the windows
 WAVES_IN_YARD, GULLS_OVER_YARD = 0.13, (0.15, 0.4)  # the sea is behind the palace
+TORCH_LOUD, STONE_HUMS = 0.22, 0.20
 EMBERS_LOUD = 0.6  # 1 = as loud as the campfire on the island
 BIRDS_IN_CAVE, BIRDS_HEARD = 0.35, 9.0  # how loud they are right by the opening, and from how far they are heard, in tiles
 SQUARE_ROOT_OF_2 = sqrt(2)  # x + y grows so many times faster than the distance from a slanting shore
@@ -89,6 +90,12 @@ class Ambience:
         if self.next_bird_in <= 0:
             self.next_bird_in = random.uniform(*GULLS_PAUSE)
             sounds.play("gulls", loudness=random.uniform(*GULLS_OVER_YARD))
+
+    def refresh_labyrinth(self) -> None:
+        """Only the torch crackles, and the stone hums very quietly."""
+        self._keep_only("fire", "deep")
+        sounds.keep_playing("fire", TORCH_LOUD)
+        sounds.keep_playing("deep", STONE_HUMS)
 
     def refresh_seabed(self) -> None:
         """Down there everything is dull and far away."""

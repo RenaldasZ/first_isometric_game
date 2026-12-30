@@ -118,7 +118,10 @@ class BullYardTest(unittest.TestCase):
             (learned, "crete", "Grįžk į rūmus"), (learned, "seabed", "Išnirk ir grįžk į rūmus"),
             (has_thread, "yard", "Eik prie labirinto durų"), (has_thread, "throne", "Eik į vidinį rūmų kiemą"),
             (has_thread, "crete", "Grįžk į rūmus"), (has_thread, "seabed", "Išnirk ir grįžk į rūmus"),
-            *((replace(has_thread, has_met_daedalus=True), place, "Tęsinys dar kuriamas") for place in ("yard", "throne", "crete", "seabed")),
+            *((replace(has_thread, has_met_daedalus=True), place, words) for place, words in (
+                ("yard", "Eik į labirintą"), ("throne", "Eik į vidinį rūmų kiemą"), ("crete", "Grįžk į rūmus"), ("seabed", "Išnirk ir grįžk į rūmus"),
+                ("labyrinth", "Ieškok kelio gilyn"),
+            )),
         ):
             self.assertEqual(task_text(replace(quest, place=place), 6, False, False), words)
 

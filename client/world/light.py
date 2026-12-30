@@ -9,11 +9,13 @@ from math import cos, radians, sin
 from panda3d.core import BitMask32, PandaNode
 from ursina import DirectionalLight, Entity, Vec3, Vec4, clamp, scene, time
 
+from client.world.wall_map import stop_light
 from shared.bull_yard import FIRES as YARD_FIRES
 from shared.bull_yard import YARD
 from shared.cave import EMBERS, HALF_LENGTH, OPENING_Y
 from shared.cave import CENTER as CAVE_CENTER
 from shared.crete import FIRES, HILL
+from shared.labyrinth import WAY_OUT
 from shared.places import PLACES
 from shared.seabed import PEARLS
 from shared.throne_hall import BRAZIERS, HALL
@@ -64,6 +66,9 @@ SEA_SUN = Vec3(-0.80, 0, -0.60) * cos(radians(SEA_SUN_HEIGHT)) + Vec3(0, sin(rad
 SEA_LIGHT: Tint = (0.29, 0.60, 0.80)
 SEA_SKY: Tint = (0.32, 0.57, 0.75)
 SEA_HAZE = Vec3(0.010, 0.115, 0.185)
+# In the labyrinth there is no sun at all, and the sky is only as bright as the eye needs to see where a wall is.
+LABYRINTH_SKY: Tint = (0.045, 0.050, 0.066)
+OTHER_TORCH = Vec4(5.4, 2.8, 1.15, 7)
 EMBERS_AT_NIGHT = 0.9  # so much brighter they seem
 # (part of the evening, color of the sun or the moon, color of the sky). At noon both are 1, see SUN and SKY in shaders.py.
 EVENING: tuple[tuple[float, Tint, Tint], ...] = (
@@ -107,9 +112,12 @@ def _pearls() -> Lamps:
     return Lamps(first, Vec4(1.25, 1.05, 0.70, 8), second, Vec4(1.25, 1.05, 0.70, 8))
 
 
+# The window is the door. The fire is the torch of another player, see light_other_torch.
+LABYRINTH_LAMPS = Lamps(Vec3(0, 0, 0), Vec4(0, 0, 0, 1), Vec3(WAY_OUT[0] - 0.8, 1.35, -WAY_OUT[1] - 1), Vec4(3.6, 2.0, 1.0, 8))
+
 LAMPS: dict[PlaceName, Lamps] = {
     "island": ISLAND_LAMPS, "forest": ISLAND_LAMPS, "cave": CAVE_LAMPS, "crete": _bowls(FIRES, HILL + 1.75, 7), "throne": _bowls(BRAZIERS, 1.5, 10),
-    "yard": _bowls(YARD_FIRES, 1.55, 8), "seabed": _pearls(),
+    "yard": _bowls(YARD_FIRES, 1.55, 8), "seabed": _pearls(), "labyrinth": LABYRINTH_LAMPS,
 }
 
 
@@ -166,8 +174,14 @@ class Daylight:
         scene.setShaderInput("fire_place", lamps.fire)
         scene.setShaderInput("window_place", lamps.window)
         scene.setShaderInput("land", (PLACES[place].width, GRID_HEIGHT))
+        stop_light(place == "labyrinth")
         self._light_up()
         self._sun.update_bounds(self._box)
+
+    def light_other_torch(self, place: Vec3 | None) -> None:
+        """In the labyrinth: of the nearest other player. None = nobody is near."""
+        scene.setShaderInput("fire_place", place or Vec3(0, 0, 0))
+        scene.setShaderInput("fire_light", OTHER_TORCH if place else LABYRINTH_LAMPS.fire_light)
 
     def _light_up(self) -> None:
         """All shaders of the world read these numbers."""
@@ -180,6 +194,8 @@ class Daylight:
                 to_light, light, sky = HALL_SUN, HALL_LIGHT, HALL_SKY
             case "yard":
                 to_light, light, sky = YARD_SUN, YARD_LIGHT, CRETE_SKY
+            case "labyrinth":
+                to_light, light, sky = YARD_SUN, (0.0, 0.0, 0.0), LABYRINTH_SKY
             case "seabed":
                 to_light, light, sky = SEA_SUN, SEA_LIGHT, SEA_SKY
             case "cave":
@@ -195,7 +211,7 @@ class Daylight:
             lamps.window_light * (1 - dusk) + CAVE_MOON * dusk if dusk else lamps.window_light, 1 - self.cave_closed if self.place == "cave" else 1,
         ))
         first, last = LAMPS_LIT
-        self.lamps = 1.0 if self.place in ("cave", "crete", "throne", "yard", "seabed") else clamp((self.night - first) / (last - first), 0, 1)
+        self.lamps = 1.0 if self.place in ("cave", "crete", "throne", "yard", "labyrinth", "seabed") else clamp((self.night - first) / (last - first), 0, 1)
         self._sun.look_at(-to_light)
         scene.setShaderInput("to_light", to_light)
         scene.setShaderInput("light_tint", Vec3(*light))

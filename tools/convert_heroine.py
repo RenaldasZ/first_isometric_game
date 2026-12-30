@@ -28,6 +28,7 @@ sys.path.append(str(Path(__file__).parent))
 import hero_catch  # noqa: E402
 import hero_leap  # noqa: E402
 import hero_skills  # noqa: E402
+import hero_torch  # noqa: E402
 import hero_wave  # noqa: E402
 from aithra_moves import make_lantern_moves  # noqa: E402
 from aithra_outfit import dress_aithra  # noqa: E402
@@ -342,7 +343,7 @@ if who == "poseidon":
 if who == "amphitrite":
     moves |= make_giving(poser)
 if who != "heroine":  # only players fight, leap over bulls and catch
-    moves = {name: move for name, move in moves.items() if name not in hero_skills.NAMES + hero_wave.NAMES + hero_leap.NAMES + hero_catch.NAMES}
+    moves = {name: move for name, move in moves.items() if name not in hero_skills.NAMES + hero_wave.NAMES + hero_leap.NAMES + hero_catch.NAMES + hero_torch.NAMES}
 for item in parts:
     item.hide_viewport = False
 

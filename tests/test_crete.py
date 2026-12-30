@@ -119,7 +119,7 @@ class CreteTest(unittest.TestCase):
             self.assertEqual(task_text(quest, 6, False, False), words)
 
     def test_every_place_is_known(self) -> None:
-        self.assertEqual(set(PLACES), {"island", "forest", "cave", "crete", "throne", "yard", "seabed"})
+        self.assertEqual(set(PLACES), {"island", "forest", "cave", "crete", "throne", "yard", "labyrinth", "seabed"})
 
 
 if __name__ == "__main__":

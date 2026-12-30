@@ -15,7 +15,8 @@ MIDDLE = (LEFT + RIGHT) / 2
 WALL_THICK = 0.22
 ROOM_LEFT, ROOM_DEPTH, ROOM_HEIGHT = LEFT - 1.15, 2.8, 2.9
 PASSAGE = (1.35, 2.35)  # where it begins and ends in the left wall, from the front
-BARS = 8
+BARS = 4  # in each of its two leaves
+OPEN_ANGLE = 112  # degrees
 STONE_TOP, STONE_SIZE = 0.91, Vec3(0.44, 0.46, 0.56)  # the one Daedalus cuts; see tools/daedalus_moves.py
 STONE_AWAY = 0.50  # from him
 ALONG_X, TOWARD_FAR = Vec3(1, 0, 0), Vec3(0, 0, 1)
@@ -31,7 +32,7 @@ class LabyrinthDoor(Entity):
         self.random = random.Random(61)
         self._add_room()
         self._add_frame()
-        self._add_grate()
+        self.leaf = self._add_grate()
         self._add_work()
 
     def _show(self, mesh: MeshBuilder, shader, **inputs: float) -> None:
@@ -65,16 +66,27 @@ class LabyrinthDoor(Entity):
         add_box(stone, Vec3(MIDDLE, 0.03, FRONT - 0.06), Vec3(RIGHT - LEFT, 0.06, 0.28), LINTEL)
         self._show(stone, stone_shader)
 
-    def _add_grate(self) -> None:
-        metal, z = MeshBuilder(), FRONT - 0.04
-        for i in range(BARS):
-            x = LEFT + (RIGHT - LEFT) * (i + 0.5) / BARS
-            add_stick(metal, [Vec3(x, 0.05, z), Vec3(x, HEIGHT, z)], [0.016, 0.016], BRONZE, 10)
-        for up in (0.28, 1.22, HEIGHT - 0.10):
-            add_box(metal, Vec3(MIDDLE, up, z), Vec3(RIGHT - LEFT, 0.055, 0.022), BRONZE)
+    def _add_grate(self) -> Entity:
+        """Two leaves of bars. Returns the left one, which can be opened."""
+        wide = (RIGHT - LEFT) / 2
+        leaves = []
+        for hinge, side in ((LEFT, 1), (RIGHT, -1)):
+            metal = MeshBuilder()
             for i in range(BARS):
-                add_box(metal, Vec3(LEFT + (RIGHT - LEFT) * (i + 0.5) / BARS, up, z - 0.016), Vec3(0.050, 0.072, 0.022), (0.66, 0.47, 0.23))
-        self._show(metal, plain_shader, shine=0.45)
+                x = side * wide * (i + 0.5) / BARS
+                add_stick(metal, [Vec3(x, 0.05, 0), Vec3(x, HEIGHT - 0.02, 0)], [0.016, 0.016], BRONZE, 10)
+            for up in (0.28, 1.22, HEIGHT - 0.10):
+                add_box(metal, Vec3(side * wide / 2, up, 0), Vec3(wide, 0.055, 0.022), BRONZE)
+                for i in range(BARS):
+                    add_box(metal, Vec3(side * wide * (i + 0.5) / BARS, up, -0.016), Vec3(0.050, 0.072, 0.022), (0.66, 0.47, 0.23))
+            leaf = Entity(parent=self, model=metal.build(), shader=plain_shader, double_sided=True, position=(hinge, 0, FRONT - 0.04))
+            leaf.set_shader_input("shine", 0.45)
+            leaves.append(leaf)
+        return leaves[0]
+
+    def show_open(self, is_open: bool) -> None:
+        """The left leaf stands away from the room, beside the passage."""
+        self.leaf.rotation_y = OPEN_ANGLE if is_open else 0
 
     def _add_work(self) -> None:
         """A block of stone on beams, half of it already smooth, and chips on the floor."""

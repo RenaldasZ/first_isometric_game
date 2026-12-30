@@ -156,6 +156,8 @@ uniform vec4 window_light;
 uniform vec2 land;        // how wide and high the map of this place is
 uniform vec3 lantern_place;  // the lantern of Aithra, see lantern.py
 uniform vec3 lantern_light;  // black = there is none
+uniform float walled;        // 1 = the walls of the labyrinth stop the light of lamps, see wall_map.py
+uniform sampler2D wall_map;  // how far the nearest wall is
 uniform float storm;      // 0 = sunny, 1 = dark clouds; both numbers come from storm.py
 uniform float lightning;  // 1 = a flash right now
 uniform float mist;       // 0 = clear air, 1 = the land outside the map disappears in mist, as in the forest
@@ -223,7 +225,23 @@ vec3 lamplight(vec3 place, vec3 color, float reach, vec3 normal) {
     vec3 way = place - world_position;
     float away = length(way);
     float weaker = max(1.0 - pow(away / reach, 2.0), 0.0);
-    return color * weaker * weaker / (0.6 + 0.30 * away * away) * max(dot(normal, way / away) * 0.75 + 0.25, 0.0);
+    return color * weaker * weaker / (0.6 + 0.30 * away * away) * max(dot(normal, way / away) * 0.75 + 0.25, 0.08 * walled);  // near walls give back some light
+}
+
+// 0 = a wall of the labyrinth stands between this point and the lamp.
+float unhidden(vec3 lamp, vec3 normal) {
+    if (walled == 0.0) return 1.0;
+    vec2 start = world_position.xz + normal.xz * 0.12, way = lamp.xz - start;
+    float far = length(way), gone = 0.0, nearest = 1.0;
+    way /= max(far, 0.001);
+    for (int i = 0; i < 26 && gone < far - 0.35; i++) {
+        vec2 p = start + way * gone;
+        float free = texture(wall_map, vec2(p.x, 40.0 + p.y) / 40.0).r * 1.5 - 0.5;
+        nearest = min(nearest, free);
+        if (nearest < -0.16) return 0.0;
+        gone += max(free * 0.9, 0.09);
+    }
+    return smoothstep(-0.16, 0.01, nearest);  // a ray that only touches a corner still gives some light
 }
 
 void main() {
@@ -247,10 +265,10 @@ void main() {
     light += vec3(0.75, 0.88, 1.15) * lightning * (0.4 + 1.6 * max(dot(n, to_light), 0.0));
     if (lamps > 0.0) {
         float flicker = under_water > 0.0 ? 1.0 : 0.86 + 0.28 * noise(vec2(osg_FrameTime * 2.5, 3.0));
-        light += lamplight(fire_place, fire_light.rgb * lamps * burning * flicker, fire_light.a, n);
-        light += lamplight(window_place, window_light.rgb * lamps * burning, window_light.a, n);
+        light += lamplight(fire_place, fire_light.rgb * lamps * burning * flicker, fire_light.a, n) * unhidden(fire_place, n);
+        light += lamplight(window_place, window_light.rgb * lamps * burning, window_light.a, n) * unhidden(window_place, n);
     }
-    if (lantern_light.r > 0.0) light += lamplight(lantern_place, lantern_light, 7.0, n);
+    if (lantern_light.r > 0.0) light += lamplight(lantern_place, lantern_light, 7.0 + 2.0 * walled, n) * unhidden(lantern_place, n);
     vec3 half_way = normalize(to_light + TO_CAMERA);
     float highlight = pow(max(dot(n, half_way), 0.0), s.sharpness) * s.shine;
     float rim = pow(1.0 - max(dot(n, TO_CAMERA), 0.0), 4.0) * s.shine;
@@ -411,6 +429,29 @@ Surface surface() {
     return Surface(color, world_normal + bump * 0.9, 0.04, 14.0, 1.0);
 }
 """
+
+# The walls of the labyrinth are high behind the player, and in front of the player only their feet are left.
+_CUT_WALL = """
+uniform vec3 watched;  // the middle of the player
+
+// Every third tile is a corner, and between two corners the wall has one height, so that no slanting edges are seen.
+float middle_of_wall(float at) {
+    float tile = floor(at), corner = 3.0 * floor(tile / 3.0);
+    return tile == corner ? tile + 0.5 : corner + 2.0;
+}
+
+bool is_cut_away() {
+    vec2 inside = world_position.xz - world_normal.xz * 0.3;
+    if (inside.x < 1.0 || inside.y > -1.0) return false;  // behind these two walls there is nothing to hide
+    vec2 middle = vec2(middle_of_wall(inside.x), -middle_of_wall(-inside.y));
+    float before = dot(middle - watched.xz, vec2(0.7071, -0.7071));  // how much nearer to the camera
+    return world_position.y > mix(2.6, 0.34, smoothstep(-0.6, 0.0, before));
+}
+"""
+_LABYRINTH_WALL = _CUT_WALL + _STONE.replace("{\n", """{
+    if (is_cut_away()) discard;
+    if (dot(world_normal, TO_CAMERA) < 0.0) return Surface(vec3(0.0), vec3(0.0, 1.0, 0.0), 0.0, 1.0, 1.0);  // inside the wall
+""", 1)
 
 # For a stone that moves: the texture must not slide over it. home: where in the world it lies.
 _LOOSE_STONE = "uniform vec3 home;\n" + _STONE.replace(
@@ -1049,6 +1090,7 @@ def _make(surface: str, inputs: str = "", change: str = "") -> Shader:
 plain_shader = _make(_PLAIN)
 stone_shader = _make(_STONE)
 loose_stone_shader = _make(_LOOSE_STONE)
+labyrinth_shader = _make(_LABYRINTH_WALL)
 terrain_shader = _make(_TERRAIN)
 water_shader = _make(_WATER, inputs=_SEA, change="position.y = sea_height(position.xz);")
 wood_shader = _make(_WOOD)

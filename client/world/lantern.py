@@ -62,7 +62,7 @@ class Lantern(Entity):
 
 
 def shine(place: Vec3, light: Vec3) -> None:
-    """All shaders of the world read this. There is only one such light at a time; black means none."""
+    """All shaders of the world read this. There is only one such light at a time: of Aithra, or the torch of the player. Black means none."""
     scene.setShaderInput("lantern_place", place)
     scene.setShaderInput("lantern_light", light)
 

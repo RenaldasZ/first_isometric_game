@@ -8,7 +8,7 @@ from shared.world import PlaceName
 
 class Doorway(Passage):
     dark_time = 1.0
-    key_hint = {"cave": "E: eiti į olą", "forest": "E: išeiti į pievą", "throne": "E: eiti į rūmus", "crete": "E: išeiti į kiemą", "yard": "E: eiti į vidinį kiemą"}
+    key_hint = {"cave": "E: eiti į olą", "forest": "E: išeiti į pievą", "throne": "E: eiti į rūmus", "crete": "E: išeiti į kiemą", "yard": "E: eiti į vidinį kiemą", "labyrinth": "E: eiti į labirintą"}
 
     is_shut = False  # by a stone, or somebody big is just coming in
 

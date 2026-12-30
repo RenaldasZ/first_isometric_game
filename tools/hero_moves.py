@@ -18,6 +18,7 @@ from hero_poses import Poser, update
 from hero_catch import make_catching
 from hero_leap import make_leaps
 from hero_skills import make_skills
+from hero_torch import make_torch_moves
 from hero_wave import make_calls
 from mathutils import Matrix, Vector
 from recordings import Recording
@@ -577,4 +578,4 @@ def make_moves(
         "heave": poser.make("heave", for_this_size(STONE_KEYS), hold_stone),
         "lift": poser.make("lift", for_this_size(LIFT_KEYS), lift_stone),
         "die": die(poser),
-    } | make_skills(poser, GUARD, hold_spear, AXE_GUARD, hold_axe) | make_calls(poser, hold_staff, shoulder_axe) | make_leaps(poser) | make_catching(poser)
+    } | make_skills(poser, GUARD, hold_spear, AXE_GUARD, hold_axe) | make_calls(poser, hold_staff, shoulder_axe) | make_leaps(poser) | make_catching(poser) | make_torch_moves(poser, stand_like_recorded, run_like_recorded)

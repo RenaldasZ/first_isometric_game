@@ -16,6 +16,7 @@ sys.path.append(str(Path(__file__).parent))
 import hero_catch  # noqa: E402
 import hero_leap  # noqa: E402
 import hero_skills  # noqa: E402
+import hero_torch  # noqa: E402
 import hero_wave  # noqa: E402
 from export_model import export  # noqa: E402
 from hero_moves import HIS_SWORD_RUN, REST, breathe, make_moves  # noqa: E402
@@ -187,7 +188,7 @@ roar = poser.make("roar", {
 of_players = (
     "idle", "idle_armed", "run", "run_armed", "stab", "idle_axe", "run_axe", "chop", "idle_swords", "run_swords",
     "cut_right", "cut_left", "rake", "take", "pick", "grab", "swept", "blow", "blow_swords", "gather", "gather_swords", "wax", "wax_swords", "heave", "lift", "lift_swords", "die",
-    *hero_skills.NAMES, *hero_wave.NAMES, *hero_leap.NAMES, *hero_catch.NAMES,
+    *hero_skills.NAMES, *hero_wave.NAMES, *hero_leap.NAMES, *hero_catch.NAMES, *hero_torch.NAMES,
 )
 for item in (body, *parts):
     item.hide_viewport = False

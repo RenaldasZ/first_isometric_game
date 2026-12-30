@@ -55,6 +55,7 @@ class GameState:
         self.broken_pillars: set[int] = set()  # in the cave
         self.smoke_began_at: float | None = None  # when Polyphemus struck the fire and could not see any more
         self.rock: FlyingRock | None = None  # the one that Polyphemus throws now, when he has already aimed
+        self.has_seen_depth = False  # of the labyrinth, since the player came in
         self._unanswered_moves = 0
 
     @property

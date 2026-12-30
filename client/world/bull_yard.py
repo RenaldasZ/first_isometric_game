@@ -261,7 +261,7 @@ class BullYard(Entity):
         self._show(metal, plain_shader, 0.45)
 
     def _add_labyrinth_door(self) -> None:
-        LabyrinthDoor(self)
+        self.labyrinth_door = LabyrinthDoor(self)
 
     # --- The low walls and what is behind them ---
 

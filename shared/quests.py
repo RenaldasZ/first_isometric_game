@@ -41,7 +41,7 @@ WAX_TIME = 2.6  # seconds to break off a piece of wax in the hollow and put it b
 WAX_SETS_IN = 25.0  # seconds until the wings of Icarus hold together
 LIFT_TIME = 8.2  # seconds to lift it, take the gift and raise it
 LEAPS = 3  # over the bull before Ariadne is content
-WITHOUT_WEAPONS: frozenset[PlaceName] = frozenset({"yard"})  # they stay by the door: nobody can leap with one in the hands
+WITHOUT_WEAPONS: frozenset[PlaceName] = frozenset({"yard", "labyrinth"})  # they stay by the door: nobody can leap with one in the hands
 DRILLS = 3  # how many times each of the two strong blows has to hit the post before Heracles is content
 LIFT_LEVEL = 4  # nobody weaker can lift it
 WOLVES = 4  # how many of them have to be beaten; a whole pack
@@ -355,7 +355,10 @@ class Quest:
 
     def after_door(self, leads_to: PlaceName) -> "Quest":
         """Into the cave or the palace, or out of it: the way out is never closed."""
-        if leads_to == "cave" and not self.can_enter_cave or leads_to == "yard" and not self.can_enter_yard:
+        is_open = {"cave": self.can_enter_cave, "yard": self.can_enter_yard, "labyrinth": self.has_met_daedalus}
+        if self.place == "labyrinth":  # its only door leads back to the yard
+            is_open["yard"] = True
+        if not is_open.get(leads_to, True):
             return self
         return replace(self, place=leads_to, has_seen_cave=self.has_seen_cave or leads_to == "cave")
 

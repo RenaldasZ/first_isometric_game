@@ -141,6 +141,13 @@ Po kiekvieno žingsnio žaidimas veikia, ir jį galima išbandyti.
 - [x] **8. Dedalas.** Labirinto durys su grotomis yra tolimojoje kiemo sienoje, dešinėje. Už jų Dedalas kala akmenį, ir tai girdi visas kiemas.
       Su juo galima kalbėtis, kai žaidėjas turi siūlą. Durys: `client/world/labyrinth_door.py`, Dedalas: `client/scenes/daedalus.py`.
       Ar jau kalbėta, saugo `has_met_daedalus` faile `shared/quests.py`.
+- [ ] **9. Labirintas.** Po pokalbio su Dedalu kairė grotų pusė atidaryta.
+      - [x] Žemėlapis, tamsa, fakelas ir siūlas. Žemėlapis nupieštas ženklais faile `shared/labyrinth.py`: jį galima keisti kaip tekstą.
+            Fakelo šviesa neina kiaurai sienų (`client/world/wall_map.py`), o sienos prieš žaidėją nusileidžia, kad jo neuždengtų.
+            Siūlas pririštas prie durų (`client/scenes/thread_way.py`). Išėjus arba prisijungus iš naujo jis rišamas iš naujo.
+            Ginklai lieka kieme. Prieš kovą su Minotauru reikės nuspręsti, kaip žaidėjas gauna ginklą.
+      - [ ] Tesėjas ir atėniečiai tolimiausiame kambaryje (`DEEP_ROOM`).
+      - [ ] Žingsniai už sienos ir Minotauras didžiojoje salėje (`DARK_HALL`).
 
 ## Vėliau
 

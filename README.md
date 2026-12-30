@@ -80,6 +80,7 @@ shared/
 ├── crete.py            # map of Crete: the shore, the hill, the palace and the yard before it
 ├── throne_hall.py      # map of the hall where Minos sits
 ├── bull_yard.py        # map of the yard in the middle of the palace, where people leap over bulls
+├── labyrinth.py        # map of the labyrinth, drawn with signs
 ├── bull_leap.py        # how the bull runs, and when a player may leap over it
 ├── seabed.py           # map of the bottom of the sea before the palace of Poseidon
 ├── homecoming.py       # the stages of the evening when Polyphemus comes home, and which tiles they close
@@ -180,6 +181,9 @@ client/
 │   ├── throne_hall.py      # the hall of Minos inside it
 │   ├── bull_yard.py        # the yard behind the hall, with sand, steps for those who watch, and a gate
 │   ├── labyrinth_door.py   # the grate of the labyrinth in that yard, and the room behind it
+│   ├── labyrinth.py        # its dark walls, its door from inside, and what lies at the ends of blind ways
+│   ├── wall_map.py         # a picture of those walls, so that light does not go through them
+│   ├── torch.py            # the torch in the hand of a player, and its light
 │   ├── mason_tools.py      # the hammer and the chisel of Daedalus
 │   ├── bull_painting.py    # the picture of a leap over a bull on its wall
 │   ├── bull.py             # the figure of the bull
@@ -249,6 +253,7 @@ client/
 │   ├── daedalus.py         # his hammer behind the grate of the labyrinth, and the talk with him
 │   ├── bull_lesson.py      # what the player is told while they learn to leap over the bull
 │   ├── thread_gift.py      # she tosses the ball of thread, and the player catches it
+│   ├── thread_way.py       # the thread that lies where the player has walked in the labyrinth
 │   ├── amphitrite.py       # the queen of the sea before the palace
 │   ├── ring_gift.py        # she gives the ring, and it floats to the player
 │   ├── poseidon.py         # the father of the player comes out of the dark
@@ -325,6 +330,7 @@ tools/hero_skills.py        # the six strong blows
 tools/hero_wave.py          # how a player calls the wave
 tools/hero_leap.py          # how a player leaps over the bull, and how they fall when it throws them
 tools/hero_catch.py         # how a player catches a small thing and puts it behind the belt
+tools/hero_torch.py         # how a player stands and runs with a torch
 tools/amphitrite_moves.py   # how she gives the ring
 tools/ariadne_moves.py      # how she takes the ball of thread from her belt and tosses it
 tools/daedalus_moves.py     # how he cuts a stone, listens and lowers his head

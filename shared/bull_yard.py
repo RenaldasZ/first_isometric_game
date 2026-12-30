@@ -8,6 +8,7 @@ SAND: Area = (13, 12, 15, 17)  # around it are flat stones
 STANDS: Area = (13, 7, 12, 2)  # steps of stone where people sit and watch
 GATE: Area = (25, 7, 3, 1)  # of wood, in the far wall
 LABYRINTH_DOOR: Area = (28, 7, 3, 1)  # the free tiles in front of its grate
+LABYRINTH_WAY: Tile = (28, 7)  # the one from which players go in
 DAEDALUS_TILE: Tile = (29, 6)  # behind the grate, where nobody else can go
 ARIADNE_TILE: Tile = (18, 11)  # at the edge of the sand
 PORCH_COLUMNS: tuple[Tile, ...] = ((9, 17), (9, 21))  # they carry a small roof over the door
