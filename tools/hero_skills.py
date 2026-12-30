@@ -107,12 +107,12 @@ PALM_IN, PALM_DOWN = Vector((-1, 0, 0)), Vector((0, -1, 0))
 NAMES = ("thrust", "sweep", "axe_swing", "axe_split", "scissors", "whirl")
 
 
-def _mirrored(way: Vector, side: str) -> Vector:
+def mirrored_way(way: Vector, side: str) -> Vector:
     """The numbers above are for the right side of the body, which is -x."""
     return Vector((way.x if side == "Left" else -way.x, way.y, way.z))
 
 
-def _smooth_way(points, where: float) -> tuple[Vector, Vector]:
+def smooth_way(points, where: float) -> tuple[Vector, Vector]:
     """A smooth curve through all the points: the place of a hand, and where the blade looks."""
     i = min(int(where), len(points) - 2)
     part = where - i
@@ -146,15 +146,15 @@ def make_skills(poser: Poser, spear_guard: dict, hold_spear, axe_guard: dict, ho
         return hold
 
     def hold_two(side: str, place: Vector, way: Vector, palm: Vector, elbow: Vector) -> None:
-        place = poser.place(f"{side}Arm") + _mirrored(place, side) * poser.share
+        place = poser.place(f"{side}Arm") + mirrored_way(place, side) * poser.share
         poser.put_hand(
-            side, place, tuple(_mirrored(way, side)), _mirrored(elbow, side), thumb=1, palm_way=_mirrored(palm, side),
+            side, place, tuple(mirrored_way(way, side)), mirrored_way(elbow, side), thumb=1, palm_way=mirrored_way(palm, side),
             patient=True,
         )
 
     def cross(hands):
         wide = hands["wide"]
-        place, way = _smooth_way(SCISSORS_WAY, wide)
+        place, way = smooth_way(SCISSORS_WAY, wide)
         crossed = max(1 - abs(wide - 2), 0)
         calm = max(1 - wide, wide - 3, 0)  # in the guard the palms look at each other, in the cuts at the ground
         palm = PALM_DOWN.lerp(PALM_IN, calm)

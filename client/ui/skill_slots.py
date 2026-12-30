@@ -1,4 +1,4 @@
-"""Two small squares beside the HP bar: the strong blows, their keys, and how long to wait for each of them."""
+"""Small squares beside the HP bar: the strong blows and the wave, their keys, and how long to wait for each of them."""
 from collections.abc import Callable
 from math import ceil, cos, radians, sin
 
@@ -9,7 +9,7 @@ from client.ui.lettering import TITLE_FONT
 from client.world.cleanup import destroy_all, set_enabled
 from shared.units import Weapon
 
-KEYS = ("q", "r")
+KEYS = ("q", "r", "t")  # the last one is for the wave
 SIZE = 0.062
 GAP = 0.008
 
@@ -42,39 +42,47 @@ PICTURES: dict[Weapon, tuple[list[Line], list[Line]]] = {
         [_arc(10, 165, 0.75), _arrow(0.13, 0.74, 280), _arc(190, 345, 0.75), _arrow(-0.13, -0.74, 100)],
     ),
 }
+PICTURE_OF_WAVE: list[Line] = [
+    [(-0.9, -0.55), (-0.45, -0.35), (-0.15, 0.15), *_arc(-60, 150, 0.42, (0.28, 0.28))],
+    [(-0.9, -0.85), (-0.45, -0.70), (0.0, -0.85), (0.45, -0.70), (0.9, -0.85)],
+]
 
 
 class SkillSlots(Entity):
     def __init__(self, parent: Entity, right: Vec3) -> None:
         """right: the middle of the right edge."""
         super().__init__(parent=parent, position=right)
-        self.weapon: Weapon | None = None
+        self.shown: tuple[Weapon, tuple[int, ...]] | None = None  # the weapon, and which squares
         self.shades: list[Entity] = []
         self.waits: list[Text] = []
         self.pictures: list[Entity] = []
 
-    def show(self, weapon: Weapon | None, seconds_left: Callable[[int], tuple[float, float]]) -> None:
-        """weapon: None = the player knows no strong blows. seconds_left(slot): and out of how many."""
-        set_enabled(self, weapon in PICTURES)
-        if weapon not in PICTURES:
+    def show(
+        self, weapon: Weapon | None, slots: tuple[int, ...], seconds_left: Callable[[int], tuple[float, float]]
+    ) -> None:
+        """slots: which of KEYS the player can use. seconds_left(slot): and out of how many."""
+        has_any = weapon in PICTURES and bool(slots)
+        set_enabled(self, has_any)
+        if not has_any:
             return
-        if weapon != self.weapon:
-            self.weapon = weapon
-            self._make()
-        for slot, (shade, wait) in enumerate(zip(self.shades, self.waits)):
+        if (weapon, slots) != self.shown:
+            self.shown = weapon, slots
+            self._make(weapon, slots)
+        for slot, shade, wait, picture in zip(slots, self.shades, self.waits, self.pictures):
             left, whole = seconds_left(slot)
             shade.scale_y = SIZE * min(max(left / whole, 0), 1)
-            set_enabled(self.pictures[slot], left <= 0)  # a number would be hard to read on it
+            set_enabled(picture, left <= 0)  # a number would be hard to read on it
             text = str(ceil(left)) if left > 0 else ""
             if wait.text != text:
                 wait.text = text
 
-    def _make(self) -> None:
+    def _make(self, weapon: Weapon, slots: tuple[int, ...]) -> None:
         for child in list(self.children):
             destroy_all(child)
         self.shades, self.waits, self.pictures = [], [], []
-        for slot, lines in enumerate(PICTURES[self.weapon]):
-            x = (slot - 1) * (SIZE + GAP) - SIZE / 2
+        for i, slot in enumerate(slots):
+            lines = (*PICTURES[weapon], PICTURE_OF_WAVE)[slot]
+            x = (i - len(slots) + 1) * (SIZE + GAP) - SIZE / 2
             Entity(parent=self, model="quad", color=color.rgba(0, 0, 0, 0.55), position=(x, 0, 1), scale=SIZE)
             picture = Entity(parent=self, position=(x + 0.004, 0.004, 0), scale=SIZE * 0.34)
             self.pictures.append(picture)

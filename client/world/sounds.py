@@ -59,6 +59,7 @@ INFOS = {
     "thunder": SoundInfo(0.38, 1000),
     "gulls": SoundInfo(0.16, 1000, versions=3),
     "owl": SoundInfo(0.22, 1000),
+    "surge": SoundInfo(0.70, 40),
     "flood": SoundInfo(0.95, 1000),
     "sea_voice": SoundInfo(0.75, 1000),
 }

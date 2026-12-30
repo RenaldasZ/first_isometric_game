@@ -27,7 +27,7 @@ from shared.units import Kind, Weapon
 class SkillLook:
     """How a strong blow from shared/skills.py is shown. The movement is made to hit exactly when the server says so."""
 
-    animation: str  # see tools/hero_skills.py
+    animation: str  # see tools/hero_skills.py and tools/hero_wave.py
     trail: tuple[Vec3, Vec3] | None = None  # two points of the weapon that leave a trace in the air
     whirls: tuple[float, float] | None = None  # seconds: from when until when the whole body turns around once
     is_flat: bool = False  # an axe that goes sideways: its blades lie flat
@@ -120,6 +120,7 @@ WEAPON_LOOKS: dict[Weapon, dict] = {
         "skills": (
             SkillLook("thrust", (Vec3(-0.13, 1.15, 0), Vec3(0.13, 1.15, 0))),
             SkillLook("sweep", (Vec3(0, 0.85, 0), Vec3(0, 1.30, 0))),
+            SkillLook("call"),
         ),
     },
     "axe": {
@@ -128,6 +129,7 @@ WEAPON_LOOKS: dict[Weapon, dict] = {
         "skills": (
             SkillLook("axe_swing", (Vec3(0, 0.25, 0), Vec3(0, 0.66, 0)), is_flat=True),
             SkillLook("axe_split", (Vec3(0, 0.25, 0), Vec3(0, 0.66, 0))),
+            SkillLook("call_axe"),
         ),
     },
     "swords": {
@@ -137,6 +139,7 @@ WEAPON_LOOKS: dict[Weapon, dict] = {
         "skills": (
             SkillLook("scissors", (Vec3(0, 0.22, 0), Vec3(0, 0.62, 0))),
             SkillLook("whirl", (Vec3(0, 0.22, 0), Vec3(0, 0.62, 0)), whirls=(7 / 24, 21 / 24)),
+            SkillLook("call_swords"),
         ),
     },
 }

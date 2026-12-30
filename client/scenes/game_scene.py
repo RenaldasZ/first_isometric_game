@@ -94,7 +94,7 @@ from shared.profile import MAX_CHARACTERS
 from shared.quests import (
     HEAVE_TIME, LIFT_LEVEL, LIFT_TIME, PICK_TIME, STROKE_TIME, Quest, blow_time, gather_time, is_silent, picking_place, place_of, wax_time,
 )
-from shared.skills import SKILLS, Skill, skill_of
+from shared.skills import SKILLS, WAVE, WAVE_SLOT, Skill, skill_of
 from shared.seabed import AMPHITRITE_TILE, MIDDLE, RISE_TILE, seabed_height
 from shared.throne_hall import HALL_DOOR
 from shared.units import SLAM_REACH, distance, in_reach
@@ -168,7 +168,8 @@ class GameScene(Entity):
         self.controls = MoveControls()
         self.characters: dict[str, Character | Beast] = {}
         self.stands_until = 0.0  # the player does not walk while a blow is starting
-        self.skills_ready_at = [0.0, 0.0]  # when each of the two strong blows may be used again
+        self.skills_ready_at = [0.0, 0.0, 0.0]  # when each of the strong blows and the wave may be used again
+        self.knew_wave = True  # in the last frame
         self.wanted_skill: tuple[int, float] | None = None  # its key was pressed; until when it is worth waiting
         self.hands_free_at = 0.0  # when the next attack or stroke may start
         self.seen_xp = 0
@@ -587,7 +588,8 @@ class GameScene(Entity):
         """The server no longer has our character: go back to the menu."""
         self.network.character_id = None
         self._forget_plans()
-        self.skills_ready_at, self.wanted_skill = [0.0, 0.0], None
+        self.skills_ready_at, self.wanted_skill = [0.0, 0.0, 0.0], None
+        self.knew_wave = True
         self.entrance.stop()
         self.departure.stop(self.forest)
         self.voyage.stop()
@@ -707,7 +709,7 @@ class GameScene(Entity):
             camera.fov = clamp(camera.fov + 1, ZOOM_MIN, self._zoom_max)
         elif key == "left mouse up":
             self.controls.release()
-        elif key in KEYS and player and self.state.quest.knows_skills:
+        elif key in KEYS and player and KEYS.index(key) in self.state.quest.known_skills:
             self.wanted_skill = KEYS.index(key), time.monotonic() + SKILL_WAITS
         elif key == "f" and player and self._may_eat():
             self.network.send_eat()
@@ -944,7 +946,11 @@ class GameScene(Entity):
             destroy_all(self.hud)
             self.hud = Hud()
         self.hud.show(self.network.is_connected, self.state, self.shown_quest, self._hint(), self.is_talking)
-        self.hud.skills.show(player.weapon if player and self.state.quest.knows_skills else None, self._skill_wait)
+        self.hud.skills.show(player.weapon if player else None, self.state.quest.known_skills, self._skill_wait)
+        if not self.is_talking:
+            if self.state.quest.knows_wave and not self.knew_wave:
+                self.hud.announce(f"Nauja galia: {WAVE.name}\nSpausk {KEYS[WAVE_SLOT].upper()}")
+            self.knew_wave = self.state.quest.knows_wave
         set_enabled(self.hud, not self.is_helpless)
         if self.is_talking or self.is_helpless:
             self.chat.close(keeps_draft=True)
@@ -1355,7 +1361,7 @@ class GameScene(Entity):
 
     def _skill_wait(self, slot: int) -> tuple[float, float]:
         """Seconds until the strong blow is ready, and how long the whole pause is."""
-        return max(self.skills_ready_at[slot] - time.monotonic(), 0), SKILLS[self.state.player.weapon][slot].pause
+        return max(self.skills_ready_at[slot] - time.monotonic(), 0), skill_of(self.state.player.weapon, slot).pause
 
     def _rake(self, player: Unit, pile: int) -> None:
         if self.network.send_rake(pile):

@@ -546,7 +546,7 @@ Jei po to vėl jį užkalbini:
 
 > **Minas:** Dar čia? Tavo brolis bent jau nedelsė.
 
-**3. Dugnas.** *[jau žaidime, tik galios „Banga“ dar nėra]* Neri, o delfinai rodo kelią. **[mitas]** Prie rūmų pasitinka Amfitritė, Poseidono žmona. **[mitas]**
+**3. Dugnas.** *[jau žaidime]* Neri, o delfinai rodo kelią. **[mitas]** Prie rūmų pasitinka Amfitritė, Poseidono žmona. **[mitas]**
 
 > **Amfitritė:** Turi jo akis. Kaip ir visi.
 >
@@ -584,7 +584,7 @@ Iš tamsos pasirodo Poseidonas. **[mūsų]**
 >
 > **Poseidonas:** Kai būsi prie jūros, aš girdėsiu.
 
-*Pirmoji galia – **Banga**: ji nubloškia priešus.* **[mūsų]**
+*Pirmoji galia – **Banga**: ji nubloškia priešus.* *[jau žaidime, mygtukas T]* **[mūsų]**
 
 **4. Žiedas.** *[jau žaidime]*
 

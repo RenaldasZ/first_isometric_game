@@ -26,6 +26,7 @@ from mathutils import Matrix, Quaternion, Vector
 
 sys.path.append(str(Path(__file__).parent))
 import hero_skills  # noqa: E402
+import hero_wave  # noqa: E402
 from aithra_moves import make_lantern_moves  # noqa: E402
 from aithra_outfit import dress_aithra  # noqa: E402
 from amphitrite_moves import make_giving  # noqa: E402
@@ -322,7 +323,7 @@ if who == "poseidon":
 if who == "amphitrite":
     moves |= make_giving(poser)
 if who != "heroine":  # only players fight
-    moves = {name: move for name, move in moves.items() if name not in hero_skills.NAMES}
+    moves = {name: move for name, move in moves.items() if name not in hero_skills.NAMES + hero_wave.NAMES}
 for item in parts:
     item.hide_viewport = False
 

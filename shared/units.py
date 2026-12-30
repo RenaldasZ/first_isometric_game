@@ -165,6 +165,11 @@ def is_enraged(kind: Kind, hp: int, max_hp: int) -> bool:
     return kind == "cyclops" and 0 < hp <= max_hp * RAGE_BELOW
 
 
+# How far the wave throws them, compared with a light enemy. Nobody can move Polyphemus.
+PUSHED: dict[Kind, float] = {"boar": 1.0, "wolf": 1.0, "boar_leader": 0.6, "lycaon": 0.6, "cyclops": 0.4}
+KNOCK_TIME = 1.5  # seconds before they can do anything again
+
+
 def distance(a: Tile, b: Tile) -> float:
     return hypot(a[0] - b[0], a[1] - b[1])
 

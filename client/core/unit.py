@@ -13,6 +13,7 @@ NEXT_STEP_DISTANCE = 0.5  # tiles left to walk when the next step may already be
 SLOWEST_PACE = 0.2  # of the full speed, at the very end of the way
 CATCH_UP_DISTANCE = 2.2  # tiles behind at which a unit starts to walk faster
 CATCH_UP_SPEED = 1.3
+PUSH_TIME = 0.55  # seconds in which the wave throws somebody back
 SPEECH_TIME, LETTER_TIME = 4.0, 0.06  # seconds a message stays over the head: any, and more for every letter
 
 
@@ -43,7 +44,8 @@ class Unit:
         self.looks_toward: tuple[float, float] = DIRECTION_VECTORS[direction]
         self.attacks_made = 0  # the drawn character plays an attack whenever this grows
         self.skills_made = 0  # the same for the strong blows, see shared/skills.py
-        self.skill_slot = 0  # which of them was the last one: 0 or 1
+        self.skill_slot = 0  # which of them was the last one: 0, 1 or WAVE_SLOT
+        self.pushes_made = 0  # how many times the wave has thrown it back
         self.attack_distance = 0.0  # tiles to whoever is attacked
         self.strokes_made = 0  # the same, but for peaceful work with the pitchfork
         self.picks_made = 0  # and for pulling out vegetables
@@ -59,6 +61,7 @@ class Unit:
         self.added_hp = 0  # HP that came or went without a wound, see change_strength
         self.pace = 0.0  # 0 = stands, 1 = moves at full speed
         self._steps: deque[Tile] = deque()
+        self._flight: tuple[tuple[float, float], float] | None = None  # thrown by the wave: from where, and seconds since then
         self._words = ""  # the last message
         self._silent_at = 0.0  # when it disappears
 
@@ -105,6 +108,25 @@ class Unit:
         self._steps.clear()
         self.tile = self.position = place
         self.pace = 0.0
+
+    def push_to(self, tile: Tile) -> None:
+        """The wave throws it back."""
+        self._steps.clear()
+        self.tile = tile
+        self._flight = self.position, 0.0
+        self.pushes_made += 1
+
+    def _fly(self, delta_time: float) -> bool:
+        """Is it still being thrown? It slides quickly at first, and then slower."""
+        if not self._flight:
+            return False
+        start, age = self._flight
+        age += delta_time
+        left = max(1 - age / PUSH_TIME, 0) ** 2
+        self.position = tuple(end + (begin - end) * left for begin, end in zip(start, self.tile))
+        self._flight = (start, age) if left else None
+        self.pace = 0.0
+        return True
 
     def attack(self, target: "Unit") -> None:
         self.look_at(target)
@@ -180,6 +202,8 @@ class Unit:
 
     def update(self, delta_time: float) -> None:
         """Walk along the planned steps, and slow down before the end."""
+        if self._fly(delta_time):
+            return
         self.pace = self._planned_pace()
         distance = self.stats.speed * self.pace * delta_time
         if self._distance_left() > CATCH_UP_DISTANCE:

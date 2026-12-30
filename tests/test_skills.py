@@ -147,7 +147,7 @@ class FightTest(unittest.TestCase):
             with self.assertRaises(ValidationError):
                 SkillRequest(type="skill", slot=0, way=way)
         with self.assertRaises(ValidationError):
-            SkillRequest(type="skill", slot=2, way=(1, 0))
+            SkillRequest(type="skill", slot=3, way=(1, 0))
 
 
 class LessonTest(unittest.TestCase):

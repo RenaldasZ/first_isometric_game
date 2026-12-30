@@ -128,7 +128,7 @@ Po kiekvieno žingsnio žaidimas veikia, ir jį galima išbandyti.
       - [x] **Delfinai.** Trys, sukurti mūsų pačių (`client/world/dolphins.py`). Plaukia prieš žaidėją iki Amfitritės. Balsų dar neturi.
       - [x] **Amfitritė ir Poseidonas.** Ji paduoda žiedą, tada jis išeina iš tamsos. Kiekvienas žaidėjas mato savo.
 - [x] **5. Žiedas grąžintas.** Minas jį pasuka rankoje, užsimauna ir leidžia į labirintą. Žiedo kelias: `ring` faile `shared/quests.py`.
-- [ ] **6. Galia „Banga“.** Poseidonas ją jau pažada, bet mygtuko ir smūgio dar nėra.
+- [x] **6. Galia „Banga“.** Po pokalbio su Poseidonu veikia mygtukas T: aplink žaidėją pakyla vanduo ir nubloškia priešus. Šernai ir vilkai nulekia toliausiai, vadai ir ciklopas – arčiau, o Polifemo ji nepajudina
 
 ## Ką dar reikia sutarti
 

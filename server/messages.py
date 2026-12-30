@@ -109,10 +109,10 @@ class AttackRequest(BaseModel):
 
 
 class SkillRequest(BaseModel):
-    """One of the two strong blows, see shared/skills.py. way: where the player looks."""
+    """One of the two strong blows or the wave, see shared/skills.py. way: where the player looks."""
 
     type: Literal["skill"]
-    slot: Literal[0, 1]
+    slot: Literal[0, 1, 2]
     way: tuple[FiniteFloat, FiniteFloat]
 
     @field_validator("way")
@@ -362,6 +362,14 @@ class SkillEvent(BaseModel):
     id: str
     slot: int
     way: tuple[float, float]
+
+
+class PushEvent(BaseModel):
+    """The wave has thrown an enemy back. For KNOCK_TIME it cannot do anything."""
+
+    type: Literal["push"] = "push"
+    id: str
+    position: Tile
 
 
 class RockEvent(BaseModel):

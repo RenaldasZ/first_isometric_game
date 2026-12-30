@@ -12,6 +12,7 @@ from shared.seabed import AMPHITRITE_TILE, POSEIDON_TILE
 from shared.throne_hall import MINOS_TILE
 from shared.forest import BUSH_TILE, FEATHERS, HERACLES_TILE, ICARUS_TILE, SHORE_TILE, WAX_TILE
 from shared.profile import Profile
+from shared.skills import WAVE_SLOT
 from shared.units import GIFTS, Weapon, distance
 from shared.world import (
     AITHRA_TILE, HAY_TILES, HEAVE_TILE, PITCHFORK_TILE, SHELL_TILE, VEGETABLES, PlaceName, Tile,
@@ -189,6 +190,16 @@ class Quest:
     @property
     def knows_skills(self) -> bool:
         return self.lesson != "none"
+
+    @property
+    def knows_wave(self) -> bool:
+        """Poseidon has given it."""
+        return self.ring in ("heard", "returned")
+
+    @property
+    def known_skills(self) -> tuple[int, ...]:
+        """Their slots, see shared/skills.py."""
+        return (0, 1) * self.knows_skills + (WAVE_SLOT,) * self.knows_wave
 
     @property
     def is_drilled(self) -> bool:

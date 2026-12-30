@@ -8,10 +8,11 @@ from client.config import ENEMY_HURT_COLOR
 from client.core.beast_unit import BeastUnit
 from client.world.animal import Animal
 from client.world.cleanup import destroy_all, set_enabled
-from client.world.effects import STEP_DUST, DangerLine, Flying
+from client.world.effects import SPRAY, STEP_DUST, DangerLine, Flying
 from client.world.health_bar import HealthBar, show_number
 from client.world.shapes import ring, to_3d
 from client.world.sounds import sounds
+from shared.units import KNOCK_TIME
 
 HEALTH_BAR_TIME = 6.0  # seconds after the last wound
 
@@ -37,6 +38,7 @@ class Beast(Animal):
 
         self.seen = self._counts()
         self.seen_hp, self.seen_added_hp = unit.hp, unit.added_hp
+        self.seen_pushes = unit.pushes_made
         self.scrape_time = self.gore_time = self.dizzy_time = self.wound_time = 99.0  # seconds since each of them
         self.dead_time = 0.0 if unit.is_alive else 99.0
         self.flash = 0.0
@@ -96,6 +98,15 @@ class Beast(Animal):
         self.scrape_time = 0.0 if self.seen[0] != before[0] else self.scrape_time + time.dt
         self.gore_time = 0.0 if self.seen[1] != before[1] else self.gore_time + time.dt
         self.dizzy_time = 0.0 if self.seen[2] != before[2] else self.dizzy_time + time.dt
+        if self.unit.pushes_made != self.seen_pushes:  # the wave
+            self.seen_pushes = self.unit.pushes_made
+            self._forget_moves()
+            self.dizzy_time = self.unit.charging.dizzy_time - KNOCK_TIME
+            Flying(SPRAY, self.position + Vec3(0, 0.3, 0))
+
+    def _forget_moves(self) -> None:
+        """Whatever it was doing, it stops."""
+        self.scrape_time = self.gore_time = 99.0
 
     def _notice_wounds(self) -> None:
         self.wound_time += time.dt

@@ -627,6 +627,81 @@ Surface surface() {
 }
 """
 
+# The wave that a player calls, see water_ring.py. The shape lies flat, and this bends it: first the front side, hollow and
+# steep, then the lip that falls forward, then the long back.
+_RING_INPUTS = """
+uniform vec3 ring;  // how far its front is, how high it is, and how much of it is left
+
+const vec2 PROFILE[8] = vec2[8](
+    vec2(0.45, -0.10), vec2(0.30, 0.0), vec2(0.02, 0.48), vec2(0.10, 0.90), vec2(-0.10, 1.0), vec2(-0.85, 0.52), vec2(-2.3, 0.02), vec2(-3.0, -0.05)
+);
+
+vec3 ring_point(float angle, float across) {
+    float at = clamp(across, 0.0, 0.9999) * 5.0;
+    int i = int(at) + 1;
+    float t = at - floor(at);
+    vec2 a = PROFILE[i - 1], b = PROFILE[i], c = PROFILE[i + 1], d = PROFILE[i + 2];
+    vec2 place = 0.5 * (2.0 * b + (c - a) * t + (2.0 * a - 5.0 * b + 4.0 * c - d) * t * t + (3.0 * b - a - 3.0 * c + d) * t * t * t);
+    // No two places of a real wave are the same height, and they change while it runs.
+    float slow = 0.6 * sin(angle * 3.0 + 1.0 + ring.x * 0.9) + 0.4 * sin(angle * 7.0 + 4.0 - ring.x * 1.3);
+    float quick = 0.6 * sin(angle * 17.0 + ring.x * 3.0) + 0.4 * sin(angle * 31.0 + 2.0 - ring.x * 5.0);
+    float high = ring.y * (0.85 + 0.30 * slow + 0.13 * quick * smoothstep(0.1, 0.5, across));
+    float far = ring.x * (1.0 + 0.05 * slow) + 0.05 * quick;
+    float wide = min(ring.x * 0.42, 0.25 + 0.75 * ring.y);  // its back never reaches the player
+    return vec3(cos(angle), 0.0, sin(angle)) * (far + place.x * wide) + vec3(0.0, place.y * high, 0.0);
+}
+"""
+_BEND_RING = """
+    float angle = atan(position.z, position.x), across = position.y;
+    vec3 here = ring_point(angle, across);
+    normal = normalize(cross(ring_point(angle, across + 0.01) - ring_point(angle, across - 0.01), ring_point(angle + 0.02, across) - here));
+    position.xyz = here;
+"""
+_RING = """
+uniform vec3 ring;
+
+Surface surface() {
+    float across = local_position.y;
+    float angle = atan(local_position.z, local_position.x);
+    vec2 around = vec2(cos(angle), sin(angle));
+    float t = osg_FrameTime;
+    vec2 p = world_position.xz;
+    float stripes = noise(around * 9.0 + vec2(across * 2.5 - t * 1.6, t * 0.3)) * 0.6 + noise(around * 26.0 - vec2(t * 0.4, across * 6.0 - t * 2.2)) * 0.4;
+    float patches = clouds(around * 3.5 + t * 0.25);  // here it has already broken, there it has not
+    float lip = exp(-pow((across - 0.53) / 0.13, 2.0)), foot = exp(-across / 0.06);
+    float foam = smoothstep(0.62, 0.88, stripes * 0.75 + lip * (0.15 + 0.85 * patches) + 0.35 * foot);
+    vec2 q = p + 0.35 * vec2(noise(p * 1.3 + t * 0.3), noise(p.yx * 1.3 - t * 0.3));
+    float net = max(1.0 - 7.0 * abs(noise(q * 1.8) - 0.5), 0.75 - 7.0 * abs(noise(q * 4.3 + 5.0) - 0.5));
+    foam = max(foam, 0.85 * clamp(net, 0.0, 1.0) * smoothstep(0.58, 0.72, across));
+    // Light shines through the thin top, and the thick foot is dark.
+    vec3 color = mix(vec3(0.006, 0.085, 0.125), vec3(0.035, 0.30, 0.30), smoothstep(0.08, 0.50, across) * smoothstep(0.95, 0.55, across));
+    color *= mix(0.30, 1.0, smoothstep(0.25, 0.9, sky_tint.g));  // it mirrors the sky, and that is dark at night
+    color = mix(color, vec3(0.80, 0.87, 0.88) * (0.82 + 0.25 * stripes), foam);
+    float thin = smoothstep(1.0, 0.62, across) * smoothstep(0.0, 0.05, across + 0.03 * stripes);
+    float torn = smoothstep(1.0 - ring.z - 0.05, 1.0 - ring.z + 0.25, stripes * 0.9 + 0.1);
+    vec2 bumps = vec2(noise(p * 6.0 + t * 1.2), noise(p.yx * 6.0 - t)) - 0.5 + 0.6 * (vec2(noise(p * 15.0 - t * 1.7), noise(p.yx * 15.0 + t * 1.5)) - 0.5);
+    vec3 normal = normalize(world_normal.y < 0.0 ? -world_normal : world_normal);
+    return Surface(color, normal + 0.7 * vec3(bumps.x, 0.0, bumps.y), 0.55 * (1.0 - foam), 110.0, mix(0.72, 0.94, foam) * thin * torn);
+}
+"""
+# The ground after it: wet, with foam that slowly tears.
+_WET = """
+uniform vec3 wet;  // how far the water has come, from 0 to 1; how wet it still is; and the size in tiles
+
+Surface surface() {
+    vec2 p = world_position.xz;
+    float far = length(local_position.xz);
+    float edge = wet.x - far + 0.06 * (noise(p * 2.5) - 0.5);
+    if (edge < 0.0) discard;
+    vec2 q = p + 0.35 * vec2(noise(p * 1.3 + osg_FrameTime * 0.3), noise(p.yx * 1.3 - osg_FrameTime * 0.3));
+    float net = max(1.0 - 7.0 * abs(noise(q * 1.6) - 0.5), 0.8 - 7.0 * abs(noise(q * 3.7 + 5.0) - 0.5));
+    float foam = clamp(net, 0.0, 1.0) * smoothstep(0.30, 0.60, clouds(p * 0.9 + 3.0) + 0.5 * wet.y - 0.15) * wet.y;
+    float soft = smoothstep(0.0, 0.05, edge) * smoothstep(1.0, 0.92, far);
+    vec3 color = mix(vec3(0.03, 0.09, 0.09), vec3(0.85, 0.90, 0.90), foam);
+    return Surface(color, vec3(0.0, 1.0, 0.0), 0.35 * (1.0 - foam), 90.0, soft * max(0.42 * smoothstep(0.0, 0.5, wet.y), 0.85 * foam));
+}
+"""
+
 # Fire gives light instead of receiving it, so it does without the sun and has its own small shader.
 _FIRE_VERTEX = """#version 150
 uniform mat4 p3d_ModelViewProjectionMatrix;
@@ -981,6 +1056,8 @@ seabed_shader = _make(_SEABED)
 blade_shader = _make(_BLADE, _GROW_INPUTS, _GROW + _SWAY)
 leaf_shader = _make(_LEAF, change=_SWAY)
 sea_leaf_shader = _make(_LEAF, change=_FLOW)
+water_ring_shader = _make(_RING, _RING_INPUTS, _BEND_RING)
+wet_ground_shader = _make(_WET)
 dolphin_shader = _make(_PLAIN, _SWIM_INPUTS, _SWIM)
 crown_shader = _make(_CROWN, change=_SWAY)
 trunk_shader = _make(_TRUNK)

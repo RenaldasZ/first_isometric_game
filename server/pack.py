@@ -58,6 +58,8 @@ class Wolf(Charger):
         if self.unit.hp < was and self.growls_at:
             self.growls_at = None
             self.busy_until = now + FLINCH_TIME
+        if self.notice_push(now):
+            self.growls_at = None
 
 
 @dataclass

@@ -45,6 +45,8 @@ class Lycaon(Charger):
         self.most_foes = 1  # who have fought with him at the same time
 
     def think(self, now: float) -> None:
+        if self.notice_push(now):
+            self.aims_at = None
         if self.charge:
             self.run(now)
             return

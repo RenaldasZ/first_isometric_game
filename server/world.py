@@ -2,12 +2,13 @@
 import random
 import uuid
 from dataclasses import dataclass, field, replace
+from math import hypot
 
 from pydantic import BaseModel
 
 from server.messages import (
     ArmedEvent, AttackEvent, BlowEvent, CalmEvent, CallEvent, ChargeEvent, DazeEvent, GoreEvent, HeaveEvent, HpEvent, HuntEvent,
-    GatherEvent, LeaveEvent, LevelEvent, LiftEvent, MoveEvent, PickEvent, RakeEvent, RoarEvent, ScrapeEvent, SkillEvent, SlamEvent,
+    GatherEvent, LeaveEvent, LevelEvent, LiftEvent, MoveEvent, PickEvent, PushEvent, RakeEvent, RoarEvent, ScrapeEvent, SkillEvent, SlamEvent,
     SpawnEvent, StingEvent, StrengthEvent, UnitInfo, WaxEvent,
 )
 from shared.flock import body_of
@@ -20,9 +21,9 @@ from shared.quests import (
     WAX_SETS_IN, FOOD_HEALING, HEAVE_TIME, LIFT_TIME, PICK_TIME, STROKE_TIME, Quest, blow_time, can_reach_pile, can_reach_shell,
     can_reach_stone, can_reach_wax, can_take_pitchfork, gather_time, picking_place, wax_time, weapon_of, who_listens,
 )
-from shared.skills import Skill, Way, skill_of
+from shared.skills import WAVE_SLOT, Skill, Way, skill_of
 from shared.units import (
-    PEACEFUL, RAGE_PAUSE, ROAR_TIME, SLAM_DAMAGE, SLAM_DELAY, SLAM_REACH, SOLID, Gait, Kind, Stats, Weapon, distance, in_reach,
+    KNOCK_TIME, PEACEFUL, PUSHED, RAGE_PAUSE, ROAR_TIME, SLAM_DAMAGE, SLAM_DELAY, SLAM_REACH, SOLID, Gait, Kind, Stats, Weapon, distance, in_reach,
     is_enraged, stats_of,
 )
 from shared.world import DIRECTION_VECTORS, Direction, Tile, in_bounds, neighbor
@@ -75,7 +76,8 @@ class Unit:
     hp: int = 0
     strike: Strike | None = None
     skill_hits: list[SkillHit] = field(default_factory=list)
-    skills_ready_at: list[float] = field(default_factory=lambda: [0.0, 0.0])
+    skills_ready_at: list[float] = field(default_factory=lambda: [0.0, 0.0, 0.0])
+    knocked_until: float = 0.0  # the wave has thrown it back, and it does nothing
     next_attack_at: float = 0.0
     next_heal_at: float = 0.0
     respawn_at: float = 0.0
@@ -132,6 +134,7 @@ class Unit:
         self.hp = self.stats.max_hp
         self.strike = None
         self.skill_hits = []
+        self.knocked_until = 0.0
 
     def keep_hands_busy(self, now: float, seconds: float) -> None:
         # Count from the allowed time: arriving early again and again must not make anyone faster.
@@ -245,7 +248,7 @@ class World:
         if (
             not unit.is_alive
             or not skill
-            or not unit.quest.knows_skills
+            or not (unit.quest.knows_wave if slot == WAVE_SLOT else unit.quest.knows_skills)
             or now < unit.next_attack_at - CLOCK_TOLERANCE
             or now < unit.skills_ready_at[slot] - CLOCK_TOLERANCE
         ):
@@ -555,12 +558,34 @@ class World:
                 continue
             if hit.skill.can_hit(unit.position, hit.way, target.position):
                 self._wound(target, unit, round(random.randint(*unit.stats.damage) * hit.skill.strength), now)
+                if hit.skill.push:
+                    self._push(target, unit.position, hit.way, hit.skill.push, now)
         # Only the last hit counts, so that one skill is one drill.
-        if not unit.skill_hits and self.place.name == "forest" and hit.skill.can_hit(unit.position, hit.way, POST_TILE):
+        if hit.slot != WAVE_SLOT and not unit.skill_hits and self.place.name == "forest" and hit.skill.can_hit(unit.position, hit.way, POST_TILE):
             quest = unit.quest.after_drill(hit.slot)
             if quest != unit.quest:
                 unit.quest = quest
                 self.progressed.append(unit)
+
+    def _push(self, target: Unit, away_from: Tile, way: Way, push: float, now: float) -> None:
+        """Throw an enemy back, as far as nothing is in the way. way: where, if it stands on the same tile."""
+        length = push * PUSHED.get(target.kind, 0)
+        if not length or not target.is_alive or not self.place.is_free(target.position):  # nobody pushes a cyclops in the sea
+            return
+        dx, dy = target.position[0] - away_from[0], target.position[1] - away_from[1]
+        dx, dy = (dx, dy) if dx or dy else way
+        whole = hypot(dx, dy)
+        taken = {tile for unit in self.units.values() if unit is not target and unit.is_alive for tile in unit.body}
+        x, y = target.position
+        for step in range(1, round(length * 4) + 1):
+            tile = round(x + dx / whole * step / 4), round(y + dy / whole * step / 4)
+            if not self.place.is_free(tile):
+                break
+            if tile not in taken:
+                target.position = tile
+        target.strike, target.skill_hits = None, []
+        target.knocked_until = now + KNOCK_TIME
+        self.events.append(PushEvent(id=target.id, position=target.position))
 
     def _wound(self, target: Unit, unit: Unit, damage: int, now: float) -> None:
         damage = min(damage, target.hp)

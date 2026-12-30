@@ -56,6 +56,7 @@ give the files in `GAME_CERTIFICATE` and `GAME_CERTIFICATE_KEY`.
 - **F**: eat the bread and cheese from Aithra, which heals you once; she gives more
 - **Space** (hold): attack the nearest enemy in reach. Run out of the red circle before the cyclops strikes the ground!
 - **Q, R**: the two strong blows of your weapon. Heracles teaches them in the forest
+- **T**: the wave that throws enemies back. Poseidon gives it at the bottom of the sea
 - **Enter**: write to everyone, on the island and in the forest; Enter again sends it, Esc closes the line
 - **Mouse wheel**: zoom
 - **M**: turn the sounds off or on
@@ -83,7 +84,7 @@ shared/
 ├── profile.py          # a player's name, looks and keepsake, and what may be chosen
 ├── chat.py             # rules for messages between players
 ├── account.py          # what a good password is
-├── skills.py           # the two strong blows of each weapon: strength, area and pauses
+├── skills.py           # the two strong blows of each weapon and the wave: strength, area and pauses
 ├── bees.py             # how the bees of the hollow tree chase whoever takes their wax
 ├── flock.py            # how much room a sheep takes
 ├── units.py            # strength of players and enemies: HP, speed, damage, keepsake bonuses
@@ -182,6 +183,7 @@ client/
 │   ├── undergrowth.py      # ferns, dry leaves, mushrooms and mossy stones
 │   ├── feathers.py         # feathers on the third path, and by the stream, and leaves that fall from the tree of Icarus
 │   ├── sea.py              # the water around the island, also in a flood
+│   ├── water_ring.py       # the wave that a player calls
 │   ├── terrain.py          # how high and how grassy the land is at every place
 │   ├── grass.py            # blades of grass
 │   ├── plants.py           # bushes, cypresses, flowers, leaves
@@ -255,7 +257,7 @@ client/
     ├── smooth_edges.py     # smooth edges of everything in the world, without tiring the graphics card
     ├── loading.py          # black screen with a line while the game starts
     ├── curtain.py          # dark screen with a line of the story
-    ├── skill_slots.py      # the two strong blows and how long to wait for them
+    ├── skill_slots.py      # the strong blows, the wave and how long to wait for them
     └── hud.py              # status, your HP, HP of the cyclops, help
 
 assets/models/hero.glb      # model of the men and the cyclops, made by tools/convert_hero.py
@@ -302,6 +304,7 @@ tools/poseidon_moves.py     # how he stands and walks with his trident
 tools/polyphemus_outfit.py  # Polyphemus: his one eye, hair, beard and sheepskin
 tools/polyphemus_moves.py   # how he stands, rolls the stone, takes his club, strikes with it, throws rocks, rubs his eye, listens and sits down
 tools/hero_skills.py        # the six strong blows
+tools/hero_wave.py          # how a player calls the wave
 tools/amphitrite_moves.py   # how she gives the ring
 tools/minos_moves.py        # how he takes off his ring and throws it
 tools/hero_moves.py         # standing, running, working and fighting, the same for both

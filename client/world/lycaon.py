@@ -67,6 +67,10 @@ class Lycaon(Wolf):
             self._howl()
         self._slam(is_new=self.seen[4] != before[4])
 
+    def _forget_moves(self) -> None:
+        super()._forget_moves()
+        self.slam_time = self.call_time = 99.0
+
     def _slam(self, is_new: bool) -> None:
         was, self.slam_time = self.slam_time, self.slam_time + time.dt
         if is_new:

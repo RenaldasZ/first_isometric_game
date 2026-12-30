@@ -10,7 +10,7 @@ from client.world.bodies import follow_joint, let_go, loop, put_away, show_momen
 from client.world.castaway import Castaway, shaft_way
 from client.world.cleanup import destroy_all, set_enabled
 from client.world.directions import rotation_along, turn_toward
-from client.world.effects import GLORY, STEP_DUST, Flying, Wave
+from client.world.effects import GLORY, SPRAY, STEP_DUST, Flying, Wave
 from client.world.feathers import STANDING_FEATHER, make_feather
 from client.world.fleece import make_roll
 from client.world.health_bar import HealthBar, show_number
@@ -28,7 +28,7 @@ from shared.quests import (
     wax_time as time_to_take_wax,
 )
 from shared.polyphemus import GIANT_SKILLS
-from shared.skills import Skill, skill_of
+from shared.skills import WAVE, WAVE_SLOT, Skill, skill_of
 from shared.units import PEACEFUL, ROAR_TIME, SLAM_DELAY
 
 # Tiles per second at which the feet of the hero do not slide. Someone smaller takes shorter steps.
@@ -212,7 +212,8 @@ class Character(Entity):
         self.name_tag = NameTag(name, ring_color, unit.level if unit.profile else None) if name else None
 
         self.seen_attacks = unit.attacks_made
-        self.seen_skills = unit.skills_made
+        self.seen_skills = self.seen_wave = unit.skills_made
+        self.seen_pushes = unit.pushes_made
         self.seen_strokes = unit.strokes_made
         self.seen_picks = unit.picks_made
         self.seen_blows = unit.blows_made
@@ -404,6 +405,13 @@ class Character(Entity):
         new, self.hits_shown = landed - self.hits_shown, landed
         return [self.skill] * new
 
+    def takes_wave(self) -> bool:
+        """Has the player just begun to call the wave? Each time it is True only once."""
+        if self.skill is not WAVE or self.seen_wave == self.seen_skills:
+            return False
+        self.seen_wave = self.seen_skills
+        return True
+
     def _start_blow(self, animation: str, skill: Skill | None) -> None:
         self.attack_now, self.skill, self.hits_shown = animation, skill, 0
         self.attack_time = 0.0
@@ -432,6 +440,10 @@ class Character(Entity):
         self.take_time += time.dt
         self.slam_time += time.dt
         self.roar_time += time.dt
+        if self.unit.pushes_made != self.seen_pushes:  # the wave: whatever he was doing, he stops
+            self.seen_pushes = self.unit.pushes_made
+            self.attack_time = self.slam_time = self.roar_time = 99.0
+            Flying(SPRAY, self.position + Vec3(0, 0.3, 0))
         if self.unit.slams_made != self.seen_slams:
             self.seen_slams = self.unit.slams_made
             self.slam_time = 0.0
@@ -457,7 +469,7 @@ class Character(Entity):
             skill = GIANT_SKILLS[self.unit.skill_slot] if is_giant else skill_of(self.held, self.unit.skill_slot)
             if skill and self.look.skills:
                 self._start_blow(self.look.skills[self.unit.skill_slot].animation, skill)
-                for seconds in skill.hits_at:
+                for seconds in () if skill is WAVE else skill.hits_at:
                     self._sound_whoosh(seconds)
         if self.unit.strokes_made != self.seen_strokes:
             self.seen_strokes = self.unit.strokes_made
@@ -772,6 +784,13 @@ class Character(Entity):
         else:
             self._turn_shaft()
 
+    @property
+    def _two_handed(self) -> float:
+        """How much of a blow is seen now that both hands make. While the left one calls the wave, the right one holds the weapon."""
+        if self.unit.kind != "player" or not self.look.skills:
+            return self.attack_amount
+        return self.attack_amount * (1 - self.attack_shares.get(self.look.skills[WAVE_SLOT].animation, 0))
+
     def _hold_axe(self) -> None:
         """It points where the right hand points it. Only the place where the hands hold it changes."""
         right, left = self._place_of(self.hand), self._place_of(self.other_hand)
@@ -787,7 +806,7 @@ class Character(Entity):
         standing = right - way * (right.y - SHAFT_END) * (1 - self.lift_amount)
         place = right + way * AXE_CARRIED_AT * (1 - upright) + (standing - right) * upright
         # In a fight the left hand holds the end of the axe, and the right one slides along it.
-        self.weapon.position = place + (left + way * AXE_USED_AT - place) * clamp(self.attack_amount * 3 - 2, 0, 1)
+        self.weapon.position = place + (left + way * AXE_USED_AT - place) * clamp(self._two_handed * 3 - 2, 0, 1)
         if self.lift_time < LIFT_TIME:
             self._take_gift(way)
 
@@ -894,14 +913,15 @@ class Character(Entity):
         """A long shaft is held upright by one hand, but for work and fights it goes through both."""
         right, left = self._place_of(self.hand), self._place_of(self.other_hand)
         through_hands = (right - left).normalized()
-        is_strong = self.skill is not None and self.attack_amount > 0  # then the shaft can point anywhere, even back
+        two_handed = self._two_handed
+        is_strong = self.skill is not None and two_handed > 0  # then the shaft can point anywhere, even back
         if through_hands.z < 0 or is_strong:  # only while she rakes, the right hand is nearer to the prongs
             through_hands = -through_hands
-        works = 1 - (1 - self.rake_amount) * (1 - self.attack_amount) * (1 - self.lift_amount)
-        way = STANDING_SHAFT + (CARRIED_SHAFT - STANDING_SHAFT) * max(self.move_amount, self.attack_amount)
+        works = 1 - (1 - self.rake_amount) * (1 - two_handed) * (1 - self.lift_amount)
+        way = STANDING_SHAFT + (CARRIED_SHAFT - STANDING_SHAFT) * max(self.move_amount, two_handed)
         # At first the hands are still on their way. A shaft that turns too early would go through the body.
         rakes = clamp(self.rake_amount * 3 - 2, 0, 1)
-        way += (through_hands - way) * max(self.attack_amount ** 3, rakes)
+        way += (through_hands - way) * max(two_handed ** 3, rakes)
         slides = self.look.rake_slide * rakes  # how far the shaft moves forward through the right hand
         way = self.shaft_way = turn_toward(self.shaft_way, way.normalized(), (SKILL_TURNS if is_strong else SHAFT_TURNS) * time.dt)
         tilt = degrees(atan2(hypot(way.x, way.z), way.y))

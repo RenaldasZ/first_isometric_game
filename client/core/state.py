@@ -219,6 +219,8 @@ class GameState:
                 unit.use_skill(message["slot"], tuple(message["way"]))
                 if unit.kind == "polyphemus":
                     self.rock = None  # where the new one will fall is not known yet
+            case "push" if unit:
+                unit.push_to(tuple(message["position"]))
             case "rock" if unit:
                 self.rock = FlyingRock(tuple(message["end"]), message["hits_pillar"], message["flies_for"])
             case "pillar":
