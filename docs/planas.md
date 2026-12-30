@@ -109,14 +109,18 @@ Po kiekvieno žingsnio žaidimas veikia, ir jį galima išbandyti.
       kas jo tėvas, o tada nurita akmenį: lauke rytas. Kas tai išgirdo, tam `knows_father` (`shared/quests.py`).
 - [x] **7. Į Kretą.** Polifemas numeta avies kailį, žaidėjas jį užsikiša už diržo ir nuneša prie valties, kur laukia Ikaras.
       Jiedu išplaukia su avikailio bure: „Antro skyriaus pabaiga“. Plaukimą ir kailį mato tik pats žaidėjas.
-      Kol Kretos nėra, po to jis vėl stovi krante.
+      Tamsoje paruošiama Kreta, ir valtis priplaukia jau ten.
 - [x] **8. Kad nestrigtų.** Vieta kuriama dalimis tamsoje, paparčiai sujungti, kas toli už ekrano – nepiešiama,
       o kraštai glotninami 4 taškais, o ne 16 (`client/ui/smooth_edges.py`).
 
 ## 3 skyrius. Labirintas
 
-- [ ] **1. Išvaizda.** Tekstas parašytas (`docs/istorija.md`). Minas ir Ariadnė sukurti, bet žaidime jų dar nėra.
+- [ ] **1. Išvaizda.** Tekstas parašytas (`docs/istorija.md`). Minas ir Ariadnė sukurti. Minas jau stovi sosto salėje, o Ariadnės žaidime dar nėra.
       Dar reikia Dedalo, Amfitritės, Poseidono, Tesėjo ir Minotauro.
+- [x] **2. Krantas ir sosto salė.** Vakaras, kalva su rūmais, prie valties laukia Ikaras. Pro duris įeinama į Mino salę.
+      Žemėlapiai: `shared/crete.py` ir `shared/throne_hall.py`. Kalva tikra: žemės aukštį duoda `hill_height`.
+      Valtis plaukia ratu: miškas, Kreta, sala, miškas.
+- [ ] **3. Minas ir žiedas.** Pokalbis salėje ir žiedas, įmestas į jūrą.
 
 ## Ką dar reikia sutarti
 

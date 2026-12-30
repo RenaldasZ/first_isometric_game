@@ -72,9 +72,11 @@ python -m unittest
 ```
 shared/
 ├── world.py            # map size, directions and movement rules used by both sides
-├── places.py           # the island, the forest and the cave: where players begin, the boat, doors, blocked tiles
+├── places.py           # all places: where players begin, the boat, doors, blocked tiles
 ├── forest.py           # map of the forest: trees, paths, the stream, the bridge and the meadow by the cave
 ├── cave.py             # map of the cave: its walls, pillars, embers, milk pails and cheeses
+├── crete.py            # map of Crete: the shore, the hill, the palace and the yard before it
+├── throne_hall.py      # map of the hall where Minos sits
 ├── homecoming.py       # the stages of the evening when Polyphemus comes home, and which tiles they close
 ├── polyphemus.py       # the blows of his club and the rocks: strength, area and pauses, which pillar stops a rock, and the smoke
 ├── profile.py          # a player's name, looks and keepsake, and what may be chosen
@@ -91,7 +93,7 @@ shared/
 server/
 ├── main.py             # entrypoint
 ├── app.py              # WebSocket route
-├── game.py             # connects the worlds (the island, the forest and the cave) to the network, runs the clock
+├── game.py             # connects the worlds (one for every place) to the network, runs the clock
 ├── world.py            # one place and its rules: moving, fighting, dying, healing, coming back
 ├── enemy.py            # how the cyclops thinks
 ├── charger.py          # what boars and wolves share: steps, and the attack along a straight line
@@ -164,6 +166,11 @@ client/
 │   ├── rocks.py            # rocks that Polyphemus throws, their piles, and a pillar that breaks
 │   ├── smoke.py            # the smoke of the fire that Polyphemus has struck
 │   ├── cave.py             # the inside of the cave
+│   ├── crete.py            # the shore and the hill of Crete in the evening
+│   ├── crete_ground.py     # how high, grassy and dark its land is
+│   ├── palace.py           # the palace of Minos, seen from the yard
+│   ├── throne_hall.py      # the hall of Minos inside it
+│   ├── minoan.py           # what Cretans built and painted: red columns, stone horns, griffins, spirals
 │   ├── firewood.py         # the logs that Polyphemus throws into it
 │   ├── undergrowth.py      # ferns, dry leaves, mushrooms and mossy stones
 │   ├── feathers.py         # feathers on the third path, and by the stream, and leaves that fall from the tree of Icarus
@@ -172,7 +179,7 @@ client/
 │   ├── grass.py            # blades of grass
 │   ├── plants.py           # bushes, cypresses, flowers, leaves
 │   ├── tree.py             # olive tree in the middle of the map
-│   ├── light.py            # sun, evening, moon, shadows, and the light inside the cave
+│   ├── light.py            # sun, evening, moon, shadows, and the light of every other place
 │   ├── fireflies.py        # small lights over the grass at night
 │   ├── swarm.py            # bees in the air
 │   ├── bush.py             # the bush into which Icarus falls
@@ -196,7 +203,7 @@ client/
 │   ├── speaker.py          # someone who stands in one place and talks with the players
 │   ├── aithra.py           # the woman by the olive tree
 │   ├── heracles.py         # the man with a lion skin in the forest
-│   ├── icarus.py           # the young man with wings: falls out of a tree, sits under it, later lies in a bush, and at the end waits by the boat
+│   ├── icarus.py           # the young man with wings: falls out of a tree, sits under it, later lies in a bush, then waits by the boat, also on Crete
 │   ├── feather_work.py     # the feathers of cranes by the stream, which Icarus needs
 │   ├── flight.py           # Icarus gets up, runs, flies away and falls into a bush
 │   ├── bee_work.py         # taking the wax, and the bees that chase the player to the stream
@@ -213,10 +220,10 @@ client/
 │   ├── collar.py           # what the player finds on the beaten leader of the boars
 │   ├── entrance.py         # entering the game: the place is made part by part in the dark
 │   ├── passage.py          # what every way to another place shares: the dark screen while it is made ready
-│   ├── voyage.py           # sailing between the island and the forest
-│   ├── doorway.py          # walking into the cave and out of it
+│   ├── voyage.py           # sailing between the island, the forest and Crete
+│   ├── doorway.py          # walking into the cave or the palace, and out
 │   ├── fleece_gift.py      # Polyphemus throws his sheepskin, and the player picks it up
-│   ├── departure.py        # the end of the second chapter: sailing away with Icarus
+│   ├── departure.py        # the end of the second chapter: sailing to Crete with Icarus
 │   ├── homecoming.py       # the evening in the cave: darkness, firewood, the rolling stone and everything that Polyphemus says
 │   ├── polyphemus.py       # the fight with him: his club, the rocks, the smoke, the red signs, dust and sounds, and how he sits down beaten
 │   ├── flood.py            # the sea goes silent, and a wave comes at the end of the story

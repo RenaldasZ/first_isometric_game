@@ -505,15 +505,15 @@ Prie kranto stovi valtis, o Ikaras nori išvaduoti savo tėvą.
 
 *Valtis su avikailio bure išplaukia. Ekranas užtemsta: „Antro skyriaus pabaiga“.*
 
-*Kol trečio skyriaus nėra, žaidėjas vėl atsiduria krante, o Ikaras laukia prie valties.*
+*Kol neišplaukta, Ikaras laukia prie valties.*
 
 > **Ikaras:** Jūra neskuba. Ir mes ne.
 
 ## 3 skyrius. Labirintas
 
-*Šio skyriaus žaidime dar nėra.*
+*Žaidime jau yra krantas ir sosto salė, kurioje stovi Minas. Visa kita – **[dar nėra]**.*
 
-**1. Krantas.** Valtis priplaukia vakare. Ant kalvos raudonos kolonos ir didžiuliai akmeniniai ragai.
+**1. Krantas.** *[jau žaidime]* Valtis priplaukia vakare. Ant kalvos raudonos kolonos ir didžiuliai akmeniniai ragai.
 Ikaras toliau neina, nes sargybiniai jį pažįsta. **[mūsų]**
 
 > **Ikaras:** Toliau be manęs. Mano veidą čia žino.
@@ -521,6 +521,12 @@ Ikaras toliau neina, nes sargybiniai jį pažįsta. **[mūsų]**
 > **Tu:** Ką padarei?
 >
 > **Ikaras:** Išėjau neatsiklausęs. Rask mano tėvą. Jis ten, kur kas nors kala.
+
+*Vėliau, kol žaidėjas vaikšto:*
+
+> **Ikaras:** Aš palauksiu čia. Jūra bent jau nieko neklausinėja.
+>
+> **Ikaras:** Klausyk plaktuko. Kur kala, ten ir jis.
 
 **2. Minas.** Sosto salė.
 

@@ -183,6 +183,13 @@ LOOKS: dict[Kind, Look] = {
         has_heavy_steps=True, is_held_firmly=True, comes_unarmed=True, whoosh_pitch=0.5,
         skills=(SkillLook("pound", (Vec3(0, 0.5, 0), Vec3(0, 1, 0))), SkillLook("sweep_around", (Vec3(0, 0.5, 0), Vec3(0, 1, 0))), SkillLook("throw")),
     ),
+    "minos": Look(
+        # The king of Crete: a white robe, a purple cloak and a golden crown with the horns of a bull. The ring is what he throws into the sea.
+        scale=1.0, model=MINOS_MODEL, skin=(0.52, 0.265, 0.15), cloth=(0.45, 0.40, 0.32), trim=(0.58, 0.35, 0.08),
+        hair=(0.30, 0.28, 0.26), mantle=(0.15, 0.020, 0.085), trim_shine=0.4,
+        wears=("face", "hair", "beard", "crown", "tunic", "jewels", "ring", "cape", "pins", "skirt", "belt"),
+        make_weapon=None, attack="stab", attack_hits_at=8 / 24,
+    ),
 }
 
 # The hero's father. He is not in the game yet: his look waits here for his part of the story.
@@ -192,14 +199,7 @@ POSEIDON_LOOK = Look(
     make_weapon=make_trident, attack="stab", attack_hits_at=8 / 24,
 )
 
-# The king of Crete and his daughter. They wait here for the third chapter.
-MINOS_LOOK = Look(
-    # A white robe, a purple cloak and a golden crown with the horns of a bull. The ring is what he throws into the sea.
-    scale=1.0, model=MINOS_MODEL, skin=(0.52, 0.265, 0.15), cloth=(0.45, 0.40, 0.32), trim=(0.58, 0.35, 0.08),
-    hair=(0.30, 0.28, 0.26), mantle=(0.15, 0.020, 0.085), trim_shine=0.4,
-    wears=("face", "hair", "beard", "crown", "tunic", "jewels", "ring", "cape", "pins", "skirt", "belt"),
-    make_weapon=None, attack="stab", attack_hits_at=8 / 24,
-)
+# The daughter of Minos. She waits here for her part of the third chapter.
 ARIADNE_LOOK = Look(
     # A skirt of flounces, black locks with golden beads, and a ball of thread at her belt.
     scale=1.0, model=ARIADNE_MODEL, height=1.65, skin=(0.62, 0.34, 0.21), cloth=(0.040, 0.085, 0.165), trim=(0.58, 0.35, 0.08),

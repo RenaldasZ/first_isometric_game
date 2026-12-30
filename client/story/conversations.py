@@ -376,6 +376,18 @@ ICARUS_SAILS: Conversation = (
 
 ICARUS_BY_BOAT: tuple[Conversation, ...] = (((ICARUS, "Jūra neskuba. Ir mes ne."),),)
 
+# On the shore of Crete.
+ICARUS_ON_CRETE: Conversation = (
+    (ICARUS, "Toliau be manęs. Mano veidą čia žino."),
+    (HERO, "Ką padarei?"),
+    (ICARUS, "Išėjau neatsiklausęs. Rask mano tėvą. Jis ten, kur kas nors kala."),
+)
+
+ICARUS_WAITS_ON_CRETE: tuple[Conversation, ...] = (
+    ((ICARUS, "Aš palauksiu čia. Jūra bent jau nieko neklausinėja."),),
+    ((ICARUS, "Klausyk plaktuko. Kur kala, ten ir jis."),),
+)
+
 SECOND_CHAPTER_ENDS = "Antro skyriaus pabaiga"
 
 CHAPTER_ENDS = ("Jūra tave atnešė. Jūra tave ir pasiėmė.", "Pirmojo skyriaus pabaiga")

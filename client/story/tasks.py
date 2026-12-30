@@ -19,6 +19,8 @@ def task_title(quest: Quest, is_hunted: bool) -> str:
             return "Šernų vadas"
         case "warned":
             return "Vakaras"
+        case "returned" if quest.has_departed:
+            return "3 skyrius. Kreta" if quest.place in ("crete", "throne") else "Į Kretą"
         case "returned" if quest.has_met_heracles and quest.lesson != "learned":
             return "Heraklio pamoka"
         case "returned" if quest.wolf_hunt != "none" and quest.lycaon != "told":
@@ -75,8 +77,12 @@ def task_text(quest: Quest, level: int, is_attacked: bool, is_hunted: bool) -> s
             return "Papasakok Aitrai apie antkaklį"
         case "warned":
             return "Temsta. Būk arčiau laužo"
-        case "returned" if quest.has_departed:
-            return "Trečias skyrius dar kuriamas"
+        case "returned" if quest.place == "throne":
+            return "Tęsinys dar kuriamas"
+        case "returned" if quest.place == "crete":
+            return "Pasikalbėk su Ikaru" if quest.crete == "landed" else "Apžiūrėk rūmus ant kalvos"
+        case "returned" if quest.has_departed and quest.place == "forest":
+            return "Plauk valtimi į Kretą"
         case "returned" if quest.place == "cave":
             return ""
         case "returned" if quest.place != "forest":

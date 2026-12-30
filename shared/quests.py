@@ -1,12 +1,13 @@
 """The morning's work (vegetables, then the pitchfork and hay), the cyclops who comes after it, the heavy stone,
 the leader of the boars, and in the forest the lesson of Heracles, the wolves, Lycaon, the meeting with Icarus, the cave he saw
-and the way to Crete.
+the way to Crete and the first steps there.
 
 Every player has their own progress; the server checks and saves it.
 """
 from dataclasses import dataclass, replace
 from typing import Literal
 
+from shared.crete import CRETE_ICARUS_TILE
 from shared.forest import BUSH_TILE, FEATHERS, HERACLES_TILE, ICARUS_TILE, SHORE_TILE, WAX_TILE
 from shared.profile import Profile
 from shared.units import GIFTS, Weapon, distance
@@ -16,7 +17,7 @@ from shared.world import (
 
 TALK_DISTANCE = 2.3  # tiles
 SpeakerName = Literal["aithra", "heracles", "icarus"]
-SPEAKERS: dict[SpeakerName, tuple[PlaceName, Tile]] = {  # who talks, and where they are
+SPEAKERS: dict[SpeakerName, tuple[PlaceName, Tile]] = {  # who talks, and where they are at first
     "aithra": ("island", AITHRA_TILE), "heracles": ("forest", HERACLES_TILE), "icarus": ("forest", ICARUS_TILE),
 }
 RAKE_DISTANCE = 1.5
@@ -68,6 +69,9 @@ LycaonHunt = Literal["none", "met", "beaten", "told"]
 # aboard: he has agreed to sail to Crete; departed: they have sailed away, and the second chapter is over.
 IcarusTask = Literal["none", "met", "feathered", "waxed", "ready", "flown", "seen", "aboard", "departed"]
 
+# The third chapter. landed: the boat has come to Crete; told: Icarus has asked to find his father.
+CreteTask = Literal["none", "landed", "told"]
+
 
 @dataclass(frozen=True)
 class Quest:
@@ -87,6 +91,7 @@ class Quest:
     has_wax: bool = False  # from the hollow tree
     has_seen_cave: bool = False  # has been inside
     knows_father: bool = False  # Polyphemus has told whose children they are
+    crete: CreteTask = "none"
 
     @property
     def has_pitchfork(self) -> bool:
@@ -275,6 +280,8 @@ class Quest:
         return self.icarus == "flown" or self.icarus == "seen" and not self.knows_father
 
     def _after_icarus(self) -> "Quest":
+        if self.place == "crete":
+            return replace(self, crete="told") if self.crete == "landed" else self
         if self.seeks_icarus:
             return replace(self, icarus="met")
         if self.brings_wax:
@@ -305,7 +312,7 @@ class Quest:
         return replace(self, knows_father=True)
 
     def after_door(self, leads_to: PlaceName) -> "Quest":
-        """Into the cave, or out of it: the way out is never closed."""
+        """Into the cave or the palace, or out of it: the way out is never closed."""
         if leads_to == "cave" and not self.can_enter_cave:
             return self
         return replace(self, place=leads_to, has_seen_cave=self.has_seen_cave or leads_to == "cave")
@@ -319,7 +326,8 @@ class Quest:
 
     @property
     def is_icarus_on_shore(self) -> bool:
-        return self.knows_father
+        """Of the forest."""
+        return self.knows_father and not self.has_departed
 
     @property
     def seeks_companion(self) -> bool:
@@ -335,7 +343,7 @@ class Quest:
         return self.icarus == "departed"
 
     def after_departure(self) -> "Quest":
-        return replace(self, icarus="departed") if self.can_depart else self
+        return replace(self, icarus="departed", place="crete", crete="landed") if self.can_depart else self
 
     # --- The cyclops ---
 
@@ -406,7 +414,10 @@ class Quest:
         return self.stage == "returned"
 
     def after_sailing(self, place: PlaceName) -> "Quest":
-        return replace(self, place=place) if self.can_sail else self
+        if not self.can_sail:
+            return self
+        # Some players had sailed away before there was Crete, so they land only now.
+        return replace(self, place=place, crete="landed" if place == "crete" and self.crete == "none" else self.crete)
 
     def after_beating_leader(self) -> "Quest":
         return replace(self, stage="proved") if self.awaits_leader else self
@@ -418,8 +429,15 @@ def weapon_of(quest: Quest, profile: Profile) -> Weapon | None:
     return "pitchfork" if quest.has_pitchfork else None
 
 
+def home_of(speaker: SpeakerName, quest: Quest) -> PlaceName:
+    """In which place this player finds them."""
+    return "crete" if speaker == "icarus" and quest.has_departed else SPEAKERS[speaker][0]
+
+
 def place_of(speaker: SpeakerName, quest: Quest) -> Tile:
-    """Where this player finds them."""
+    """And where in it."""
+    if speaker == "icarus" and quest.has_departed:
+        return CRETE_ICARUS_TILE
     if speaker == "icarus" and quest.is_icarus_on_shore:
         return SHORE_TILE
     return BUSH_TILE if speaker == "icarus" and quest.is_icarus_in_bush else SPEAKERS[speaker][1]
@@ -432,7 +450,7 @@ def can_talk(tile: Tile, speaker: SpeakerName, quest: Quest) -> bool:
 
 def who_listens(tile: Tile, quest: Quest) -> SpeakerName | None:
     """With whom somebody on this tile talks."""
-    return next((name for name, (where, _) in SPEAKERS.items() if where == quest.place and can_talk(tile, name, quest)), None)
+    return next((name for name in SPEAKERS if home_of(name, quest) == quest.place and can_talk(tile, name, quest)), None)
 
 
 def can_take_pitchfork(tile: Tile) -> bool:

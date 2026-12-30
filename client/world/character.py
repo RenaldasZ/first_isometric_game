@@ -17,7 +17,7 @@ from client.world.health_bar import HealthBar, show_number
 from client.world.looks import AFTER_BLOW, SkillLook, look_of
 from client.world.name_tag import NameTag
 from client.world.speech_bubble import SpeechBubble
-from client.world.shapes import ball, eyelid, foam, lit_shape, ring, to_3d
+from client.world.shapes import ball, eyelid, foam, lit_shape, ring, slope_at, to_3d
 from client.world.shell import ON_THE_STONE, make_shell
 from client.world.sounds import sounds
 from client.world.terrain import WATER_LEVEL, ground_height
@@ -152,6 +152,7 @@ class Character(Entity):
         self.fallen = 0.0 if unit.is_alive else 1.0  # 1 = lies on the ground
         self.fall_amount = self.fallen
         self.castaway = Castaway(self)
+        self.is_ring_tilted = False
         self.acting: dict[str, float] = {}  # movements that a scene shows instead of the usual ones, and how much of each
         self.dropped: tuple[Vec3, Vec3, float] | None = None  # the weapon: from where, its direction, seconds ago
         if not unit.is_alive:
@@ -225,6 +226,12 @@ class Character(Entity):
         self.is_highlighted = False  # the mouse is over it
         self.has_no_signs = False  # no name and no bar over the head: the camera is too close
         self.rotation_y = self._wanted_rotation()
+
+    def _lay_ring_on_slope(self) -> None:
+        slope = slope_at(self.x, -self.z)
+        if slope or self.is_ring_tilted:
+            self.is_ring_tilted = bool(slope)
+            self.ring.setHpr(scene, 0, slope, 0)
 
     @property
     def height(self) -> float:
@@ -303,6 +310,8 @@ class Character(Entity):
         turned = turn * min(1, time.dt * TURN_SPEED)
         self.rotation_y += turned
         self._lean_into_turn(turned / time.dt if time.dt else 0.0)
+
+        self._lay_ring_on_slope()
 
         self.peace_time += time.dt
         self._notice_attacks()

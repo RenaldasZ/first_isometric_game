@@ -121,36 +121,41 @@ class Plants(Entity):
         leaf_entity(self, mesh).hide(SUN_VIEW)  # too small for a visible shadow
 
     def _add_cypresses(self) -> None:
-        """Tall dark trees behind the ruins. All are copies of one, in different sizes."""
-        rng = self.random
-        height = 3.6
-        mesh = MeshBuilder()
-        spots = []
-        while len(spots) < 5200:
-            up = rng.random()
-            # A slim drop: widest at one third of the height, pointed at the top.
-            radius = 0.46 * min(1, (up * 3.2 + 0.25)) * (1 - up) ** 0.55
-            angle, part = rng.uniform(0, 2 * pi), rng.uniform(0.6, 1.0)
-            radius *= part * (1 + 0.14 * sin(angle * 3 + up * 9))
-            spots.append(Vec3(cos(angle) * radius, 0.25 + up * height, sin(angle) * radius))
-        # Light every height on its own, or only the tip and the bottom would be bright.
-        for level in range(12):
-            low = 0.25 + height * level / 12
-            part = [s for s in spots if low <= s.y < low + height / 12]
-            add_leaves(
-                mesh, rng, part, Vec3(0, low, 0), (0.25, 0.36, 0.20), (0.05, 0.10), (0.012, 0.022),
-                rise=2.5, sway=0.3 * level / 12,
-            )
-        leaves = leaf_entity(self, mesh)
-        trunk_shape = lathe([(0.11, -0.3), (0.08, 0.6)], 8)
-        trunk_shape.colors = [color.rgba(0.6, 0.56, 0.5, 1)] * len(trunk_shape.vertices)
-        trunk_shape.generate()
-        trunk = Entity(parent=leaves, model=trunk_shape, shader=wood_shader)
-        trunk.set_shader_input("grain_size", 0.7)
+        """Tall dark trees behind the ruins."""
+        places = [(Vec3(x, ground_height(x, z), z), size) for x, z, size in CYPRESSES]
+        add_cypresses(self, self.random, places)
 
-        for x, z, size in CYPRESSES:
-            place = self.attachNewNode("cypress")
-            place.setPos(x, ground_height(x, z), z)
-            place.setScale(size)
-            leaves.instanceTo(place)
-        leaves.detachNode()  # only the copies are drawn
+
+def add_cypresses(parent: Entity, rng: random.Random, places: list[tuple[Vec3, float]]) -> None:
+    """All are copies of one. places: where they grow, and in what sizes."""
+    height = 3.6
+    mesh = MeshBuilder()
+    spots = []
+    while len(spots) < 5200:
+        up = rng.random()
+        # A slim drop: widest at one third of the height, pointed at the top.
+        radius = 0.46 * min(1, (up * 3.2 + 0.25)) * (1 - up) ** 0.55
+        angle, part = rng.uniform(0, 2 * pi), rng.uniform(0.6, 1.0)
+        radius *= part * (1 + 0.14 * sin(angle * 3 + up * 9))
+        spots.append(Vec3(cos(angle) * radius, 0.25 + up * height, sin(angle) * radius))
+    # Light every height on its own, or only the tip and the bottom would be bright.
+    for level in range(12):
+        low = 0.25 + height * level / 12
+        part = [s for s in spots if low <= s.y < low + height / 12]
+        add_leaves(
+            mesh, rng, part, Vec3(0, low, 0), (0.25, 0.36, 0.20), (0.05, 0.10), (0.012, 0.022),
+            rise=2.5, sway=0.3 * level / 12,
+        )
+    leaves = leaf_entity(parent, mesh)
+    trunk_shape = lathe([(0.11, -0.3), (0.08, 0.6)], 8)
+    trunk_shape.colors = [color.rgba(0.6, 0.56, 0.5, 1)] * len(trunk_shape.vertices)
+    trunk_shape.generate()
+    trunk = Entity(parent=leaves, model=trunk_shape, shader=wood_shader)
+    trunk.set_shader_input("grain_size", 0.7)
+
+    for foot, size in places:
+        place = parent.attachNewNode("cypress")
+        place.setPos(foot)
+        place.setScale(size)
+        leaves.instanceTo(place)
+    leaves.detachNode()  # only the copies are drawn

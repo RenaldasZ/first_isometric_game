@@ -1,6 +1,6 @@
 """Entering the game from the list of characters.
 
-The forest and the cave take some seconds to make. It happens in the dark and before the server hears about the player:
+Every place but the island takes some seconds to make. It happens in the dark and before the server hears about the player:
 the window does not freeze, and no wolf can bite somebody who sees nothing yet.
 """
 from collections.abc import Callable
@@ -9,7 +9,9 @@ from client.ui.curtain import Curtain
 from client.world.cleanup import destroy_all
 from shared.world import PlaceName
 
-WORDS: dict[PlaceName, str] = {"island": "Ruošiama sala", "forest": "Ruošiamas miškas", "cave": "Ruošiama ola"}
+WORDS: dict[PlaceName, str] = {
+    "island": "Ruošiama sala", "forest": "Ruošiamas miškas", "cave": "Ruošiama ola", "crete": "Ruošiama Kreta", "throne": "Ruošiama salė",
+}
 FADE_TIME = 0.4  # seconds
 DARK_TIME = 0.6  # seconds after everything is ready, for the answer of the server
 

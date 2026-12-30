@@ -114,6 +114,12 @@ Mitai neturi vienos teisingos versijos: skirtingi autoriai tą patį pasakoja sk
 - Kretietės vilkėjo ilgus sijonus iš klosčių eilių ir trumparankovius liemenius, juodus plaukus skirstė ilgomis garbanomis
   ([World History](https://www.worldhistory.org/article/1723/)). Lelijų karūną žinomuose paveiksluose nešioja sfinksai ir moterys,
   o garsusis „lelijų princas“ sudėtas iš kelių gabalų ([Vikipedija](https://en.wikipedia.org/wiki/Prince_of_the_Lilies)).
+- Knoso sosto salėje prie šiaurinės sienos stovi akmeninis sostas, šalia – suolai, ant sienų – grifonai (freska atkurta),
+  o priešais – žemiau grindų įleistas baseinas. Kam jis buvo skirtas, ginčijamasi
+  ([Vikipedija](https://en.wikipedia.org/wiki/Throne_Room,_Knossos), [Oksfordo universitetas](https://crete.classics.ox.ac.uk/U3S1/U3S1L2.html)).
+- Rūmų kolonos buvo iš kipariso kamienų, apačioje plonesnės, dažytos raudonai
+  ([Evansas, 1930](https://digi.ub.uni-heidelberg.de/diglit/evans1930/0371), [New World Encyclopedia](https://www.newworldencyclopedia.org/entry/Knossos)).
+- **Pas mus:** rūmų fasadas, langai į jūrą ir akmeninių ragų vietos sugalvoti pagal Knosą, tai nėra tiksli jo kopija. Tikri rūmai stovi ne ant kranto.
 - **Pas mus:** dugne pirma pasitinka Amfitritė, o paskui ir Poseidonas. Žiedą Minas meta jau Kretoje, ne kelyje.
 - **Pas mus:** Kretiečių liemeniai buvo atviri per krūtinę, Ariadnės – uždaras. Lelijų karūną nešioja ji, o Minas – karūną su jaučio ragais, mūsų sugalvotą.
 

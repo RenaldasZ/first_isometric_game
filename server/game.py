@@ -305,7 +305,7 @@ class Game:
                     self._move_over(connection, unit)
             case DepartRequest():
                 if world.depart(unit):
-                    self._save_progress(connection, unit)
+                    self._move_over(connection, unit)
             case DoorRequest():
                 if world.pass_door(unit):
                     self._move_over(connection, unit, is_on_foot=True)

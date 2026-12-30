@@ -9,19 +9,23 @@ from client.world.character import Character
 from client.world.cleanup import destroy_all
 from shared.quests import SPEAKERS, TALK_DISTANCE, Quest, SpeakerName
 from shared.units import distance
+from shared.world import Tile
 
 
 class Speaker:
     turns_to_player = True
 
     def __init__(
-        self, who: SpeakerName, name: str, looks_toward: tuple[float, float], on_talked: Callable[[], object]
+        self, who: SpeakerName, name: str, looks_toward: tuple[float, float], on_talked: Callable[[], object],
+        tile: Tile | None = None,
     ) -> None:
-        """looks_toward: while nobody talks. on_talked is called when a conversation ends."""
+        """looks_toward: while nobody talks. on_talked is called when a conversation ends.
+        tile: where they stand, if it is not the usual place.
+        """
         self.who = who
         self.looks_toward = looks_toward
         self.on_talked = on_talked
-        self.unit = Unit(SPEAKERS[who][1], kind=who)
+        self.unit = Unit(tile or SPEAKERS[who][1], kind=who)
         self.unit.looks_toward = looks_toward
         self.character = Character(self.unit, FRIEND_COLOR, name=name)
         self.character.refresh()

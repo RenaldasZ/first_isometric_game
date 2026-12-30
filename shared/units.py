@@ -7,7 +7,7 @@ from shared.levels import DAMAGE_PER_LEVEL, HP_PER_LEVEL
 from shared.profile import Keepsake, Profile
 from shared.world import Tile
 
-Kind = Literal["player", "cyclops", "boar", "boar_leader", "wolf", "lycaon", "aithra", "heracles", "icarus", "sheep", "polyphemus"]
+Kind = Literal["player", "cyclops", "boar", "boar_leader", "wolf", "lycaon", "aithra", "heracles", "icarus", "sheep", "polyphemus", "minos"]
 Gait = Literal["walk", "trot", "run"]
 Weapon = Literal["pitchfork", "trident", "axe", "swords"]  # of players
 PEACEFUL: frozenset[Kind] = frozenset({"sheep"})  # nobody can hurt them
@@ -58,6 +58,10 @@ STATS: dict[Kind, Stats] = {
     ),
     # He only sits and talks.
     "icarus": Stats(
+        max_hp=100, speed=2.4, damage=(0, 0), reach=1.0, attack_pause=1.0, strike_delay=0.5
+    ),
+    # The king of Crete does not fight himself.
+    "minos": Stats(
         max_hp=100, speed=2.4, damage=(0, 0), reach=1.0, attack_pause=1.0, strike_delay=0.5
     ),
     # It only grazes, see server/flock.py.

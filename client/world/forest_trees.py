@@ -1,4 +1,4 @@
-"""The tall trees of the forest: oaks with wide crowns and straight pines."""
+"""The tall trees of the forest, oaks with wide crowns and straight pines, and the olives of Crete."""
 import random
 from dataclasses import dataclass
 from math import cos, exp, hypot, pi, remainder, sin
@@ -16,6 +16,8 @@ OAK_BARK: RgbColor = (0.47, 0.45, 0.40)
 PINE_BARK: RgbColor = (0.60, 0.47, 0.38)
 OAK_LEAVES: tuple[RgbColor, ...] = ((0.36, 0.49, 0.19), (0.43, 0.53, 0.20), (0.31, 0.45, 0.21))
 PINE_LEAVES: tuple[RgbColor, ...] = ((0.23, 0.38, 0.23), (0.27, 0.41, 0.22))
+OLIVE_BARK: RgbColor = (0.58, 0.56, 0.51)
+OLIVE_LEAVES: tuple[RgbColor, ...] = ((0.50, 0.55, 0.38), (0.46, 0.52, 0.34))
 SIDES = 10
 HOLLOW = Vec3(0.40, 1.20, 0)  # the middle of the hole in the tree of the bees, from the foot of the tree. It looks to the right
 HOLLOW_WIDTH, HOLLOW_HEIGHT, HOLLOW_DEPTH = 0.17, 0.27, 0.26  # half of the first two; tiles
@@ -47,6 +49,26 @@ def make_oak(rng: random.Random) -> Tree:
             add_stick(wood, [middle + (end - middle) * rng.random(), twig], [0.05, 0.015], OAK_BARK, 5)
         _add_cloud(leaves, rng, end, Vec3(1.15, 0.72, 1.15) * rng.uniform(0.85, 1.12), 400, tint, (0.085, 0.14), (0.042, 0.066))
     return Tree(_join(wood, leaves, 1.1), fork.y, [(end, Vec3(1.15, 0.72, 1.15)) for end in ends])
+
+
+def make_olive(rng: random.Random) -> Tree:
+    """Old and low, about 3 tiles high, with a twisted trunk."""
+    wood, leaves, tint = MeshBuilder(), MeshBuilder(), rng.choice(OLIVE_LEAVES)
+    fork = Vec3(rng.uniform(-0.25, 0.25), rng.uniform(0.95, 1.25), rng.uniform(-0.25, 0.25))
+    _add_trunk(wood, rng, fork, 0.27, 0.20, OLIVE_BARK, is_mossy=False)
+    turn, crown = rng.uniform(0, 2 * pi), []
+    for i in range(6):
+        angle = turn + 2 * pi * i / 6 + rng.uniform(-0.3, 0.3)
+        reach, rise = rng.uniform(0.55, 1.05), rng.uniform(0.6, 1.45)
+        end = fork + Vec3(cos(angle) * reach, rise, sin(angle) * reach)
+        middle = fork + (end - fork) * 0.5 + random_vector(rng) * 0.09
+        add_stick(wood, [fork - Vec3(0, 0.15, 0), middle, end], [0.12, 0.07, 0.02], OLIVE_BARK, 7)
+        for _ in range(3):
+            add_stick(wood, [middle + (end - middle) * rng.random(), end + random_vector(rng) * 0.28], [0.03, 0.008], OLIVE_BARK, 5)
+        size = Vec3(0.66, 0.46, 0.66) * rng.uniform(0.85, 1.15)
+        _add_cloud(leaves, rng, end, size, 520, tint, (0.055, 0.095), (0.015, 0.026))
+        crown.append((end, size))
+    return Tree(_join(wood, leaves, 0.7), fork.y, crown)
 
 
 def make_hollow_oak(rng: random.Random) -> Tree:
@@ -117,7 +139,7 @@ def add_shadow(mesh: MeshBuilder, rng: random.Random, tree: Tree, place: Vec3, s
             mesh.add([spot - along, spot + across, spot + along, spot - across], [up] * 4, [white] * 4, [0, 1, 2, 0, 2, 3])
 
 
-def _add_trunk(mesh: MeshBuilder, rng: random.Random, top: Vec3, low: float, high: float, tint: RgbColor) -> None:
+def _add_trunk(mesh: MeshBuilder, rng: random.Random, top: Vec3, low: float, high: float, tint: RgbColor, is_mossy: bool = True) -> None:
     """Wide roots, small bends. From (0, 0, 0) to the top."""
     steps, vertices, normals, triangles = 14, [], [], []
     phase, bend = rng.uniform(0, 2 * pi), rng.uniform(0, 2 * pi)
@@ -137,7 +159,7 @@ def _add_trunk(mesh: MeshBuilder, rng: random.Random, top: Vec3, low: float, hig
         for side in range(SIDES):
             a, b = i * SIDES + side, i * SIDES + (side + 1) % SIDES
             triangles += [a, a + SIDES, b, b, a + SIDES, b + SIDES]
-    mesh.add(vertices, normals, [_mossy(tint, v.y) for v in vertices], triangles)
+    mesh.add(vertices, normals, [_mossy(tint, v.y) if is_mossy else color.rgba(*tint, 1) for v in vertices], triangles)
 
 
 def _add_hollow_trunk(mesh: MeshBuilder, rng: random.Random, top: Vec3) -> None:

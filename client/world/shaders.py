@@ -77,12 +77,14 @@ _GROW_INPUTS = """
 uniform sampler2D grass_map;
 uniform vec2 map_start;
 uniform vec2 map_size;
+uniform vec3 hill;  // y on the map where it begins, y where it ends, and its height; see hill_height in shared/crete.py
 """
 _GROW = """
     vec2 place = (p3d_ModelMatrix * position).xz;
     float grassy = textureLod(grass_map, (vec2(place.x, -place.y) - map_start) / map_size, 0.0).r;
     float grown = smoothstep(p3d_Color.g - 0.05, p3d_Color.g + 0.25, grassy);
     position.y = position.y * grown - (grown > 0.01 ? 0.05 * (1.0 - grown) : 9.0);  // the rest hides under the ground
+    position.y += hill.z * smoothstep(0.0, 1.0, (hill.x + place.y) / (hill.x - hill.y));
 """
 # The alpha of a blade's or leaf's color says how far that point bends in the wind.
 _SWAY = """
@@ -431,6 +433,11 @@ _TRUNK = _OPENING + _WOOD.replace("{\n", """{
 # The pillars of the cave do not hide the player either.
 _PILLAR = _OPENING + _LOOSE_STONE.replace("Surface surface() {\n", """Surface surface() {
     if (hash(gl_FragCoord.xy) > max(kept(vec2(1.3, 1.5)), 0.30)) discard;
+""", 1)
+
+# Painted columns do the same.
+_COLUMN = _OPENING + _PLAIN.replace("Surface surface() {\n", """Surface surface() {
+    if (hash(gl_FragCoord.xy) > max(kept(vec2(1.1, 1.5)), 0.25)) discard;
 """, 1)
 
 # Terrain vertex color: red = how grassy, green = how wet, blue = 0 for sand, 1 for dark earth.
@@ -870,6 +877,7 @@ leaf_shader = _make(_LEAF, change=_SWAY)
 crown_shader = _make(_CROWN, change=_SWAY)
 trunk_shader = _make(_TRUNK)
 pillar_shader = _make(_PILLAR)
+column_shader = _make(_COLUMN)
 light_shaft_shader = Shader.make(Shader.SL_GLSL, vertex=_FIRE_VERTEX, fragment=_LIGHT_SHAFT_FRAGMENT)
 fire_shader = Shader.make(Shader.SL_GLSL, vertex=_FIRE_VERTEX, fragment=_FIRE_FRAGMENT)
 firefly_shader = Shader.make(Shader.SL_GLSL, vertex=_FIREFLY_VERTEX, fragment=_FIREFLY_FRAGMENT)

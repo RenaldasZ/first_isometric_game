@@ -6,8 +6,8 @@ from client.core.unit import Unit
 from client.scenes.flight import LIES_HIGH, LIES_TOWARD, Flight
 from client.scenes.speaker import Speaker
 from client.story.conversations import (
-    ICARUS, ICARUS_BY_BOAT, ICARUS_FLIES, ICARUS_GETS_FEATHERS, ICARUS_GETS_WAX, ICARUS_HAS_SEEN, ICARUS_IN_BUSH, ICARUS_MEETS, ICARUS_SAILS, ICARUS_WAITS,
-    ICARUS_WAITS_FOR_WAX, ICARUS_WAITS_FOR_WINGS, Conversation,
+    ICARUS, ICARUS_BY_BOAT, ICARUS_FLIES, ICARUS_GETS_FEATHERS, ICARUS_GETS_WAX, ICARUS_HAS_SEEN, ICARUS_IN_BUSH, ICARUS_MEETS, ICARUS_ON_CRETE, ICARUS_SAILS, ICARUS_WAITS,
+    ICARUS_WAITS_FOR_WAX, ICARUS_WAITS_FOR_WINGS, ICARUS_WAITS_ON_CRETE, Conversation,
 )
 from client.world.bodies import loop
 from client.world.cleanup import set_enabled
@@ -15,6 +15,7 @@ from client.world.effects import STEP_DUST, Flying
 from client.world.feathers import FallingLeaves, PathFeathers
 from client.world.shapes import to_3d
 from client.world.sounds import sounds
+from shared.crete import CRETE_ICARUS_TILE
 from shared.forest import BUSH_TILE, ICARUS_TILE, SHORE_TILE
 from shared.quests import Quest
 from shared.units import distance
@@ -22,6 +23,7 @@ from shared.world import Tile
 
 LOOKS_AT_PATH = (-0.35, 1)
 LOOKS_ON_SHORE = (0.25, 1)
+LOOKS_AT_PALACE = (-0.2, -1)
 FALLS_WHEN_NEARER = 6.5  # tiles
 BRANCHES_HOLD, FALLING_TIME = 0.55, 0.80  # seconds: from the first crack, and in the air. See make_crack in tools/make_sounds.py
 FALLS_FROM = 3.4  # tiles
@@ -122,7 +124,7 @@ class Icarus(Speaker):
             self.has_landed = True
             Flying(STEP_DUST, to_3d(*ICARUS_TILE, height=0.1))
         set_enabled(self.feathers, quest.knows_third_path)
-        set_enabled(self.character, quest.knows_third_path and (self.has_landed or falls_for > 0))
+        set_enabled(self.character, quest.knows_third_path and not quest.has_departed and (self.has_landed or falls_for > 0))
         self.character.has_no_signs = not quest.has_met_icarus or self.flight.is_on or self.sits_in_boat  # or nobody knows his name yet
         super().refresh(player, quest, is_hunted)
         if quest.is_icarus_in_bush:
@@ -132,3 +134,17 @@ class Icarus(Speaker):
         if not self.has_landed:
             set_enabled(self.character.ring, False)
             self.character.position += Vec3(0, FALLS_FROM * (1 - (max(falls_for, 0) / FALLING_TIME) ** 2), 0)
+
+
+class IcarusOnCrete(Speaker):
+    """There he only waits by the boat."""
+
+    def __init__(self, on_talked: Callable[[], object]) -> None:
+        super().__init__("icarus", ICARUS, LOOKS_AT_PALACE, on_talked, CRETE_ICARUS_TILE)
+        self.character.body.find("**/broken_rod").hide()
+
+    def name_for(self, quest: Quest) -> str:
+        return "Ikaru"
+
+    def choose_words(self, player: Unit, quest: Quest, is_hunted: bool) -> Conversation:
+        return ICARUS_ON_CRETE if quest.crete == "landed" else self.chat(ICARUS_WAITS_ON_CRETE)

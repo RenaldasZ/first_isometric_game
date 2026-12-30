@@ -4,7 +4,7 @@ from array import array
 from collections.abc import Callable
 from math import cos, pi, sin
 
-from panda3d.core import Texture, TransparencyAttrib
+from panda3d.core import BoundingBox, Point3, Texture, TransparencyAttrib
 from ursina import Entity, Vec3, color
 
 from client.world.light import SUN_VIEW
@@ -22,11 +22,11 @@ MAP_DETAIL = 4  # pixels per tile in the picture that says where grass grows
 class Grass(Entity):
     def __init__(
         self, parent: Entity, how_grassy: Callable[[float, float], float] = grassiness, margin: int = 0,
-        detail: int = MAP_DETAIL, map_width: int = GRID_WIDTH,
+        detail: int = MAP_DETAIL, map_width: int = GRID_WIDTH, hill: tuple[float, float, float] = (1.0, 0.0, 0.0),
     ) -> None:
         """how_grassy(x, z) goes from 0 to 1. margin: how many tiles outside the map have grass too.
 
-        detail: pixels per tile in the picture that says where grass grows.
+        detail: pixels per tile in the picture that says where grass grows. hill: see blade_shader.
         """
         super().__init__(parent=parent)
         width, height = map_width + 2 * margin, GRID_HEIGHT + 2 * margin
@@ -35,6 +35,12 @@ class Grass(Entity):
         patch.setShaderInput("grass_map", self._make_grass_map(how_grassy, margin, detail, map_width))
         patch.setShaderInput("map_start", (-margin, -margin))
         patch.setShaderInput("map_size", (width, height))
+
+        patch.setShaderInput("hill", hill)
+        if hill[2]:  # the graphics card lifts it, so it is seen higher than it is
+            half = PATCH / 2 + 0.2
+            blades = patch.find("**/+GeomNode").node()
+            blades.setBounds(BoundingBox(Point3(-half, 0, -half), Point3(half, hill[2] + 0.3, half)))
 
         turns = random.Random(3)
         for x in range(-margin, map_width + margin, PATCH):

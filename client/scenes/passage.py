@@ -13,7 +13,7 @@ ASK_AGAIN_AFTER = 1.0  # seconds, if the server has not answered
 
 
 class Passage:
-    """What is the same for a boat and for the opening of a cave."""
+    """What is the same for a boat and for a door."""
 
     dark_time = 3.0  # seconds
     key_hint: dict[PlaceName, str] = {}  # where it goes: what the key does
@@ -33,7 +33,7 @@ class Passage:
         """And may the player go?"""
         raise NotImplementedError
 
-    def leads_to(self, place: Place) -> PlaceName:
+    def leads_to(self, place: Place, quest: Quest) -> PlaceName:
         raise NotImplementedError
 
     def tile_of(self, place: Place) -> Tile:
@@ -44,12 +44,12 @@ class Passage:
     def is_under_way(self) -> bool:
         return self._curtain is not None
 
-    def hint(self, place: Place) -> str:
-        return self.key_hint[self.leads_to(place)]
+    def hint(self, place: Place, quest: Quest) -> str:
+        return self.key_hint[self.leads_to(place, quest)]
 
     def refresh(self, player: Unit | None, place: Place, quest: Quest) -> None:
         if self.is_awaited and player and self.is_near(player, place, quest) and not player.is_moving:
-            self._set_off(self.leads_to(place))
+            self._set_off(self.leads_to(place, quest))
         is_dark = self._asks_at is not None
         if is_dark and quest.place != self._goal and time.monotonic() >= self._asks_at:
             if self.prepare(self._goal):

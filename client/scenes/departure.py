@@ -17,7 +17,7 @@ from client.world.terrain import WATER_LEVEL
 from shared.forest import FOREST_BOAT
 from shared.places import Place
 from shared.quests import Quest
-from shared.world import Tile
+from shared.world import PlaceName, Tile
 
 BOARDS_IN, BOARDED_FOR = 0.7, 0.5  # seconds: it gets dark, and they get into the boat
 ENDS_IN, ENDS_FOR = 2.6, 6.5  # the same for the end of the chapter
@@ -32,9 +32,11 @@ PLAYER_STANDS, ICARUS_SITS = Vec3(0.10, 0.15, -0.30), Vec3(0.0, 0.40, -0.98)
 
 
 class Departure:
-    def __init__(self, on_depart: Callable[[], object]) -> None:
-        """on_depart tells the server that this player has sailed away."""
-        self.on_depart = on_depart
+    def __init__(self, on_depart: Callable[[], object], prepare: Callable[[PlaceName], bool]) -> None:
+        """on_depart tells the server that this player has sailed away.
+        prepare is called in the dark until it says that Crete is ready.
+        """
+        self.on_depart, self.prepare = on_depart, prepare
         self.is_awaited = False  # the player has clicked the boat and is on the way
         self.is_sailing = False  # both are in the boat
         self._curtain: Curtain | None = None
@@ -66,8 +68,11 @@ class Departure:
         if self.is_sailing:
             self._sail(forest)
         if self._asks_at is not None and quest.can_depart and time.monotonic() >= self._asks_at:
-            self.on_depart()
-            self._asks_at = time.monotonic() + ASKS_AGAIN_AFTER
+            if self.prepare("crete"):
+                self.on_depart()
+                self._asks_at = time.monotonic() + ASKS_AGAIN_AFTER
+            else:
+                self._curtain.wait()
 
     def _board(self, forest: Forest) -> None:
         self._home = Vec3(forest.boat.position), Vec3(forest.boat.rotation)
@@ -93,7 +98,7 @@ class Departure:
             )
 
     def _land(self, forest: Forest) -> None:
-        """Crete is not made yet, so in the dark they return to the shore."""
+        """In the dark the forest becomes as it was, for whoever comes back to it."""
         self._bring_boat_home(forest)
         self._asks_at = 0.0
 

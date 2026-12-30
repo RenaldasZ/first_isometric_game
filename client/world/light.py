@@ -11,7 +11,9 @@ from ursina import DirectionalLight, Entity, Vec3, Vec4, clamp, scene, time
 
 from shared.cave import EMBERS, HALF_LENGTH, OPENING_Y
 from shared.cave import CENTER as CAVE_CENTER
+from shared.crete import FIRES, HILL
 from shared.places import PLACES
+from shared.throne_hall import BRAZIERS, HALL
 from shared.world import FIRE_TILE, GRID_HEIGHT, HOUSE, PlaceName
 
 SHADOW_MARGIN = 5  # tiles around the map that also get shadows
@@ -38,6 +40,17 @@ CAVE_LIGHT: Tint = (0.80, 0.82, 0.72)
 CAVE_SKY: Tint = (0.20, 0.21, 0.24)
 CAVE_NIGHT_SKY: Tint = (0.15, 0.16, 0.22)
 CAVE_MOON = Vec4(1.7, 2.5, 4.2, 14)  # through the opening, until the stone closes it
+# On Crete it is always evening: the sun goes down over the sea, and the front of the palace is red.
+CRETE_SUN_HEIGHT = 24.0  # degrees
+CRETE_SUN = Vec3(-0.66, 0, -0.75) * cos(radians(CRETE_SUN_HEIGHT)) + Vec3(0, sin(radians(CRETE_SUN_HEIGHT)), 0)
+CRETE_LIGHT: Tint = (1.20, 0.78, 0.45)
+CRETE_SKY: Tint = (0.80, 0.66, 0.72)
+CRETE_HAZE = Vec3(0.40, 0.27, 0.25)
+# In the hall of Minos it shines through the windows in the left wall.
+HALL_SUN_HEIGHT = 21.0  # degrees
+HALL_SUN = Vec3(-0.985, 0, -0.17) * cos(radians(HALL_SUN_HEIGHT)) + Vec3(0, sin(radians(HALL_SUN_HEIGHT)), 0)
+HALL_LIGHT: Tint = (1.70, 1.02, 0.52)
+HALL_SKY: Tint = (0.40, 0.34, 0.36)
 EMBERS_AT_NIGHT = 0.9  # so much brighter they seem
 # (part of the evening, color of the sun or the moon, color of the sky). At noon both are 1, see SUN and SKY in shaders.py.
 EVENING: tuple[tuple[float, Tint, Tint], ...] = (
@@ -68,6 +81,17 @@ CAVE_LAMPS = Lamps(  # the window is the opening
     Vec3(EMBERS[0] + EMBERS[2] / 2, 0.9, -EMBERS[1] - EMBERS[3] / 2), Vec4(6.4, 2.3, 0.62, 15),
     Vec3(CAVE_CENTER[0] - HALF_LENGTH - 2.2, 2.2, -OPENING_Y), Vec4(3.4, 3.9, 3.6, 14),
 )
+
+
+def _bowls(tiles: tuple[tuple[int, int], ...], height: float, reach: float) -> Lamps:
+    """Two bronze bowls with fire. height: of the light."""
+    first, second = (Vec3(x + 0.5, height, -(y + 0.5)) for x, y in tiles)
+    return Lamps(first, Vec4(4.6, 1.8, 0.55, reach), second, Vec4(4.2, 1.65, 0.50, reach))
+
+
+LAMPS: dict[PlaceName, Lamps] = {
+    "island": ISLAND_LAMPS, "forest": ISLAND_LAMPS, "cave": CAVE_LAMPS, "crete": _bowls(FIRES, HILL + 1.75, 7), "throne": _bowls(BRAZIERS, 1.5, 10),
+}
 
 
 class Daylight:
@@ -107,11 +131,18 @@ class Daylight:
         if place == "cave":
             size = 2 * HALF_LENGTH + 2 * SHADOW_MARGIN
             self._box.position, self._box.scale = Vec3(CAVE_CENTER[0], 3, -CAVE_CENTER[1]), Vec3(size, 10, size)
+        elif place == "throne":
+            x, y, width, depth = HALL
+            size = width + 2 * SHADOW_MARGIN
+            self._box.position, self._box.scale = Vec3(x + width / 2, 3, -(y + depth / 2)), Vec3(size, 10, size)
+        elif place == "crete":
+            self._box.position = Vec3(PLACES[place].width / 2, 5, -GRID_HEIGHT / 2)
+            self._box.scale = Vec3(PLACES[place].width + 2 * SHADOW_MARGIN, 14, GRID_HEIGHT + 2 * SHADOW_MARGIN)
         else:
             width = PLACES[place].width
             self._box.position = Vec3(width / 2, 0, -GRID_HEIGHT / 2)
             self._box.scale = Vec3(width + 2 * SHADOW_MARGIN, 5, GRID_HEIGHT + 2 * SHADOW_MARGIN)
-        lamps = CAVE_LAMPS if place == "cave" else ISLAND_LAMPS
+        lamps = LAMPS[place]
         scene.setShaderInput("fire_place", lamps.fire)
         scene.setShaderInput("window_place", lamps.window)
         scene.setShaderInput("land", (PLACES[place].width, GRID_HEIGHT))
@@ -123,6 +154,10 @@ class Daylight:
         match self.place:
             case "forest":
                 to_light, light, sky = FOREST_SUN, FOREST_LIGHT, FOREST_SKY
+            case "crete":
+                to_light, light, sky = CRETE_SUN, CRETE_LIGHT, CRETE_SKY
+            case "throne":
+                to_light, light, sky = HALL_SUN, HALL_LIGHT, HALL_SKY
             case "cave":
                 red = 1 - 0.5 * self.cave_dusk  # of the evening
                 to_light = CAVE_SUN
@@ -130,20 +165,20 @@ class Daylight:
                 sky = tuple(day + (night - day) * self.cave_dusk for day, night in zip(CAVE_SKY, CAVE_NIGHT_SKY))
             case _:
                 to_light, (light, sky) = way_to_light(self.night), tints(self.night)
-        lamps, dusk = (CAVE_LAMPS, self.cave_dusk) if self.place == "cave" else (ISLAND_LAMPS, 0.0)
+        lamps, dusk = LAMPS[self.place], self.cave_dusk if self.place == "cave" else 0.0
         scene.setShaderInput("fire_light", _brighter(lamps.fire_light, 1 + EMBERS_AT_NIGHT * dusk))
         scene.setShaderInput("window_light", _brighter(
             lamps.window_light * (1 - dusk) + CAVE_MOON * dusk if dusk else lamps.window_light, 1 - self.cave_closed if self.place == "cave" else 1,
         ))
         first, last = LAMPS_LIT
-        self.lamps = 1.0 if self.place == "cave" else clamp((self.night - first) / (last - first), 0, 1)
+        self.lamps = 1.0 if self.place in ("cave", "crete", "throne") else clamp((self.night - first) / (last - first), 0, 1)
         self._sun.look_at(-to_light)
         scene.setShaderInput("to_light", to_light)
         scene.setShaderInput("light_tint", Vec3(*light))
         scene.setShaderInput("sky_tint", Vec3(*sky))
         scene.setShaderInput("lamps", self.lamps)
-        scene.setShaderInput("mist", float(self.place == "forest"))
-        scene.setShaderInput("mist_color", MIST_COLOR)
+        scene.setShaderInput("mist", float(self.place in ("forest", "crete")))
+        scene.setShaderInput("mist_color", CRETE_HAZE if self.place == "crete" else MIST_COLOR)
 
 
 def _brighter(lamp: Vec4, times: float) -> Vec4:
