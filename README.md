@@ -286,6 +286,7 @@ assets/models/icarus.glb    # and of Icarus with his wings
 assets/models/polyphemus.glb # model of Polyphemus, made by tools/convert_heroine.py
 assets/models/minos.glb     # King Minos, made by the same script
 assets/models/ariadne.glb   # and Ariadne, his daughter
+assets/models/daedalus.glb  # Daedalus, the father of Icarus; not in the game yet
 assets/models/amphitrite.glb # Amphitrite, the queen of the sea
 assets/models/poseidon.glb  # and Poseidon, the father of all players
 assets/textures/            # surfaces, made by tools/make_textures.py
@@ -309,6 +310,7 @@ tools/icarus_outfit.py      # curls, a tunic over one shoulder and unfinished wi
 tools/icarus_moves.py       # how he sits under a tree, flies and falls
 tools/minos_outfit.py       # his robe, cloak, beard, crown and ring
 tools/ariadne_outfit.py     # her flounces, locks, golden band and ball of thread
+tools/daedalus_outfit.py    # his felt cap, grey curls, leather apron and tools
 tools/jewels.py             # golden beads, rings and bands for both
 tools/amphitrite_outfit.py  # her thin dress, pearls, hair net and crown with the claws of a crab
 tools/poseidon_outfit.py    # his beard, wreath and arm rings

@@ -79,6 +79,10 @@ Mitai neturi vienos teisingos versijos: skirtingi autoriai tą patį pasakoja sk
   ([Apolodoras, Epitomė 1.8–1.13](https://www.theoi.com/Text/ApollodorusE.html)).
   Sparnus iš plunksnų, siūlų ir vaško padarė Dedalas. Ikaras pakilo per aukštai ir nukrito į jūrą
   ([Ovidijus, Metamorfozės 8.183–235](https://www.theoi.com/Text/OvidMetamorphoses8.html)).
+- Plinijus rašo, kad Dedalas išrado dailidės amatą, pjūklą, kirvį, svambalą, grąžtą ir klijus
+  ([Gamtos istorija 7.198](https://www.attalus.org/translate/pliny_hn7c.html)).
+- **Pas mus:** Dedalo išvaizda sugalvota: veltinė kepurė, tunika per vieną petį ir odinė prijuostė. Prie diržo kabo plaktukas ir svambalas.
+  Kaip jį piešė senovėje, dar nepatikrinta.
 - **Pas mus:** Ikaras jau laisvas, o Dedalas tebėra Kretoje. Tesėjas dar nepabėgęs, todėl įvykių tvarka kita nei mite.
 - **Idėja:** mūsų pabaigoje Ikaras išskrenda iš Kretos su tėvu, ir mitas lieka teisingas.
 

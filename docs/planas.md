@@ -116,7 +116,7 @@ Po kiekvieno žingsnio žaidimas veikia, ir jį galima išbandyti.
 ## 3 skyrius. Labirintas
 
 - [ ] **1. Išvaizda.** Tekstas parašytas (`docs/istorija.md`). Minas, Ariadnė, Amfitritė ir Poseidonas jau žaidime.
-      Dar reikia Dedalo, Tesėjo ir Minotauro.
+      Dedalas sukurtas, bet žaidime jo dar nėra. Dar reikia Tesėjo ir Minotauro.
 - [x] **2. Krantas ir sosto salė.** Vakaras, kalva su rūmais, prie valties laukia Ikaras. Pro duris įeinama į Mino salę.
       Žemėlapiai: `shared/crete.py` ir `shared/throne_hall.py`. Kalva tikra: žemės aukštį duoda `hill_height`.
       Valtis plaukia ratu: miškas, Kreta, sala, miškas.

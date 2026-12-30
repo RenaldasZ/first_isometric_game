@@ -35,6 +35,7 @@ from amphitrite_moves import make_giving  # noqa: E402
 from amphitrite_outfit import dress_amphitrite  # noqa: E402
 from ariadne_moves import make_thread_toss  # noqa: E402
 from ariadne_outfit import dress_ariadne  # noqa: E402
+from daedalus_outfit import dress_daedalus  # noqa: E402
 from export_model import export  # noqa: E402
 from hero_moves import HER_SWORD_RUN, make_moves  # noqa: E402
 from hero_poses import Poser  # noqa: E402
@@ -151,6 +152,15 @@ POSEIDON_DETAILS = {
     "torso/torso-vshape-incr": 0.5, "torso/measure-shoulder-dist-incr": 0.5, "stomach/stomach-tone-incr": 0.7,
     "arms/l-upperarm-muscle-incr": 0.5, "arms/r-upperarm-muscle-incr": 0.5, "arms/l-lowerarm-muscle-incr": 0.5, "arms/r-lowerarm-muscle-incr": 0.5,
 }
+# The same nose and chin as his son's, but much older. He has slept too little: tired eyes and thin cheeks, and strong arms.
+DAEDALUS_SHAPE = dict(HER_SHAPE, gender=1.0, age=0.88, muscle=0.62, weight=0.24, cupsize=0.5, firmness=0.5)
+DAEDALUS_DETAILS = {
+    "nose/nose-greek-incr": 0.35, "nose/nose-scale-horiz-decr": 0.15, "nose/nose-point-width-decr": 0.2, "nose/nose-hump-incr": 0.2, "head/head-oval": 0.35,
+    "head/head-age-incr": 0.75, "cheek/l-cheek-bones-incr": 0.5, "cheek/r-cheek-bones-incr": 0.5, "cheek/l-cheek-volume-decr": 0.4, "cheek/r-cheek-volume-decr": 0.4,
+    "eyes/l-eye-bag-incr": 0.45, "eyes/r-eye-bag-incr": 0.45, "eyes/l-eye-scale-incr": 0.35, "eyes/r-eye-scale-incr": 0.35, "chin/chin-bones-incr": 0.2,
+    "eyebrows/eyebrows-trans-forward": 0.35, "mouth/mouth-angles-up": 0.25, "stomach/stomach-tone-incr": 0.3,
+    "arms/l-lowerarm-muscle-incr": 0.6, "arms/r-lowerarm-muscle-incr": 0.6, "arms/l-upperarm-muscle-incr": 0.2, "arms/r-upperarm-muscle-incr": 0.2,
+}
 PEOPLE = {  # shape, details, clothes, height in map tiles, and how high MPFB makes this shape
     "heroine": (HER_SHAPE, HER_DETAILS, dress, 1.65, 1.61),
     "aithra": (AITHRA_SHAPE, AITHRA_DETAILS, dress_aithra, 1.65, 1.61),
@@ -160,6 +170,7 @@ PEOPLE = {  # shape, details, clothes, height in map tiles, and how high MPFB ma
     "minos": (MINOS_SHAPE, MINOS_DETAILS, dress_minos, 1.75, 1.736),
     "ariadne": (ARIADNE_SHAPE, ARIADNE_DETAILS, dress_ariadne, 1.65, 1.61),
     "amphitrite": (AMPHITRITE_SHAPE, AMPHITRITE_DETAILS, dress_amphitrite, 1.65, 1.61),
+    "daedalus": (DAEDALUS_SHAPE, DAEDALUS_DETAILS, dress_daedalus, 1.75, 1.736),
     "poseidon": (POSEIDON_SHAPE, POSEIDON_DETAILS, dress_poseidon, 1.75, 1.736),
 }
 shape, details, put_on_clothes, HEIGHT, made_height = PEOPLE[who]
