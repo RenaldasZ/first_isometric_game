@@ -210,6 +210,9 @@ client/
 │   ├── terrain.py          # how high and how grassy the land is at every place
 │   ├── grass.py            # blades of grass
 │   ├── plants.py           # bushes, cypresses, flowers, leaves
+│   ├── sprays.py           # twigs, tufts and flowers from pictures made in Blender: crowns of trees, bushes, meadows
+│   ├── jars.py             # painted clay jars, made in Blender
+│   ├── butterflies.py      # butterflies over the flowers, and seeds in the sunlight
 │   ├── tree.py             # olive tree in the middle of the map
 │   ├── light.py            # sun, evening, moon, shadows, and the light of every other place
 │   ├── fireflies.py        # small lights over the grass at night
@@ -222,7 +225,7 @@ client/
 │   ├── trail.py            # the pale trace of a weapon in the air
 │   ├── effects.py          # dust, drops, sparks, rings and a shaking camera
 │   ├── gift_light.py       # the light from under the heavy stone
-│   ├── textures.py         # loads the pictures of grass, sand, stone and wood
+│   ├── textures.py         # loads the pictures of grass, sand, stone, wood, plants and jars
 │   ├── noise_map.py        # random pattern for waves and patches of color
 │   ├── meshes.py           # joins many small shapes into one, which is faster to draw
 │   ├── shaders.py          # how surfaces look, runs on the graphics card
@@ -288,6 +291,7 @@ client/
     ├── conversation_window.py  # a conversation, line by line
     ├── pointer.py          # golden arrow that shows where to go
     ├── full_screen.py      # Alt+Enter or F11
+    ├── frames.py           # dark panels with a golden edge, buttons and bars
     ├── picture.py          # the finished picture of the world: smooth edges, soft shadows in corners and a glow around fire
     ├── picture_shaders.py  # how these shadows and this glow are counted
     ├── loading.py          # black screen with a line while the game starts
@@ -317,7 +321,7 @@ assets/models/athenian_man.glb   # the young men from Athens
 assets/models/athenian_woman.glb # and the young women
 assets/models/amphitrite.glb # Amphitrite, the queen of the sea
 assets/models/poseidon.glb  # and Poseidon, the father of all players
-assets/textures/            # surfaces, made by tools/make_textures.py
+assets/textures/            # surfaces, plants and the paint of jars, made by tools/make_textures.py, plant_pictures.py and make_jars.py
 assets/sounds/              # made by tools/make_sounds.py, mostly from recordings of bigsoundbank.com (CC0)
 assets/fonts/               # Alegreya for reading, Cinzel for names and titles (free, OFL license)
 tools/make_sounds.py        # cuts the recordings; mixes the roar; makes the seashell, the storm, the owl and others from nothing
@@ -389,6 +393,8 @@ tools/recordings.py         # reads those recordings
 tools/follow_recording.py   # makes our people move the same way
 tools/export_model.py       # saves a finished model for the game
 tools/make_textures.py      # Blender script that makes the textures
+tools/plant_pictures.py     # models twigs, grass and flowers and takes pictures of them (Blender 5.3)
+tools/make_jars.py          # models and paints the clay jars (Blender 5.3)
 tools/make_fonts.py         # makes the fonts bolder
 docs/                       # the story, the plan and what ancient sources say, in Lithuanian
 tests/

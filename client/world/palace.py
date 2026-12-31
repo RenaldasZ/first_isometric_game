@@ -3,13 +3,14 @@ import random
 
 from ursina import Entity, Vec3, color
 
+from client.world.jars import add_jar, show_jars
 from client.world.light import SUN_VIEW
 from client.world.meshes import MeshBuilder
 from client.world.minoan import (
     BLUE, CORNICE, CREAM, DARK_RED, GYPSUM, OCHRE, RED, UP, Painting, add_blocks, add_brazier, add_column, add_cornice, add_horns, add_quad, add_window,
     long_size, paint_shield, paint_spirals,
 )
-from client.world.pieces import RgbColor, add_box, add_jar
+from client.world.pieces import RgbColor, add_box
 from client.world.shaders import column_shader, plain_shader, stone_shader
 from shared.crete import COLUMNS, FIRES, HILL, JARS, PALACE_DOOR, PALACE_FROM, PALACE_FRONT, PALACE_TO, PORCH
 
@@ -177,6 +178,5 @@ class Palace:
             add_brazier(self.parent, Vec3(x + 0.5, HILL, -(y + 0.5)), 1.15)
         jars = MeshBuilder()
         for x, y in JARS:
-            add_jar(jars, Vec3(x + 0.5, HILL, -(y + 0.5)), self.random.uniform(1.9, 2.3))
-        jar = Entity(parent=self.parent, model=jars.build(), shader=plain_shader, double_sided=True)
-        jar.set_shader_input("shine", 0.06)
+            add_jar(jars, Vec3(x + 0.5, HILL, -(y + 0.5)), self.random.uniform(1.9, 2.3), "store", x)
+        show_jars(self.parent, jars)

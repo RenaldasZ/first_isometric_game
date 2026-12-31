@@ -10,10 +10,11 @@ from client.world.corals import (
     FAN_COLORS, SPONGE_COLORS, add_red_coral, add_scallop, add_sea_fan, add_sea_grass, add_sponge, add_starfish, add_urchin,
 )
 from client.world.dolphins import Dolphins
+from client.world.jars import add_jar, show_jars
 from client.world.light import SEA_SUN, SUN_VIEW
 from client.world.light_shafts import add_light_shafts
 from client.world.meshes import MeshBuilder, surface_mesh
-from client.world.pieces import add_jar, add_rock
+from client.world.pieces import add_rock
 from client.world.plants import leaf_entity
 from client.world.sea import HORIZON
 from client.world.sea_palace import SeaPalace
@@ -196,7 +197,7 @@ class Seabed(Entity):
         for i, (x, y) in enumerate(AMPHORAE):
             jar = MeshBuilder()
             add_jar(jar, Vec3(0, 0, 0), 1.35 + 0.15 * i)
-            part = self._show(jar, 0.05)
+            part = show_jars(self, jar)
             part.position = Vec3(x + 0.35, 0.10, -(y + 0.6))
             part.rotation = Vec3(76 + 5 * i, 40 + 115 * i, 0)
 

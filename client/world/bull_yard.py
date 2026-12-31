@@ -7,6 +7,7 @@ from ursina import Entity, Vec3, color
 from client.world.bull_painting import HEIGHT as PICTURE_HEIGHT
 from client.world.bull_painting import LENGTH as PICTURE_LENGTH
 from client.world.bull_painting import paint_frame, paint_leap
+from client.world.jars import add_jar, show_jars
 from client.world.labyrinth_door import HEIGHT as LABYRINTH_HEIGHT
 from client.world.labyrinth_door import LEFT as LABYRINTH_LEFT
 from client.world.labyrinth_door import RIGHT as LABYRINTH_RIGHT
@@ -18,7 +19,7 @@ from client.world.minoan import (
     add_quad, add_window, long_size, smooth_line,
 )
 from client.world.palace import EARTH, GLOW, PLASTER
-from client.world.pieces import RgbColor, add_box, add_jar, add_stick
+from client.world.pieces import RgbColor, add_box, add_stick
 from client.world.shaders import column_shader, plain_shader, stone_shader, terrain_shader, wood_shader
 from client.world.terrain import smooth_noise
 from shared.bull_yard import AXES, FIRES, GATE, HORNS, JARS, PORCH_COLUMNS, SAND, STANDS, YARD, YARD_DOOR
@@ -326,8 +327,8 @@ class BullYard(Entity):
             add_brazier(self, Vec3(x + 0.5, 0, -(y + 0.5)), 1.05)
         jars, stone = MeshBuilder(), MeshBuilder()
         for x, y in JARS:
-            add_jar(jars, Vec3(x + 0.5, 0, -(y + 0.5)), self.random.uniform(1.7, 2.2))
-        self._show(jars, plain_shader, 0.06)
+            add_jar(jars, Vec3(x + 0.5, 0, -(y + 0.5)), self.random.uniform(1.7, 2.2), "store", x)
+        show_jars(self, jars)
         x, y, width, depth = HORNS
         middle = Vec3(x + width / 2, 0, -y - depth / 2)
         add_box(stone, middle + UP * 0.22, Vec3(0.95, 0.44, depth), GYPSUM)

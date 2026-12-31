@@ -9,13 +9,16 @@ from client.world.light import SUN_VIEW
 from client.world.meshes import MeshBuilder
 from client.world.shaders import leaf_shader, wood_shader
 from client.world.shapes import lathe
+from client.world.sprays import UP, add_spray, add_tuft, spray_entity
 from client.world.terrain import distance_outside_map, grassiness, ground_height
-from shared.world import GRID_HEIGHT, GRID_WIDTH
+from shared.world import BLOCKED_TILES, GRID_HEIGHT, GRID_WIDTH
 
 RgbColor = tuple[float, float, float]
 
 BUSHES = 60
 FLOWERS = 1500
+MEADOW_TUFTS = 1300
+MEADOW: tuple[tuple[str, float], ...] = (("grass", 0.46), ("daisies", 0.20), ("poppies", 0.14), ("asphodel", 0.08), ("lavender", 0.12))  # what grows, and how often
 FLOWER_COLORS: list[RgbColor] = [(0.95, 0.92, 0.85), (0.95, 0.78, 0.22), (0.85, 0.16, 0.10), (0.62, 0.45, 0.80)]
 CYPRESSES = [(1.5, 3.2, 1.0), (6, 3.4, 0.8), (13.7, 3.0, 1.1), (18.2, 3.2, 0.75),
              (-3.2, -2.5, 0.85), (-3.0, -10.3, 1.05), (-3.3, -14.2, 0.8)]  # x, z, size
@@ -82,6 +85,7 @@ class Plants(Entity):
         self.random = random.Random(21)  # the same plants for every player
         self._add_bushes()
         self._add_flowers()
+        self._add_tufts()
         self._add_cypresses()
 
     def _add_bushes(self) -> None:
@@ -96,14 +100,9 @@ class Plants(Entity):
             planted += 1
             size = rng.uniform(0.16, 0.42)
             center = Vec3(x, ground_height(x, z), z)
-            spots = []
-            for _ in range(int(900 * size)):
-                way = random_vector(rng).normalized()
-                way.y = abs(way.y) * 0.8
-                spots.append(center + way * size * rng.uniform(0.45, 1.0))
-            tint = rng.choice([(0.50, 0.55, 0.34), (0.60, 0.56, 0.36), (0.42, 0.50, 0.30)])
-            add_leaves(mesh, rng, spots, center, tint, rise=0.8, sway=0.2)
-        leaf_entity(self, mesh)
+            kind = rng.choice(("dry_grass", "dry_grass", "shrub", "lavender", "oleander"))
+            add_tuft(mesh, rng, center, size * (3.0 if kind == "oleander" else 2.1), kind, sheets=3)
+        spray_entity(self, mesh)
 
     def _add_flowers(self) -> None:
         rng = self.random
@@ -120,6 +119,20 @@ class Plants(Entity):
                 planted += 1
         leaf_entity(self, mesh).hide(SUN_VIEW)  # too small for a visible shadow
 
+    def _add_tufts(self) -> None:
+        """High grass and flowers of the meadow, in groups of one kind."""
+        rng, mesh, planted = self.random, MeshBuilder(), 0
+        while planted < MEADOW_TUFTS:
+            group_x, group_z = rng.uniform(0, GRID_WIDTH), -rng.uniform(0, GRID_HEIGHT)
+            kind = rng.choices([name for name, _ in MEADOW], [often for _, often in MEADOW])[0]
+            for _ in range(rng.randint(2, 7)):
+                planted += 1
+                x, z = group_x + rng.gauss(0, 0.6), group_z + rng.gauss(0, 0.6)
+                near = {(int(x + a), int(-z + b)) for a in (-0.5, 0, 0.5) for b in (-0.5, 0, 0.5)}
+                if grassiness(x, z) > 0.72 and not near & BLOCKED_TILES:
+                    add_tuft(mesh, rng, Vec3(x, ground_height(x, z) - 0.02, z), rng.uniform(0.30, 0.50), kind)
+        spray_entity(self, mesh, has_shadow=False)
+
     def _add_cypresses(self) -> None:
         """Tall dark trees behind the ruins."""
         places = [(Vec3(x, ground_height(x, z), z), size) for x, z, size in CYPRESSES]
@@ -130,23 +143,18 @@ def add_cypresses(parent: Entity, rng: random.Random, places: list[tuple[Vec3, f
     """All are copies of one. places: where they grow, and in what sizes."""
     height = 3.6
     mesh = MeshBuilder()
-    spots = []
-    while len(spots) < 5200:
-        up = rng.random()
+    count = 230
+    for i in range(count):
+        up, angle = (i + 0.5) / count * 0.86, i * 2.39996
         # A slim drop: widest at one third of the height, pointed at the top.
-        radius = 0.46 * min(1, (up * 3.2 + 0.25)) * (1 - up) ** 0.55
-        angle, part = rng.uniform(0, 2 * pi), rng.uniform(0.6, 1.0)
-        radius *= part * (1 + 0.14 * sin(angle * 3 + up * 9))
-        spots.append(Vec3(cos(angle) * radius, 0.25 + up * height, sin(angle) * radius))
-    # Light every height on its own, or only the tip and the bottom would be bright.
-    for level in range(12):
-        low = 0.25 + height * level / 12
-        part = [s for s in spots if low <= s.y < low + height / 12]
-        add_leaves(
-            mesh, rng, part, Vec3(0, low, 0), (0.25, 0.36, 0.20), (0.05, 0.10), (0.012, 0.022),
-            rise=2.5, sway=0.3 * level / 12,
+        radius = 0.40 * min(1, (up * 3.2 + 0.25)) * (1 - up) ** 0.55 * rng.uniform(0.75, 1.0)
+        out = Vec3(cos(angle), 0, sin(angle))
+        size, warm = rng.uniform(0.52, 0.78) * (1 - 0.35 * up), rng.uniform(0.85, 1.2)
+        add_spray(
+            mesh, out * radius * 0.75 + UP * (0.12 + up * height), UP + out * rng.uniform(0.12, 0.34), out + UP * 0.25, size, "cypress",
+            (warm, warm, warm), out + UP * 0.35, (0.50, 1.12), 0.0, (0.25 * up, 0.3 * up + 0.05), 0.72,
         )
-    leaves = leaf_entity(parent, mesh)
+    leaves = spray_entity(parent, mesh)
     trunk_shape = lathe([(0.11, -0.3), (0.08, 0.6)], 8)
     trunk_shape.colors = [color.rgba(0.6, 0.56, 0.5, 1)] * len(trunk_shape.vertices)
     trunk_shape.generate()

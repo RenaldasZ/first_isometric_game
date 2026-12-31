@@ -118,7 +118,14 @@ void main() {
     float shines = smoothstep(0.75, 1.0, max(color.r, max(color.g, color.b)));
     color *= mix(pow(vec3(light), vec3(0.88, 1.0, 1.06)), vec3(1.0), 0.6 * shines);
     vec3 halo = texture(glow, at).rgb * strength.y;
-    fragment_color = vec4(color + halo * (1.0 - color), 1.0);
+    color += halo * (1.0 - color);
+    // As a photographer would finish it: more color, deeper contrast, cool shadows and warm light, darker corners.
+    float bright = dot(color, vec3(0.30, 0.59, 0.11));
+    color = max(mix(vec3(bright), color, 1.10), 0.0);
+    color = mix(color, color * color * (3.0 - 2.0 * color), 0.10 * smoothstep(0.05, 0.40, bright));
+    color *= mix(vec3(0.97, 1.00, 1.06), vec3(1.035, 1.005, 0.95), smoothstep(0.10, 0.75, bright));
+    color *= 1.0 - 0.20 * smoothstep(0.42, 0.85, length(at - 0.5) * 1.15);
+    fragment_color = vec4(color, 1.0);
 }
 """
 

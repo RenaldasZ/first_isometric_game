@@ -3,8 +3,9 @@ from math import cos, hypot, pi, sin
 
 from ursina import Entity, Vec3
 
+from client.world.jars import add_jar, show_jars
 from client.world.meshes import MeshBuilder
-from client.world.pieces import RgbColor, add_jar, add_sheet, add_stick
+from client.world.pieces import RgbColor, add_sheet, add_stick
 from client.world.plants import leaf_entity
 from client.world.shaders import stone_shader, wood_shader
 from client.world.shapes import to_3d
@@ -33,7 +34,9 @@ class Garden(Entity):
         self._plant_beans(leaves, far_bed)
         self._plant_low(leaves, near_bed)
         self._add_fence(sticks)
-        add_jar(soil, to_3d(*GARDEN_JAR), 0.9)  # water for the plants
+        jars = MeshBuilder()
+        add_jar(jars, to_3d(*GARDEN_JAR), 0.9, "water")  # for the plants
+        show_jars(self, jars)
         Entity(parent=self, model=soil.build(), shader=stone_shader, double_sided=True)
         wood = Entity(parent=self, model=sticks.build(), shader=wood_shader, double_sided=True)
         wood.set_shader_input("grain_size", 0.3)

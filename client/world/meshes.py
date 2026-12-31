@@ -8,19 +8,21 @@ class MeshBuilder:
         self.normals: list[Vec3] = []
         self.colors: list = []
         self.triangles: list[int] = []
+        self.uvs: list[tuple[float, float]] = []  # only for shapes with a picture
 
-    def add(self, vertices, normals, colors, triangles) -> None:
+    def add(self, vertices, normals, colors, triangles, uvs=()) -> None:
         """Add a shape. Its triangles count its own vertices from 0."""
         first = len(self.vertices)
         self.vertices += vertices
         self.normals += normals
         self.colors += colors
         self.triangles += [first + i for i in triangles]
+        self.uvs += uvs
 
     def build(self) -> Mesh:
         return Mesh(
             vertices=self.vertices, normals=self.normals, colors=self.colors,
-            triangles=self.triangles,
+            triangles=self.triangles, uvs=self.uvs or None,
         )
 
 

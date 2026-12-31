@@ -6,7 +6,6 @@ from math import cos, pi, sin
 from ursina import Vec3, color
 
 from client.world.meshes import MeshBuilder, smooth_normals
-from client.world.shapes import lathe
 from client.world.terrain import smooth_noise
 
 RgbColor = tuple[float, float, float]
@@ -103,15 +102,3 @@ def add_sheet(
             a = row * width + column
             triangles += [a, a + width, a + 1, a + 1, a + width, a + width + 1]
     mesh.add(vertices, normals, colors, triangles)
-
-
-def add_jar(mesh: MeshBuilder, position: Vec3, size: float) -> None:
-    """A clay jar for water or oil, about 65 cm high when size is 1."""
-    outline = [(0, 0), (0.07, 0.01), (0.15, 0.16), (0.19, 0.32), (0.15, 0.46), (0.07, 0.54),
-               (0.065, 0.62), (0.095, 0.66), (0.07, 0.66), (0.05, 0.60), (0, 0.58)]
-    jar = lathe([(radius * size, height * size) for radius, height in outline], 20)
-    tint = color.rgba(*(part * (0.8 + 0.2 * size) for part in CLAY), 1)
-    mesh.add(
-        [position + v for v in jar.vertices], list(jar.normals),
-        [tint] * len(jar.vertices), list(jar.triangles),
-    )

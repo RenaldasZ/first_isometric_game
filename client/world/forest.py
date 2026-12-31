@@ -6,6 +6,7 @@ from panda3d.core import NodePath
 from ursina import Entity, Vec3, color
 
 from client.world.boat import Boat
+from client.world.butterflies import Butterflies
 from client.world.forest_ground import forest_earth, forest_grass, forest_height
 from client.world.forest_trees import Tree, add_shadow, make_hollow_oak, make_oak, make_pine
 from client.world.grass import Grass
@@ -24,7 +25,7 @@ from shared.forest import (
     BEE_TREE, BOULDERS, BRIDGE, CLEARING, CLEARING_SIZE, FALLEN_TREE, FOREST_BOAT, FOREST_TREES, MEADOW, MEADOW_SIZE, SHORE, STREAM,
     distance_to_paths, distance_to_stream, is_for_trees, rock_foot,
 )
-from shared.world import GRID_HEIGHT, WIDEST
+from shared.world import GRID_HEIGHT, GRID_WIDTH, WIDEST
 
 MARGIN = 24  # tiles of land that are seen around the map
 DETAIL, NEAR = 0.5, 6  # tiles between the points of the ground, and how far outside the map they are so close
@@ -67,7 +68,7 @@ class Forest(Entity):
             self._add_ground, self._add_water, self._add_grass,
             *[self._make_oak] * OAKS, *[self._make_pine] * PINES, self._add_trees, self._add_bee_tree,
             self._add_undergrowth, self._add_stones, self._add_bridge, self._add_fallen_tree, self._add_light_shafts,
-            lambda: add_rock_with_cave(self), lambda: add_meadow_flowers(self), self._add_door_stone,
+            lambda: add_rock_with_cave(self), lambda: add_meadow_flowers(self), self._add_butterflies, self._add_door_stone,
         ]
         self.boat = Boat(FOREST_BOAT, turn=128, parent=self)
 
@@ -311,6 +312,12 @@ class Forest(Entity):
         for spot_x, spot_y in spots:
             add_mushroom(mushrooms, self._on_ground(spot_x, spot_y), rng.uniform(0.8, 1.6), rng.choice(((0.62, 0.36, 0.20), (0.76, 0.58, 0.36))))
         leaf_entity(self, mushrooms)
+
+    def _add_butterflies(self) -> None:
+        """Over the meadow, over the clearing and along the paths."""
+        homes = [(x, y) for x in range(4, WIDEST) for y in range(4, GRID_HEIGHT) if hypot(x - MEADOW[0], y - MEADOW[1]) < MEADOW_SIZE]
+        homes += [(x, y) for x in range(6, GRID_WIDTH) for y in range(6, GRID_HEIGHT) if x + y > 18 and distance_to_paths(x, y) < 1.5]
+        Butterflies(homes, 30, forest_height, self).refresh(1.0)
 
     def _add_door_stone(self) -> None:
         self.door_stone = DoorStone(self)

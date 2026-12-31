@@ -4,9 +4,10 @@ from math import floor, pi, sin
 from ursina import Entity, Vec3, clamp, color, time
 
 from client.world.cleanup import set_enabled
+from client.world.jars import add_jar, show_jars
 from client.world.light import SUN_VIEW
 from client.world.meshes import MeshBuilder
-from client.world.pieces import CLAY, RgbColor, add_box, add_jar, add_rock, add_sheet, add_stick
+from client.world.pieces import CLAY, RgbColor, add_box, add_rock, add_sheet, add_stick
 from client.world.shaders import stone_shader, wood_shader
 from client.world.shapes import is_hidden_behind
 from client.world.terrain import smooth_noise
@@ -40,7 +41,7 @@ class House(Entity):
         self._add_base(stone)
         self._add_roof(stone, wood)
         self._add_door_and_window(wood)
-        self._add_jars(stone)
+        self._add_jars()
         self.parts = [
             Entity(parent=self, model=stone.build(), shader=stone_shader, double_sided=True),
             Entity(parent=self, model=wood.build(), shader=wood_shader, double_sided=True),
@@ -161,9 +162,11 @@ class House(Entity):
             x = (i - 2.5) * 0.62
             add_box(mesh, Vec3(x, WALL - 0.13, front - 0.06), Vec3(0.09, 0.10, 0.22), dark)
 
-    def _add_jars(self, mesh: MeshBuilder) -> None:
-        for x, z, size in ((0.45, -1.80, 1.0), (0.86, -1.78, 0.75), (1.45, -1.80, 1.1)):
-            add_jar(mesh, Vec3(x, 0, z), size)
+    def _add_jars(self) -> None:
+        mesh = MeshBuilder()
+        for x, z, size, kind in ((0.45, -1.80, 1.0, "amphora"), (0.88, -1.78, 0.75, "water"), (1.45, -1.80, 1.1, "amphora")):
+            add_jar(mesh, Vec3(x, 0, z), size, kind, turn=0.4 + x)
+        show_jars(self, mesh)
 
     @staticmethod
     def _chance(a: int, b: int) -> float:

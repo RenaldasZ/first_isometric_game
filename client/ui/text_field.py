@@ -2,9 +2,9 @@
 from collections.abc import Callable
 
 import pyperclip
-from ursina import Button, Entity, Text, color, held_keys
+from ursina import Button, Entity, Text, Vec3, color, held_keys
 
-from client.config import GOLD_COLOR
+from client.ui.frames import BRONZE, GOLD, Frame, dress
 from client.ui.lettering import TEXT_FONT, shrink_to_fit, title_font
 
 SIZE = (0.70, 0.07)
@@ -35,14 +35,9 @@ class TextField(Entity):
         self.follows_end = follows_end
         self.room = size[0] - 2 * MARGIN
         self.is_active = True  # the one that gets the letters
-        self.frame = Entity(
-            parent=self, model="quad", color=color.hex(GOLD_COLOR), origin=(-0.5, 0),
-            position=(x - 0.003, y, 0.1), scale=(size[0] + 0.006, size[1] + 0.006), enabled=False,
-        )
-        Button(
-            parent=self, position=(x + size[0] / 2, y), scale=size, color=color.rgb(0.03, 0.025, 0.02),
-            radius=0, on_click=on_click,
-        )
+        middle = x + size[0] / 2
+        self.frame = Frame(self, (size[0] + 0.006, size[1] + 0.006), Vec3(middle, y, 0.1), fill=GOLD, line_color=GOLD, enabled=False)
+        dress(Button(parent=self, model="quad", position=(middle, y), scale=size, color=color.rgb(0.03, 0.025, 0.02), on_click=on_click), size, BRONZE)
         self.label = Text(parent=self, position=(x + MARGIN, y, -0.1), origin=(-0.5, 0), scale=letter_size, use_tags=False)
         self.show()
 

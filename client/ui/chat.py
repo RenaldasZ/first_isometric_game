@@ -2,10 +2,11 @@
 import time
 from collections.abc import Callable, Iterable
 
-from ursina import Entity, Text, camera, color, mouse, window
+from ursina import Entity, Text, Vec3, camera, color, mouse, window
 
 from client.config import GOLD_COLOR, OTHER_PLAYER_COLOR
 from client.core.state import ChatMessage
+from client.ui.frames import Frame
 from client.ui.lettering import write_wrapped
 from client.ui.text_field import TextField
 from client.world.cleanup import destroy_all, set_enabled
@@ -51,9 +52,7 @@ class Chat(Entity):
         self.note = Text("", parent=self, scale=0.85, color=color.rgba(1, 0.45, 0.35, 1))
         self._patience = Patience()
         self._rows: dict[ChatMessage, _Row] = {}
-        self._back = Entity(
-            parent=self, model="quad", color=color.rgba(0, 0, 0, 0.45), origin=(-0.5, -0.5), z=1, enabled=False
-        )
+        self._back = Frame(self, (WIDTH, 0.05), Vec3(0, 0, 1), (-0.5, -0.5), enabled=False)
 
     @property
     def is_typing(self) -> bool:
@@ -123,4 +122,4 @@ class Chat(Entity):
         if self._back.enabled:
             bottom_y = FIELD_HEIGHT if self.is_typing else 0
             self._back.y = bottom_y
-            self._back.scale = (WIDTH, max(y, start) + GAP - bottom_y)
+            self._back.resize((WIDTH, max(y, start) + GAP - bottom_y))

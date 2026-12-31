@@ -36,9 +36,13 @@ class Fireflies(Entity):
             self.setShaderInput("strength", strength)
 
 
+def meadow_tiles() -> list[tuple[int, int]]:
+    """Where grass grows on the island."""
+    return [(x, y) for x, y in FREE_TILES if grassiness(x + 0.5, -y - 0.5) > GRASSY]
+
+
 def _make_lights() -> Mesh:
-    rng = random.Random(12)
-    meadow = [(x, y) for x, y in FREE_TILES if grassiness(x + 0.5, -y - 0.5) > GRASSY]
+    rng, meadow = random.Random(12), meadow_tiles()
     vertices, homes, uvs, colors, triangles = [], [], [], [], []
     for i in range(COUNT):
         x, y = rng.choice(meadow)

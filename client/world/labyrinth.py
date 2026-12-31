@@ -5,10 +5,11 @@ from collections.abc import Iterator
 from ursina import Entity, Vec3
 
 from client.world.cleanup import destroy_all, set_enabled
+from client.world.jars import add_jar, show_jars
 from client.world.light import SUN_VIEW
 from client.world.meshes import MeshBuilder
 from client.world.minoan import BRONZE, UP, add_blocks, add_paving, add_quad
-from client.world.pieces import RgbColor, add_box, add_jar, add_rock, add_stick
+from client.world.pieces import RgbColor, add_box, add_rock, add_stick
 from client.world.rocks import Rubble
 from client.world.shaders import labyrinth_shader, plain_shader, stone_shader
 from client.world.torch import WallTorch
@@ -157,15 +158,15 @@ class Labyrinth(Entity):
             place = corner + inward * 0.34
             match i % 3:
                 case 0:
-                    add_jar(clay, place, rng.uniform(0.8, 1.05))
-                    add_jar(clay, place + Vec3(inward.x * 0.42, 0, 0.04), rng.uniform(0.55, 0.7))
+                    add_jar(clay, place, rng.uniform(0.8, 1.05), "store", i)
+                    add_jar(clay, place + Vec3(inward.x * 0.42, 0, 0.04), rng.uniform(0.55, 0.7), "water", i + 1)
                 case 1:
                     for _ in range(9):
                         size = rng.uniform(0.05, 0.20)
                         add_rock(stone, rng, place + Vec3(inward.x * rng.uniform(-0.1, 0.6), size * 0.3, inward.z * rng.uniform(-0.1, 0.6)), size, 7)
                 case 2:
                     self._add_bones(bones, place)
-        self._show(clay, plain_shader, shine=0.08)
+        show_jars(self, clay)
         self._show(stone, stone_shader)
         self._show(bones, plain_shader, shine=0.05)
 

@@ -5,6 +5,7 @@ from ursina import Button, Entity, Text, Vec3, camera, color, window
 
 from client.config import GOLD_COLOR, LOCAL_PLAYER_COLOR
 from client.core.unit import Unit
+from client.ui.frames import BRONZE, GOLD, QUIET_GOLD, Frame, dress
 from client.ui.lettering import TEXT_FONT, TITLE_FONT, shrink_to_fit
 from client.world.character import Character
 from client.world.cleanup import destroy_all
@@ -18,7 +19,6 @@ LEFT = -0.35  # where the contents of the panel start
 CONTENT_WIDTH = 0.70
 PANEL_COLOR = color.rgba(0.05, 0.04, 0.03, 0.82)
 BUTTON_COLOR = color.rgba(0.30, 0.25, 0.19, 1)
-FRAME_COLOR = color.rgba(0.42, 0.36, 0.29, 1)
 QUIET_COLOR = color.rgba(0.80, 0.76, 0.68, 1)
 ERROR_COLOR = color.rgba(1, 0.45, 0.35, 1)
 
@@ -34,12 +34,12 @@ class CharacterPanel(Entity):
         self.shown_profile: Profile | None = None
         self.turns = 0  # how many times the player turned the preview by a quarter
 
-        Entity(parent=self, model="quad", color=PANEL_COLOR, scale=PANEL_SIZE, z=1)
+        Frame(self, PANEL_SIZE, Vec3(0, 0, 1), fill=PANEL_COLOR, line_color=QUIET_GOLD, line=0.003, roundness=0.014, band=0.020)
         self.error = Text(
             "", parent=self, position=(LEFT, -0.30, -0.2), scale=0.95, color=ERROR_COLOR
         )
-        self.turn_button = Button(
-            text="Pasukti", parent=self, scale=(0.2, 0.06), color=PANEL_COLOR, on_click=self._turn
+        self.turn_button = dress(
+            Button(text="Pasukti", parent=self, model="quad", scale=(0.2, 0.06), color=PANEL_COLOR, on_click=self._turn), (0.2, 0.06)
         )
         camera.fov = self.ZOOM
         self._fit_window()
@@ -126,23 +126,17 @@ class CharacterPanel(Entity):
         self, text: str, position: tuple[float, float], size: tuple[float, float],
         on_click: Callable[[], None], is_main: bool = False,
     ) -> Button:
-        return Button(
-            text=text, parent=self.page, position=position, scale=size, on_click=on_click,
+        button = Button(
+            text=text, parent=self.page, model="quad", position=position, scale=size, on_click=on_click,
             color=color.hex(GOLD_COLOR) if is_main else BUTTON_COLOR,
             text_color=color.black if is_main else color.white,
         )
+        return dress(button, size, color.rgba(1, 0.86, 0.55, 1) if is_main else BRONZE)
 
     def option(
         self, text: str, position: tuple[float, float], size: tuple[float, float],
         is_chosen: bool, on_click: Callable[[], None], option_color=BUTTON_COLOR,
     ) -> Button:
-        """A button with a frame around it: a thick golden one if it is chosen."""
-        border = 0.012 if is_chosen else 0.004
-        Entity(
-            parent=self.page, model="quad", color=color.hex(GOLD_COLOR) if is_chosen else FRAME_COLOR,
-            position=Vec3(*position, 0.1), scale=(size[0] + border, size[1] + border),
-        )
-        return Button(
-            text=text, parent=self.page, position=position, scale=size, on_click=on_click,
-            color=option_color, radius=0,
-        )
+        """Its edge is thick and golden if it is chosen."""
+        button = Button(text=text, parent=self.page, model="quad", position=position, scale=size, on_click=on_click, color=option_color)
+        return dress(button, size, GOLD if is_chosen else BRONZE, 0.0055 if is_chosen else 0.0022)

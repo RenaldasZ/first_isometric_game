@@ -268,6 +268,7 @@ void main() {
     // Shadows are drawn from the sun's view. Only shapes matter there, so skip all the colors.
     vec3 view = vec3(p3d_ViewMatrix[0][2], p3d_ViewMatrix[1][2], p3d_ViewMatrix[2][2]);
     if (abs(dot(normalize(view), TO_CAMERA)) < 0.9) {
+        %(in_shadow)s
         fragment_color = vec4(1.0);
         return;
     }
@@ -520,7 +521,6 @@ Surface surface() {
     return Surface(color, world_normal + across * bump.x * 0.9, 0.05, 14.0, 1.0);
 }
 """
-
 _BLADE = """
 Surface surface() {
     // A very small copy of the grass texture has only its average color, without single blades.
@@ -550,14 +550,48 @@ float kept(vec2 size) {
     return smoothstep(0.70, 1.12, length(seen / size));
 }
 """
-_CROWN = _OPENING + _LEAF.replace("{\n", """{
-    if (hash(vertex_color.rg * 517.0 + vertex_color.b * 91.0) > max(kept(vec2(5.2, 3.6)), 0.02)) discard;
-""", 1)
+# A twig or a bush on a small sheet, see sprays.py. The color of a vertex says how bright it is there; 0.5 = as in the picture.
+_SPRAY_INPUTS = """
+in vec2 p3d_MultiTexCoord0;
+out vec2 picture_place;
+"""
+_SPRAY = """
+uniform sampler2D plants;
+uniform sampler2D plants_bumps;
+uniform float opacity;
+in vec2 picture_place;
+
+float covered() {
+    // From far away thin leaves would melt into air, so there they are a little thicker.
+    float size = max(length(dFdx(picture_place)), length(dFdy(picture_place))) * 2048.0;
+    return texture(plants, picture_place).a * (1.0 + 0.12 * clamp(log2(max(size, 1.0)), 0.0, 3.0));
+}
+
+Surface surface() {
+    float there = covered();
+    float smooth_edge = clamp((there - 0.45) / max(fwidth(there), 0.02) + 0.5, 0.0, 1.0);
+    if (smooth_edge < 0.05) discard;
+    vec3 color = real_color(texture(plants, picture_place)) * vertex_color.rgb * 2.0;
+    // Every leaf looks its own way. The picture says how, from the sheet; the crown as a whole is still round.
+    vec3 leaf = texture(plants_bumps, picture_place).rgb * 2.0 - 1.0;
+    vec3 a = dFdx(world_position), b = dFdy(world_position);
+    vec2 c = dFdx(picture_place), d = dFdy(picture_place);
+    vec3 right = a * d.y - b * c.y, up = b * c.x - a * d.x;
+    float turned = c.x * d.y - d.x * c.y < 0.0 ? -1.0 : 1.0;
+    vec3 n = world_normal;
+    if (dot(right, right) > 0.0 && dot(up, up) > 0.0) n = normalize(world_normal + 0.75 * turned * (normalize(right) * leaf.x + normalize(up) * leaf.y));
+    let_in = vec3(0.30, 0.38, 0.14);  // the sun shines through leaves
+    return Surface(color, n, 0.07, 18.0, opacity * smooth_edge);
+}
+"""
+_SPRAY_CROWN = _OPENING + _SPRAY.replace("opacity * smooth_edge", "opacity * smooth_edge * open").replace("    float there = covered();", """    float open = kept(vec2(5.2, 3.6));
+    if (open < 0.05) discard;
+    float there = covered();""", 1)
 _TRUNK = _OPENING + _WOOD.replace("{\n", """{
     // Branches go away together with their leaves. The trunk stays, because players have to walk around it.
     float stays = mix(max(kept(vec2(1.5, 1.6)), 0.25), kept(vec2(5.2, 3.6)), smoothstep(1.0, 3.2, local_position.y));
-    if (hash(gl_FragCoord.xy) > stays) discard;
-""", 1)
+    if (stays < 0.05) discard;
+""", 1).replace(", 1.0);", ", stays);", 1)
 
 # The pillars of the cave do not hide the player either.
 _PILLAR = _OPENING + _LOOSE_STONE.replace("Surface surface() {\n", """Surface surface() {
@@ -1040,6 +1074,67 @@ void main() {
 }
 """
 
+# Butterflies and floating seeds, see butterflies.py. The normal is where it lives; alpha 0 = a seed.
+_BUTTERFLY_VERTEX = """#version 150
+uniform mat4 p3d_ModelViewProjectionMatrix;
+uniform float osg_FrameTime;
+uniform vec3 to_right;  // of the screen
+uniform vec3 to_up;
+in vec4 p3d_Vertex;
+in vec3 p3d_Normal;
+in vec4 p3d_Color;
+in vec2 p3d_MultiTexCoord0;
+out vec2 corner;
+out vec4 paint;
+out float shining;
+
+vec3 way(float t, float own) {
+    return vec3(sin(t + own * 60.0) + 0.5 * sin(2.7 * t + own * 21.0), 0.22 * sin(2.1 * t + own * 9.0), cos(0.8 * t + own * 37.0) + 0.5 * cos(1.9 * t));
+}
+
+void main() {
+    float own = p3d_Vertex.z;
+    bool is_seed = p3d_Color.a < 0.05;
+    float t = osg_FrameTime * (is_seed ? 0.16 : 0.45 + 0.25 * own);
+    vec3 center = p3d_Normal + way(t, own) * (is_seed ? 1.6 : 0.9);
+    vec2 place = p3d_Vertex.xy;
+    corner = p3d_MultiTexCoord0;
+    paint = p3d_Color;
+    shining = 1.0;
+    if (is_seed) {
+        shining = smoothstep(-0.2, 0.9, sin(osg_FrameTime * 0.7 + own * 50.0));
+    } else {
+        center.y += 0.05 * sin(osg_FrameTime * 9.0 + own * 80.0);
+        place.x *= 0.22 + 0.78 * abs(sin(osg_FrameTime * (9.0 + 4.0 * own) + own * 30.0));  // the wings open and close
+        vec3 moves = way(t + 0.05, own) - way(t, own);
+        float lean = clamp(dot(moves, to_right) * 9.0, -0.8, 0.8);
+        place = vec2(place.x * cos(lean) + place.y * sin(lean), place.y * cos(lean) - place.x * sin(lean));
+    }
+    gl_Position = p3d_ModelViewProjectionMatrix * vec4(center + to_right * place.x + to_up * place.y, 1.0);
+}
+"""
+_BUTTERFLY_FRAGMENT = """#version 150
+uniform float strength;
+in vec2 corner;
+in vec4 paint;
+in float shining;
+out vec4 fragment_color;
+
+void main() {
+    if (paint.a < 0.05) {
+        fragment_color = vec4(paint.rgb, 0.75 * pow(max(1.0 - length(corner), 0.0), 1.5) * shining * strength);
+        return;
+    }
+    vec2 p = vec2(abs(corner.x), corner.y);
+    float upper = length((p - vec2(0.50, 0.36)) / vec2(0.50, 0.55)), lower = length((p - vec2(0.36, -0.42)) / vec2(0.36, 0.45));
+    float wing = min(upper, lower), body = length((p - vec2(0.0, 0.0)) / vec2(0.09, 0.62));
+    float inside = 1.0 - smoothstep(0.88, 1.0, min(wing, body));
+    if (inside < 0.02) discard;
+    float dark = max(smoothstep(0.74, 0.90, wing), 1.0 - smoothstep(0.85, 1.0, body));
+    fragment_color = vec4(mix(paint.rgb, vec3(0.10, 0.07, 0.05), dark), inside * strength);
+}
+"""
+
 # Bubbles and the small dust that floats in the sea, see bubbles.py. A vertex is a corner, its normal is where the bubble begins.
 _BUBBLE_VERTEX = """#version 150
 uniform mat4 p3d_ModelViewProjectionMatrix;
@@ -1305,11 +1400,12 @@ void main() {
 """
 
 
-def _make(surface: str, inputs: str = "", change: str = "") -> Shader:
+def _make(surface: str, inputs: str = "", change: str = "", in_shadow: str = "") -> Shader:
+    """in_shadow: what is done first when the shadows are drawn."""
     return Shader.make(
         Shader.SL_GLSL,
         vertex=_VERTEX % {"inputs": inputs, "change": change},
-        fragment=_FRAGMENT % {"surface": surface},
+        fragment=_FRAGMENT % {"surface": surface, "in_shadow": in_shadow},
     )
 
 
@@ -1321,6 +1417,19 @@ terrain_shader = _make(_TERRAIN)
 water_shader = _make(_WATER, inputs=_SEA, change="position.y = sea_height(position.xz);")
 wood_shader = _make(_WOOD)
 seabed_shader = _make(_SEABED)
+_WITH_PICTURE = _SWAY + " picture_place = p3d_MultiTexCoord0;"
+_HOLES = "if (texture(plants, picture_place).a < 0.4) discard;"
+jar_shader = _make("""
+uniform sampler2D jars;
+in vec2 picture_place;
+Surface surface() {
+    vec3 color = real_color(texture(jars, picture_place)) * vertex_color.rgb;
+    float painted = smoothstep(0.10, 0.02, max(color.r, color.g));  // the black paint of the Greeks shines
+    return Surface(color, world_normal, 0.10 + 0.30 * painted, 45.0, 1.0);
+}
+""", _SPRAY_INPUTS, "picture_place = p3d_MultiTexCoord0;")
+spray_shader = _make(_SPRAY, _SPRAY_INPUTS, _WITH_PICTURE, _HOLES)
+spray_crown_shader = _make(_SPRAY_CROWN, _SPRAY_INPUTS, _WITH_PICTURE, _HOLES)
 blade_shader = _make(_BLADE, _GROW_INPUTS, _GROW + _SWAY)
 leaf_shader = _make(_LEAF, change=_SWAY)
 sea_leaf_shader = _make(_LEAF, change=_FLOW)
@@ -1328,7 +1437,6 @@ water_ring_shader = _make(_RING, _RING_INPUTS, _BEND_RING)
 whirl_shader = _make(_WHIRL, _WHIRL_INPUTS, _BEND_WHIRL)
 wet_ground_shader = _make(_WET)
 dolphin_shader = _make(_PLAIN, _SWIM_INPUTS, _SWIM)
-crown_shader = _make(_CROWN, change=_SWAY)
 trunk_shader = _make(_TRUNK)
 pillar_shader = _make(_PILLAR)
 column_shader = _make(_COLUMN)
@@ -1346,6 +1454,7 @@ star_shaft_shader = Shader.make(
 glow_shader = Shader.make(Shader.SL_GLSL, vertex=_FIRE_VERTEX, fragment=_GLOW_FRAGMENT)
 bubble_shader = Shader.make(Shader.SL_GLSL, vertex=_BUBBLE_VERTEX, fragment=_BUBBLE_FRAGMENT)
 fire_shader = Shader.make(Shader.SL_GLSL, vertex=_FIRE_VERTEX, fragment=_FIRE_FRAGMENT)
+butterfly_shader = Shader.make(Shader.SL_GLSL, _BUTTERFLY_VERTEX, _BUTTERFLY_FRAGMENT)
 firefly_shader = Shader.make(Shader.SL_GLSL, vertex=_FIREFLY_VERTEX, fragment=_FIREFLY_FRAGMENT)
 bee_shader = Shader.make(Shader.SL_GLSL, vertex=_BEE_VERTEX, fragment=_BEE_FRAGMENT)
 smoke_shader = Shader.make(Shader.SL_GLSL, vertex=_SMOKE_VERTEX, fragment=_SMOKE_FRAGMENT)

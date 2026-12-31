@@ -166,6 +166,8 @@ Po kiekvieno žingsnio žaidimas veikia, ir jį galima išbandyti.
   Jei kur nors kitur neaišku, ką daryti, pataisyti ir ten.
 
 - **Grafika.** Padaryta po 3 skyriaus. Ką keisti toliau, pirma išbandyti kopijoje: paveikslėliai prieš ir po, ir kiek laiko trunka kadras.
+  0. Medžiai, krūmai ir gėlės iš šakelių, nufotografuotų „Blender 5.3“ (`tools/plant_pictures.py`), graikiški ąsočiai
+     (`tools/make_jars.py`), drugeliai ir nauji ekrano skydeliai (`client/ui/frames.py`).
   1. Švelnūs šešėliai kampuose ir po daiktais (angl. *ambient occlusion*) ir švytėjimas aplink ugnį: `client/ui/picture.py`.
   2. Odos atspalviai, audinio siūlai, plaukų ir bronzos blizgesys, dangus ir saulės blyksniai vandenyje: `client/world/shaders.py`.
   3. Dar nepadaryta: šlapio akmens blizgesys.

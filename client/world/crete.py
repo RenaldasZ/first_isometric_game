@@ -13,9 +13,10 @@ from client.world.meshes import MeshBuilder, surface_mesh
 from client.world.minoan import add_horns, add_paving
 from client.world.palace import Palace
 from client.world.pieces import add_rock
-from client.world.plants import add_cypresses, add_leaves, leaf_entity, random_vector
+from client.world.plants import add_cypresses
 from client.world.sea import CALM, HORIZON, add_water, show_tide
 from client.world.shaders import stone_shader, terrain_shader
+from client.world.sprays import add_tuft, spray_entity
 from client.world.terrain import WATER_LEVEL
 from shared.crete import (
     CRETE_BOAT, CYPRESSES, HILL, HILL_FOOT, HILL_TOP, HORNS, OLIVES, PALACE_FROM, PALACE_FRONT, PALACE_TO, ROAD_ENDS, ROAD_HALF_WIDTH, ROAD_X, ROCKS, SHORE,
@@ -27,7 +28,7 @@ MARGIN, NEAR = 26, 6  # tiles of land around the map, and how far from it the po
 DETAIL = 0.5
 OLIVE_KINDS = 3
 OUTER_OLIVES = 26
-BUSHES = 95
+BUSHES = 170
 LIMESTONE = (0.90, 0.85, 0.74)
 
 
@@ -120,14 +121,9 @@ class Crete(Entity):
             if distance_to_road(x, y) < ROAD_HALF_WIDTH + 0.7:
                 continue
             planted += 1
-            size, center = rng.uniform(0.13, 0.30), self._on_ground(x, y)
-            spots = []
-            for _ in range(int(750 * size)):
-                way = random_vector(rng).normalized()
-                spots.append(center + Vec3(way.x, abs(way.y) * 0.8, way.z) * size * rng.uniform(0.45, 1.0))
-            tint = rng.choice([(0.50, 0.55, 0.36), (0.58, 0.54, 0.36), (0.55, 0.42, 0.55)])
-            add_leaves(mesh, rng, spots, center, tint, rise=0.8, sway=0.2)
-        leaf_entity(self, mesh)
+            kind = rng.choice(("dry_grass", "dry_grass", "lavender", "lavender", "shrub", "poppies"))
+            add_tuft(mesh, rng, self._on_ground(x, y) - Vec3(0, 0.02, 0), rng.uniform(0.32, 0.62), kind, sheets=3)
+        spray_entity(self, mesh)
 
     # --- Stones ---
 

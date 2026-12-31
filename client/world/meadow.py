@@ -4,15 +4,17 @@ from math import cos, pi, sin
 
 from ursina import Entity, Vec3, color
 
+from client.world.forest_ground import forest_height
 from client.world.light import SUN_VIEW
 from client.world.meshes import MeshBuilder, smooth_normals
 from client.world.pieces import RgbColor
 from client.world.plants import FLOWER_COLORS, add_flower, add_leaves, leaf_entity
 from client.world.rock_wall import ROCK, add_wall, inside_arch, roughness, steps
 from client.world.shaders import stone_shader
+from client.world.sprays import add_tuft, spray_entity
 from client.world.terrain import smooth_noise
 from client.world.undergrowth import MOSS, add_mossy_rock
-from shared.forest import CAVE_X, DOOR_STONE, MEADOW, MEADOW_SIZE, ROCK_LINE, distance_to_paths, rock_foot
+from shared.forest import CAVE_X, DOOR_STONE, MEADOW, MEADOW_SIZE, ROCK_LINE, distance_to_paths, distance_to_stream, rock_foot
 
 HEIGHT = 7.0  # tiles
 FIRST_X, LAST_X = ROCK_LINE[0][0], 67.0
@@ -20,7 +22,7 @@ OPENING_HALF_WIDTH, OPENING_HEIGHT = 1.75, 4.2  # tiles
 OPENING_DEPTH = 5.0
 FACE_ROWS, TOP_ROWS = 46, 16
 LEANS_BACK = 0.8  # tiles from the foot to the upper edge
-FLOWERS = 420
+FLOWERS, TUFTS = 420, 330
 IVY: RgbColor = (0.24, 0.36, 0.14)
 STONE_SIZE = Vec3(2.05, 2.30, 0.85)  # from its middle
 
@@ -122,6 +124,13 @@ def add_meadow_flowers(parent: Entity) -> None:
             if y > rock_foot(x) + 0.4 and distance_to_paths(x, y) > 1.3:
                 add_flower(mesh, rng, Vec3(x, rng.uniform(0.13, 0.24), -y), petal)
     leaf_entity(parent, mesh).hide(SUN_VIEW)  # too small for a visible shadow
+    tufts = MeshBuilder()
+    for _ in range(TUFTS):
+        x, y = (middle + rng.gauss(0, MEADOW_SIZE * 0.42) for middle in MEADOW)
+        if y > rock_foot(x) + 0.5 and distance_to_paths(x, y) > 1.2 and distance_to_stream(x, y) > 1.2:
+            kind = rng.choices(("grass", "daisies", "poppies", "lavender", "asphodel"), (6, 3, 2, 2, 1))[0]
+            add_tuft(tufts, rng, Vec3(x, forest_height(x, -y) - 0.02, -y), rng.uniform(0.32, 0.55), kind)
+    spray_entity(parent, tufts, has_shadow=False)
 
 
 def make_door_stone():

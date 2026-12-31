@@ -9,35 +9,25 @@ from client.world.meshes import MeshBuilder
 from client.world.pieces import RgbColor, add_rock
 from client.world.plants import leaf_entity
 from client.world.shapes import lathe
+from client.world.sprays import UP, add_spray, spray_entity
 
-FERN_TINTS: tuple[RgbColor, ...] = ((0.33, 0.50, 0.17), (0.40, 0.54, 0.18), (0.28, 0.45, 0.19))
+FERN_TINTS: tuple[RgbColor, ...] = ((0.90, 0.95, 0.9), (1.15, 1.05, 0.9), (0.75, 0.85, 0.9))
 DRY_LEAVES: tuple[RgbColor, ...] = ((0.50, 0.34, 0.17), (0.42, 0.28, 0.15), (0.58, 0.44, 0.20), (0.36, 0.27, 0.17))
 MOSS: RgbColor = (0.42, 0.50, 0.22)
 
 
 def make_fern(parent: Entity, rng: random.Random) -> Entity:
-    """Long leaves that rise from one place and bend down, each with small ones on both sides."""
+    """Long leaves that rise from one place and bend down."""
     mesh, tint = MeshBuilder(), rng.choice(FERN_TINTS)
     fronds = rng.randint(8, 11)
     for i in range(fronds):
         angle = 2 * pi * i / fronds + rng.uniform(-0.25, 0.25)
-        ahead, side = Vec3(cos(angle), 0, sin(angle)), Vec3(-sin(angle), 0, cos(angle))
-        reach, rise, steps = rng.uniform(0.45, 0.68), rng.uniform(0.75, 1.15), 13
-
-        def spine(part: float) -> Vec3:
-            return ahead * reach * part + Vec3(0, reach * rise * (1.75 * part - 1.45 * part * part), 0)
-
-        for step in range(1, steps + 1):
-            part = step / steps
-            root, tip = spine(part - 0.5 / steps), spine(part + 0.5 / steps)
-            size = 0.17 * reach / 0.55 * (1 - part) ** 0.75 * min(part * 4, 1) + 0.012
-            shade = (0.55 + 0.55 * part) * rng.uniform(0.9, 1.1)
-            leaf = color.rgba(*(value * shade for value in tint), 0.35 * part)
-            normal = (Vec3(0, 1, 0) + ahead * (part - 0.4)).normalized()
-            for way in (-1, 1):
-                end = root + side * way * size + ahead * size * 0.45 - Vec3(0, size * 0.25, 0)
-                mesh.add([root, tip, end], [normal] * 3, [leaf] * 3, [0, 1, 2])
-    return leaf_entity(parent, mesh)
+        out, size = Vec3(cos(angle), 0, sin(angle)), rng.uniform(0.62, 0.90)
+        add_spray(
+            mesh, Vec3(0, -0.02, 0), out + UP * rng.uniform(1.0, 1.5), UP + out * 0.2, size, "fern", tint, UP + out * 0.4,
+            (0.55, 1.15), rng.uniform(0.55, 0.80), (0.0, 0.35), 0.95, steps=5,
+        )
+    return spray_entity(parent, mesh)
 
 
 def add_dry_leaves(parent: Entity, rng: random.Random, places: list[Vec3]) -> None:

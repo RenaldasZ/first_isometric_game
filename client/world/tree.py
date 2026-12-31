@@ -1,17 +1,17 @@
 import random
 from math import cos, pi, sin
 
-from panda3d.core import TransparencyAttrib
 from ursina import Entity, Mesh, Vec3, clamp, color, time
 
 from client.world.meshes import MeshBuilder
-from client.world.plants import add_leaves, leaf_entity, random_vector
+from client.world.plants import random_vector
 from client.world.shaders import wood_shader
 from client.world.shapes import is_hidden_behind, to_3d
+from client.world.sprays import UP, add_spray, spray_entity
 from shared.world import Tile
 
 FADED_OPACITY = 0.3
-LEAVES_PER_TWIG = 60
+SPRAYS = 560
 
 
 class OliveTree(Entity):
@@ -32,8 +32,7 @@ class OliveTree(Entity):
             model=Mesh(**self._wood, colors=[tint] * len(self._wood["vertices"])),
         )
         trunk.set_shader_input("grain_size", 0.7)
-        self.leaves = leaf_entity(self, self._leaves_mesh())
-        self.leaves.setTransparency(TransparencyAttrib.MAlpha)
+        self.leaves = spray_entity(self, self._leaves_mesh())
 
     def refresh(self, player_position: tuple[float, float] | None) -> None:
         hides_player = player_position is not None and is_hidden_behind(
@@ -89,10 +88,16 @@ class OliveTree(Entity):
 
     def _leaves_mesh(self) -> MeshBuilder:
         center = sum(self._twigs, Vec3(0, 0, 0)) / len(self._twigs)
-        twigs = self.random.sample(self._twigs, min(len(self._twigs), 230))
-        spots = [
-            twig + random_vector(self.random) * 0.17 for twig in twigs for _ in range(LEAVES_PER_TWIG)
-        ]
-        mesh = MeshBuilder()
-        add_leaves(mesh, self.random, spots, center, (0.56, 0.60, 0.42))
+        farthest = max((twig - center).length() for twig in self._twigs)
+        rng, mesh = self.random, MeshBuilder()
+        for i in range(SPRAYS):
+            twig = self._twigs[i * len(self._twigs) // SPRAYS]
+            out = (twig - center).normalized()
+            way = (out + UP * 0.25 + random_vector(rng) * 0.40).normalized()
+            look = (out * 0.8 + UP * 0.6 + random_vector(rng) * 0.35).normalized()
+            deep, warm = (twig - center).length() / farthest, rng.uniform(0.9, 1.15)
+            add_spray(
+                mesh, twig - way * 0.12, way, look, rng.uniform(0.42, 0.64), rng.choice(("olive", "olive_2")), (warm, warm, warm * 0.95),
+                (out + UP * 0.45 + random_vector(rng) * 0.25).normalized(), (0.55 + 0.30 * deep, 0.90 + 0.40 * deep),
+            )
         return mesh

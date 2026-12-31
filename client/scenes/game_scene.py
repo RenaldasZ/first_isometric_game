@@ -58,6 +58,7 @@ from client.ui.character_creator import CharacterCreator
 from client.ui.character_list import CharacterInfo, CharacterList
 from client.ui.chat import Chat
 from client.ui.curtain import Curtain
+from client.ui.frames import Frame
 from client.ui.hud import Hud
 from client.ui.lettering import load_fonts
 from client.ui.loading import Loading
@@ -69,6 +70,7 @@ from client.world.beast import Beast
 from client.world.boar import Boar, BoarLeader, prepare_boars
 from client.world.boat import Boat
 from client.world.bubbles import Breath
+from client.world.butterflies import Butterflies
 from client.world.campfire import Campfire
 from client.world.castaway import WAKES_UP_IN
 from client.world.cave import OPENING_HEIGHT, OPENING_X, Cave
@@ -80,7 +82,7 @@ from client.world.bull_yard import BullYard
 from client.world.crete import Crete
 from client.world.crete_ground import crete_height
 from client.world.effects import CameraShake
-from client.world.fireflies import Fireflies
+from client.world.fireflies import Fireflies, meadow_tiles
 from client.world.forest import Forest
 from client.world.garden import Garden
 from client.world.health_bar import show_number
@@ -100,6 +102,7 @@ from client.world.shapes import Relief, flat_ground, ground_at, slope_at, stand_
 from client.world.sheep import Sheep
 from client.world.sounds import sounds
 from client.world.storm import Storm
+from client.world.terrain import ground_height
 from client.world.textures import load_textures
 from client.world.throne_hall import ThroneHall
 from client.world.tree import OliveTree
@@ -292,9 +295,9 @@ class GameScene(Entity):
         self.wakes_since: float | None = None
         self.arrival: Arrival | None = None  # the night before the character is made
         put_out()
-        self.hover_marker = Entity(
-            model="quad", color=color.rgba(1, 1, 1, 0.22), rotation_x=90, enabled=False
-        )
+        pale = color.rgba(1.0, 0.93, 0.72, 0.75)
+        self.hover_marker = Frame(scene, (0.94, 0.94), fill=color.rgba(1, 0.95, 0.8, 0.10), line_color=pale, line=0.022, rotation_x=90, enabled=False)
+        self.hover_marker.resize((0.94, 0.94), 0.14)
         self.notice = Text("Jungiamasi prie serverio...", origin=(0, 0), scale=2)
         loading.finish()
         forget_building()
@@ -318,6 +321,7 @@ class GameScene(Entity):
         self.garden_work = GardenWork()
         self.hay = HayWork()
         self.fireflies = Fireflies()
+        self.butterflies = Butterflies(meadow_tiles(), 26, ground_height)
         self.things: dict[PlaceName, list[Entity]] = {"forest": [], "cave": [], "crete": [], "throne": [], "yard": [], "labyrinth": [], "seabed": []}  # what belongs to each place
         self.things["island"] = [thing for thing in scene.children if thing not in before]
         for thing in self.things["island"]:
@@ -743,6 +747,7 @@ class GameScene(Entity):
         self.storm.stop()
         self.daylight.set(False)
         self.fireflies.refresh(0)
+        self.butterflies.refresh(0)
         self.flood.stop()
         self.flood = Flood(self.island.sea, self.shake)
         self.drifts_at = self.wakes_since = None
@@ -793,6 +798,9 @@ class GameScene(Entity):
             return
         if key == "m":
             sounds.switch()
+            return
+        if key == "h":
+            self.hud.switch_help()
             return
         if self.speaker and self.speaker.is_talking:
             self.speaker.press(key)
@@ -1097,8 +1105,9 @@ class GameScene(Entity):
         sees_sky = self.asterius.sky.enabled
         self.pointer.show(None if sees_sky else self._task_place())
         if self.hud.aspect_ratio != window.aspect_ratio:  # the window has another shape now
+            help_left = self.hud.help_left
             destroy_all(self.hud)
-            self.hud = Hud()
+            self.hud = Hud(help_left)
         self.hud.show(self.network.is_connected, self.state, self.shown_quest, self._hint(), self.is_talking)
         self.hud.skills.show(player.weapon if player else None, self.state.quest.known_skills, self._skill_wait)
         if not self.is_talking:
@@ -1155,7 +1164,9 @@ class GameScene(Entity):
         self.seashell.refresh(self.people.values())
         self.stone.refresh(self.people.values(), position or HEAVE_TILE)
         self.garden_work.refresh(quest, self.characters.get(self.state.client_id))
-        self.fireflies.refresh(self.daylight.lamps * (1 - self.storm.strength) * (1 - self.flood.hush))
+        calm = (1 - self.storm.strength) * (1 - self.flood.hush)
+        self.fireflies.refresh(self.daylight.lamps * calm)
+        self.butterflies.refresh((1 - self.daylight.lamps) * calm)
         self.tree.refresh(position)
         self.house.refresh(position, self.daylight.lamps * self.campfire.burning)
 

@@ -5,6 +5,7 @@ from math import ceil, cos, radians, sin
 from ursina import Entity, Mesh, Text, Vec3, color
 
 from client.config import GOLD_COLOR
+from client.ui.frames import DARK, GOLD, Frame
 from client.ui.lettering import TITLE_FONT
 from client.world.cleanup import destroy_all, set_enabled
 from shared.units import Weapon
@@ -70,7 +71,7 @@ class SkillSlots(Entity):
             self._make(weapon, slots)
         for slot, shade, wait, picture in zip(slots, self.shades, self.waits, self.pictures):
             left, whole = seconds_left(slot)
-            shade.scale_y = SIZE * min(max(left / whole, 0), 1)
+            shade.scale_y = SIZE * min(max(left / whole, 0), 1) * 0.94
             set_enabled(picture, left <= 0)  # a number would be hard to read on it
             text = str(ceil(left)) if left > 0 else ""
             if wait.text != text:
@@ -83,8 +84,8 @@ class SkillSlots(Entity):
         for i, slot in enumerate(slots):
             lines = (*PICTURES[weapon], PICTURE_OF_WAVE)[slot]
             x = (i - len(slots) + 1) * (SIZE + GAP) - SIZE / 2
-            Entity(parent=self, model="quad", color=color.rgba(0, 0, 0, 0.55), position=(x, 0, 1), scale=SIZE)
-            picture = Entity(parent=self, position=(x + 0.004, 0.004, 0), scale=SIZE * 0.34)
+            Frame(self, (SIZE, SIZE), Vec3(x, 0, 1))
+            picture = Entity(parent=self, position=(x, 0.003, 0), scale=SIZE * 0.32)
             self.pictures.append(picture)
             for line in lines:
                 Entity(
@@ -93,7 +94,9 @@ class SkillSlots(Entity):
                 )
             self.shades.append(Entity(
                 parent=self, model="quad", color=color.rgba(0, 0, 0, 0.72), origin=(0, -0.5),
-                position=(x, -SIZE / 2, -0.1), scale=(SIZE, 0),
+                position=(x, -SIZE / 2, -0.1), scale=(SIZE - 0.006, 0),
             ))
             self.waits.append(Text("", parent=self, origin=(0, 0), position=(x, 0, -0.3), scale=1.1, font=TITLE_FONT))
-            Text(KEYS[slot].upper(), parent=self, origin=(0, 0), position=(x - SIZE * 0.34, -SIZE * 0.32, -0.2), scale=0.75, font=TITLE_FONT)
+            place = Vec3(x, -SIZE / 2 - 0.002, -0.2)  # the key is on the lower edge
+            Frame(self, (0.024, 0.022), place, fill=color.rgba(DARK[0], DARK[1], DARK[2], 1), line_color=GOLD, line=0.0015, roundness=0.006)
+            Text(KEYS[slot].upper(), parent=self, origin=(0, 0), position=place + Vec3(0, 0, -0.1), scale=0.62, font=TITLE_FONT)

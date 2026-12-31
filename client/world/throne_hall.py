@@ -3,13 +3,14 @@ import random
 
 from ursina import Entity, Vec3, color
 
+from client.world.jars import add_jar, show_jars
 from client.world.light import PLAYER_VIEW, SUN_VIEW
 from client.world.meshes import MeshBuilder
 from client.world.minoan import (
     BLUE, BRONZE, CREAM, DARK_RED, GYPSUM, OCHRE, RED, UP, Painting, add_blocks, add_brazier, add_column, add_paving, add_quad, add_turned, paint_griffin,
     paint_papyrus, paint_spirals, smooth_line,
 )
-from client.world.pieces import RgbColor, add_box, add_jar
+from client.world.pieces import RgbColor, add_box
 from client.world.shaders import column_shader, plain_shader, stone_shader, wood_shader
 from shared.throne_hall import BASIN, BENCHES, BRAZIERS, COLUMNS, HALL, HALL_DOOR, THRONE, VESSELS, YARD_WAY
 
@@ -237,8 +238,8 @@ class ThroneHall(Entity):
             add_brazier(self, Vec3(x + 0.5, 0, -(y + 0.5)), 0.95)
         jars, bowl = MeshBuilder(), MeshBuilder()
         for x, y in VESSELS:
-            add_jar(jars, Vec3(x + 0.5, 0, -(y + 0.5)), self.random.uniform(1.4, 1.8))
-        self._show(jars, plain_shader, 0.06)
+            add_jar(jars, Vec3(x + 0.5, 0, -(y + 0.5)), self.random.uniform(1.4, 1.8), "store", x)
+        show_jars(self, jars)
         x, y, width, _ = BASIN
         outline = [(0.16, 0.0), (0.18, 0.05), (0.13, 0.12), (0.30, 0.24), (0.46, 0.40), (0.50, 0.50), (0.46, 0.51), (0.40, 0.40), (0.0, 0.27)]
         add_turned(bowl, Vec3(x + width - 0.8, -BASIN_DEPTH, -y - 2.8), outline, (0.42, 0.24, 0.30), 32)

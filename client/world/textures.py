@@ -7,6 +7,8 @@ from client.world.noise_map import make_noise_map
 from client.world.wall_map import make_wall_map, stop_light
 
 NAMES = ("grass", "sand", "stone", "wood")
+PLANTS = ("plants.png", "plants_bumps.png")  # made by tools/plant_pictures.py, see sprays.py
+JARS = "jars.jpg"  # made by tools/make_jars.py, see jars.py
 
 
 def load_textures() -> None:
@@ -25,3 +27,11 @@ def load_textures() -> None:
             texture.setWrapU(SamplerState.WM_repeat)
             texture.setWrapV(SamplerState.WM_repeat)
             scene.setShaderInput(full_name, texture)
+    for file in (*PLANTS, JARS):
+        texture = TexturePool.loadTexture(Filename.fromOsSpecific(str(TEXTURES / file)))
+        texture.setMinfilter(SamplerState.FT_linear_mipmap_linear)
+        texture.setMagfilter(SamplerState.FT_linear)
+        texture.setAnisotropicDegree(4)
+        texture.setWrapU(SamplerState.WM_clamp)
+        texture.setWrapV(SamplerState.WM_clamp)
+        scene.setShaderInput(file.split(".")[0], texture)

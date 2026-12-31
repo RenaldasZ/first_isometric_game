@@ -4,6 +4,7 @@ from ursina import Entity, Text, camera, color, window
 
 from client.config import GOLD_COLOR
 from client.story.conversations import HERO, Conversation
+from client.ui.frames import Frame
 from client.ui.lettering import title_font, write_wrapped
 
 WIDTH, HEIGHT = 1.2, 0.235  # there is room for two lines of words
@@ -23,7 +24,7 @@ class ConversationWindow(Entity):
         self.on_end = on_end
         self.line_number = 0
         width = min(WIDTH, window.aspect_ratio - 0.04)  # a narrow window has less room
-        Entity(parent=self, model="quad", color=color.rgba(0.05, 0.04, 0.03, 0.97), scale=(width, HEIGHT))
+        Frame(self, (width, HEIGHT), fill=color.rgba(0.060, 0.045, 0.035, 0.95), line=0.003)
         left, top = -width / 2 + MARGIN, HEIGHT / 2 - 0.02
         self.words_width = width - 2 * MARGIN
         self.speaker = Text("", parent=self, position=(left, top, -1), scale=1.1)
