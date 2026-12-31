@@ -153,7 +153,13 @@ class Asterius:
     def hint(self, player: Unit, quest: Quest, minotaur: MinotaurUnit | None) -> str:
         if self.may_call(player, quest, minotaur):
             return "E: pašaukti jį vardu"
-        return "Žiūrėk į siūlą" if self._stage == "dark" and self._is_inside else ""
+        if not self._is_inside:
+            return ""
+        if self._stage == "dark":
+            return "Siūlas virpa ten, iš kur jis ateina"
+        if self._stage == "horns" and minotaur and minotaur.hp == minotaur.stats.max_hp:
+            return "Peršok jį, kad trenktųsi į sieną"
+        return ""
 
     # --- What happens ---
 

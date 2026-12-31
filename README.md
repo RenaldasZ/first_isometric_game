@@ -156,6 +156,7 @@ client/
 │   ├── cradle.py           # the basket with the child
 │   ├── lantern.py          # the lantern of Aithra and its light
 │   ├── castaway.py         # the body carried by the wave, getting up on the shore, and laying the weapon down
+│   ├── leap_sign.py        # the ring that turns green when it is time to leap over the bull
 │   ├── leap.py             # a player who flies over the bull, or whom it has thrown on the sand
 │   ├── garden.py           # vegetable beds and a woven fence
 │   ├── vegetables.py       # single cabbages, onions and turnips, and the basket
@@ -287,7 +288,8 @@ client/
     ├── conversation_window.py  # a conversation, line by line
     ├── pointer.py          # golden arrow that shows where to go
     ├── full_screen.py      # Alt+Enter or F11
-    ├── smooth_edges.py     # smooth edges of everything in the world, without tiring the graphics card
+    ├── picture.py          # the finished picture of the world: smooth edges, soft shadows in corners and a glow around fire
+    ├── picture_shaders.py  # how these shadows and this glow are counted
     ├── loading.py          # black screen with a line while the game starts
     ├── curtain.py          # dark screen with a line of the story
     ├── night_sky.py        # the stars above the hole in the roof

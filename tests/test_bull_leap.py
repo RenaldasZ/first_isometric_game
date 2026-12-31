@@ -265,9 +265,9 @@ class BullTest(unittest.TestCase):
         def hint() -> str:
             return lesson.hint(me, self.state.quest, self.state.bull)
 
-        self.assertEqual(hint(), "Lauk, kol jautis pasileis")
+        self.assertEqual(hint(), "Stovėk smėlyje. Jautis pats pasileis į tave")
         self.run_until(lambda: self.bull.runs is not None)
-        self.assertEqual(hint(), "Nebėk. Šok, kai jis bus arti")
+        self.assertEqual(hint(), "Stovėk. Kai ratas pažaliuos, spausk tarpą")
         self.wait_for(0.7)
         self.assertEqual(hint(), "Tarpas: šok!")
         self.assertEqual(lesson.hint(me, replace(LEARNS, leap="none"), self.state.bull), "")

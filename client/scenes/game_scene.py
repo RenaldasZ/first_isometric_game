@@ -1016,6 +1016,7 @@ class GameScene(Entity):
         if self.shown_place == "yard":
             self.ariadne.hero = self.characters.get(self.state.client_id)
             self.bull_lesson.refresh(player, self.state.quest)
+        self.bull_lesson.show_sign(player, self.state.quest, self.state.bull if self.shown_place in ("yard", "labyrinth") else None)
         if self.shown_place == "labyrinth" and player:
             self.bull_lesson.refresh(player, self.state.quest)
             figure = next((c for c in self.characters.values() if isinstance(c, Minotaur)), None)
@@ -1085,6 +1086,7 @@ class GameScene(Entity):
 
         speaker_under_mouse = self._speaker_under_mouse()
         for speaker in self.speakers:
+            speaker.character.is_friend = True
             speaker.character.is_highlighted = speaker is speaker_under_mouse and not self.is_talking
         nothing_to_mark = hovered_enemy or speaker_under_mouse or self.is_talking or self.is_helpless
         hovered = None if nothing_to_mark else self._hovered_tile()

@@ -165,6 +165,10 @@ uniform vec3 mist_color;
 uniform float under_water;  // 1 = the whole place lies at the bottom of the sea
 uniform vec3 seen_middle;   // the place that the camera looks at
 
+vec3 shown_by_mouse(vec3 color, float flash) {
+    return flash < 0.0 ? color * (1.0 - 0.35 * flash) - 0.012 * flash : mix(color, vec3(1.6, 0.5, 0.35), flash * 0.7);
+}
+
 float hash(vec2 p) {
     vec3 q = fract(vec3(p.xyx) * 0.1031);
     q += dot(q, q.yzx + 33.33);
@@ -201,6 +205,22 @@ struct Surface {
     float sharpness;  // how small and sharp the highlight is
     float opacity;
 };
+
+// What some surfaces add to that; surface() may change these.
+vec3 let_in = vec3(0.0);   // light goes this deep into skin and comes out again, red the deepest
+float figure = 0.0;        // 1 = a living being: the bright ground around gives some light to its dark side
+float metal = 0.0;         // 1 = its light is only a reflection of what is around, in its own color
+float fuzz = 0.0;          // small threads that catch the light on the edges of cloth
+vec3 strand = vec3(0.0);   // the way in which hair lies; it shines across that way
+
+// Lean the surface as if it had these heights. No picture is needed: neighbor pixels tell the slope.
+vec3 bumped(vec3 n, float height) {
+    vec3 across = dFdx(world_position), up = dFdy(world_position);
+    vec3 a = cross(up, n), b = cross(n, across);
+    float size = dot(across, a);
+    vec3 leaned = abs(size) * n - sign(size) * (dFdx(height) * a + dFdy(height) * b);
+    return dot(leaned, leaned) > 0.0 ? normalize(leaned) : n;  // at a seam there may be no neighbors: a black dot
+}
 
 %(surface)s
 
@@ -254,14 +274,17 @@ void main() {
 
     Surface s = surface();
     vec3 n = normalize(s.normal);
-    float sun = max(dot(n, to_light), 0.0) * sunlight(n);
+    float facing = dot(n, to_light), lit = sunlight(n);
+    float sun = max(facing, 0.0) * lit;
 
     if (under_water > 0.0) sun *= 0.50 + 1.3 * caustics(world_position.xz - to_light.xz / to_light.y * world_position.y);
 
     float gloom = storm * mix(0.15, 1.0, smoothstep(0.25, 0.9, sky_tint.g));  // the night is dark enough without clouds
     vec3 sun_color = SUN * light_tint * mix(vec3(1.0), vec3(0.17, 0.21, 0.29), gloom);
     vec3 sky_color = SKY * sky_tint * mix(vec3(1.0), vec3(0.62, 0.62, 0.66), gloom);
-    vec3 light = sun_color * sun + mix(GROUND * sky_tint * (1.0 - 0.5 * gloom), sky_color, n.y * 0.5 + 0.5);
+    vec3 sun_in = max((facing + let_in) / (1.0 + let_in), 0.0) * lit;
+    if (under_water > 0.0) sun_in = vec3(sun);
+    vec3 light = sun_color * sun_in + mix(GROUND * sky_tint * (1.0 - 0.5 * gloom), sky_color, n.y * 0.5 + 0.5);
     light += vec3(0.75, 0.88, 1.15) * lightning * (0.4 + 1.6 * max(dot(n, to_light), 0.0));
     if (lamps > 0.0) {
         float flicker = under_water > 0.0 ? 1.0 : 0.86 + 0.28 * noise(vec2(osg_FrameTime * 2.5, 3.0));
@@ -269,10 +292,23 @@ void main() {
         light += lamplight(window_place, window_light.rgb * lamps * burning, window_light.a, n) * unhidden(window_place, n);
     }
     if (lantern_light.r > 0.0) light += lamplight(lantern_place, lantern_light, 7.0 + 2.0 * walled, n) * unhidden(lantern_place, n);
+    float toward_us = max(dot(n, TO_CAMERA), 0.0);
+    light += figure * (sun_color * 0.13 + sky_color * 0.30) * (0.35 + 0.65 * toward_us);
     vec3 half_way = normalize(to_light + TO_CAMERA);
     float highlight = pow(max(dot(n, half_way), 0.0), s.sharpness) * s.shine;
-    float rim = pow(1.0 - max(dot(n, TO_CAMERA), 0.0), 4.0) * s.shine;
-    vec3 color = s.color * light + sun_color * highlight * step(0.001, sun) * sun + sky_color * rim;
+    float edge = pow(1.0 - toward_us, 4.0);
+    vec3 color = s.color * light + sun_color * highlight * step(0.001, sun) * sun * mix(vec3(1.0), s.color * 2.0, metal) + sky_color * edge * s.shine;
+    color += s.color * light * fuzz * 0.7 * pow(1.0 - toward_us, 3.0);
+    if (dot(strand, strand) > 0.0) {
+        float across = dot(strand, half_way);
+        color += (s.color * 2.2 + 0.03) * light * 0.45 * pow(max(1.0 - across * across, 0.0), 26.0) * (0.55 + 0.45 * lit);
+    }
+    if (metal > 0.0) {  // the sky above, the ground below, and a bright line between them
+        float up = reflect(-TO_CAMERA, n).y;
+        vec3 around = mix(GROUND * (sun_color * 0.45 + sky_tint), sky_color * 1.6, smoothstep(-0.15, 0.25, up));
+        around += (sun_color * 0.35 + light * 0.5) * exp(-pow((up - 0.12) / 0.16, 2.0));
+        color = mix(color, color * 0.45 + s.color * around * 1.35, metal);
+    }
 
     if (mist > 0.0) {
         vec2 p = world_position.xz;
@@ -296,6 +332,7 @@ _PLAIN = """
 uniform float shine;
 Surface surface() {
     vec3 color = pow(vertex_color.rgb * p3d_ColorScale.rgb, vec3(2.2));
+    metal = smoothstep(0.42, 0.50, shine);
     return Surface(color, world_normal, shine, 40.0, 1.0);
 }
 """
@@ -311,7 +348,7 @@ uniform vec3 mantle_color;  // cape and veil
 uniform vec3 trim_color;
 uniform vec3 eye_color;
 uniform float trim_shine;  // gold shines, leather does not
-uniform float flash;  // 1 right after being hit
+uniform float flash;  // 1 right after being hit; below 0 = the mouse is over a friend
 uniform float rough_skin;  // 0 = of a human, 1 = of a cyclops
 
 // How far the skin of a cyclops stands out here: r = wrinkles and warts, from 0 to 1, g = big spots.
@@ -320,17 +357,17 @@ vec2 hide(vec2 p) {
     return vec2(0.30 * noise(p * 48.0) + 0.70 * noise(p * vec2(11.0, 24.0)) + 0.9 * warts, clouds(p * 3.2));
 }
 
-// Lean the surface as if it had these heights. No picture is needed: neighbor pixels tell the slope.
-vec3 bumped(vec3 n, float height) {
-    vec3 across = dFdx(world_position), up = dFdy(world_position);
-    vec3 a = cross(up, n), b = cross(n, across);
-    float size = dot(across, a);
-    return normalize(abs(size) * n - sign(size) * (dFdx(height) * a + dFdy(height) * b));
+// Linen: threads over and under each other. Far away they melt into one color.
+float woven(vec2 p) {
+    p *= 150.0;
+    float seen = 1.0 - smoothstep(0.25, 0.9, max(length(dFdx(p)), length(dFdy(p))) / 3.14);
+    return sin(p.x) * sin(p.y) * seen;
 }
 
 Surface surface() {
+    figure = 1.0;
     float along = vertex_color.r;
-    float material = floor(vertex_color.b * 8.0 + 0.5);
+    float material = floor(vertex_color.b * 8.0 + 0.5), smooth_edge = 1.0;
     vec3 n = normalize(world_normal);
     if (dot(n, TO_CAMERA) < 0.0 && material > 1.5) n = -n;  // the inside of thin cloth
 
@@ -345,7 +382,10 @@ Surface surface() {
         color += skin_color * vec3(0.35, 0.10, 0.05) * pow(1.0 - max(dot(n, TO_CAMERA), 0.0), 2.0);
         color = mix(color, skin_color * vec3(0.92, 0.45, 0.42), 1.0 - vertex_color.a);  // lips and cheeks
         color = mix(color, skin_color * 0.35 + hair_color * 0.35, 0.34 * min(vertex_color.b * 20.0, 1.0));  // stubble
-        shine = 0.10;
+        shine = 0.05 + 0.10 * noise(local_position.xy * 9.0);  // here dry, there a little oily
+        let_in = vec3(0.42, 0.16, 0.09);
+        float pores = noise(local_position.xy * 75.0) + noise(local_position.zy * 75.0);
+        color *= 0.95 + 0.05 * pores;  // only a color: in low sun even small bumps look like scratches
         if (rough_skin > 0.0) {
             vec3 share = pow(abs(normalize(local_normal)), vec3(4.0));
             share /= share.x + share.y + share.z;
@@ -369,6 +409,7 @@ Surface surface() {
         sharpness = 60.0;
     } else if (material < 1.5) {  // hair
         color = hair_color * (0.45 + 0.55 * along) * (0.8 + 0.4 * vertex_color.g);
+        strand = normalize(cross(n, vec3(n.z, 0.0, -n.x) + vec3(0.001)));
         shine = 0.05;
     } else if (material < 3.5) {  // skirt and cape, with a golden stripe near the lower edge
         float soft = max(fwidth(along), 0.002);
@@ -377,17 +418,24 @@ Surface surface() {
         float threads = texture(noise_map, local_position.xy * vec2(3.0, 0.6)).r;
         color = mix(cloth * (0.75 + 0.5 * threads), trim_color, stripe);
         if (material < 2.5) color *= 0.55 + 0.45 * vertex_color.g;  // the deep part of a fold is darker
+        float weave = woven(local_position.xy);
+        color *= 1.0 + 0.16 * weave;
+        fuzz = 1.0;
     } else if (material > 4.5) {  // tunic and veil: cut off outside its edge, with a sewn border along it
-        if (along < 0.5) discard;
+        smooth_edge = clamp((along - 0.5) / max(fwidth(along), 0.0001) + 0.5, 0.0, 1.0);
+        if (smooth_edge <= 0.0) discard;
         float threads = texture(noise_map, local_position.xy * vec2(3.0, 0.6)).r;
         color = mix(trim_color, (material < 5.5 ? cloth_color * 1.5 : mantle_color * 0.9) * (0.75 + 0.5 * threads), smoothstep(0.55, 0.57, along));
         color *= 0.55 + 0.45 * vertex_color.g;
+        color *= 1.0 + 0.16 * woven(local_position.xy);
+        fuzz = 1.0;
     } else {  // belt and pins
         color = trim_color;
         shine = trim_shine;
+        metal = smoothstep(0.2, 0.4, trim_shine);
         sharpness = 40.0;
     }
-    return Surface(mix(color, vec3(1.6, 0.5, 0.35), flash * 0.7), n, shine, sharpness, 1.0);
+    return Surface(shown_by_mouse(color, flash), n, shine, sharpness, smooth_edge);
 }
 """
 
@@ -399,13 +447,14 @@ out vec2 picture_place;
 _FUR = """
 uniform sampler2D p3d_Texture0;
 uniform vec4 bare_color;  // for teeth, which have no picture; its alpha says how much of it to use
-uniform float flash;  // 1 right after being hit
+uniform float flash;  // 1 right after being hit; below 0 = the mouse is over a friend
 in vec2 picture_place;
 
 Surface surface() {
     // The graphics card already turns the colors of this picture into real ones.
     vec3 color = mix(texture(p3d_Texture0, picture_place).rgb * 1.15, bare_color.rgb, bare_color.a);
-    color = mix(color, vec3(1.6, 0.5, 0.35), flash * 0.7);
+    color = shown_by_mouse(color, flash);
+    figure = 1.0;
     return Surface(color, world_normal, mix(0.05, 0.25, bare_color.a), mix(14.0, 50.0, bare_color.a), 1.0);
 }
 """
@@ -542,16 +591,19 @@ Surface surface() {
 
     // Grass grows into the sand in small tufts, not along a straight line.
     float tufts = clouds(p * 3.0) * 0.6 + clouds(p.yx * 11.0) * 0.4;
-    float is_grass = smoothstep(0.42, 0.58, vertex_color.r + (tufts - 0.5) * 0.9);
+    float grown = vertex_color.r + (tufts - 0.5) * 0.9;
+    float is_grass = smoothstep(0.42, 0.58, grown);
+    // Near the grass the sand is darker: earth, roots and the shade of the blades. Dry blades grow at the edge.
+    float near_grass = smoothstep(0.16, 0.44, grown), at_edge = 1.0 - smoothstep(0.50, 0.74, grown);
 
     vec3 color = vec3(0.0);
     vec2 bump = vec2(0.0);
     if (is_grass < 1.0) {
-        color += (1.0 - is_grass) * ground_color(sand, p, 3.2, choice, across, down) * mix(0.80, 1.15, here.r);
-        bump += (1.0 - is_grass) * 1.1 * (textureGrad(sand_bumps, p / 3.2, across / 3.2, down / 3.2).rg - 0.5);
+        color += (1.0 - is_grass) * ground_color(sand, p, 3.2, choice, across, down) * mix(0.66, 1.02, here.r) * mix(vec3(1.0), vec3(0.60, 0.53, 0.42), near_grass);
+        bump += (1.0 - is_grass) * 0.75 * (textureGrad(sand_bumps, p / 3.2, across / 3.2, down / 3.2).rg - 0.5);
     }
     if (is_grass > 0.0) {
-        color += is_grass * ground_color(grass, p, 2.6, choice, across, down) * grass_tint(here);
+        color += is_grass * ground_color(grass, p, 2.6, choice, across, down) * grass_tint(here) * mix(vec3(1.0), vec3(1.25, 1.02, 0.80), at_edge);
         bump += is_grass * 0.5 * (textureGrad(grass_bumps, p / 2.6, across / 2.6, down / 2.6).rg - 0.5);
     }
     color *= mix(vec3(1.0), vec3(0.27, 0.235, 0.19), vertex_color.b * (1.0 - is_grass));
@@ -663,6 +715,14 @@ Surface surface() {
     foam = max(max(foam, smoothstep(0.035, 0.0, depth)), broken);
     foam *= 1.0 - 0.8 * vertex_color.b;
     color = mix(color, vec3(0.85, 0.90, 0.90), foam);
+
+    // Slopes that lean to us mirror the bright sky, and the smallest of them flash in the sun.
+    float open = (1.0 - foam) * (1.0 - vertex_color.b) * smoothstep(0.02, 0.25, depth);
+    color += vec3(0.030, 0.062, 0.075) * smoothstep(0.02, 0.55, slope.x * 0.7071 - slope.y * 0.7071) * open;
+    float t = osg_FrameTime;
+    vec2 q = vec2(p.x + p.y, (p.x - p.y) * 1.9) * 0.7071;  // flashes are longer from side to side
+    float flash = noise(q * 7.0 + vec2(t * 0.9, t * 0.5)) * noise(q * 11.0 - vec2(t * 0.7, t * 1.1));
+    color += vec3(1.5, 1.4, 1.2) * smoothstep(0.60, 0.80, flash) * smoothstep(0.35, 0.75, here) * open;
 
     float opacity = mix(0.45, 0.97, smoothstep(0.0, 0.45, depth));
     return Surface(color, normal, 0.30 * (1.0 - foam), 160.0, max(opacity, foam));
@@ -1305,7 +1365,8 @@ in vec3 hair_color;
 Surface surface() {
     vec4 hair = texture(p3d_Texture0, picture_place);
     if (hair.a < 0.35) discard;
-    vec3 color = mix(hair.rgb * hair_color * 1.15, vec3(1.6, 0.5, 0.35), flash * 0.7);
+    vec3 color = shown_by_mouse(hair.rgb * hair_color * 1.15, flash);
+    figure = 1.0;
     return Surface(color, world_normal, 0.05, 14.0, 1.0);
 }
 """

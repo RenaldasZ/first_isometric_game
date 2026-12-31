@@ -85,6 +85,7 @@ class Look:
 ALL_PARTS = {
     "plain_head", "head", "face", "hair", "short_hair", "beard", "tunic", "skirt", "belt", "cape", "pins", "veil",
     "lion", "broken_rod", "new_feathers", "closed_eye", "ring", "thread", "bull_head", "mane", "tail",
+    "wings", "apron", "tools",
 }
 
 Color = tuple[float, float, float]

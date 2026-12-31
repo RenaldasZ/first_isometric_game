@@ -231,7 +231,7 @@ class Character(Entity):
         self.seen_level = unit.level
         self.peace_time = HEALTH_BAR_TIME  # seconds since the last attack or wound
         self.flash = 0.0
-        self.is_highlighted = False  # the mouse is over it
+        self.is_highlighted = self.is_friend = False  # the mouse is over it; and it is somebody to talk with
         self.has_no_signs = False  # no name and no bar over the head: the camera is too close
         self.rotation_y = self._wanted_rotation()
 
@@ -549,7 +549,7 @@ class Character(Entity):
             show_number(self.position + Vec3(0, self.height * 0.8, 0), f"+{-lost}", HP_COLOR, side=0.9)
             sounds.play("eat", self.position)
         self.flash = max(0.0, self.flash - time.dt * 5)
-        self.body.setShaderInput("flash", max(self.flash, 0.2 if self.is_highlighted else 0.0))
+        self.body.setShaderInput("flash", self.flash or (-1.0 if self.is_friend else 0.2) * self.is_highlighted)
 
     def _notice_level(self) -> None:
         if self.unit.level == self.seen_level:
@@ -996,7 +996,7 @@ class Character(Entity):
 
     def _make_eye(self) -> Entity:
         """One big eye in the middle of the face that moves together with the head."""
-        eye = lit_shape(self.figure, ball(), "#f2ead2", (0, 1.645, 0.066), 0.085, shine=0.6)
+        eye = lit_shape(self.figure, ball(), "#f2ead2", (0, 1.645, 0.066), 0.085, shine=0.4)
         self.iris = lit_shape(eye, ball(), "#7a3b12", (0, 0, 0.40), 0.55, shine=0.2)
         pupil = lit_shape(eye, ball(), "#0a0705", (0, 0, 0.47), 0.32, shine=0.3)
         self.iris.scale_z, pupil.scale_z = 0.25, 0.14  # flat, so that they do not stick out of the eye

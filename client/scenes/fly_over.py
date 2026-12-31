@@ -22,7 +22,6 @@ CALLS_AT, CALLS_FOR = 27.0, 3.2  # tiles of the way, seconds
 CALL = "Žemiau, Ikarai!"
 SEEN_FROM_Y, WATCHED_UNTIL = 25.5, 52.0  # y where the player sees them; tiles of the way
 VIEW = 11.0  # tiles from top to bottom
-OLD = {"hair": (0.23, 0.205, 0.18), "cloth": (0.27, 0.23, 0.165), "skin": (0.50, 0.25, 0.14)}  # the colors of Daedalus
 
 
 class FlyOver(Entity):
@@ -33,11 +32,14 @@ class FlyOver(Entity):
         self.gone = 0.0  # tiles; of the father
         self.age = 0.0
         self.is_on = False
-        look = look_of("icarus", None)
-        look = replace(look, wears=tuple(part for part in look.wears if part != "broken_rod"))
+        son, father = look_of("icarus", None), look_of("daedalus", None)
+        looks = (  # an apron with tools is too heavy for the sky
+            replace(father, wears=(*(part for part in father.wears if part not in ("apron", "tools")), "wings")),
+            replace(son, wears=tuple(part for part in son.wears if part != "broken_rod")),
+        )
         self.fliers = [Entity(parent=self), Entity(parent=self)]
         self.bodies = []  # a body that nobody keeps loses its movements
-        for i, (flier, its_look) in enumerate(zip(self.fliers, (replace(look, **OLD, scale=1.04), look))):
+        for i, (flier, its_look) in enumerate(zip(self.fliers, looks)):
             body = make_person(its_look)
             body.reparentTo(flier)
             self.bodies.append(body)

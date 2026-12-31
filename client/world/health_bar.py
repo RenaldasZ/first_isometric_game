@@ -1,6 +1,6 @@
 import time
 
-from panda3d.core import NodePath
+from panda3d.core import DepthTestAttrib, NodePath
 from ursina import Entity, Text, Vec3, camera, color, destroy, scene
 
 from client.ui.lettering import TITLE_FONT
@@ -17,8 +17,8 @@ _new_numbers: list[tuple[float, Vec3]] = []  # when and where the latest numbers
 def keep_on_top(node: NodePath, order: int) -> None:
     """Draw after everything else, so trees and characters never cover it."""
     node.setBin("fixed", order)
-    node.setDepthTest(False)
-    node.setDepthWrite(False)
+    node.setAttrib(DepthTestAttrib.make(DepthTestAttrib.M_always))
+    node.setDepthWrite(True)  # otherwise the soft shadows of what is behind would fall on it, see client/ui/picture.py
 
 
 class HealthBar:

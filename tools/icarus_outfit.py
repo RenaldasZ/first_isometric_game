@@ -338,6 +338,16 @@ def make_wings(person, armature):
     return finished, wings.broken_rod, new_feathers
 
 
+def make_whole_wings(person, armature):
+    """For his father, who has made his own wings carefully: no feather is missing."""
+    wings = Wings(person)
+    wings.add_harness()
+    for side in (1, -1):
+        wings.add_wing(side, missing_long=set(), missing_short=set())
+    add_wing_bones(armature, wings)
+    return wings.part
+
+
 def add_wing_bones(armature, wings):
     to_armature = armature.matrix_world.inverted()
     bpy.context.view_layer.objects.active = armature

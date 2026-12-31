@@ -209,6 +209,11 @@ def _beat(phase: float) -> float:
     return -cos(pi * (phase - DOWNSTROKE) / (1 - DOWNSTROKE))
 
 
+def make_flying(poser: Poser) -> dict[str, object]:
+    """His father only flies."""
+    return {"fly": _make_fly(poser)}
+
+
 def _make_fly(poser: Poser) -> object:
     action = poser.start_action("fly")
     frames = round(BEAT * poser.scene.render.fps)

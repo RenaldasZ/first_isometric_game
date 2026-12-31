@@ -4,13 +4,16 @@ from pathlib import Path
 
 from direct.actor.Actor import Actor
 from gltf import _converter
-from panda3d.core import Filename
+from panda3d.core import BoundingSphere, Filename, Point3, TransparencyAttrib
 from ursina import Vec3
 
 from client.world.looks import ALL_PARTS, MODELS, Look, look_of
 from client.world.shaders import character_shader
 from shared.profile import Profile
 from shared.units import Kind
+
+
+REACHES = 2.6  # meters from the middle of the body, also with wings
 
 
 def _part_between(now: float, before: float, after: float) -> float:
@@ -37,6 +40,12 @@ def take_body(look: Look) -> Actor:
     body.setAttrib(character_shader)
     body.setTwoSided(True)
     body.setH(180)  # the model itself faces -z
+    for part in ("tunic", "veil"):  # their edge is cut by the shader, so smooth edges need its help
+        for cloth in body.findAllMatches(f"**/{part}"):
+            cloth.setTransparency(TransparencyAttrib.MMultisample)
+    # Panda thinks that everybody stands with arms down, and does not draw parts that would then be outside the screen.
+    body.node().setBounds(BoundingSphere(Point3(0, 0.9, 0), REACHES))
+    body.node().setFinal(True)
     body.setBlend(animBlend=True, frameBlend=True)  # several animations at once, smooth between their frames
     return body
 

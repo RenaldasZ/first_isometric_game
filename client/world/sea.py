@@ -7,7 +7,7 @@ from collections.abc import Callable
 from dataclasses import dataclass
 from math import exp, sin, sqrt
 
-from panda3d.core import TransparencyAttrib
+from panda3d.core import ColorBlendAttrib
 from ursina import Entity, Vec3, Vec4
 
 from client.world.cleanup import set_enabled
@@ -80,7 +80,9 @@ def add_water(
         return not is_everywhere and all(bed.x >= WATER_LEVEL and bed.y == 0 for bed in beds)
 
     water = Entity(parent=parent, shader=water_shader, model=surface_mesh(xs, zs, point, is_under_land))
-    water.setTransparency(TransparencyAttrib.MAlpha)
+    # Usual see-through things do not tell how far they are. The water must: soft shadows lie on it, see picture.py.
+    water.setAttrib(ColorBlendAttrib.make(ColorBlendAttrib.MAdd, ColorBlendAttrib.OIncomingAlpha, ColorBlendAttrib.OOneMinusIncomingAlpha))
+    water.setBin("transparent", 0)
     water.hide(SUN_VIEW)
     return water
 

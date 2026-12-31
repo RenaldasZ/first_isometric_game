@@ -14,7 +14,7 @@ from client.world.shapes import flat_square, lathe
 
 RED: RgbColor = (0.66, 0.17, 0.11)
 DARK_RED: RgbColor = (0.45, 0.11, 0.08)
-BLACK: RgbColor = (0.13, 0.12, 0.13)
+BLACK: RgbColor = (0.27, 0.25, 0.255)  # any darker, and in the hall its shape is lost
 BLUE: RgbColor = (0.20, 0.42, 0.58)
 OCHRE: RgbColor = (0.84, 0.60, 0.26)
 CREAM: RgbColor = (0.93, 0.87, 0.74)

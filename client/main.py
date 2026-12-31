@@ -11,7 +11,7 @@ from client.core.network import Network, is_safe
 from client.core.pace import keep_pace, prepare_pace
 from client.scenes.game_scene import GameScene
 from client.ui.full_screen import FullScreen
-from client.ui.smooth_edges import smooth_edges
+from client.ui.picture import Picture
 
 
 def main() -> None:
@@ -35,7 +35,7 @@ def main() -> None:
         title="Isometric Multiplayer", size=WINDOW_SIZE, borderless=False, development_mode=False
     )
     keep_pace(app)
-    smooth_edges(app)
+    Picture(app)
 
     network = Network(args.server, SavedKeys(args.key.with_suffix(".json"), args.server))
     FullScreen()

@@ -52,7 +52,7 @@ from hero_work import rake_gently  # noqa: E402
 from heracles_moves import make_club_moves  # noqa: E402
 from heracles_outfit import dress_heracles  # noqa: E402
 from heroine_outfit import dress  # noqa: E402
-from icarus_moves import make_flight, make_sitting  # noqa: E402
+from icarus_moves import make_flight, make_flying, make_sitting  # noqa: E402
 from icarus_outfit import dress_icarus  # noqa: E402
 from minos_moves import make_ring_throw  # noqa: E402
 from minos_outfit import dress_minos  # noqa: E402
@@ -379,7 +379,7 @@ if who == "minos":
 if who == "ariadne":
     moves |= make_thread_toss(poser)
 if who == "daedalus":
-    moves |= make_mason_moves(poser)
+    moves |= make_mason_moves(poser) | make_flying(poser)
 if who == "poseidon":
     moves |= make_trident_moves(poser, walk)
 if who == "theseus":

@@ -12,7 +12,7 @@ from math import cos, exp, pi, sin
 from heracles_outfit import FUR, bent_line, make_beard
 from hero_outfit import GOLD, Part, leg_weights, make_skirt, smooth
 from heroine_outfit import Head, Woman, make_body, make_face, make_top
-from icarus_outfit import inside_tunic, make_curls
+from icarus_outfit import inside_tunic, make_curls, make_whole_wings
 from jewels import add_ball, add_cord, around_limb
 from mathutils import Vector
 from mathutils.bvhtree import BVHTree
@@ -234,5 +234,6 @@ def dress_daedalus(human, armature):
         make_body(person, joints, HEM, WAIST, lambda p: inside_tunic(p) if p.z < 1.20 else 0),  # from the side one can look under the strap
         make_face(person, brow_hairs=460, brow_width=0.0034, brow_arch=1.1, brow_height=0.0205, brow_drop=0.0030),
         make_curls_under_cap(person), make_beard(person), make_cap(person), make_top(person, inside_tunic, WAIST), tools.apron, tools.part,
+        make_whole_wings(person, armature),  # only at the end of the third chapter, see client/scenes/fly_over.py
     ]
     return [*(part.finish(human, armature) for part in parts), skirt, belt]

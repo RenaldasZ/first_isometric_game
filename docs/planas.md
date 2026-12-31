@@ -111,7 +111,7 @@ Po kiekvieno žingsnio žaidimas veikia, ir jį galima išbandyti.
       Jiedu išplaukia su avikailio bure: „Antro skyriaus pabaiga“. Plaukimą ir kailį mato tik pats žaidėjas.
       Tamsoje paruošiama Kreta, ir valtis priplaukia jau ten.
 - [x] **8. Kad nestrigtų.** Vieta kuriama dalimis tamsoje, paparčiai sujungti, kas toli už ekrano – nepiešiama,
-      o kraštai glotninami 4 taškais, o ne 16 (`client/ui/smooth_edges.py`).
+      o kraštai glotninami 4 taškais, o ne 16 (`client/ui/picture.py`).
 
 ## 3 skyrius. Labirintas
 
@@ -158,17 +158,17 @@ Po kiekvieno žingsnio žaidimas veikia, ir jį galima išbandyti.
       - [ ] **Minios šauksmai.** Dabar matyti tik žodžiai virš galvų. Reikia tikro įrašo.
 - [x] **12. Išplaukimas.** Dedalas ir Ikaras praskrenda (`client/scenes/fly_over.py`), Tesėjo laivas (`client/world/ship.py`),
       sūkurys ir „Trečio skyriaus pabaiga“ (`client/scenes/homeward.py`). Po jos žaidėjas pabunda saloje.
-      Skrendantis Dedalas kol kas turi Ikaro kūną, tik žilus plaukus.
+      Dedalo sparnai yra jo modelyje, bet iki tos akimirkos paslėpti (`ALL_PARTS` faile `client/world/looks.py`).
 
 ## Vėliau
 
-- **Instrukcijos žaidėjui.** Peržiūrėti visas užuominas ir paaiškinimus: ar aišku, ką spausti ir ką daryti, pavyzdžiui, šokant per jautį.
+- **Instrukcijos žaidėjui.** Kada šokti per jautį, parodo ratas aplink žaidėją (`client/world/leap_sign.py`): kai jis pažaliuoja, reikia spausti tarpą.
+  Jei kur nors kitur neaišku, ką daryti, pataisyti ir ten.
 
-- **Grafika.** Kai bus baigtas 3 skyrius. Kiekvieną dalį pirma išbandyti kopijoje: paveikslėliai prieš ir po, ir kiek laiko trunka kadras.
-  1. Švelnūs šešėliai kampuose ir po daiktais (angl. *ambient occlusion*). Padaroma vienoje vietoje, pagerėja visas žaidimas.
-  2. Švytėjimas aplink ugnį, fakelus ir saulės blyksnius vandenyje. Taip pat vienoje vietoje.
-  3. Smulkūs paviršiai: odos poros, audinio siūlai. Dabar yra tik žolės, smėlio, akmens ir medžio.
-  4. Skirtingas odos, bronzos, šlapio akmens ir audinio blizgesys.
+- **Grafika.** Padaryta po 3 skyriaus. Ką keisti toliau, pirma išbandyti kopijoje: paveikslėliai prieš ir po, ir kiek laiko trunka kadras.
+  1. Švelnūs šešėliai kampuose ir po daiktais (angl. *ambient occlusion*) ir švytėjimas aplink ugnį: `client/ui/picture.py`.
+  2. Odos atspalviai, audinio siūlai, plaukų ir bronzos blizgesys, dangus ir saulės blyksniai vandenyje: `client/world/shaders.py`.
+  3. Dar nepadaryta: šlapio akmens blizgesys.
 
 ## Ką dar reikia sutarti
 

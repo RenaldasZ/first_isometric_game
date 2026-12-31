@@ -17,6 +17,11 @@ HAND_HEIGHT = 0.20  # how high above the soil the leaves are held
 FLIGHT_TIME, FLIGHT_HEIGHT = 0.5, 0.7
 
 
+def how_far(player: Unit, vegetable: int) -> float:
+    """To the vegetable, or to the place from which it is picked: the player may come from any side of the bed."""
+    return min(distance(player.tile, picking_place(vegetable)), distance(player.tile, VEGETABLES[vegetable][0]))
+
+
 class GardenWork:
     """The ripe vegetables, the basket for them and the vegetable that the player goes to pick."""
 
@@ -102,7 +107,7 @@ class GardenWork:
     @staticmethod
     def nearest(player: Unit, quest: Quest) -> int | None:
         left = [i for i in range(len(VEGETABLES)) if quest.can_pick(i)]
-        return min(left, key=lambda i: distance(player.tile, picking_place(i)), default=None)
+        return min(left, key=lambda i: how_far(player, i), default=None)
 
     @staticmethod
     def vegetable_at(tile: Tile | None, quest: Quest) -> int | None:
@@ -111,7 +116,7 @@ class GardenWork:
 
     def vegetable_in_reach(self, player: Unit, quest: Quest) -> int | None:
         nearest = self.nearest(player, quest)
-        if nearest is None or distance(player.tile, picking_place(nearest)) > NEAR:
+        if nearest is None or how_far(player, nearest) > NEAR:
             return None
         return nearest
 
