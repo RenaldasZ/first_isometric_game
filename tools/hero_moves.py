@@ -75,11 +75,26 @@ GUARD = {
     "left_out": 0, "right_out": 38,  # the hips are turned to the right, and the back leg with them
     "right": (-0.22, 1.00, 0.00), "left": (-0.10, 1.07, 0.42),
 }
-STAB_READY = dict(GUARD, hips=(0, -0.08, -0.09), lean=0, right=(-0.25, 1.02, -0.14), left=(-0.12, 1.09, 0.28))
-STAB_HIT = dict(
-    GUARD, hips=(0, -0.14, 0.16), yaw=-22, lean=14, left_foot=(0, 0, 0.42), right_heel=34,
-    right=(-0.16, 1.06, 0.30), left=(-0.07, 1.10, 0.69),
+# A stab. The right foot stays where it was while standing, and the left one makes a real step: up, forward and down.
+# While one stab follows another, both feet stay in their places, and only at the end the left one steps back.
+STAB_FOOT = (0, 0, 0.42)
+STAB_GUARD = dict(
+    GUARD, hips=(0, -0.06, 0.17), left_foot=STAB_FOOT, right_foot=(0, 0, -0.07), right=(-0.22, 1.00, 0.17), left=(-0.10, 1.07, 0.59),
 )
+STAB_READY = dict(STAB_GUARD, hips=(0, -0.08, 0.08), lean=0, right=(-0.25, 1.02, 0.03), left=(-0.12, 1.09, 0.45))
+STAB_HIT = dict(
+    STAB_GUARD, hips=(0, -0.14, 0.33), yaw=-22, lean=14, right_heel=34, right=(-0.16, 1.06, 0.47), left=(-0.07, 1.10, 0.86),
+)
+FEET_TOGETHER = dict(
+    STAB_GUARD, hips=(0, -0.03, 0.02), left_foot=(0, 0, 0), right_foot=(0, 0, 0), right_heel=0, right_out=12,
+    right=(-0.22, 1.00, 0.02), left=(-0.10, 1.07, 0.44),
+)
+AFTER_STAB = {
+    9: STAB_HIT, 12: STAB_HIT, 20: STAB_GUARD,
+    33: STAB_GUARD, 37: dict(STAB_GUARD, hips=(0, -0.05, 0.08), left_foot=(0, 0.08, 0.20)), 41: FEET_TOGETHER,
+}
+STAB_KEYS = {1: FEET_TOGETHER, 5: dict(STAB_READY, left_foot=(0, 0.09, 0.22)), **AFTER_STAB}
+STAB_AGAIN_KEYS = {1: STAB_GUARD, 5: STAB_READY, **AFTER_STAB}
 
 # A heavy blow with a long axe, as when somebody splits wood: up over the head, then down to the front.
 # The middle between the hands goes around the shoulders: arm is its direction, 0 = up, 90 = forward, 180 = down;
@@ -563,7 +578,8 @@ def make_moves(
         "run": run_like_recorded(poser, "run", lambda phase: None),  # players are too fast for a walk
         "run_armed": run_like_recorded(poser, "run_armed", carry),
         "rake": with_firm_grip(poser, rake),
-        "stab": poser.make("stab", {1: GUARD, 5: STAB_READY, 9: STAB_HIT, 12: STAB_HIT, 20: GUARD}, hold_spear),
+        "stab": poser.make("stab", STAB_KEYS, hold_spear),
+        "stab_again": poser.make("stab_again", STAB_AGAIN_KEYS, hold_spear),
         "chop": poser.make("chop", AXE_KEYS, hold_axe),
         "take": hero_work.take(poser, touch, STAFF_HAND, LEFT_HANGS),
         "pick": hero_work.pick(poser),

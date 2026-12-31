@@ -49,7 +49,8 @@ class Look:
     attack: str  # name of the animation in the model
     attack_hits_at: float  # seconds into that animation
     wears: tuple[str, ...]  # which parts of the model, see tools/hero_outfit.py
-    lunges_from: float = 1.9  # tiles; for a farther enemy the body goes forward together with the weapon
+    lunges_from: float = 2.05  # tiles; for a farther enemy the shaft slides forward through the hands
+    next_attack: str | None = None  # the same blow for someone whose feet still stand apart after the last one
     whoosh_pitch: float = 1.0  # the sound of the weapon in the air; a heavy one is lower
     has_blades: bool = False  # an axe: it is carried on the shoulder, and a blade must go first
     armed_idle: str = "idle_armed"  # names of the animations while holding the weapon
@@ -118,9 +119,9 @@ CLOTH_COLORS: dict[Cloth, Color] = {
 
 # How a player with each weapon looks different from LOOKS.
 WEAPON_LOOKS: dict[Weapon, dict] = {
-    "pitchfork": {},
+    "pitchfork": {"next_attack": "stab_again"},
     "trident": {
-        "make_weapon": make_trident,
+        "make_weapon": make_trident, "next_attack": "stab_again",
         "skills": (
             SkillLook("thrust", (Vec3(-0.13, 1.15, 0), Vec3(0.13, 1.15, 0))),
             SkillLook("sweep", (Vec3(0, 0.85, 0), Vec3(0, 1.30, 0))),
@@ -138,7 +139,7 @@ WEAPON_LOOKS: dict[Weapon, dict] = {
     },
     "swords": {
         "make_weapon": Swords, "attack": "cut_right", "second_attack": "cut_left", "attack_hits_at": 10 / 24,
-        "lunges_from": 1.6, "whoosh_pitch": 1.35, "has_two": True, "armed_idle": "idle_swords",
+        "whoosh_pitch": 1.35, "has_two": True, "armed_idle": "idle_swords",
         "armed_run": "run_swords", "lift": "lift_swords", "blow": "blow_swords", "gather": "gather_swords", "wax": "wax_swords",
         "skills": (
             SkillLook("scissors", (Vec3(0, 0.22, 0), Vec3(0, 0.62, 0))),
@@ -148,8 +149,8 @@ WEAPON_LOOKS: dict[Weapon, dict] = {
     },
 }
 
-# Seconds after a blow lands until the legs may run again. The others wait for ATTACK_STANDSTILL in game_scene.py.
-AFTER_BLOW: dict[Weapon, float] = {"axe": 0.3, "swords": 0.1}
+# Seconds after a blow lands until the legs may run again.
+AFTER_BLOW: dict[Weapon, float] = {"pitchfork": 0.15, "trident": 0.15, "axe": 0.3, "swords": 0.1}
 
 LOOKS: dict[Kind, Look] = {
     "player": Look(

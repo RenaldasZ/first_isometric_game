@@ -69,7 +69,8 @@ GIFT_RISES, GIFT_WAITS, GIFT_TAKEN = 4.45, 5.75, 6.22
 GIFT_PLACE = Vec3(0.24, 1.12, 0.56)  # where the hand takes the new weapon, seen from the player
 GIFT_DEPTH = 2.5  # tiles that it comes up
 FORGETS_FORK_AT = 6.0  # tiles; when the player is so far away, the old pitchfork disappears
-LONGEST_LUNGE = 0.6  # tiles that the body goes forward to a far enemy
+LONGEST_LUNGE = 0.6  # tiles that a shaft slides forward through the hands to a far enemy
+FEET_APART = 32 / 24  # seconds of a stab; after that the front foot steps back. See AFTER_STAB in tools/hero_moves.py
 CHANGES_HANDS_IN = 0.09  # seconds between a cut with one sword and with the other
 NEW_FIGHT = 1.2  # seconds without a blow; then the right hand begins again
 HEAVY_WOUND, HEAVY_PITCH = 40, 0.78  # so much lost HP sounds lower
@@ -380,8 +381,8 @@ class Character(Entity):
     @property
     def _attacks(self) -> tuple[str, ...]:
         """Names of the animations of every blow with this weapon."""
-        second = (self.look.second_attack,) if self.look.second_attack else ()
-        return self.look.attack, *second, *(skill.animation for skill in self.look.skills)
+        others = [name for name in (self.look.second_attack, self.look.next_attack) if name]
+        return self.look.attack, *others, *(skill.animation for skill in self.look.skills)
 
     @property
     def _attack_rate(self) -> float:
@@ -433,6 +434,14 @@ class Character(Entity):
         self.peace_time = 0.0
         self.body.play(animation)
 
+    def _next_blow(self) -> str:
+        """Name of the animation. Someone who has just stabbed does not have to step forward again."""
+        look = self.look
+        if self.is_second:
+            return look.second_attack
+        stands_apart = self.attack_now in (look.attack, look.next_attack) and self.attack_time * self.attack_speed < FEET_APART
+        return look.next_attack if look.next_attack and stands_apart and not self.unit.is_moving else look.attack
+
     def _learn_attack(self) -> None:
         """Every weapon has its own movement. It must hit at the moment when the server says so."""
         self.attack_speed = self.look.attack_hits_at / self.unit.stats.strike_delay
@@ -475,7 +484,7 @@ class Character(Entity):
         if self.unit.attacks_made != self.seen_attacks:
             self.seen_attacks = self.unit.attacks_made
             self.is_second = bool(self.look.second_attack) and not self.is_second and self.attack_time < NEW_FIGHT
-            self._start_blow(self.look.second_attack if self.is_second else self.look.attack, None)
+            self._start_blow(self._next_blow(), None)
             self._sound_whoosh(self.unit.stats.strike_delay)
         if self.unit.skills_made != self.seen_skills:
             self.seen_skills = self.unit.skills_made
@@ -611,6 +620,8 @@ class Character(Entity):
         after_blow = AFTER_BLOW.get(self.held) if self.unit.kind == "player" else None
         if after_blow and is_moving and self.attack_time > self.unit.stats.strike_delay + after_blow:
             attacks = False  # legs that run must be seen
+        if min(self.rake_time, self.pick_time, self.blow_time, self.gather_time, self.heave_time, self.lift_time) < self.attack_time:
+            attacks = False  # and the work that began after the blow
         if self.skill:
             attacks = is_alive and self.attack_time < (self.skill.time if is_moving else length)
         self._mix_attacks()
@@ -639,7 +650,7 @@ class Character(Entity):
         roars = self.roar_time < ROAR_TIME and is_alive
         self.roar_amount = _closer(self.roar_amount, roars, change)
         self.figure.rotation_y = self.look.rake_turn * self.rake_amount
-        self.figure.position = Vec3(0, 0, self._lunge())
+        self.figure.position = Vec3(0, 0, 0)
         self._whirl()
         if self.look.has_club:
             turned = clamp((self.fallen - KNEES_LAND) / (CHEST_LANDS - KNEES_LAND), 0, 1)
@@ -719,7 +730,7 @@ class Character(Entity):
             trail.follow(weapon, *points, is_quick_blow=is_quick)
 
     def _lunge(self) -> float:
-        """Forward until the blow lands, and back again. The strong blows have their own steps."""
+        """How far the shaft goes through the hands: forward until the blow lands, and back again. The feet stay in their places."""
         if self.unit.kind != "player" or self.skill:
             return 0.0
         part = clamp(self.attack_time / (2 * self.unit.stats.strike_delay), 0, 1)
@@ -939,7 +950,7 @@ class Character(Entity):
         # At first the hands are still on their way. A shaft that turns too early would go through the body.
         rakes = clamp(self.rake_amount * 3 - 2, 0, 1)
         way += (through_hands - way) * max(two_handed ** 3, rakes)
-        slides = self.look.rake_slide * rakes  # how far the shaft moves forward through the right hand
+        slides = self.look.rake_slide * rakes + self._lunge()  # how far the shaft moves forward through the right hand
         way = self.shaft_way = turn_toward(self.shaft_way, way.normalized(), (SKILL_TURNS if is_strong else SHAFT_TURNS) * time.dt)
         tilt = degrees(atan2(hypot(way.x, way.z), way.y))
         if self.rake_amount > 0:
